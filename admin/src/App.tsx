@@ -3,7 +3,7 @@
 export function App() {
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <h1 className="font-display text-title-1">Lettrine</h1>
+      <h1 className="font-display text-title-1">Rubrel</h1>
       <p className="mt-4 text-muted-foreground">
         Page de démonstration du harness : elle sert au contrôle d'accessibilité en attendant les écrans de
         l'administration.

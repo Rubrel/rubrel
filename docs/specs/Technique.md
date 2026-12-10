@@ -54,7 +54,7 @@ L'esprit Laravel ne doit pas faire perdre ce qui fait la force de Go :
 - **Une seule source pour chaque règle** : le JSON Schema pour les champs et la validation, les tokens pour la charte, les fichiers de traduction pour les textes. Admin, API, MCP, aide et tests en dérivent.
 - **Générer plutôt que recopier** : client TypeScript, outils MCP, formulaires de l'admin, documentation OpenAPI et tests d'autorisation sont générés, jamais écrits deux fois à la main.
 - **Règle de trois** : une logique répétée trois fois devient une fonction, un composant ou un helper partagé. Avant deux, ne pas abstraire par anticipation.
-- **Composants partagés côté admin** : un écran se compose de composants existants (shadcn/ui, composants Lettrine) ; un besoin nouveau enrichit un composant plutôt que d'en dupliquer un.
+- **Composants partagés côté admin** : un écran se compose de composants existants (shadcn/ui, composants Rubrel) ; un besoin nouveau enrichit un composant plutôt que d'en dupliquer un.
 - **Contrôlé par le harness** : détection de code dupliqué (`dupl` pour Go, `jscpd` pour le front) avec un seuil bloquant ; toute exception est justifiée dans la MR.
 
 ### Lisibilité

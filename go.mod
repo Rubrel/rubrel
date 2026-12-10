@@ -1,4 +1,4 @@
-module github.com/rubee/lettrine
+module github.com/rubrel/rubrel
 
 go 1.27
 

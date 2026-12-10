@@ -1,6 +1,6 @@
-# Lettrine
+# Rubrel
 
-**Un CMS composé avec soin.** Lettrine est un CMS open source en Go, pensé pour l'IA, porté par RuBee. Son identité vient de l'imprimerie et de l'édition : du papier, de l'encre, une seule couleur — le cinabre des rubricateurs, qui peignaient autrefois les lettrines en rouge — et une typographie qui fait la hiérarchie.
+**Un CMS composé avec soin.** Rubrel est un CMS open source en Go, pensé pour l'IA, porté par RuBee. Son identité vient de l'imprimerie et de l'édition : du papier, de l'encre, une seule couleur — le cinabre des rubricateurs, qui peignaient autrefois les lettrines en rouge — et une typographie qui fait la hiérarchie.
 
 Ce design system couvre la marque et l'interface d'administration. L'admin est construite sur **shadcn/ui** (React, Radix) : les tokens portent directement les noms des variables shadcn, si bien que `tokens.css` remplace le thème par défaut sans adaptation.
 
@@ -12,7 +12,7 @@ Ce design system couvre la marque et l'interface d'administration. L'admin est c
 4. **Filets plutôt qu'ombres.** Les surfaces se séparent par des filets `rule` de 1 px. Seules les surfaces flottantes (menus, palette ⌘K, dialogues) portent `shadow-overlay`.
 5. **Calme par défaut, dense sur demande.** Densité confortable par défaut, compacte au choix de chaque utilisateur. Les réglages avancés sont repliés.
 
-## Ce que Lettrine s'interdit
+## Ce que Rubrel s'interdit
 
 Pour rester reconnaissable et éviter le déjà-vu des produits IA :
 
@@ -24,6 +24,8 @@ Pour rester reconnaissable et éviter le déjà-vu des produits IA :
 - pas de vocabulaire « magique » : on dit ce que fait l'outil (« Proposer un texte alternatif »), pas « Laissez l'IA faire la magie ».
 
 ## Logo
+
+> **À redessiner.** Le produit s'appelle désormais Rubrel (ADR 0035). Le logo ci-dessous est celui de l'ancien nom : le mot « lettrine » est vectorisé dans les SVG et l'icône repose sur un L. Il reste en place jusqu'à la nouvelle version, qui suivra les mêmes règles (Schibsted Grotesk 700, icône géométrique en réserve dans le carré cinabre).
 
 Le logo associe une **icône** et le mot **« lettrine »**.
 
@@ -120,7 +122,7 @@ Règle : **on prend le composant shadcn/ui, on le thème avec les tokens, on ne 
 | Envoi de fichiers | Zone de dépôt shadcn + client tus | tusd côté serveur ; on renonce au tableau de bord Uppy pour ne pas ajouter un second style |
 | Icônes | Lucide (licence ISC), icônes par défaut de shadcn | Inclus avec shadcn |
 
-**Composants propres à Lettrine** (absents des bibliothèques) : `HelpHint` et le panneau d'aide contextuelle, `StatusBadge`, `AiSuggestion` (annotations de l'IA), l'état vide à lettrine, l'inspecteur de l'éditeur. Ils sont construits avec les primitives shadcn (Popover, Badge, Sheet).
+**Composants propres à Rubrel** (absents des bibliothèques) : `HelpHint` et le panneau d'aide contextuelle, `StatusBadge`, `AiSuggestion` (annotations de l'IA), l'état vide à lettrine, l'inspecteur de l'éditeur. Ils sont construits avec les primitives shadcn (Popover, Badge, Sheet).
 
 ## L'IA dans l'interface
 
@@ -152,7 +154,7 @@ Une marque blanche légère, sans abîmer l'identité :
 - logo du client en tête de la barre latérale ;
 - `primary` et `primary-foreground` remplaçables par la couleur du client, **refusés si le contraste tombe sous 4,5:1** (l'admin propose alors une variante plus sombre) ;
 - jamais modifiables : `surface-*`, `ink*`, couleurs de statut, `lettrine`, typographies ;
-- mention « Propulsé par Lettrine » et monogramme en pied de barre latérale.
+- mention « Propulsé par Rubrel » et monogramme en pied de barre latérale.
 
 ## Mode sombre
 
@@ -168,4 +170,4 @@ Cible RGAA 4 / WCAG 2.2 AA : contrastes ci-dessus, focus visible (`ring`, 2 px, 
 - Tailwind 4 : exposer les variables dans `@theme inline` (`--color-primary: var(--primary)`, etc.).
 - `--radius` de shadcn = `radius-sm` (4 px) : les composants restent nets, presque à angle vif.
 - Densité : attribut `data-density="compact"` sur `<html>` qui remplace `--control-height` et `--row-height` par leurs valeurs compactes.
-- Toutes les bibliothèques citées sont sous licence MIT, ISC ou OFL (polices), compatibles avec la licence MIT de Lettrine.
+- Toutes les bibliothèques citées sont sous licence MIT, ISC ou OFL (polices), compatibles avec la licence MIT de Rubrel.

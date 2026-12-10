@@ -23,7 +23,7 @@ Critère : on crée une collection depuis l'admin, on y saisit un article dans P
 
 - [ ] Laravel Go + PostgreSQL : collections et entrées en JSONB, schéma JSON Schema versionné (F-CONT-01, F-CONT-09).
 - [ ] Huma : lecture et écriture des entrées, OpenAPI généré.
-- [ ] Admin React + Inertia avec `admin/theme/lettrine.css` : écrans « Liste de contenus » et « Éditeur d'article » d'après les maquettes.
+- [ ] Admin React + Inertia avec `admin/theme/rubrel.css` : écrans « Liste de contenus » et « Éditeur d'article » d'après les maquettes.
 - [ ] Plate : raccourcis Markdown et collage Markdown.
 - [ ] Registre des capacités (ADR 0014) : les outils MCP et la palette ⌘K sont générés depuis le registre.
 - [ ] MCP (spécification 2026-07-28) : lister et lire les entrées, créer un brouillon.

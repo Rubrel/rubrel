@@ -1,4 +1,4 @@
-# AGENTS.md — Lettrine
+# AGENTS.md — Rubrel
 
 Instructions pour tout agent de code (Claude Code, Codex, etc.) et tout humain qui contribue.
 Lire ce fichier en entier avant la première modification.
@@ -66,7 +66,7 @@ tout ce qui touche à la publication.
 - Source de vérité visuelle : `design/design-system/` (lire son `README.md`). Maquettes : `design/maquettes/`.
 - **shadcn/ui d'abord** : utiliser un composant existant (shadcn, Radix, cmdk) avant d'en écrire un.
   Pas de nouvelle bibliothèque d'interface sans ADR.
-- Couleurs, rayons, espacements : uniquement via les variables de `lettrine.css`, jamais de valeur en dur.
+- Couleurs, rayons, espacements : uniquement via les variables de `rubrel.css`, jamais de valeur en dur.
 - Interdits de la charte : dégradés, effets de verre, néons, emoji, étincelles ✨ pour l'IA, violet,
   cartes à bordure gauche colorée. Un filet gauche coloré n'a jamais d'angle arrondi.
 - L'IA se signale par l'astérisme ⁂ et la couleur `assist` (bleu de Prusse), jamais par une étincelle.

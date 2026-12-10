@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Lettrine doit être distribué comme un binaire unique, sûr et simple à héberger. L'étude préalable a comparé plusieurs socles, dont une variante Rust ; Laravel Go, annoncé le 2 décembre 2026, apporte en Go le routage, l'authentification, les sessions, les files d'attente, les workflows durables, Inertia et Reverb. Il est en bêta.
+Rubrel doit être distribué comme un binaire unique, sûr et simple à héberger. L'étude préalable a comparé plusieurs socles, dont une variante Rust ; Laravel Go, annoncé le 2 décembre 2026, apporte en Go le routage, l'authentification, les sessions, les files d'attente, les workflows durables, Inertia et Reverb. Il est en bêta.
 
 ## Décision
 

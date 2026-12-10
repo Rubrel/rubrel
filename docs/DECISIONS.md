@@ -52,9 +52,9 @@ Chaque ligne deviendra un ADR dans le dépôt. Le détail et les sources sont da
 | --- | --- |
 | Socle | React + Inertia + shadcn/ui (Radix, cmdk), icônes Lucide (trait 1,5) |
 | Visites guidées | driver.js (MIT), pas Shepherd ni Intro.js (AGPL) |
-| Charte | Lettrine : papier et encre, cinabre #B8361A, Bodoni Moda (éditorial), Schibsted Grotesk (interface et logo), IBM Plex Mono (données) |
+| Charte | Rubrel : papier et encre, cinabre #B8361A, Bodoni Moda (éditorial), Schibsted Grotesk (interface et logo), IBM Plex Mono (données) |
 | Options v1 | Thème sombre « Encre », bilingue FR/EN, densité réglable, personnalisation client limitée à `--primary` |
-| Logo | Icône géométrique (L en réserve + bloc) et « lettrine » en Schibsted Grotesk 700 |
+| Logo | Icône géométrique (L en réserve + bloc) et « lettrine » en Schibsted Grotesk 700 ; à redessiner pour le nom Rubrel |
 
 ## Structure
 
@@ -62,4 +62,4 @@ Chaque ligne deviendra un ADR dans le dépôt. Le détail et les sources sont da
 | --- | --- |
 | Porteur | RuBee ; développement sur le temps personnel d'Olivier, sans moyens d'AmphiBee |
 | Licence | Cœur MIT ; modules premium sous licence commerciale RuBee ; marque au nom de RuBee ; CLA pour les contributions |
-| Nom | Lettrine (vérification de marque à faire) |
+| Nom | Rubrel, qui remplace Lettrine le 2026-12-10 (vérification de marque à faire) |

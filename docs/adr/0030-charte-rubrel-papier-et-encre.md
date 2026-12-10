@@ -1,4 +1,4 @@
-# 0030. Charte Lettrine : papier et encre
+# 0030. Charte Rubrel : papier et encre
 
 - Statut : Accepté
 - Date : 2026-12-10
@@ -15,5 +15,5 @@ Papier et encre, cinabre #B8361A, Bodoni Moda (éditorial), Schibsted Grotesk (i
 
 ## Conséquences
 
-- Source de vérité : `design/design-system/tokens.json` ; `admin/theme/lettrine.css` en est généré.
+- Source de vérité : `design/design-system/tokens.json` ; `admin/theme/rubrel.css` en est généré.
 - Polices sous licence OFL.

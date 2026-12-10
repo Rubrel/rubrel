@@ -1,4 +1,4 @@
-# Lettrine harness: `make check` runs locally exactly the gates of CI (.github/workflows/ci.yml only calls
+# Rubrel harness: `make check` runs locally exactly the gates of CI (.github/workflows/ci.yml only calls
 # these targets). Thresholds live in harness/ (protected zone), see docs/specs/Harness.md.
 
 SHELL := bash

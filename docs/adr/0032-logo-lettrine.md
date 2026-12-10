@@ -1,6 +1,6 @@
 # 0032. Logo Lettrine
 
-- Statut : Accepté
+- Statut : Accepté, à redessiner : le produit s'appelle désormais Rubrel ([0035](0035-nom-du-produit-rubrel.md))
 - Date : 2026-12-10
 - Version visée : MVP
 - Source : `docs/DECISIONS.md`, `Interface d'administration › Logo`

@@ -1,4 +1,4 @@
-"""Régénère admin/theme/lettrine.css depuis design/design-system/tokens.json.
+"""Régénère admin/theme/rubrel.css depuis design/design-system/tokens.json.
 Usage : python3 tools/gen_theme.py (depuis la racine du kit ou du dépôt)."""
 import json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -47,11 +47,11 @@ for g in t['type']['groups']:
 theme_colors = '\n'.join(f'  --color-{n}: var(--{n});' for n in toks)
 
 css = f"""/*
- * Lettrine — thème de l'admin (Tailwind CSS 4 + shadcn/ui)
+ * Rubrel — thème de l'admin (Tailwind CSS 4 + shadcn/ui)
  * Généré depuis design/design-system/tokens.json : ne pas modifier à la main,
  * relancer le générateur après toute modification des tokens.
  *
- * Usage : @import "tailwindcss"; @import "./lettrine.css";
+ * Usage : @import "tailwindcss"; @import "./rubrel.css";
  * Thème sombre : class="dark" ou data-theme="dark" sur <html>.
  * Densité compacte : data-density="compact" sur <html>.
  * Personnalisation client : surcharger UNIQUEMENT --primary (contraste >= 4.5:1 vérifié côté serveur).
@@ -101,5 +101,5 @@ css = f"""/*
   [data-rule-left] {{ border-radius: 0 !important; box-shadow: inset 3px 0 0 var(--primary); }}
 }}
 """
-(ROOT / 'admin/theme/lettrine.css').write_text(css)
-print('admin/theme/lettrine.css régénéré')
+(ROOT / 'admin/theme/rubrel.css').write_text(css)
+print('admin/theme/rubrel.css régénéré')

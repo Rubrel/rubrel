@@ -35,11 +35,12 @@ La numérotation 0001 à 0017 reprend la table de `docs/specs/Technique.md` ; le
 | 0027 | [Recherche : PostgreSQL et pgvector, Bleve ou Meilisearch CE](0027-recherche-postgresql-et-pgvector-bleve-ou-meilisearch-ce.md) | Accepté |
 | 0028 | [Admin : React, Inertia, shadcn/ui, icônes Lucide](0028-admin-react-inertia-shadcn-ui-icones-lucide.md) | Accepté |
 | 0029 | [Visites guidées : driver.js](0029-visites-guidees-driver-js.md) | Accepté |
-| 0030 | [Charte Lettrine : papier et encre](0030-charte-lettrine-papier-et-encre.md) | Accepté |
+| 0030 | [Charte Rubrel : papier et encre](0030-charte-rubrel-papier-et-encre.md) | Accepté |
 | 0031 | [Options d'interface v1](0031-options-d-interface-v1.md) | Accepté |
-| 0032 | [Logo Lettrine](0032-logo-lettrine.md) | Accepté |
+| 0032 | [Logo Lettrine](0032-logo-lettrine.md) | Accepté, à redessiner (voir 0035) |
 | 0033 | [Porteur du projet : RuBee](0033-porteur-du-projet-rubee.md) | Accepté |
-| 0034 | [Nom du produit : Lettrine](0034-nom-du-produit-lettrine.md) | Accepté |
+| 0034 | [Nom du produit : Lettrine](0034-nom-du-produit-lettrine.md) | Remplacé par 0035 |
+| 0035 | [Nom du produit : Rubrel](0035-nom-du-produit-rubrel.md) | Accepté |
 
 ## Correspondance avec `docs/DECISIONS.md`
 
@@ -74,8 +75,8 @@ Chaque ligne de `DECISIONS.md` est couverte par exactement un ADR.
 | Édition et rendu › Recherche | [0027](0027-recherche-postgresql-et-pgvector-bleve-ou-meilisearch-ce.md) |
 | Interface d'administration › Socle | [0028](0028-admin-react-inertia-shadcn-ui-icones-lucide.md) |
 | Interface d'administration › Visites guidées | [0029](0029-visites-guidees-driver-js.md) |
-| Interface d'administration › Charte | [0030](0030-charte-lettrine-papier-et-encre.md) |
+| Interface d'administration › Charte | [0030](0030-charte-rubrel-papier-et-encre.md) |
 | Interface d'administration › Options v1 | [0031](0031-options-d-interface-v1.md) |
 | Interface d'administration › Logo | [0032](0032-logo-lettrine.md) |
 | Structure › Porteur | [0033](0033-porteur-du-projet-rubee.md) |
-| Structure › Nom | [0034](0034-nom-du-produit-lettrine.md) |
+| Structure › Nom | [0035](0035-nom-du-produit-rubrel.md) (remplace [0034](0034-nom-du-produit-lettrine.md)) |

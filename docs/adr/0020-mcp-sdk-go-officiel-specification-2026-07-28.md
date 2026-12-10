@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Lettrine expose un serveur MCP natif et l'assistant de l'admin peut appeler des serveurs MCP.
+Rubrel expose un serveur MCP natif et l'assistant de l'admin peut appeler des serveurs MCP.
 
 ## Décision
 

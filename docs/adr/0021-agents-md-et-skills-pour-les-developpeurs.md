@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Les projets construits sur Lettrine sont eux aussi développés avec des agents de code.
+Les projets construits sur Rubrel sont eux aussi développés avec des agents de code.
 
 ## Décision
 

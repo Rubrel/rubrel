@@ -1,6 +1,6 @@
 # Button
 
-Le bouton `Button` de shadcn/ui, thémé par les tokens Lettrine, sans nouvelle variante de forme.
+Le bouton `Button` de shadcn/ui, thémé par les tokens Rubrel, sans nouvelle variante de forme.
 
 - **Principal** (`primary`) : une seule action principale par zone (Publier, Créer). Suit la couleur client.
 - **Secondaire** (`outline` shadcn) : fond `card`, bordure `input`.

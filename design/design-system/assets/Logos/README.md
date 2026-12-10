@@ -1,5 +1,7 @@
 # Logos
 
+**À redessiner pour le nom Rubrel (ADR 0035)** : ces fichiers portent encore l'ancien nom.
+
 Icône géométrique (L en réserve + bloc) et mot « lettrine » en Schibsted Grotesk 700 vectorisé (OFL) : aucun texte à recomposer.
 
 - `lettrine-wordmark.svg` : icône cinabre `#B8361A` (L et bloc papier `#F7F3EC`), mot à l'encre `#1A1714`, pour fond clair.

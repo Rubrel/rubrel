@@ -1,4 +1,4 @@
-# CMS RuBee — dossier de projet
+# Rubrel — dossier de projet
 
 Dec 10, 2026 · @Olivier
 

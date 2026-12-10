@@ -1,6 +1,6 @@
 # 0034. Nom du produit : Lettrine
 
-- Statut : Accepté
+- Statut : Remplacé par [0035](0035-nom-du-produit-rubrel.md)
 - Date : 2026-12-10
 - Version visée : —
 - Source : `docs/DECISIONS.md`, `Structure › Nom`
