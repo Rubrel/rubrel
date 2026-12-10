@@ -8,6 +8,9 @@
 /Makefile      @ogorzalka
 /.github/      @ogorzalka
 /tools/        @ogorzalka
+/admin/.size-limit.json   @ogorzalka
+/admin/.prettierignore    @ogorzalka
+/admin/eslint.config.js   @ogorzalka
 
 # Dependencies (licence and supply-chain review)
 /go.mod                  @ogorzalka
