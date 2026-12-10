@@ -1,6 +1,6 @@
 # 0012. Cache and invalidation strategy
 
-- Status: Proposed (Olivier's review)
+- Status: Accepted
 - Date: 2026-12-10
 - Target version: MVP (to be validated by the POC)
 - Source: `docs/specs/Technical.md`, `Rendering and themes` and `AI, media and search`; non-functional requirements in `docs/specs/Vision-and-functional.md`

@@ -1,6 +1,6 @@
 # 0017. Typed extension points: events, filters, interceptors and service container
 
-- Status: Proposed (Olivier's review)
+- Status: Accepted
 - Date: 2026-12-10
 - Target version: MVP (to be validated by the POC)
 - Source: `docs/specs/Technical.md`, `Extensions › Events, filters and overrides`

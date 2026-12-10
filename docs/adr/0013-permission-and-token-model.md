@@ -1,6 +1,6 @@
 # 0013. Permission and token model
 
-- Status: Proposed (Olivier's review)
+- Status: Accepted
 - Date: 2026-12-10
 - Target version: MVP (to be validated by the POC)
 - Source: `docs/specs/Technical.md`, `Technical security` and `Data model`; roles in `docs/specs/Vision-and-functional.md`; ADR 0014 and ADR 0016

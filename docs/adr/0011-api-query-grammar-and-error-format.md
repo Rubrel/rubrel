@@ -1,6 +1,6 @@
 # 0011. API query grammar and error format
 
-- Status: Proposed (Olivier's review)
+- Status: Accepted
 - Date: 2026-12-10
 - Target version: MVP (to be validated by the POC)
 - Source: `docs/specs/Technical.md`, `API and integrations`
