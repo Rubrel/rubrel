@@ -16,7 +16,7 @@ const initialDocument: BlockDocument = {
 export function App() {
   const [document, setDocument] = useState(initialDocument);
   return (
-    <main className="mx-auto max-w-3xl p-8">
+    <main className="mx-auto max-w-5xl p-8">
       <h1 className="font-display text-title-1">{t("app.title")}</h1>
       <p className="mt-4 text-muted-foreground">{t("app.harnessNotice")}</p>
       <div className="mt-6">

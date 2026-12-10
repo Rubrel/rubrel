@@ -2,6 +2,7 @@ import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useMemo } from "react";
 import { editingExtensions } from "./extensions";
+import { Inspector } from "./Inspector";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
 import type { BlockDocument, BlockEditorProps } from "./types";
@@ -33,9 +34,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   );
 
   return (
-    <>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <EditorContent editor={editor} />
+      {editor && <Inspector editor={editor} registry={registry} />}
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />
-    </>
+    </div>
   );
 }
