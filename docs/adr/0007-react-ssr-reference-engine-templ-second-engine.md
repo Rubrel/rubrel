@@ -7,7 +7,7 @@
 
 ## Context
 
-Themes must be able to aim for richness (the same components as the Puck preview) or pure Go performance; some projects already have a front end.
+Themes must be able to aim for richness (the same components as the editor's block preview) or pure Go performance; some projects already have a front end.
 
 ## Decision
 

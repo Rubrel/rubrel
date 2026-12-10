@@ -111,8 +111,7 @@ Rule: **take the shadcn/ui component, theme it with the tokens, do not redesign 
 | --- | --- | --- |
 | Buttons, fields, selects, checkboxes, tabs, dialogs, menus, tooltips | shadcn/ui (Radix) | Yes (admin foundation) |
 | ⌘K palette | shadcn `Command` (cmdk) | Yes |
-| Article editor | Plate (Plate UI follows the shadcn model) | Yes |
-| Page builder | Puck, themed through CSS variables | Yes |
+| Content editor (all content types) | Tiptap on ProseMirror (ADR 0037); toolbars, `/` menu, inspector and list view built with shadcn/ui | No, to build |
 | Entry tables | shadcn `Data Table` (TanStack Table) | Included with shadcn |
 | Forms generated from the schema | shadcn `Form` (react-hook-form) | Included with shadcn |
 | Dates and calendar | shadcn `Calendar` (react-day-picker) | Included with shadcn |
