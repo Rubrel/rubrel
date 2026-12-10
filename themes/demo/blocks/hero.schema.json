@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:theme:demo:block:hero",
+  "title": "Hero",
+  "description": "Large opening banner with a headline, a short introduction and one call to action.",
+  "type": "object",
+  "properties": {
+    "headline": { "type": "string", "title": "Headline", "maxLength": 120, "default": "" },
+    "intro": {
+      "type": "string",
+      "title": "Introduction",
+      "description": "One or two sentences under the headline.",
+      "maxLength": 400,
+      "default": "",
+      "x-rubrel-widget": "textarea"
+    },
+    "ctaLabel": { "type": "string", "title": "Button label", "maxLength": 40, "default": "" },
+    "ctaUrl": { "type": "string", "title": "Button link", "format": "uri", "default": "" },
+    "tone": {
+      "type": "string",
+      "title": "Tone",
+      "enum": ["paper", "ink"],
+      "default": "paper"
+    },
+    "fullWidth": { "type": "boolean", "title": "Full width", "default": false }
+  },
+  "required": ["headline"],
+  "additionalProperties": false,
+  "x-rubrel": { "name": "hero", "category": "theme", "content": "none" }
+}

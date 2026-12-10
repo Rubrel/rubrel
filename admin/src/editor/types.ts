@@ -1,3 +1,5 @@
+import type { BlockRegistry } from "./registry";
+
 // Our document type, kept independent from Tiptap's so callers never import @tiptap/*.
 export type BlockDocument = {
   type: string;
@@ -12,4 +14,6 @@ export type BlockEditorProps = {
   onChange: (value: BlockDocument) => void;
   // Accessible name of the editing area.
   label: string;
+  // Blocks available in this editor, core layout blocks and theme blocks included.
+  registry: BlockRegistry;
 };

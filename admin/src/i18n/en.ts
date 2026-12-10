@@ -6,6 +6,15 @@ export const en = {
     "Harness demo page: it is used for the accessibility check until the admin screens are ready.",
   "editor.label": "Content",
   "editor.loading": "Loading the editor…",
+  "editor.insert.menu": "Insert a block",
+  "editor.insert.empty": "No matching block",
+  "editor.insert.heading2": "Heading 2",
+  "editor.insert.heading3": "Heading 3",
+  "editor.insert.bulletList": "Bulleted list",
+  "editor.insert.orderedList": "Numbered list",
+  "editor.insert.blockquote": "Quote",
+  "editor.insert.codeBlock": "Code",
+  "editor.insert.horizontalRule": "Divider",
 } as const;
 
 export type MessageKey = keyof typeof en;
