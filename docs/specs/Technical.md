@@ -300,10 +300,10 @@ Each structural decision is recorded in `docs/adr/` (context, options, decision,
 | 0008 | AI by tasks and profiles; AI writes as drafts | Accepted |
 | 0009 | Extensions: Go modules, then WebAssembly plugins (wazero) | Accepted |
 | 0010 | MIT license for the core, compatible dependencies only | Accepted |
-| 0011 | API query grammar and error format | To be written |
-| 0012 | Cache and invalidation strategy | To be written |
-| 0013 | Permission and token model | To be written |
-| 0014 | Single capability registry, source of MCP tools, the ⌘K palette, agents and WebMCP | To be written (before the POC) |
-| 0015 | Skills in Agent Skills format, stored as versioned entries | To be written |
-| 0016 | Site agents: a role's permissions, mandatory draft, durable workflows | To be written |
+| 0011 | API query grammar and error format | Proposed (`docs/adr/0011-api-query-grammar-and-error-format.md`) |
+| 0012 | Cache and invalidation strategy | Proposed (`docs/adr/0012-cache-and-invalidation-strategy.md`) |
+| 0013 | Permission and token model | Proposed (`docs/adr/0013-permission-and-token-model.md`) |
+| 0014 | Single capability registry, source of MCP tools, the ⌘K palette, agents and WebMCP | Accepted (`docs/adr/0014-single-capability-registry.md`) |
+| 0015 | Skills in Agent Skills format, stored as versioned entries | Accepted (`docs/adr/0015-site-skills-in-agent-skills-format-stored-as-entries.md`) |
+| 0016 | Site agents: a role's permissions, mandatory draft, durable workflows | Accepted (`docs/adr/0016-site-agents-dedicated-role-mandatory-draft-log.md`) |
 | 0017 | Typed extension points: events, filters, interceptors and service container | Proposed (`docs/adr/0017-typed-extension-points.md`) |

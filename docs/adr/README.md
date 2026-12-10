@@ -16,9 +16,9 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0008 | [AI organized by tasks and profiles; AI writes as drafts](0008-ai-by-tasks-and-profiles-ai-writes-as-drafts.md) | Accepted |
 | 0009 | [Extensions: Go modules, then WebAssembly plugins (wazero)](0009-extensions-go-modules-then-webassembly-plugins.md) | Accepted |
 | 0010 | [MIT license for the core, compatible dependencies only](0010-mit-core-license-compatible-dependencies-only.md) | Accepted |
-| 0011 | API query grammar and error format | To be written (number reserved) |
-| 0012 | Cache and invalidation strategy | To be written (number reserved) |
-| 0013 | Permission and token model | To be written (number reserved) |
+| 0011 | [API query grammar and error format](0011-api-query-grammar-and-error-format.md) | Proposed |
+| 0012 | [Cache and invalidation strategy](0012-cache-and-invalidation-strategy.md) | Proposed |
+| 0013 | [Permission and token model](0013-permission-and-token-model.md) | Proposed |
 | 0014 | [Single capability registry](0014-single-capability-registry.md) | Accepted |
 | 0015 | [Site skills in the Agent Skills format, stored as versioned entries](0015-site-skills-in-agent-skills-format-stored-as-entries.md) | Accepted |
 | 0016 | [Site agents: dedicated role, mandatory draft, log](0016-site-agents-dedicated-role-mandatory-draft-log.md) | Accepted |
