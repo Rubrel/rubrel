@@ -1,0 +1,25 @@
+rules:
+  - id: go-ssrf
+    languages: [go]
+    severity: ERROR
+    message: >-
+      Outgoing HTTP request to a non-constant URL. A URL that users, entries or imports can influence
+      must go through the SSRF-guarded client (private ranges, redirects and schemes filtered), not
+      net/http directly.
+    metadata:
+      category: security
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+    patterns:
+      - pattern-either:
+          - pattern: http.Get($URL)
+          - pattern: http.Head($URL)
+          - pattern: http.Post($URL, ...)
+          - pattern: http.PostForm($URL, ...)
+          - pattern: http.NewRequest($M, $URL, ...)
+          - pattern: http.NewRequestWithContext($CTX, $M, $URL, ...)
+      - pattern-not: http.Get("...")
+      - pattern-not: http.Head("...")
+      - pattern-not: http.Post("...", ...)
+      - pattern-not: http.PostForm("...", ...)
+      - pattern-not: http.NewRequest($M, "...", ...)
+      - pattern-not: http.NewRequestWithContext($CTX, $M, "...", ...)

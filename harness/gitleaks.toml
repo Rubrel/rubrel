@@ -1,0 +1,6 @@
+# gitleaks configuration (protected zone). Extends the default ruleset; any allowlist entry added here
+# must be justified in its pull request.
+title = "Rubrel"
+
+[extend]
+useDefault = true

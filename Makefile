@@ -10,6 +10,9 @@ GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION   := v1.10.0
 GO_LICENSES_VERSION   := v2.0.1
 ACTIONLINT_VERSION    := v1.7.12
+GITLEAKS_VERSION      := v8.30.1
+OSV_SCANNER_VERSION   := v2.7.1
+SEMGREP_VERSION       := 1.189.0
 
 BIN := $(CURDIR)/bin
 ADMIN := admin
@@ -17,11 +20,12 @@ NPM := npm --prefix $(ADMIN)
 LICENSES := $(shell grep -vE '^\s*(\#|$$)' harness/licenses-allowlist.txt | paste -sd, -)
 PLAYWRIGHT_INSTALL_FLAGS ?=
 
-.PHONY: check go-check front-check generate generate-check ci-lint pr-check \
+.PHONY: check go-check front-check sec-check generate generate-check ci-lint pr-check \
+        sec-secrets sec-deps sec-sast \
         go-build go-test go-lint go-vuln go-licenses \
         front-node front-build front-test front-lint front-dup front-licenses front-a11y tools clean
 
-check: go-check front-check generate-check ci-lint ## All merge-request gates
+check: go-check front-check sec-check generate-check ci-lint ## All pull-request gates
 	@echo "make check: all gates are green."
 
 # --- Pinned Go tools (one stamp file per version: bumping a version reinstalls the tool) ---
@@ -38,9 +42,21 @@ $(BIN)/.go-licenses-$(GO_LICENSES_VERSION):
 $(BIN)/.actionlint-$(ACTIONLINT_VERSION):
 	GOBIN=$(BIN) go install github.com/rhysd/actionlint/cmd/actionlint@$(ACTIONLINT_VERSION)
 	@touch $@
+$(BIN)/.gitleaks-$(GITLEAKS_VERSION):
+	GOBIN=$(BIN) go install github.com/zricethezav/gitleaks/v8@$(GITLEAKS_VERSION)
+	@touch $@
+$(BIN)/.osv-scanner-$(OSV_SCANNER_VERSION):
+	GOBIN=$(BIN) go install github.com/google/osv-scanner/v2/cmd/osv-scanner@$(OSV_SCANNER_VERSION)
+	@touch $@
+# Semgrep is a Python tool (LGPL-2.1, harness only, never distributed): pinned in its own virtualenv.
+SEMGREP := $(BIN)/semgrep-$(SEMGREP_VERSION)/bin/semgrep
+$(SEMGREP):
+	python3 -m venv $(BIN)/semgrep-$(SEMGREP_VERSION)
+	$(BIN)/semgrep-$(SEMGREP_VERSION)/bin/pip install --quiet semgrep==$(SEMGREP_VERSION)
 
 tools: $(BIN)/.golangci-lint-$(GOLANGCI_LINT_VERSION) $(BIN)/.govulncheck-$(GOVULNCHECK_VERSION) \
-       $(BIN)/.go-licenses-$(GO_LICENSES_VERSION) $(BIN)/.actionlint-$(ACTIONLINT_VERSION)
+       $(BIN)/.go-licenses-$(GO_LICENSES_VERSION) $(BIN)/.actionlint-$(ACTIONLINT_VERSION) \
+       $(BIN)/.gitleaks-$(GITLEAKS_VERSION) $(BIN)/.osv-scanner-$(OSV_SCANNER_VERSION) $(SEMGREP)
 
 # --- Go ---
 
@@ -91,6 +107,26 @@ front-licenses: $(ADMIN)/node_modules/.package-lock.json
 front-a11y: front-build
 	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium
 	$(NPM) run a11y
+
+# --- Security ---
+
+sec-check: sec-secrets sec-deps sec-sast
+
+# Secrets: the whole git history (CI checks out with fetch-depth: 0), then the working tree, so that
+# uncommitted files are caught locally before they are ever committed. Ignored paths are skipped.
+sec-secrets: $(BIN)/.gitleaks-$(GITLEAKS_VERSION)
+	$(BIN)/gitleaks git --config harness/gitleaks.toml --redact --no-banner .
+	$(BIN)/gitleaks dir --config harness/gitleaks.toml --redact --no-banner .
+
+# Known vulnerabilities in every lockfile (go.mod, admin/package-lock.json), dev tools included.
+sec-deps: $(BIN)/.osv-scanner-$(OSV_SCANNER_VERSION)
+	$(BIN)/osv-scanner scan source --config harness/osv-scanner.toml -r .
+
+# In-house Semgrep rules only (no registry, no telemetry). Each rule ships with fixtures: --test fails
+# if a rule stops matching them, so a rule that matches nothing cannot pass silently.
+sec-sast: $(SEMGREP)
+	$(SEMGREP) --metrics=off --test harness/semgrep
+	$(SEMGREP) scan --metrics=off --config harness/semgrep --exclude harness/semgrep --error --quiet .
 
 # --- Generated code, workflows, PR ---
 

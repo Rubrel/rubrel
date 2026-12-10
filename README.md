@@ -60,6 +60,7 @@ Prerequisites: Go (version from `go.mod`, downloaded automatically by the toolch
 make check        # every harness gate, exactly like CI
 make go-check     # Go: build, test -race, golangci-lint (gocognit, dupl, gosec…), govulncheck, licenses
 make front-check  # admin: Vite build, Vitest, ESLint, jscpd, npm licenses, axe via Playwright
+make sec-check    # security: gitleaks (history + working tree), osv-scanner (all lockfiles), Semgrep in-house rules
 make generate     # regenerates generated code (go generate, CSS theme); generate-check verifies it is up to date
 ```
 
