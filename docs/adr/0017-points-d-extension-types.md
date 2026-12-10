@@ -80,7 +80,7 @@ var Published = events.Declare[entry.Published]("entry.published", "Un contenu v
 - **Bindings** : `app.Bind[T](constructeur)` associe une interface (recherche, stockage, courriel…) à une implémentation. Le cœur fournit l'implémentation par défaut.
 - **Remplacements** : un module peut la remplacer. Si deux modules remplacent le même service, le démarrage échoue, sauf si la configuration de l'application désigne le gagnant.
 - **Résolution** : elle a lieu une fois au démarrage, sans réflexion ni injection automatique. Le registre est ensuite figé : aucun changement de binding en cours d'exécution.
-- **Accès** : les services résolus sont transmis par le mécanisme de services de Laravel Go (`ServicesOf`), donc accessibles par le contexte dans les gestionnaires, les tâches et les commandes.
+- **Accès** : les services résolus sont accessibles par le contexte dans les gestionnaires, les tâches et les commandes. Hypothèse à valider au POC : les transmettre par le mécanisme de services de Laravel Go (`ServicesOf`), qui n'accepte qu'une valeur par type et par paquet.
 
 ### Modules
 
