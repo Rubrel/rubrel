@@ -1,13 +1,13 @@
 # Logos
 
-**À redessiner pour le nom Rubrel (ADR 0035)** : ces fichiers portent encore l'ancien nom.
+**To be redrawn for the Rubrel name (ADR 0035)**: these files still carry the former name.
 
-Icône géométrique (L en réserve + bloc) et mot « lettrine » en Schibsted Grotesk 700 vectorisé (OFL) : aucun texte à recomposer.
+Geometric icon (knocked-out L + block) and the word "lettrine" in outlined Schibsted Grotesk 700 (OFL): no text to re-typeset.
 
-- `lettrine-wordmark.svg` : icône cinabre `#B8361A` (L et bloc papier `#F7F3EC`), mot à l'encre `#1A1714`, pour fond clair.
-- `lettrine-wordmark-sombre.svg` : icône cinabre clair `#F0643F` (L et bloc `#15130F`), mot en papier `#EFE8DC`, pour le thème Encre.
-- `lettrine-wordmark-encre.svg` : une seule encre `#1A1714` (L et bloc en réserve papier).
-- `lettrine-monogramme.svg` : icône seule, cinabre, 128 px, angles 6/96 de la taille.
-- `lettrine-monogramme-encre.svg` : icône seule, encre.
+- `lettrine-wordmark.svg`: cinnabar icon `#B8361A` (L and block in paper `#F7F3EC`), word in ink `#1A1714`, for light backgrounds.
+- `lettrine-wordmark-sombre.svg`: light cinnabar icon `#F0643F` (L and block `#15130F`), word in paper `#EFE8DC`, for the Ink theme.
+- `lettrine-wordmark-encre.svg`: a single ink `#1A1714` (L and block knocked out in paper).
+- `lettrine-monogramme.svg`: icon alone, cinnabar, 128 px, corners 6/96 of the size.
+- `lettrine-monogramme-encre.svg`: icon alone, ink.
 
-Zone de protection : la moitié de la largeur de l'icône. Tailles minimales : 120 px de large (logotype), 16 px (icône).
+Clear space: half the width of the icon. Minimum sizes: 120 px wide (wordmark), 16 px (icon).

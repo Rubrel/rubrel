@@ -1,16 +1,16 @@
-## Référence de spec (obligatoire)
+## Spec reference (required)
 
-<!-- Identifiant de l'exigence (F-CONT-01…) ou de l'ADR (ADR-0014) que couvre cette PR, sur la ligne « Spec : ».
-     Plusieurs références séparées par des virgules. La CI refuse la PR si cette ligne est vide. -->
-Spec :
+<!-- ID of the requirement (F-CONT-01…) or ADR (ADR-0014) this PR covers, on the "Spec:" line.
+     Separate several references with commas. CI rejects the PR if this line is empty. -->
+Spec:
 
-## Ce que change cette PR
+## What this PR changes
 
-<!-- Une PR = un changement petit, avec ses tests (moins de 400 lignes hors code généré). -->
+<!-- One PR = one small change, with its tests (under 400 lines excluding generated code). -->
 
-## Vérifications
+## Checks
 
-- [ ] `make check` passe en local
-- [ ] Les tests citent la référence de spec
-- [ ] Aucune porte du harness désactivée ni assouplie
-- [ ] Zone sensible touchée (auth, droits, migrations, WASM, IA, fichiers, publication) : revue humaine demandée
+- [ ] `make check` passes locally
+- [ ] Tests cite the spec reference
+- [ ] No harness gate disabled or weakened
+- [ ] Sensitive zone touched (auth, permissions, migrations, WASM, AI, files, publishing): human review requested

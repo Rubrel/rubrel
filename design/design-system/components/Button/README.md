@@ -1,11 +1,11 @@
 # Button
 
-Le bouton `Button` de shadcn/ui, thémé par les tokens Rubrel, sans nouvelle variante de forme.
+The shadcn/ui `Button`, themed with the Rubrel tokens, with no new shape variant.
 
-- **Principal** (`primary`) : une seule action principale par zone (Publier, Créer). Suit la couleur client.
-- **Secondaire** (`outline` shadcn) : fond `card`, bordure `input`.
-- **Discret** (`ghost`) : actions de barre d'outils ; survol en `accent`.
-- **Destructif** : fond `destructive`, toujours suivi d'une confirmation.
-- Hauteur `control-height` (36 px) ou `control-height-compact` (30 px) selon la densité ; rayon `radius-sm`.
-- Libellés : verbe à l'infinitif, sans point d'exclamation. Raccourci éventuel en `data` (IBM Plex Mono).
-- Focus : anneau `ring` 2 px, décalé de 2 px.
+- **Primary** (`primary`): a single primary action per area (Publish, Create). Follows the client color.
+- **Secondary** (shadcn `outline`): `card` background, `input` border.
+- **Subtle** (`ghost`): toolbar actions; hover in `accent`.
+- **Destructive**: `destructive` background, always followed by a confirmation.
+- Height `control-height` (36 px) or `control-height-compact` (30 px) depending on density; radius `radius-sm`.
+- Labels: verb in the imperative, no exclamation mark. Optional shortcut in `data` (IBM Plex Mono).
+- Focus: `ring` 2 px, offset by 2 px.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Harness gate "code généré à jour": runs every generator, then fails if any file changed.
+# Harness gate "generated code up to date": runs every generator, then fails if any file changed.
 # Compares checksums of tracked and untracked (non-ignored) files before and after, so it works on a
 # dirty working tree too (make check before committing), and catches new untracked generated files.
 set -euo pipefail
@@ -17,7 +17,7 @@ python3 tools/gen_theme.py >/dev/null
 snapshot >"$after"
 
 if ! diff -u "$before" "$after"; then
-  echo "::error::Le code généré n'est pas à jour : relancez « make generate » et committez le résultat (ne modifiez jamais un fichier généré à la main)." >&2
+  echo "::error::Generated code is out of date: run \"make generate\" and commit the result (never edit a generated file by hand)." >&2
   exit 1
 fi
-echo "Code généré à jour."
+echo "Generated code is up to date."
