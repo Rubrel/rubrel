@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import hero from "../../../themes/demo/blocks/hero.schema.json";
 import { contentExpression } from "./nodes";
-import { assertResolvable, createBlockRegistry, newBlock } from "./registry";
+import { assertResolvable, createBlockRegistry, createEmptyBlockRegistry, newBlock } from "./registry";
 import { parseBlockSchema, type BlockSchema } from "./schema";
 
 // Spec: ADR-0037 (block registry generated from JSON Schema).
@@ -35,20 +35,20 @@ describe("parseBlockSchema", () => {
 
 describe("registry", () => {
   it("refuses core node names and duplicates", () => {
-    const registry = createBlockRegistry();
+    const registry = createEmptyBlockRegistry();
     expect(() => registry.register(block("paragraph"))).toThrow("already taken");
     registry.register(block("hero"));
     expect(() => registry.register(block("hero"))).toThrow("already taken");
   });
 
   it("refuses references to unknown blocks", () => {
-    const registry = createBlockRegistry();
+    const registry = createEmptyBlockRegistry();
     registry.register(block("columns", { content: { only: ["column"], min: 2 } }));
     expect(() => assertResolvable(registry)).toThrow('unknown block "column"');
   });
 
   it("builds new containers with their minimum children", () => {
-    const registry = createBlockRegistry();
+    const registry = createEmptyBlockRegistry();
     const columns = registry.register(block("columns", { content: { only: ["column"], min: 2, max: 4 } }));
     registry.register(block("column", { content: "blocks", parent: "columns" }));
     expect(newBlock(registry, columns)).toEqual({
@@ -59,6 +59,19 @@ describe("registry", () => {
         { type: "column", attrs: {}, content: [{ type: "paragraph" }] },
       ],
     });
+  });
+});
+
+describe("core layout blocks", () => {
+  it("are registered by default and resolve", () => {
+    const registry = createBlockRegistry();
+    expect(registry.list().map((schema) => schema["x-rubrel"].name)).toEqual([
+      "section",
+      "group",
+      "columns",
+      "column",
+    ]);
+    expect(() => assertResolvable(registry)).not.toThrow();
   });
 });
 

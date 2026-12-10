@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import hero from "../../../themes/demo/blocks/hero.schema.json";
 import { coreExtensions } from "./extensions";
 import { fieldsFor, selectedBlock, valueFrom } from "./inspector-fields";
-import { createBlockRegistry } from "./registry";
+import { createEmptyBlockRegistry } from "./registry";
 import { parseBlockSchema } from "./schema";
 
 // Spec: ADR-0037 (inspector form generated from the block's JSON Schema).
-const registry = createBlockRegistry();
+const registry = createEmptyBlockRegistry();
 const heroSchema = registry.register(hero);
 registry.register({
   $id: "urn:test:group",

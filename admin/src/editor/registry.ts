@@ -1,3 +1,4 @@
+import { CORE_BLOCKS } from "./core-blocks";
 import { defaultProps, parseBlockSchema, type BlockSchema } from "./schema";
 import type { BlockDocument } from "./types";
 
@@ -22,7 +23,8 @@ export type BlockRegistry = {
   list(): readonly BlockSchema[];
 };
 
-export function createBlockRegistry(): BlockRegistry {
+// An empty registry, for tests and tools; editors use createBlockRegistry.
+export function createEmptyBlockRegistry(): BlockRegistry {
   const blocks = new Map<string, BlockSchema>();
   return {
     register(raw) {
@@ -37,6 +39,13 @@ export function createBlockRegistry(): BlockRegistry {
     get: (name) => blocks.get(name),
     list: () => [...blocks.values()],
   };
+}
+
+// A registry with the core layout blocks; themes and modules register theirs on top.
+export function createBlockRegistry(): BlockRegistry {
+  const registry = createEmptyBlockRegistry();
+  CORE_BLOCKS.forEach((schema) => registry.register(schema));
+  return registry;
 }
 
 // Checks that every block a container refers to exists, once all blocks are registered.

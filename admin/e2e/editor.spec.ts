@@ -50,3 +50,22 @@ test("every block carries a unique id that survives editing", async ({ page }) =
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-id")));
   expect(after).toEqual(ids);
 });
+
+test("a pasted copy gets a new id and the original keeps its own", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.keyboard.type("Original");
+  const original = editor(page).locator("p").first();
+  const id = await original.getAttribute("data-id");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+c");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ControlOrMeta+v");
+
+  const ids = await editor(page)
+    .locator("p")
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-id")));
+  expect(ids[0]).toBe(id);
+  expect(new Set(ids).size).toBe(ids.length);
+  await expect(editor(page).locator("p", { hasText: "Original" })).toHaveCount(2);
+});
