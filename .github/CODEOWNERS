@@ -1,0 +1,22 @@
+# Paths that need the maintainer's review. Takes effect only when the branch protection
+# of main requires an approving review (required_approving_review_count >= 1).
+# Add the AGENTS.md sensitive zones (auth, permissions, migrations, WASM, AI providers,
+# uploads, publishing) here as soon as their code exists.
+
+# Harness: gates, thresholds, licence allowlist, CI
+/harness/      @ogorzalka
+/Makefile      @ogorzalka
+/.github/      @ogorzalka
+/tools/        @ogorzalka
+
+# Dependencies (licence and supply-chain review)
+/go.mod                  @ogorzalka
+/go.sum                  @ogorzalka
+/admin/package.json      @ogorzalka
+/admin/package-lock.json @ogorzalka
+
+# Decisions and agent rules
+/docs/adr/     @ogorzalka
+/AGENTS.md     @ogorzalka
+/CLAUDE.md     @ogorzalka
+/LICENSE       @ogorzalka
