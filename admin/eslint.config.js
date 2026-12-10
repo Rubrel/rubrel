@@ -21,6 +21,22 @@ export default tseslint.config(
     },
     rules: {
       complexity: ["error", 15],
+      // ADR 0037: Tiptap stays behind our editor interface (src/editor/index.ts).
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@tiptap/*"],
+              message: "Import the editor through src/editor/index.ts; only src/editor may use Tiptap.",
+            },
+          ],
+        },
+      ],
     },
+  },
+  {
+    files: ["src/editor/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": "off" },
   },
 );

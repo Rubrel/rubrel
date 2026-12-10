@@ -5,6 +5,11 @@
     "limit": "65 kB"
   },
   {
+    "name": "Block editor chunk (lazy, brotli)",
+    "path": "dist/assets/BlockEditor-*.js",
+    "limit": "140 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "3 kB"

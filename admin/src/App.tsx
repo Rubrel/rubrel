@@ -1,15 +1,23 @@
-// Harness demo page: gives the accessibility gate (axe) a themed screen to check
-// until the real screens land in step 2. Strings will move to translation files then.
+import { useState } from "react";
+import { LazyBlockEditor, type BlockDocument } from "./editor";
+import { t } from "./i18n";
+
+const initialDocument: BlockDocument = {
+  type: "doc",
+  content: [{ type: "paragraph" }],
+};
+
+// Harness demo page: gives the accessibility gate (axe) and the editor end-to-end tests a themed
+// screen until the real screens land in step 2.
 export function App() {
+  const [document, setDocument] = useState(initialDocument);
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <h1 className="font-display text-title-1">Rubrel</h1>
-      <p className="mt-4 text-muted-foreground">
-        Harness demo page: it is used for the accessibility check until the admin screens are ready.
-      </p>
-      <button type="button" className="mt-6 rounded-sm bg-primary px-4 py-2 text-primary-foreground">
-        Create an entry
-      </button>
+    <main className="mx-auto max-w-3xl p-8">
+      <h1 className="font-display text-title-1">{t("app.title")}</h1>
+      <p className="mt-4 text-muted-foreground">{t("app.harnessNotice")}</p>
+      <div className="mt-6">
+        <LazyBlockEditor value={document} onChange={setDocument} label={t("editor.label")} />
+      </div>
     </main>
   );
 }

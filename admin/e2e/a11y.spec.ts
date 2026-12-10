@@ -8,6 +8,8 @@ for (const path of screens) {
   for (const theme of ["light", "dark"] as const) {
     test(`${path} has no serious or critical axe violation (${theme})`, async ({ page }) => {
       await page.goto(path);
+      // Lazy chunks (the block editor) must be on screen before the audit.
+      await page.waitForLoadState("networkidle");
       if (theme === "dark") {
         await page.evaluate(() => document.documentElement.classList.add("dark"));
       }
