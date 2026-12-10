@@ -17,5 +17,6 @@ Le cœur est écrit en Go, sur Laravel Go. Toute brique de Laravel Go est isolé
 
 - Binaire unique, déploiement simple, typage fort.
 - Les API de Laravel Go peuvent changer : aucune dépendance directe hors des adaptateurs.
-- **Licence de Laravel Go non vérifiée** (« À vérifier » dans Technique.md). Si elle n'est pas compatible avec l'ADR 0010, cette décision doit être revue avant le POC.
+- **Licence vérifiée le 2026-12-10 : MIT** (Laravel Holdings Inc.). Le framework est le module `go.laravel.com`, hébergé dans `github.com/laravel/go-framework` (v0.3.0 du 2026-12-08). `github.com/laravel/go` n'est que l'application de démarrage, MIT elle aussi. Ses 60 modules de dépendances, pilotes MySQL, PostgreSQL et SQLite compris, sont tous dans la liste blanche de l'ADR 0010 (go-licenses) : Apache-2.0, BSD-2/3-Clause, MIT et MPL-2.0 (`go-sql-driver/mysql`). govulncheck ne signale aucune vulnérabilité.
+- Exige Go 1.27 ou plus ; versions 0.x : les ruptures d'API sont possibles à chaque version.
 - Laravel Go n'est pas encore ajouté au dépôt (étape 2).

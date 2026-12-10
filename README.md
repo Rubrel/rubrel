@@ -48,7 +48,7 @@ Pour que les agents y aient accès hors ligne, exporter les deux documents en Ma
 ## À faire avant d'ouvrir le dépôt
 
 - Vérifier la disponibilité de la marque « Lettrine » (INPI, EUIPO) et du nom de domaine, puis déposer au nom de RuBee.
-- Vérifier la licence définitive de Laravel Go (bêta) et celle d'Extism.
+- ~~Vérifier la licence de Laravel Go et celle d'Extism~~ : fait le 2026-12-10 (MIT ; BSD-3-Clause), voir ADR 0001 et 0009.
 - Formaliser par écrit : cession des droits d'Olivier à RuBee, accord avec les associés d'AmphiBee, absence de moyens AmphiBee (avocat et expert-comptable).
 
 ## Développer
