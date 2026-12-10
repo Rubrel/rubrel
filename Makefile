@@ -65,8 +65,10 @@ go-check: go-build go-test go-lint go-vuln go-licenses
 go-build:
 	go build ./...
 
+# Tests run once, with the race detector and coverage; tools/covercheck then applies harness/coverage.txt.
 go-test:
-	go test -race ./...
+	go test -race -covermode=atomic -coverprofile=coverage.out ./...
+	go run ./tools/covercheck -profile coverage.out -config harness/coverage.txt
 
 go-lint: $(BIN)/.golangci-lint-$(GOLANGCI_LINT_VERSION)
 	$(BIN)/golangci-lint run --config harness/golangci.yml ./...
@@ -144,4 +146,4 @@ pr-check: ## Usage: PR_BODY="$$(cat corps.md)" make pr-check
 	tools/check-pr-spec-ref.sh
 
 clean:
-	rm -rf $(BIN) $(ADMIN)/dist $(ADMIN)/test-results $(ADMIN)/playwright-report
+	rm -rf $(BIN) coverage.out $(ADMIN)/dist $(ADMIN)/test-results $(ADMIN)/playwright-report
