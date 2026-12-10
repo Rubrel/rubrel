@@ -1,5 +1,5 @@
-# Harness CI : chaque job appelle une cible du Makefile, pour que `make check` en local rejoue exactement
-# les mêmes portes. Zone protégée : ne jamais désactiver ni assouplir une porte (AGENTS.md).
+# Harness CI: every job calls a Makefile target, so that a local `make check` replays exactly the same
+# gates. Protected zone: never disable or loosen a gate (AGENTS.md).
 name: CI
 
 on:

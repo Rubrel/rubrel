@@ -1,5 +1,6 @@
 {
   "minLines": 10,
+  "minTokens": 1,
   "threshold": 0,
   "exitCode": 1,
   "format": ["typescript", "tsx", "javascript", "jsx", "css"],

@@ -1,11 +1,11 @@
-# Harness Lettrine : `make check` lance localement exactement les portes de la CI (.github/workflows/ci.yml
-# n'appelle que ces cibles). Seuils dans harness/ (zone protégée), voir docs/specs/Harness.md.
+# Lettrine harness: `make check` runs locally exactly the gates of CI (.github/workflows/ci.yml only calls
+# these targets). Thresholds live in harness/ (protected zone), see docs/specs/Harness.md.
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := check
 
-# Versions des outils, vérifiées le 2026-12-10 (proxy.golang.org, releases GitHub).
+# Tool versions, checked on 2026-12-10 (proxy.golang.org, GitHub releases).
 GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION   := v1.10.0
 GO_LICENSES_VERSION   := v2.0.1
@@ -21,10 +21,10 @@ PLAYWRIGHT_INSTALL_FLAGS ?=
         go-build go-test go-lint go-vuln go-licenses \
         front-node front-build front-test front-lint front-dup front-licenses front-a11y tools clean
 
-check: go-check front-check generate-check ci-lint ## Toutes les portes (MR)
+check: go-check front-check generate-check ci-lint ## All merge-request gates
 	@echo "make check : toutes les portes sont vertes."
 
-# --- Outils Go épinglés (un fichier témoin par version : changer la version réinstalle) ---
+# --- Pinned Go tools (one stamp file per version: bumping a version reinstalls the tool) ---
 
 $(BIN)/.golangci-lint-$(GOLANGCI_LINT_VERSION):
 	GOBIN=$(BIN) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
@@ -92,9 +92,9 @@ front-a11y: front-build
 	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium
 	$(NPM) run a11y
 
-# --- Code généré, workflows, PR ---
+# --- Generated code, workflows, PR ---
 
-generate: ## Régénère tout le code généré
+generate: ## Regenerate all generated code
 	go generate ./...
 	python3 tools/gen_theme.py
 
@@ -104,7 +104,7 @@ generate-check:
 ci-lint: $(BIN)/.actionlint-$(ACTIONLINT_VERSION)
 	$(BIN)/actionlint
 
-pr-check: ## Usage : PR_BODY="$$(cat corps.md)" make pr-check
+pr-check: ## Usage: PR_BODY="$$(cat corps.md)" make pr-check
 	tools/check-pr-spec-ref.sh
 
 clean:

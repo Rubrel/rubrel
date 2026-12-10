@@ -14,18 +14,20 @@ Ce kit rassemble tout ce qui est décidé à ce jour pour démarrer le dépôt d
 | `design/design-system/` | Charte Lettrine : brand book (`README.md`), `tokens.json`, polices, logos, composants de référence | Source de vérité visuelle |
 | `design/maquettes/` | 6 écrans (dont Agents) de l'admin en HTML autonome + captures PNG | Référence d'intégration |
 | `tools/gen_theme.py` | Générateur du thème CSS depuis les tokens | Après toute modification de `tokens.json` |
-| `admin/theme/` | `lettrine.css` (Tailwind 4 + variables shadcn/ui, thèmes clair/sombre, densité), polices, `components.json` | À copier dans `admin/src/styles/` |
+| `admin/theme/` | `lettrine.css` (Tailwind 4 + variables shadcn/ui, thèmes clair/sombre, densité), polices, `components.json` | Importé tel quel par `admin/src/app.css` (jamais copié : une seule source) |
 
 ## Démarrer l'admin avec le thème
 
-```bash
-# dans le futur dossier admin/ (React + Inertia + Vite)
-npm i tailwindcss @tailwindcss/vite
-npx shadcn@latest init        # puis remplacer components.json par admin/theme/components.json
-cp -r <kit>/admin/theme/{lettrine.css,fonts} src/styles/
-echo '@import "tailwindcss";\n@import "./lettrine.css";' > src/styles/app.css
-npx shadcn@latest add button input select dialog command sheet tabs table badge tooltip
+`admin/src/app.css` importe Tailwind puis `admin/theme/lettrine.css` directement : le thème n'est jamais copié,
+il est régénéré depuis les tokens (`make generate`), et la porte `generate-check` refuse toute modification à la main.
+
+```css
+@import "tailwindcss";
+@import "../theme/lettrine.css";
 ```
+
+shadcn/ui n'est pas encore initialisé (étape 2) : `npx shadcn@latest init`, puis remplacer `admin/components.json` par
+`admin/theme/components.json` et ajouter les composants (`button input select dialog command sheet tabs table badge tooltip`).
 
 - Thème sombre « Encre » : `class="dark"` (ou `data-theme="dark"`) sur `<html>`.
 - Densité compacte : `data-density="compact"` ; utiliser `h-(--control-h)` et `h-(--row-h)` pour les contrôles et les lignes.
