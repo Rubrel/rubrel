@@ -11,12 +11,28 @@ linters:
     - gocognit # cognitive complexity <= 15 per function
     - dupl # no duplicated block of 50 tokens or more
     - gosec
+    - depguard # forbidden imports (architecture rules)
   settings:
     gocognit:
       # Reports functions whose complexity exceeds 15 (16 fails, 15 passes: verified).
       min-complexity: 15
     dupl:
       threshold: 50
+    depguard:
+      # Forbidden imports. Layering rules (no database access outside the service layer, Laravel Go
+      # and Huma only behind our adapters: ADR 0001 and 0005) are added with the POC package layout.
+      rules:
+        main:
+          list-mode: lax
+          deny:
+            - pkg: io/ioutil
+              desc: deprecated; use io and os
+            - pkg: math/rand$
+              desc: use math/rand/v2, or crypto/rand for anything secret
+            - pkg: github.com/pkg/errors
+              desc: use the standard errors package (errors.Is, errors.As, fmt.Errorf with %w)
+            - pkg: log$
+              desc: use log/slog (structured logs that can be filtered for personal data)
 
 issues:
   # Zero issues: no reporting cap that could hide problems.
