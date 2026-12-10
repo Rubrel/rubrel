@@ -9,7 +9,7 @@
 }
 
 .rubrel-editor .rubrel-block::before {
-  content: attr(data-block);
+  content: attr(data-label);
   position: absolute;
   inset-block-start: calc(-1 * var(--space-2));
   inset-inline-start: var(--space-2);
@@ -50,9 +50,31 @@
   gap: var(--space-1);
 }
 
-.rubrel-editor .rubrel-block-label {
-  color: var(--muted-foreground);
-  font-size: var(--text-caption);
+/* Editor frame: the toolbar host comes first and sticks to the top while the page scrolls. */
+.rubrel-editor-frame {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.rubrel-editor-frame:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-toolbar-host {
+  order: -1;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+}
+
+/* The block the toolbar and the inspector act on. */
+.rubrel-editor .rubrel-current-block {
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .rubrel-editor .ProseMirror-selectednode {

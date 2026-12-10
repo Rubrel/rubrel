@@ -1,8 +1,9 @@
 import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useMemo } from "react";
-import { BlockHandle } from "./BlockHandle";
+import { BlockToolbar } from "./BlockToolbar";
 import "./editor.css";
+import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
@@ -14,7 +15,12 @@ import type { BlockDocument, BlockEditorProps } from "./types";
 export default function BlockEditor({ value, onChange, label, registry }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const extensions = useMemo(
-    () => [...editingExtensions(registry), slashMenu(registry, store), moveBlockExtension(registry)],
+    () => [
+      ...editingExtensions(registry),
+      slashMenu(registry, store),
+      moveBlockExtension(registry),
+      currentBlockExtension(registry),
+    ],
     [registry, store],
   );
   const editor = useEditor(
@@ -27,8 +33,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
           role: "textbox",
           "aria-multiline": "true",
           "aria-label": label,
-          class:
-            "rubrel-editor min-h-48 rounded-sm border border-border bg-card p-4 focus:outline-2 focus:outline-ring",
+          class: "rubrel-editor min-h-48 bg-card p-4 focus:outline-none",
         },
       },
       onUpdate: ({ editor: current }) => onChange(current.getJSON() as BlockDocument),
@@ -38,9 +43,9 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="pl-20">
-        <EditorContent editor={editor} />
-        {editor && <BlockHandle editor={editor} />}
+      <div>
+        <EditorContent editor={editor} className="rubrel-editor-frame" />
+        {editor && <BlockToolbar editor={editor} registry={registry} />}
       </div>
       {editor && <Inspector editor={editor} registry={registry} />}
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />

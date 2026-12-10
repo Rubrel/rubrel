@@ -50,7 +50,11 @@ function summary(schema: BlockSchema, attrs: Record<string, unknown>): string {
 export function nodeFromBlock(schema: BlockSchema): Node {
   const meta = schema["x-rubrel"];
   const content = contentExpression(schema);
-  const base = { "data-block": meta.name, class: `rubrel-block rubrel-block-${meta.name}` };
+  const base = {
+    "data-block": meta.name,
+    "data-label": schema.title,
+    class: `rubrel-block rubrel-block-${meta.name}`,
+  };
   return Node.create({
     name: meta.name,
     group: meta.parent ? undefined : "block",
@@ -70,12 +74,7 @@ export function nodeFromBlock(schema: BlockSchema): Node {
     renderHTML: ({ node, HTMLAttributes }) => {
       const attrs = mergeAttributes(HTMLAttributes, base);
       if (content !== undefined) return ["div", attrs, 0];
-      return [
-        "div",
-        attrs,
-        ["span", { class: "rubrel-block-label" }, schema.title],
-        ["span", { class: "rubrel-block-summary" }, summary(schema, node.attrs)],
-      ];
+      return ["div", attrs, ["span", { class: "rubrel-block-summary" }, summary(schema, node.attrs)]];
     },
   });
 }

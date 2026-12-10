@@ -2,11 +2,15 @@ import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
 import { t } from "../i18n";
+import { blockLabel } from "./block-label";
 import { fieldsFor, selectedBlock, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
 
 const sameBlock = (a: SelectedBlock | null, b: SelectedBlock | null) =>
-  a?.pos === b?.pos && a?.schema === b?.schema && JSON.stringify(a?.attrs) === JSON.stringify(b?.attrs);
+  a?.pos === b?.pos &&
+  a?.type === b?.type &&
+  a?.parent?.pos === b?.parent?.pos &&
+  JSON.stringify(a?.attrs) === JSON.stringify(b?.attrs);
 
 const inputClass = "mt-1 w-full rounded-sm border border-input bg-background px-2 py-1.5";
 
@@ -103,7 +107,7 @@ export function Inspector({ editor, registry }: { editor: Editor; registry: Bloc
   });
 
   const update = (key: string, value: unknown) => {
-    if (!selected) return;
+    if (!selected?.schema) return;
     editor
       .chain()
       .command(({ tr }) => {
@@ -113,25 +117,55 @@ export function Inspector({ editor, registry }: { editor: Editor; registry: Bloc
       .run();
   };
 
+  const title = selected
+    ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
+    : t("editor.inspector.title");
+  let body;
+  if (!selected) {
+    body = <p className="mt-3 text-muted-foreground">{t("editor.inspector.empty")}</p>;
+  } else if (selected.schema) {
+    const schema = selected.schema;
+    body = (
+      <form className="mt-3 flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+        {fieldsFor(schema).map((field) => (
+          <Control
+            key={`${selected.pos}-${field.key}`}
+            field={field}
+            value={selected.attrs[field.key]}
+            onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
+          />
+        ))}
+      </form>
+    );
+  } else {
+    const parent = selected.parent;
+    body = (
+      <div className="mt-3 flex flex-col items-start gap-3">
+        <p className="text-muted-foreground">
+          {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
+        </p>
+        {parent && (
+          <button
+            type="button"
+            className="rounded-sm border border-input px-3 py-1.5 hover:bg-accent"
+            onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
+          >
+            {t("editor.inspector.parent", { block: parent.schema.title })}
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <aside aria-labelledby="rubrel-inspector-title" className="rounded-sm border border-border bg-card p-4">
+    <aside
+      aria-labelledby="rubrel-inspector-title"
+      className="self-start rounded-sm border border-border bg-card p-4 lg:sticky lg:top-0"
+    >
       <h2 id="rubrel-inspector-title" className="font-semibold">
-        {selected ? t("editor.inspector.for", { block: selected.schema.title }) : t("editor.inspector.title")}
+        {title}
       </h2>
-      {selected ? (
-        <form className="mt-3 flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
-          {fieldsFor(selected.schema).map((field) => (
-            <Control
-              key={`${selected.pos}-${field.key}`}
-              field={field}
-              value={selected.attrs[field.key]}
-              onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-            />
-          ))}
-        </form>
-      ) : (
-        <p className="mt-3 text-muted-foreground">{t("editor.inspector.empty")}</p>
-      )}
+      {body}
     </aside>
   );
 }

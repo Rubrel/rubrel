@@ -5,7 +5,6 @@ const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 
 test("the inspector edits the selected block's props", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("complementary", { name: "Block settings" })).toContainText("Select a block");
   await editor(page).click();
   await page.keyboard.type("/hero");
   await page.keyboard.press("Enter");

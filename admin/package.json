@@ -20,8 +20,6 @@
   },
   "dependencies": {
     "@tiptap/core": "3.35.2",
-    "@tiptap/extension-drag-handle": "3.35.2",
-    "@tiptap/extension-drag-handle-react": "3.35.2",
     "@tiptap/extension-unique-id": "3.35.2",
     "@tiptap/markdown": "3.35.2",
     "@tiptap/pm": "3.35.2",

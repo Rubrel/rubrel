@@ -92,8 +92,9 @@ If the spike fails on a blocking criterion, this decision is reopened before the
 
 Outcome (December 2026): all seven criteria pass, so the decision stands. Findings for the POC:
 
-- The editor loads as a lazy chunk of 172 kB brotli. The drag-handle extension bundles Yjs (about 30 kB) for collaborative editing, which is planned on Yjs anyway.
-- Near the edge of a nested block, the drag handle grabs the container instead of the block. That matches Gutenberg's behavior, but the block toolbar should make the target explicit.
+- The editor loads as a lazy chunk of about 138 kB brotli (budget 150 kB).
+- Block controls are a toolbar docked at the top of the editor, sticky while scrolling, acting on the current block, which is outlined in the document. It offers select parent, drag, move up and move down, and Alt+F10 reaches it from the keyboard. A first version showed Tiptap's drag handle on hover. Tested in the browser, it was hard to reach: it vanished or jumped to the parent container while the pointer travelled to it. It also bundled Yjs (about 30 kB). It was replaced.
+- The inspector edits the same block the toolbar shows. For a block without settings, it offers the settings of the registered block around it.
 - Block links are filtered by `safeUrl` (web, mail and relative URLs only) in both React rendering and Markdown export.
 
 ## Sources
