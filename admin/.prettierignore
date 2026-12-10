@@ -1,0 +1,9 @@
+# Prettier scope for the admin (config: ../harness/prettier.json). Protected zone (CODEOWNERS).
+node_modules/
+dist/
+test-results/
+playwright-report/
+blob-report/
+package-lock.json
+# Generated from design/design-system/tokens.json by tools/gen_theme.py: the generator owns its format.
+theme/rubrel.css

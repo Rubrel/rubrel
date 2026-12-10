@@ -23,7 +23,8 @@ PLAYWRIGHT_INSTALL_FLAGS ?=
 .PHONY: check go-check front-check sec-check generate generate-check ci-lint pr-check \
         sec-secrets sec-deps sec-sast \
         go-build go-test go-lint go-vuln go-licenses \
-        front-node front-build front-test front-lint front-dup front-licenses front-a11y tools clean
+        front-node front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y \
+        format tools clean
 
 check: go-check front-check sec-check generate-check ci-lint ## All pull-request gates
 	@echo "make check: all gates are green."
@@ -81,7 +82,7 @@ go-licenses: $(BIN)/.go-licenses-$(GO_LICENSES_VERSION)
 
 # --- Front (admin) ---
 
-front-check: front-build front-test front-lint front-dup front-licenses front-a11y
+front-check: front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y
 
 front-node:
 	@want="$$(cat .nvmrc)"; have="$$(node -p 'process.versions.node.split(".")[0]')"; \
@@ -100,11 +101,21 @@ front-test: $(ADMIN)/node_modules/.package-lock.json
 front-lint: $(ADMIN)/node_modules/.package-lock.json
 	$(NPM) run lint
 
+front-format: $(ADMIN)/node_modules/.package-lock.json ## Prettier (harness/prettier.json)
+	$(NPM) run format:check
+
+format: $(ADMIN)/node_modules/.package-lock.json ## Rewrite admin files with Prettier
+	$(NPM) run format
+
 front-dup: $(ADMIN)/node_modules/.package-lock.json
 	$(NPM) run dup
 
 front-licenses: $(ADMIN)/node_modules/.package-lock.json
 	$(NPM) run licenses
+
+# Size budgets of the built admin (admin/.size-limit.json, protected zone).
+front-size: front-build
+	$(NPM) run size
 
 front-a11y: front-build
 	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium

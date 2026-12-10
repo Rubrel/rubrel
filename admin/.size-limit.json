@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Admin JavaScript (entry, brotli)",
+    "path": "dist/assets/index-*.js",
+    "limit": "65 kB"
+  },
+  {
+    "name": "Admin CSS (brotli)",
+    "path": "dist/assets/index-*.css",
+    "limit": "3 kB"
+  },
+  {
+    "name": "Self-hosted fonts (woff2, uncompressed)",
+    "path": "dist/assets/*.woff2",
+    "brotli": false,
+    "limit": "215 kB"
+  }
+]
