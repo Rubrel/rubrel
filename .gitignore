@@ -1,0 +1,18 @@
+# Systèmes et outils locaux
+.DS_Store
+.nodeterm/
+.idea/
+.vscode/
+
+# Go
+/bin/
+/coverage.out
+
+# Front
+node_modules/
+admin/dist/
+admin/test-results/
+admin/playwright-report/
+admin/blob-report/
+admin/.vite/
+admin/report/

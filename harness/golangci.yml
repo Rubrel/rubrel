@@ -1,0 +1,28 @@
+# Seuils du harness (zone protégée) : les durcir librement, ne jamais les assouplir sans validation d'Olivier.
+# Référence : docs/specs/Harness.md, tableau « Portes de contrôle ».
+version: "2"
+
+run:
+  tests: true
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - gocognit # complexité cognitive ≤ 15 par fonction
+    - dupl # aucun bloc dupliqué de 50 jetons ou plus
+    - gosec
+  settings:
+    gocognit:
+      # Signale les fonctions dont la complexité dépasse 15.
+      min-complexity: 15
+    dupl:
+      threshold: 50
+
+issues:
+  # Zéro alerte : aucune limite d'affichage qui masquerait des problèmes.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gofmt

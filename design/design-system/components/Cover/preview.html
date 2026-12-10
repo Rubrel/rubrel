@@ -1,0 +1,24 @@
+<!-- @dsCard height=300 -->
+<!doctype html><html><head><style>
+html,body{margin:0;background:var(--background)}
+.cv{position:relative;width:960px;height:300px;overflow:hidden;background:var(--background)}
+svg{position:absolute;left:0;top:0}
+.brand{fill:var(--cinabre)} .ink{fill:var(--foreground)} .tint{fill:var(--rule-strong)} .signal{fill:var(--info)} .cut{fill:var(--background)}
+.name{position:absolute;left:48px;top:118px;width:440px;font:700 96px/0.92 var(--font-sans);color:var(--foreground);letter-spacing:-0.03em}
+.tag{position:absolute;left:52px;top:222px;width:420px;font:400 14px/20px var(--font-sans);color:var(--muted-foreground)}
+</style></head><body><div class="cv">
+<svg width="960" height="300" viewBox="0 0 960 300" aria-hidden="true">
+<!-- blocks: cinabre 224x300 (space-7 x7), foreground 176x176, rule-strong 80x124, info 80x80 (space-4 x5); radius-none, the system's square edge
+     arrangement: one tall slab bleeding top and bottom with satellites at its right and left foot
+     pattern: the logo icon (geometric L + block) enlarged x3 and cut out of the cinabre slab, bleeding off the bottom
+     scales: 24/28px insets from the spacing scale, icon geometry at 3x, all corners radius-none -->
+<defs><clipPath id="slab"><rect x="560" y="0" width="224" height="300"/></clipPath></defs>
+<rect class="tint" x="480" y="176" width="80" height="124"/>
+<rect class="brand" x="560" y="0" width="224" height="300"/>
+<g clip-path="url(#slab)"><path class="cut" d="M588 150 L636 150 L636 282 L744 282 L744 330 L588 330 Z"/><rect class="cut" x="666" y="150" width="78" height="78"/></g>
+<rect class="ink" x="784" y="0" width="176" height="176"/>
+<rect class="signal" x="784" y="176" width="80" height="80"/>
+</svg>
+<div class="name">lettrine</div>
+<div class="tag">Un CMS composé avec soin.</div>
+</div></body></html>

@@ -1,0 +1,18 @@
+<!-- @dsCard group="Formulaires" height=250 subtitle="Champ texte : repos, focus, erreur" -->
+<!doctype html><html><head><style>
+body{margin:0;background:var(--background);font-family:var(--font-sans);color:var(--foreground)}
+.wrap{padding:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+label{display:block;font:500 13px/18px var(--font-sans);margin-bottom:6px}
+.req{color:var(--muted-foreground);font-weight:400}
+.input{box-sizing:border-box;width:100%;height:var(--control-height);padding:0 12px;border:1px solid var(--input);border-radius:var(--radius-sm);background:var(--card);font:400 14px/20px var(--font-sans);color:var(--foreground);display:flex;align-items:center}
+.focus{outline:2px solid var(--ring);outline-offset:2px}
+.error{border-color:var(--destructive);background:var(--bordeaux-soft)}
+.hint{font:400 12px/16px var(--font-sans);color:var(--muted-foreground);margin-top:6px}
+.err{font:500 12px/16px var(--font-sans);color:var(--destructive);margin-top:6px}
+.ph{color:var(--muted-foreground)}
+.slug{font:400 13px/20px var(--font-mono)}
+</style></head><body><div class="wrap">
+<div><label>Titre de l'article <span class="req">obligatoire</span></label><div class="input"><span class="ph">Ex. : Rénovation énergétique, le guide</span></div><div class="hint">Visible dans les résultats de recherche.</div></div>
+<div><label>Slug</label><div class="input focus"><span class="slug">renovation-energetique-guide</span></div><div class="hint">Généré depuis le titre, modifiable.</div></div>
+<div><label>Titre SEO</label><div class="input error">Rénovation énergétique : tout ce qu'il faut savoir avant de lancer vos travaux en 2027</div><div class="err">86 caractères. Raccourcissez à 60 pour qu'il s'affiche en entier.</div></div>
+</div></body></html>

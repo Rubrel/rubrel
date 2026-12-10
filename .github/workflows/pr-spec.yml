@@ -1,0 +1,21 @@
+# Porte « référence de spec » : la PR doit citer une exigence (F-XXX-NN) ou un ADR (ADR-NNNN) sur la ligne
+# « Spec : » du gabarit. Rejouée quand la description change (edited), sans relancer toute la CI.
+name: PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  spec-ref:
+    name: Référence de spec
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make pr-check
+        env:
+          # Passed through the environment, never interpolated into the script (injection).
+          PR_BODY: ${{ github.event.pull_request.body }}
