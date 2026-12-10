@@ -1,9 +1,9 @@
 # HelpHint
 
-Bouton **?** placé à droite d'un libellé, qui ouvre une bulle d'aide contextuelle (`Popover` de shadcn/ui) alimentée par l'API d'aide.
+**?** button placed to the right of a label, which opens a contextual help bubble (shadcn/ui `Popover`) fed by the help API.
 
-- Le contenu vient de l'entrée d'aide liée à la clé du champ (`field.seo.description`), fournie par un module et surchargeable par l'agence pour chaque site.
-- La bulle commence par une petite lettrine (Bodoni Moda Bold, couleur `lettrine`) : c'est la signature de l'aide Rubrel.
-- Exemple facultatif dans un encart `surface-100` ; pied de bulle avec la source de l'aide et un lien vers le panneau d'aide complet (`cinabre-strong`, souligné).
-- Largeur 340 px, rayon `radius-md`, ombre `shadow-overlay`. S'ouvre au clic et au clavier (Entrée, Espace), se ferme par Échap.
-- Pas d'infobulle au survol pour l'aide : un contenu qu'on doit lire reste ouvert jusqu'à ce qu'on le ferme.
+- The content comes from the help entry linked to the field key (`field.seo.description`), provided by a module and overridable by the agency for each site.
+- The bubble starts with a small drop cap (Bodoni Moda Bold, `lettrine` color): it is the signature of Rubrel help.
+- Optional example in a `surface-100` inset; bubble footer with the help source and a link to the full help panel (`cinabre-strong`, underlined).
+- Width 340 px, radius `radius-md`, shadow `shadow-overlay`. Opens on click and from the keyboard (Enter, Space), closes with Esc.
+- No hover tooltip for help: content that must be read stays open until it is closed.

@@ -1,81 +1,84 @@
 # AGENTS.md — Rubrel
 
-Instructions pour tout agent de code (Claude Code, Codex, etc.) et tout humain qui contribue.
-Lire ce fichier en entier avant la première modification.
+Instructions for every code agent (Claude Code, Codex, etc.) and every human who contributes.
+Read this file in full before the first change.
 
-## Le projet en une phrase
+## The project in one sentence
 
-Un CMS en Go (Laravel Go, PostgreSQL JSONB + pgvector, Valkey) avec une admin React (Inertia + shadcn/ui),
-un éditeur d'articles Plate, un constructeur de pages Puck, une API REST décrite en OpenAPI 3.1 (Huma)
-et un serveur MCP natif. Licence du cœur : MIT.
+A CMS in Go (Laravel Go, PostgreSQL JSONB + pgvector, Valkey) with a React admin (Inertia + shadcn/ui),
+a Plate article editor, a Puck page builder, a REST API described in OpenAPI 3.1 (Huma)
+and a native MCP server. Core license: MIT.
 
-## Deux règles qui priment sur tout
+## Two rules that override everything
 
-1. **Un schéma unique.** Le modèle de contenu est décrit en JSON Schema. L'admin, l'API, la validation,
-   l'aide contextuelle et les outils MCP en dérivent. Ne jamais dupliquer une règle de validation ou
-   une définition de champ à la main dans une couche : la faire dériver du schéma.
-2. **Rien n'est fusionné sans harness vert.** Tests, lint, analyse de sécurité, licences, performance,
-   accessibilité : toutes les portes doivent passer. Ne jamais désactiver, contourner ou affaiblir une
-   porte pour faire passer un changement ; signaler le blocage à la place.
+1. **A single schema.** The content model is described in JSON Schema. The admin, the API, validation,
+   contextual help and the MCP tools derive from it. Never duplicate a validation rule or
+   a field definition by hand in a layer: derive it from the schema.
+2. **Nothing is merged without a green harness.** Tests, lint, security analysis, licenses, performance,
+   accessibility: every gate must pass. Never disable, bypass or weaken a
+   gate to get a change through; report the blocker instead.
 
-## Travailler
+## Working
 
-- Partir d'une spécification de `docs/specs/` et citer son identifiant (`F-CONT-03`, etc.) dans la MR
-  et dans les tests qui la couvrent.
-- Un changement = une MR petite, avec ses tests. Le test s'écrit avant ou avec le code, jamais après coup.
-- Toute décision d'architecture nouvelle passe par un ADR (`docs/adr/NNNN-titre.md`) relu par Olivier.
-- Isoler les briques tierces (Laravel Go, Huma, Plate, Puck, imgproxy…) derrière nos propres interfaces :
-  Laravel Go est en bêta, ses API peuvent changer.
-- Dépendances : uniquement des licences compatibles MIT (MIT, Apache-2.0, BSD, ISC, MPL-2.0, PostgreSQL).
-  Aucune dépendance GPL/AGPL dans le produit distribué (exemple : driver.js oui, Shepherd non).
+- Start from a specification in `docs/specs/` and cite its identifier (`F-CONT-03`, etc.) in the PR
+  and in the tests that cover it.
+- One change = one small PR, with its tests. The test is written before or with the code, never after the fact.
+- Every new architecture decision goes through an ADR (`docs/adr/NNNN-title.md`) reviewed by Olivier.
+- Isolate third-party building blocks (Laravel Go, Huma, Plate, Puck, imgproxy…) behind our own interfaces:
+  Laravel Go is in beta, its APIs may change.
+- Dependencies: only MIT-compatible licenses (MIT, Apache-2.0, BSD, ISC, MPL-2.0, PostgreSQL).
+  No GPL/AGPL dependency in the distributed product (example: driver.js yes, Shepherd no).
 
-## Style de code : l'esprit Laravel, en Go idiomatique
+## Code style: the Laravel spirit, in idiomatic Go
 
-Détail dans le dossier de projet, onglet Technique, section « Principes de code ».
+Details in the project dossier, Technical tab, "Code principles" section.
 
-- **Un code qui parle** : API fluides et expressives (`content.Query(ctx, "articles").Published().Latest().Paginate(20)`),
-  noms qui disent l'intention, pas de booléen en argument quand deux méthodes seraient plus claires.
-- **Convention plutôt que configuration** : bonnes valeurs par défaut ; le cas courant tient en une ligne.
-- **Go idiomatique, sans magie** : erreurs explicites renvoyées à l'appel final d'une chaîne, `context.Context`
-  en premier argument, pas d'état global caché ni de façades qui masquent les dépendances, génération de code
-  plutôt que réflexion.
-- **DRY** : une seule source par règle (schéma, tokens, traductions) ; générer plutôt que recopier ; règle de
-  trois avant d'abstraire ; doublons détectés par `dupl` (Go) et `jscpd` (front), seuil bloquant en CI.
-- Code et commentaires techniques en anglais ; un commentaire explique le pourquoi, pas le quoi.
+- **Code that speaks**: fluent, expressive APIs (`content.Query(ctx, "articles").Published().Latest().Paginate(20)`),
+  names that state the intent, no boolean argument when two methods would be clearer.
+- **Convention over configuration**: good defaults; the common case fits on one line.
+- **Idiomatic Go, no magic**: explicit errors returned at the final call of a chain, `context.Context`
+  as the first argument, no hidden global state or facades that hide dependencies, code generation
+  rather than reflection.
+- **DRY**: a single source per rule (schema, tokens, translations); generate rather than copy; rule of
+  three before abstracting; duplicates detected by `dupl` (Go) and `jscpd` (front end), blocking threshold in CI.
+- **Language** (ADR 0036): everything in the repository is written in English: documentation, ADRs, specs, code,
+  comments, commit messages, PR titles and descriptions, CI messages. The product UI is English by default; other
+  languages come through i18n.
+- A comment explains the why, not the what.
 
-## Zones sensibles : revue humaine obligatoire
+## Sensitive zones: human review required
 
-Authentification et sessions, droits et rôles, migrations de données, exécution des extensions (WASM),
-appels aux fournisseurs d'IA et envoi de données à l'extérieur, gestion des fichiers téléversés,
-tout ce qui touche à la publication.
+Authentication and sessions, permissions and roles, data migrations, extension execution (WASM),
+calls to AI providers and sending data outside, handling of uploaded files,
+anything that touches publishing.
 
-## IA dans le produit
+## AI in the product
 
-- Toute action exposée (API, MCP, palette ⌘K, agents, WebMCP) passe par le **registre des capacités** :
-  on déclare la capacité une fois, jamais un outil à la main pour une surface donnée.
-- Les agents de site agissent avec les droits d'un rôle dédié et ne peuvent ni publier, ni supprimer,
-  ni modifier les réglages ou les droits.
-- Ce que produit l'IA (assistant ou agent) est tracé comme tel, par contenu et par bloc (AI Act).
+- Every exposed action (API, MCP, ⌘K palette, agents, WebMCP) goes through the **capability registry**:
+  the capability is declared once, never a tool written by hand for a given surface.
+- Site agents act with the permissions of a dedicated role and can neither publish, delete,
+  nor change settings or permissions.
+- What AI produces (assistant or agent) is recorded as such, per entry and per block (AI Act).
 
-- L'IA n'écrit jamais directement en publié : elle crée des brouillons ou des suggestions, avec diff.
-- Aucune donnée n'est envoyée à un fournisseur d'IA non configuré et accepté par l'administrateur.
-- Toute action d'IA est journalisée et décomptée du budget du site.
+- AI never writes directly to published content: it creates drafts or suggestions, with a diff.
+- No data is sent to an AI provider that the administrator has not configured and accepted.
+- Every AI action is logged and counted against the site's budget.
 
-## Interface d'administration
+## Admin interface
 
-- Source de vérité visuelle : `design/design-system/` (lire son `README.md`). Maquettes : `design/maquettes/`.
-- **shadcn/ui d'abord** : utiliser un composant existant (shadcn, Radix, cmdk) avant d'en écrire un.
-  Pas de nouvelle bibliothèque d'interface sans ADR.
-- Couleurs, rayons, espacements : uniquement via les variables de `rubrel.css`, jamais de valeur en dur.
-- Interdits de la charte : dégradés, effets de verre, néons, emoji, étincelles ✨ pour l'IA, violet,
-  cartes à bordure gauche colorée. Un filet gauche coloré n'a jamais d'angle arrondi.
-- L'IA se signale par l'astérisme ⁂ et la couleur `assist` (bleu de Prusse), jamais par une étincelle.
-- Accessibilité RGAA 4 / WCAG 2.2 AA : vrais `<button>`, `<a>`, `<label>` ; contraste 4,5:1 minimum ;
-  navigation complète au clavier.
-- Textes d'interface en français (vouvoiement) et en anglais, via les fichiers de traduction : aucune
-  chaîne en dur.
+- Visual source of truth: `design/design-system/` (read its `README.md`). Mockups: `design/mockups/`.
+- **shadcn/ui first**: use an existing component (shadcn, Radix, cmdk) before writing one.
+  No new UI library without an ADR.
+- Colors, radii, spacing: only through the variables in `rubrel.css`, never a hardcoded value.
+- Forbidden by the brand guidelines: gradients, glass effects, neon, emoji, ✨ sparkles for AI, purple,
+  cards with a colored left border. A colored left rule never has a rounded corner.
+- AI is signaled by the asterism ⁂ and the `assist` color (Prussian blue), never by a sparkle.
+- Accessibility RGAA 4 / WCAG 2.2 AA: real `<button>`, `<a>`, `<label>`; contrast 4.5:1 minimum;
+  full keyboard navigation.
+- Interface text in English by default, other languages (French uses the formal *vous*) through the translation
+  files: no hardcoded string.
 
-## Rédaction
+## Writing
 
-- Messages de commit en français ou en anglais, cohérents dans un même dépôt.
-- Messages de commit : impératif, une ligne de résumé, référence de la spec.
+- Commit messages in English (see the language rule above).
+- Commit messages: imperative, one summary line, spec reference.

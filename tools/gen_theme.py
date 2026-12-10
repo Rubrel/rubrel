@@ -1,9 +1,9 @@
-"""Régénère admin/theme/rubrel.css depuis design/design-system/tokens.json.
-Usage : python3 tools/gen_theme.py (depuis la racine du kit ou du dépôt)."""
+"""Regenerates admin/theme/rubrel.css from design/design-system/tokens.json.
+Usage: python3 tools/gen_theme.py (from the root of the kit or the repository)."""
 import json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DS = ROOT / 'design/design-system'
-# 2. Thème CSS pour l'admin (Tailwind 4 + shadcn/ui)
+# 2. CSS theme for the admin (Tailwind 4 + shadcn/ui)
 t = json.load(open(DS / 'tokens.json'))
 toks = {x['name']: x['value'] for x in t['color']['tokens']}
 
@@ -47,14 +47,14 @@ for g in t['type']['groups']:
 theme_colors = '\n'.join(f'  --color-{n}: var(--{n});' for n in toks)
 
 css = f"""/*
- * Rubrel — thème de l'admin (Tailwind CSS 4 + shadcn/ui)
- * Généré depuis design/design-system/tokens.json : ne pas modifier à la main,
- * relancer le générateur après toute modification des tokens.
+ * Rubrel — admin theme (Tailwind CSS 4 + shadcn/ui)
+ * Generated from design/design-system/tokens.json: do not edit by hand,
+ * rerun the generator after any change to the tokens.
  *
- * Usage : @import "tailwindcss"; @import "./rubrel.css";
- * Thème sombre : class="dark" ou data-theme="dark" sur <html>.
- * Densité compacte : data-density="compact" sur <html>.
- * Personnalisation client : surcharger UNIQUEMENT --primary (contraste >= 4.5:1 vérifié côté serveur).
+ * Usage: @import "tailwindcss"; @import "./rubrel.css";
+ * Dark theme: class="dark" or data-theme="dark" on <html>.
+ * Compact density: data-density="compact" on <html>.
+ * Client customization: override ONLY --primary (contrast >= 4.5:1 checked on the server side).
  */
 
 {chr(10).join(fontfaces)}
@@ -97,9 +97,9 @@ css = f"""/*
 @layer base {{
   html {{ font-family: var(--font-sans); color: var(--foreground); background: var(--background); }}
   :focus-visible {{ outline: 2px solid var(--ring); outline-offset: 2px; }}
-  /* Un filet gauche coloré n'a jamais d'angle arrondi. */
+  /* A colored left rule never has a rounded corner. */
   [data-rule-left] {{ border-radius: 0 !important; box-shadow: inset 3px 0 0 var(--primary); }}
 }}
 """
 (ROOT / 'admin/theme/rubrel.css').write_text(css)
-print('admin/theme/rubrel.css régénéré')
+print('admin/theme/rubrel.css regenerated')

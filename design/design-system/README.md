@@ -1,173 +1,173 @@
 # Rubrel
 
-**Un CMS composé avec soin.** Rubrel est un CMS open source en Go, pensé pour l'IA, porté par RuBee. Son identité vient de l'imprimerie et de l'édition : du papier, de l'encre, une seule couleur — le cinabre des rubricateurs, qui peignaient autrefois les lettrines en rouge — et une typographie qui fait la hiérarchie.
+**A carefully composed CMS.** Rubrel is an open-source CMS in Go, built for AI, backed by RuBee. Its identity comes from printing and publishing: paper, ink, a single color (the cinnabar of the rubricators, who once painted drop caps in red), and typography that carries the hierarchy.
 
-Ce design system couvre la marque et l'interface d'administration. L'admin est construite sur **shadcn/ui** (React, Radix) : les tokens portent directement les noms des variables shadcn, si bien que `tokens.css` remplace le thème par défaut sans adaptation.
+This design system covers the brand and the admin interface. The admin is built on **shadcn/ui** (React, Radix): the tokens use the shadcn variable names directly, so `tokens.css` replaces the default theme with no adaptation.
 
-## Principes
+## Principles
 
-1. **Papier et encre.** Fond chaud `surface-100`, texte `ink`, surfaces posées en `surface-0`, zones en retrait en `surface-200`. Pas de blanc pur ni de noir pur.
-2. **Une seule couleur.** `cinabre` signe la marque, les lettrines et l'action principale. Elle occupe moins de 10 % d'un écran. Les couleurs de statut restent petites et toujours accompagnées d'une icône et d'un libellé.
-3. **La typographie fait la hiérarchie.** Bodoni Moda pour les titres et les lettrines, Schibsted Grotesk pour tout le reste, IBM Plex Mono pour les données. On hiérarchise par la taille et la graisse avant la couleur.
-4. **Filets plutôt qu'ombres.** Les surfaces se séparent par des filets `rule` de 1 px. Seules les surfaces flottantes (menus, palette ⌘K, dialogues) portent `shadow-overlay`.
-5. **Calme par défaut, dense sur demande.** Densité confortable par défaut, compacte au choix de chaque utilisateur. Les réglages avancés sont repliés.
+1. **Paper and ink.** Warm `surface-100` background, `ink` text, raised surfaces in `surface-0`, recessed areas in `surface-200`. No pure white, no pure black.
+2. **A single color.** `cinabre` signs the brand, the drop caps, and the primary action. It takes up less than 10% of a screen. Status colors stay small and are always paired with an icon and a label.
+3. **Typography carries the hierarchy.** Bodoni Moda for headings and drop caps, Schibsted Grotesk for everything else, IBM Plex Mono for data. Hierarchy comes from size and weight before color.
+4. **Rules rather than shadows.** Surfaces are separated by 1 px `rule` lines. Only floating surfaces (menus, ⌘K palette, dialogs) carry `shadow-overlay`.
+5. **Calm by default, dense on request.** Comfortable density by default, compact at each user's choice. Advanced settings are collapsed.
 
-## Ce que Rubrel s'interdit
+## What Rubrel forbids itself
 
-Pour rester reconnaissable et éviter le déjà-vu des produits IA :
+To stay recognizable and avoid the déjà vu of AI products:
 
-- aucun dégradé, aucun effet de verre ni de flou, aucun néon ;
-- aucune étincelle ✨ ni baguette magique pour signaler l'IA (voir « L'IA dans l'interface ») ;
-- aucun emoji dans l'interface, aucune illustration 3D, aucun personnage ;
-- aucune carte à bordure gauche colorée, aucun violet ;
-- un filet gauche coloré (élément de navigation actif, citation, ligne marquée) n'a **jamais d'angle arrondi** : filet et arrondi ne se combinent pas ;
-- pas de vocabulaire « magique » : on dit ce que fait l'outil (« Proposer un texte alternatif »), pas « Laissez l'IA faire la magie ».
+- no gradients, no glass or blur effects, no neon;
+- no ✨ sparkles or magic wands to signal AI (see "AI in the interface");
+- no emoji in the interface, no 3D illustrations, no characters;
+- no cards with a colored left border, no purple;
+- a colored left rule (active navigation item, quote, highlighted row) **never has a rounded corner**: rule and rounding do not combine;
+- no "magic" vocabulary: say what the tool does ("Suggest alt text"), not "Let AI work its magic".
 
 ## Logo
 
-> **À redessiner.** Le produit s'appelle désormais Rubrel (ADR 0035). Le logo ci-dessous est celui de l'ancien nom : le mot « lettrine » est vectorisé dans les SVG et l'icône repose sur un L. Il reste en place jusqu'à la nouvelle version, qui suivra les mêmes règles (Schibsted Grotesk 700, icône géométrique en réserve dans le carré cinabre).
+> **To be redrawn.** The product is now called Rubrel (ADR 0035). The logo below belongs to the former name: the word "lettrine" is outlined in the SVGs and the icon is based on an L. It stays in place until the new version, which will follow the same rules (Schibsted Grotesk 700, geometric icon knocked out of the cinnabar square).
 
-Le logo associe une **icône** et le mot **« lettrine »**.
+The logo combines an **icon** and the word **"lettrine"**.
 
-- **Icône** : un carré cinabre aux angles `radius-md`, dans lequel un **L** géométrique est réservé en papier, accompagné d'un **bloc** carré. Le L, c'est la lettrine et le texte ; le bloc, c'est le page builder. Elle fonctionne seule de 16 px à l'icône d'application.
-- **Mot** : « lettrine » en minuscules, Schibsted Grotesk 700, approche −0,03 em. La graisse reprend l'épaisseur des traits de l'icône ; la ligne de base s'aligne sur le pied du L. Le texte est vectorisé : rien à recomposer.
-- **Répartition des rôles typographiques** : le logo est du côté de l'interface (Schibsted) ; Bodoni Moda reste la voix éditoriale (titres, signature lettrine dans les contenus).
+- **Icon**: a cinnabar square with `radius-md` corners, in which a geometric **L** is knocked out in paper, alongside a square **block**. The L stands for the drop cap and the text; the block stands for the page builder. It works on its own from 16 px up to the app icon.
+- **Word**: "lettrine" in lowercase, Schibsted Grotesk 700, tracking −0.03 em. The weight matches the stroke thickness of the icon; the baseline aligns with the foot of the L. The text is outlined: nothing to re-typeset.
+- **Division of typographic roles**: the logo sits on the interface side (Schibsted); Bodoni Moda remains the editorial voice (headings, drop-cap signature in entries).
 
-| Fichier | Usage |
+| File | Usage |
 | --- | --- |
-| `assets/Logos/lettrine-wordmark.svg` | Logotype sur fond clair (cinabre + encre) |
-| `assets/Logos/lettrine-wordmark-sombre.svg` | Logotype sur fond sombre (cinabre du thème Encre + papier) |
-| `assets/Logos/lettrine-wordmark-encre.svg` | Logotype une couleur, encre `#1A1714`, pour l'impression et les documents |
-| `assets/Logos/lettrine-monogramme.svg` | Favicon, icône d'application, avatar |
-| `assets/Logos/lettrine-monogramme-encre.svg` | Icône une couleur |
+| `assets/Logos/lettrine-wordmark.svg` | Wordmark on a light background (cinnabar + ink) |
+| `assets/Logos/lettrine-wordmark-sombre.svg` | Wordmark on a dark background (Ink theme cinnabar + paper) |
+| `assets/Logos/lettrine-wordmark-encre.svg` | Single-color wordmark, ink `#1A1714`, for print and documents |
+| `assets/Logos/lettrine-monogramme.svg` | Favicon, app icon, avatar |
+| `assets/Logos/lettrine-monogramme-encre.svg` | Single-color icon |
 
-- **Zone de protection** : la moitié de la largeur de l'icône tout autour du logotype.
-- **Taille minimale** : 120 px de large pour le logotype, 16 px pour l'icône seule.
-- **Interdits** : changer les couleurs, déformer, ajouter un effet, recomposer le mot dans une autre police, mettre le logo sur une photo chargée.
-- Le mot est vectorisé depuis Schibsted Grotesk (licence OFL) ; l'icône est purement géométrique.
+- **Clear space**: half the width of the icon all around the wordmark.
+- **Minimum size**: 120 px wide for the wordmark, 16 px for the icon alone.
+- **Forbidden**: changing the colors, distorting, adding an effect, re-typesetting the word in another typeface, placing the logo on a busy photo.
+- The word is outlined from Schibsted Grotesk (OFL license); the icon is purely geometric.
 
-## Couleurs
+## Colors
 
-Deux thèmes : **Papier** (clair, par défaut) et **Encre** (sombre). Chaque couleur porte une note d'usage dans `tokens.json`.
+Two themes: **Paper** (light, default) and **Ink** (dark). Each color carries a usage note in `tokens.json`.
 
-| Rôle | Token | Papier | Encre |
+| Role | Token | Paper | Ink |
 | --- | --- | --- | --- |
-| Fond de page | `surface-100` | `#F7F3EC` | `#15130F` |
-| Cartes, champs | `surface-0` | `#FFFDF9` | `#1D1A16` |
-| Zones en retrait | `surface-200` | `#EFE9DE` | `#0F0D0B` |
-| Texte | `ink` | `#1A1714` | `#EFE8DC` |
-| Texte secondaire | `ink-muted` | `#5E574E` | `#A89F92` |
-| Filet | `rule` | `#DDD4C6` | `#36312A` |
-| Bordure de contrôle | `rule-strong` | `#8C8274` | `#7A7166` |
-| Marque | `cinabre` | `#B8361A` | `#F0643F` |
-| Succès / Publié | `vert-imprimerie` | `#2D6A4C` | `#6CC096` |
-| Avertissement / En relecture | `ocre` | `#8A5A00` | `#E2B254` |
-| Erreur / Destruction | `bordeaux` | `#8C1D45` | `#F08AAE` |
-| Information / IA / Planifié | `bleu-prusse` | `#1F4E79` | `#86B6E6` |
+| Page background | `surface-100` | `#F7F3EC` | `#15130F` |
+| Cards, fields | `surface-0` | `#FFFDF9` | `#1D1A16` |
+| Recessed areas | `surface-200` | `#EFE9DE` | `#0F0D0B` |
+| Text | `ink` | `#1A1714` | `#EFE8DC` |
+| Secondary text | `ink-muted` | `#5E574E` | `#A89F92` |
+| Rule | `rule` | `#DDD4C6` | `#36312A` |
+| Control border | `rule-strong` | `#8C8274` | `#7A7166` |
+| Brand | `cinabre` | `#B8361A` | `#F0643F` |
+| Success / Published | `vert-imprimerie` | `#2D6A4C` | `#6CC096` |
+| Warning / In review | `ocre` | `#8A5A00` | `#E2B254` |
+| Error / Destructive | `bordeaux` | `#8C1D45` | `#F08AAE` |
+| Information / AI / Scheduled | `bleu-prusse` | `#1F4E79` | `#86B6E6` |
 
-**Règles**
+**Rules**
 
-- Tout texte atteint au moins 4,5:1 sur son fond, dans les deux thèmes ; les bordures de contrôle et l'anneau de focus au moins 3:1.
-- `bordeaux` (erreur) se distingue de `cinabre` (marque) par sa luminosité et sa teinte : une erreur ne ressemble jamais à un bouton principal.
-- Un statut n'est jamais porté par la couleur seule : icône + libellé, toujours.
-- `lettrine` reste cinabre en toutes circonstances ; seul `primary` suit la personnalisation client.
+- All text reaches at least 4.5:1 against its background, in both themes; control borders and the focus ring at least 3:1.
+- `bordeaux` (error) differs from `cinabre` (brand) in lightness and hue: an error never looks like a primary button.
+- A status is never conveyed by color alone: icon + label, always.
+- `lettrine` stays cinnabar in all circumstances; only `primary` follows client customization.
 
-## Typographie
+## Typography
 
-| Famille | Rôle | Fichiers |
+| Family | Role | Files |
 | --- | --- | --- |
-| **Bodoni Moda** (OFL) | Titres, lettrines, logo. Jamais sous 24 px, jamais pour un contrôle. | `fonts/BodoniModa-*.woff2` |
-| **Schibsted Grotesk** (OFL) | Toute l'interface : texte, libellés, boutons, tableaux. Dessinée pour un groupe de presse. | `fonts/SchibstedGrotesk-*.woff2` |
-| **IBM Plex Mono** (OFL) | Slugs, identifiants, raccourcis clavier, nombres en colonne. | `fonts/IBMPlexMono-*.woff2` |
+| **Bodoni Moda** (OFL) | Headings, drop caps, logo. Never below 24 px, never for a control. | `fonts/BodoniModa-*.woff2` |
+| **Schibsted Grotesk** (OFL) | The whole interface: text, labels, buttons, tables. Designed for a press group. | `fonts/SchibstedGrotesk-*.woff2` |
+| **IBM Plex Mono** (OFL) | Slugs, identifiers, keyboard shortcuts, numbers in columns. | `fonts/IBMPlexMono-*.woff2` |
 
-- Texte d'interface par défaut : `body` (14/20). Texte long : `body-lg` (16/24) limité à `reading-max` (720 px).
-- Nombres dans les tableaux : chiffres à chasse fixe (`font-variant-numeric: tabular-nums`) ou `data`.
-- Capitales réservées à `overline`, toujours espacées de 0,08 em.
-- Les polices sont auto-hébergées (sous-ensemble latin, accents français compris) : aucun appel à un service tiers.
+- Default interface text: `body` (14/20). Long text: `body-lg` (16/24) limited to `reading-max` (720 px).
+- Numbers in tables: fixed-width figures (`font-variant-numeric: tabular-nums`) or `data`.
+- Capitals reserved for `overline`, always letter-spaced at 0.08 em.
+- Fonts are self-hosted (Latin subset, French accents included): no call to a third-party service.
 
-## La lettrine, signature de l'interface
+## The drop cap, signature of the interface
 
-Une grande initiale `lettrine` (Bodoni Moda Bold 96 px, couleur `lettrine`) ouvre les moments calmes de l'interface, **une seule par écran** :
+A large `lettrine` initial (Bodoni Moda Bold 96 px, `lettrine` color) opens the calm moments of the interface, **only one per screen**:
 
-- les états vides (« **A**ucun article pour l'instant… ») ;
-- l'écran de connexion et l'accueil d'un nouveau site ;
-- le premier paragraphe des articles du panneau d'aide.
+- empty states ("**N**o articles yet…");
+- the login screen and the welcome screen of a new site;
+- the first paragraph of help panel articles.
 
-Jamais dans un tableau, un formulaire dense ou une notification.
+Never in a table, a dense form, or a notification.
 
-## Mise en page de l'admin
+## Admin layout
 
-- **Structure** : barre latérale `sidebar-width` (248 px, repliable en icônes), barre supérieure `topbar-height` (56 px) avec fil d'Ariane, recherche ⌘K, aide et compte ; contenu limité à `content-max` (1 200 px) sur les listes et réglages.
-- **Écran d'édition** : éditeur au centre (texte limité à `reading-max`), inspecteur à droite `inspector-width` (320 px) pour statut, publication, classifications, SEO ; barre d'actions collante en haut (Enregistrer le brouillon, Aperçu, Publier).
-- **Grille** : multiples de 4 px (`space-1` à `space-9`), marges de page `space-7` (32 px).
-- **Densité** : Confortable (`control-height` 36 px, `row-height` 48 px) ou Compacte (30 px / 36 px), réglée par utilisateur ; seules les hauteurs et rembourrages changent, jamais la taille du texte.
-- **Écrans** : admin complète dès 1 024 px ; en dessous, lecture, relecture et publication rapide.
+- **Structure**: `sidebar-width` sidebar (248 px, collapsible to icons), `topbar-height` top bar (56 px) with breadcrumb, ⌘K search, help, and account; content limited to `content-max` (1,200 px) on lists and settings.
+- **Edit screen**: editor in the center (text limited to `reading-max`), `inspector-width` inspector on the right (320 px) for status, publishing, taxonomies, SEO; sticky action bar at the top (Save draft, Preview, Publish).
+- **Grid**: multiples of 4 px (`space-1` to `space-9`), page margins `space-7` (32 px).
+- **Density**: Comfortable (`control-height` 36 px, `row-height` 48 px) or Compact (30 px / 36 px), set per user; only heights and paddings change, never the text size.
+- **Screens**: full admin from 1,024 px; below that, reading, review, and quick publishing.
 
-## Composants : shadcn/ui d'abord
+## Components: shadcn/ui first
 
-Règle : **on prend le composant shadcn/ui, on le thème avec les tokens, on ne le redessine pas.** On ne crée un composant que s'il n'existe nulle part dans les bibliothèques déjà retenues.
+Rule: **take the shadcn/ui component, theme it with the tokens, do not redesign it.** A component is created only if it exists nowhere in the libraries already chosen.
 
-| Besoin de l'admin | Composant retenu | Déjà dans le projet |
+| Admin need | Chosen component | Already in the project |
 | --- | --- | --- |
-| Boutons, champs, sélecteurs, cases, onglets, dialogues, menus, infobulles | shadcn/ui (Radix) | Oui (base de l'admin) |
-| Palette ⌘K | shadcn `Command` (cmdk) | Oui |
-| Éditeur d'articles | Plate (Plate UI suit le modèle shadcn) | Oui |
-| Page builder | Puck, thémé par les variables CSS | Oui |
-| Tableaux de contenus | shadcn `Data Table` (TanStack Table) | Inclus avec shadcn |
-| Formulaires générés depuis le schéma | shadcn `Form` (react-hook-form) | Inclus avec shadcn |
-| Dates et calendrier | shadcn `Calendar` (react-day-picker) | Inclus avec shadcn |
-| Notifications | shadcn `Sonner` | Inclus avec shadcn |
-| Graphiques du tableau de bord | shadcn `Chart` (Recharts) | Inclus avec shadcn |
-| Visites guidées | driver.js, thémé par les tokens | Oui |
-| Envoi de fichiers | Zone de dépôt shadcn + client tus | tusd côté serveur ; on renonce au tableau de bord Uppy pour ne pas ajouter un second style |
-| Icônes | Lucide (licence ISC), icônes par défaut de shadcn | Inclus avec shadcn |
+| Buttons, fields, selects, checkboxes, tabs, dialogs, menus, tooltips | shadcn/ui (Radix) | Yes (admin foundation) |
+| ⌘K palette | shadcn `Command` (cmdk) | Yes |
+| Article editor | Plate (Plate UI follows the shadcn model) | Yes |
+| Page builder | Puck, themed through CSS variables | Yes |
+| Entry tables | shadcn `Data Table` (TanStack Table) | Included with shadcn |
+| Forms generated from the schema | shadcn `Form` (react-hook-form) | Included with shadcn |
+| Dates and calendar | shadcn `Calendar` (react-day-picker) | Included with shadcn |
+| Notifications | shadcn `Sonner` | Included with shadcn |
+| Dashboard charts | shadcn `Chart` (Recharts) | Included with shadcn |
+| Guided tours | driver.js, themed with the tokens | Yes |
+| File uploads | shadcn drop zone + tus client | tusd on the server side; the Uppy dashboard is dropped so as not to add a second style |
+| Icons | Lucide (ISC license), shadcn's default icons | Included with shadcn |
 
-**Composants propres à Rubrel** (absents des bibliothèques) : `HelpHint` et le panneau d'aide contextuelle, `StatusBadge`, `AiSuggestion` (annotations de l'IA), l'état vide à lettrine, l'inspecteur de l'éditeur. Ils sont construits avec les primitives shadcn (Popover, Badge, Sheet).
+**Rubrel-specific components** (absent from the libraries): `HelpHint` and the contextual help panel, `StatusBadge`, `AiSuggestion` (AI annotations), the drop-cap empty state, the editor inspector. They are built with shadcn primitives (Popover, Badge, Sheet).
 
-## L'IA dans l'interface
+## AI in the interface
 
-L'IA ne scintille pas : elle **annote, comme un correcteur sur une épreuve**.
+AI does not sparkle: it **annotates, like a proofreader on a proof**.
 
-- **Marque** : l'astérisme **⁂** (signe typographique de note), en `assist`, devant chaque action ou suggestion de l'IA. Jamais d'étincelle ni de robot.
-- **Suggestions** : présentées comme des corrections d'épreuve — texte proposé souligné en `assist`, texte retiré barré, note en marge sur fond `assist-soft`, avec **Accepter** / **Refuser**. Rien n'est appliqué sans validation.
-- **Libellés** : verbes concrets (« Proposer un texte alternatif », « Traduire en anglais »), et mention du modèle utilisé dans le détail de la suggestion.
+- **Mark**: the asterism **⁂** (typographic note sign), in `assist`, in front of every AI action or suggestion. Never a sparkle or a robot.
+- **Suggestions**: presented as proof corrections: proposed text underlined in `assist`, removed text struck through, margin note on an `assist-soft` background, with **Accept** / **Reject**. Nothing is applied without approval.
+- **Labels**: concrete verbs ("Suggest alt text", "Translate to English"), and mention of the model used in the suggestion details.
 
-## Aide contextuelle
+## Contextual help
 
-Chaque champ, écran et action peut porter une aide, en quatre niveaux : indice (`caption`, `ink-muted`) sous le champ ; bouton **?** ouvrant une bulle (`popover`, `shadow-overlay`) ; panneau d'aide latéral ; visite guidée (driver.js aux couleurs du système). Les modules fournissent leur aide ; l'agence peut la surcharger par site. La bulle cite sa source (« Aide du module SEO »).
+Every field, screen, and action can carry help, at four levels: hint (`caption`, `ink-muted`) below the field; **?** button opening a bubble (`popover`, `shadow-overlay`); side help panel; guided tour (driver.js in the system's colors). Modules provide their own help; the agency can override it per site. The bubble cites its source ("SEO module help").
 
-## Iconographie
+## Iconography
 
-Lucide, trait de 1,5 px (au lieu de 2 par défaut, plus proche de la finesse du Bodoni), tailles 16 et 20 px, couleur du texte voisin. Une icône seule a toujours un libellé accessible. Pas d'icônes pleines, sauf les pastilles de statut.
+Lucide, 1.5 px stroke (instead of the default 2, closer to the fineness of Bodoni), sizes 16 and 20 px, color of the neighboring text. An icon on its own always has an accessible label. No filled icons, except status dots.
 
-## Voix et ton
+## Voice and tone
 
-- **Français et anglais dès la v1**, l'anglais étant une traduction, pas une adaptation libre.
-- **Vouvoiement**, phrases courtes, verbes d'action sur les boutons (« Publier », « Enregistrer le brouillon »), jamais « OK ».
-- **Messages d'erreur** : ce qui s'est passé, puis quoi faire (« Le titre est obligatoire. Ajoutez-en un pour enregistrer. »). Pas de point d'exclamation.
-- **Traduction** : prévoir 30 % de longueur en plus, aucun texte dans les images, pluriels gérés par l'outil de traduction, dates et nombres au format de la langue (« 12 décembre 2026 », « 1 240 »).
+- **English and French from v1**: English is the source language (ADR 0036), French a faithful translation, not a free adaptation.
+- **Formal "vous"** in French, short sentences, action verbs on buttons ("Publish", "Save draft"), never "OK".
+- **Error messages**: what happened, then what to do ("The title is required. Add one to save."). No exclamation marks.
+- **Translation**: allow 30% more length, no text in images, plurals handled by the translation tool, dates and numbers in the language's format ("12 décembre 2026", "1 240").
 
-## Personnalisation client
+## Client customization
 
-Une marque blanche légère, sans abîmer l'identité :
+A light white-label, without damaging the identity:
 
-- logo du client en tête de la barre latérale ;
-- `primary` et `primary-foreground` remplaçables par la couleur du client, **refusés si le contraste tombe sous 4,5:1** (l'admin propose alors une variante plus sombre) ;
-- jamais modifiables : `surface-*`, `ink*`, couleurs de statut, `lettrine`, typographies ;
-- mention « Propulsé par Rubrel » et monogramme en pied de barre latérale.
+- client logo at the top of the sidebar;
+- `primary` and `primary-foreground` replaceable by the client's color, **rejected if contrast falls below 4.5:1** (the admin then suggests a darker variant);
+- never modifiable: `surface-*`, `ink*`, status colors, `lettrine`, typefaces;
+- "Powered by Rubrel" mention and monogram at the foot of the sidebar.
 
-## Mode sombre
+## Dark mode
 
-Le thème **Encre** n'inverse pas simplement les couleurs : le papier devient une encre chaude (`#15130F`), le cinabre s'éclaircit (`#F0643F`) pour garder son contraste, et les couleurs de statut passent en tons clairs. Choix par utilisateur : Papier, Encre ou Système.
+The **Ink** theme does not simply invert the colors: the paper becomes a warm ink (`#15130F`), the cinnabar lightens (`#F0643F`) to keep its contrast, and the status colors switch to light tones. Per-user choice: Paper, Ink, or System.
 
-## Accessibilité
+## Accessibility
 
-Cible RGAA 4 / WCAG 2.2 AA : contrastes ci-dessus, focus visible (`ring`, 2 px, décalé de 2 px), navigation complète au clavier (héritée de Radix), cibles d'au moins 24 px, mouvements réduits respectés, aucune information portée par la couleur seule.
+Target RGAA 4 / WCAG 2.2 AA: contrasts above, visible focus (`ring`, 2 px, offset by 2 px), full keyboard navigation (inherited from Radix), targets of at least 24 px, reduced motion respected, no information conveyed by color alone.
 
-## Implémentation
+## Implementation
 
-- `tokens.css` (généré depuis `tokens.json`) définit les variables CSS ; les noms shadcn (`background`, `primary`, `ring`, `sidebar`…) y sont déjà. Le thème Encre s'active par `data-theme="dark"` sur `<html>` ; pour shadcn, appliquer aussi la classe `.dark`.
-- Tailwind 4 : exposer les variables dans `@theme inline` (`--color-primary: var(--primary)`, etc.).
-- `--radius` de shadcn = `radius-sm` (4 px) : les composants restent nets, presque à angle vif.
-- Densité : attribut `data-density="compact"` sur `<html>` qui remplace `--control-height` et `--row-height` par leurs valeurs compactes.
-- Toutes les bibliothèques citées sont sous licence MIT, ISC ou OFL (polices), compatibles avec la licence MIT de Rubrel.
+- `tokens.css` (generated from `tokens.json`) defines the CSS variables; the shadcn names (`background`, `primary`, `ring`, `sidebar`…) are already there. The Ink theme is enabled with `data-theme="dark"` on `<html>`; for shadcn, also apply the `.dark` class.
+- Tailwind 4: expose the variables in `@theme inline` (`--color-primary: var(--primary)`, etc.).
+- shadcn's `--radius` = `radius-sm` (4 px): components stay crisp, almost square-cornered.
+- Density: `data-density="compact"` attribute on `<html>`, which replaces `--control-height` and `--row-height` with their compact values.
+- All the libraries cited are under the MIT, ISC, or OFL (fonts) license, compatible with Rubrel's MIT license.

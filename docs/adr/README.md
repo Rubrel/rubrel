@@ -1,82 +1,83 @@
-# Décisions d'architecture (ADR)
+# Architecture decision records (ADR)
 
-Format MADR court : contexte, décision, conséquences, statut. Une nouvelle décision prend le numéro libre suivant (`NNNN-titre.md`) et passe par la relecture d'Olivier (zone protégée).
+Short MADR format: context, decision, consequences, status. A new decision takes the next free number (`NNNN-title.md`) and goes through Olivier's review (protected zone).
 
-La numérotation 0001 à 0017 reprend la table de `docs/specs/Technique.md` ; les décisions de `docs/DECISIONS.md` absentes de cette table sont numérotées à partir de 0018.
+Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions from `docs/DECISIONS.md` missing from that table are numbered from 0018.
 
-| N° | Décision | Statut |
+| No. | Decision | Status |
 | --- | --- | --- |
-| 0001 | [Laravel Go comme socle applicatif](0001-laravel-go-comme-socle-applicatif.md) | Accepté |
-| 0002 | [PostgreSQL unique : JSONB, plein texte et pgvector](0002-postgresql-unique-jsonb-plein-texte-et-pgvector.md) | Accepté |
-| 0003 | [Schéma de contenu hybride, versionné en base et exportable en fichiers](0003-schema-de-contenu-hybride-versionne-en-base-et-exportable-en.md) | Accepté |
-| 0004 | [JSON Schema comme source unique, validé par santhosh-tekuri/jsonschema](0004-json-schema-comme-source-unique-valide-par-santhosh-tekuri-j.md) | Accepté |
-| 0005 | [Huma pour l'API publique, isolé derrière notre couche](0005-huma-pour-l-api-publique-isole-derriere-notre-couche.md) | Accepté |
-| 0006 | [Plate pour les articles, Puck pour les pages](0006-plate-pour-les-articles-puck-pour-les-pages.md) | Accepté |
-| 0007 | [React SSR comme moteur de référence, templ en second moteur](0007-react-ssr-comme-moteur-de-reference-templ-en-second-moteur.md) | Accepté |
-| 0008 | [IA organisée par tâches et profils ; écritures IA en brouillon](0008-ia-organisee-par-taches-et-profils-ecritures-ia-en-brouillon.md) | Accepté |
-| 0009 | [Extensions : modules Go puis plugins WebAssembly (wazero)](0009-extensions-modules-go-puis-plugins-webassembly-wazero.md) | Accepté |
-| 0010 | [Licence MIT du cœur, dépendances compatibles uniquement](0010-licence-mit-du-coeur-dependances-compatibles-uniquement.md) | Accepté |
-| 0011 | Grammaire de requête et format d'erreur de l'API | À rédiger (numéro réservé) |
-| 0012 | Stratégie de cache et d'invalidation | À rédiger (numéro réservé) |
-| 0013 | Modèle de permissions et de jetons | À rédiger (numéro réservé) |
-| 0014 | [Registre unique des capacités](0014-registre-unique-des-capacites.md) | Accepté |
-| 0015 | [Skills de site au format Agent Skills, stockés comme contenus versionnés](0015-skills-de-site-au-format-agent-skills-stockes-comme-contenus.md) | Accepté |
-| 0016 | [Agents de site : rôle dédié, brouillon obligatoire, journal](0016-agents-de-site-role-dedie-brouillon-obligatoire-journal.md) | Accepté |
-| 0017 | [Points d'extension typés : événements, filtres, intercepteurs et conteneur de services](0017-points-d-extension-types.md) | Proposé |
-| 0018 | [Valkey pour le cache et les files](0018-valkey-pour-le-cache-et-les-files.md) | Accepté |
-| 0019 | [Contrat des types de champs en six points](0019-contrat-des-types-de-champs-en-six-points.md) | Accepté |
-| 0020 | [MCP : SDK Go officiel, spécification 2026-07-28](0020-mcp-sdk-go-officiel-specification-2026-07-28.md) | Accepté |
-| 0021 | [AGENTS.md et skills pour les développeurs](0021-agents-md-et-skills-pour-les-developpeurs.md) | Accepté |
-| 0022 | [Lecture par les agents : Markdown négocié, llms.txt, Content Signals, WebMCP](0022-lecture-par-les-agents-markdown-negocie-llms-txt-content-sig.md) | Accepté |
-| 0023 | [Trafic des agents : Web Bot Auth et politique par agent](0023-trafic-des-agents-web-bot-auth-et-politique-par-agent.md) | Accepté |
-| 0024 | [AI Act art. 50 : traçabilité de l'IA par contenu et par bloc](0024-ai-act-art-50-tracabilite-de-l-ia-par-contenu-et-par-bloc.md) | Accepté |
-| 0025 | [Reportés après la v1.0 : agents multi-étapes, A2A, commerce par agents](0025-reportes-apres-la-v1-0-agents-multi-etapes-a2a-commerce-par.md) | Accepté |
-| 0026 | [Médias : imgproxy, tusd et Uppy](0026-medias-imgproxy-tusd-et-uppy.md) | Accepté |
-| 0027 | [Recherche : PostgreSQL et pgvector, Bleve ou Meilisearch CE](0027-recherche-postgresql-et-pgvector-bleve-ou-meilisearch-ce.md) | Accepté |
-| 0028 | [Admin : React, Inertia, shadcn/ui, icônes Lucide](0028-admin-react-inertia-shadcn-ui-icones-lucide.md) | Accepté |
-| 0029 | [Visites guidées : driver.js](0029-visites-guidees-driver-js.md) | Accepté |
-| 0030 | [Charte Rubrel : papier et encre](0030-charte-rubrel-papier-et-encre.md) | Accepté |
-| 0031 | [Options d'interface v1](0031-options-d-interface-v1.md) | Accepté |
-| 0032 | [Logo Lettrine](0032-logo-lettrine.md) | Accepté, à redessiner (voir 0035) |
-| 0033 | [Porteur du projet : RuBee](0033-porteur-du-projet-rubee.md) | Accepté |
-| 0034 | [Nom du produit : Lettrine](0034-nom-du-produit-lettrine.md) | Remplacé par 0035 |
-| 0035 | [Nom du produit : Rubrel](0035-nom-du-produit-rubrel.md) | Accepté |
+| 0001 | [Laravel Go as the application foundation](0001-laravel-go-as-application-foundation.md) | Accepted |
+| 0002 | [Single PostgreSQL: JSONB, full text and pgvector](0002-single-postgresql-jsonb-full-text-and-pgvector.md) | Accepted |
+| 0003 | [Hybrid content schema, versioned in the database and exportable to files](0003-hybrid-content-schema-versioned-in-db-exportable-to-files.md) | Accepted |
+| 0004 | [JSON Schema as the single source, validated by santhosh-tekuri/jsonschema](0004-json-schema-as-single-source-validated-by-jsonschema.md) | Accepted |
+| 0005 | [Huma for the public API, isolated behind our layer](0005-huma-for-the-public-api-behind-our-layer.md) | Accepted |
+| 0006 | [Plate for articles, Puck for pages](0006-plate-for-articles-puck-for-pages.md) | Accepted |
+| 0007 | [React SSR as the reference engine, templ as the second engine](0007-react-ssr-reference-engine-templ-second-engine.md) | Accepted |
+| 0008 | [AI organized by tasks and profiles; AI writes as drafts](0008-ai-by-tasks-and-profiles-ai-writes-as-drafts.md) | Accepted |
+| 0009 | [Extensions: Go modules, then WebAssembly plugins (wazero)](0009-extensions-go-modules-then-webassembly-plugins.md) | Accepted |
+| 0010 | [MIT license for the core, compatible dependencies only](0010-mit-core-license-compatible-dependencies-only.md) | Accepted |
+| 0011 | API query grammar and error format | To be written (number reserved) |
+| 0012 | Cache and invalidation strategy | To be written (number reserved) |
+| 0013 | Permission and token model | To be written (number reserved) |
+| 0014 | [Single capability registry](0014-single-capability-registry.md) | Accepted |
+| 0015 | [Site skills in the Agent Skills format, stored as versioned entries](0015-site-skills-in-agent-skills-format-stored-as-entries.md) | Accepted |
+| 0016 | [Site agents: dedicated role, mandatory draft, log](0016-site-agents-dedicated-role-mandatory-draft-log.md) | Accepted |
+| 0017 | [Typed extension points: events, filters, interceptors and service container](0017-typed-extension-points.md) | Proposed |
+| 0018 | [Valkey for cache and queues](0018-valkey-for-cache-and-queues.md) | Accepted |
+| 0019 | [Six-point field type contract](0019-six-point-field-type-contract.md) | Accepted |
+| 0020 | [MCP: official Go SDK, 2026-07-28 specification](0020-mcp-official-go-sdk-specification-2026-07-28.md) | Accepted |
+| 0021 | [AGENTS.md and skills for developers](0021-agents-md-and-skills-for-developers.md) | Accepted |
+| 0022 | [Agent reading: negotiated Markdown, llms.txt, Content Signals, WebMCP](0022-agent-reading-negotiated-markdown-llms-txt-webmcp.md) | Accepted |
+| 0023 | [Agent traffic: Web Bot Auth and per-agent policy](0023-agent-traffic-web-bot-auth-and-per-agent-policy.md) | Accepted |
+| 0024 | [AI Act art. 50: AI traceability per entry and per block](0024-ai-act-art-50-ai-traceability-per-entry-and-block.md) | Accepted |
+| 0025 | [Deferred until after v1.0: multi-step agents, A2A, agentic commerce](0025-deferred-after-v1-0-multi-step-agents-a2a-agentic-commerce.md) | Accepted |
+| 0026 | [Media: imgproxy, tusd and Uppy](0026-media-imgproxy-tusd-and-uppy.md) | Accepted |
+| 0027 | [Search: PostgreSQL and pgvector, Bleve or Meilisearch CE](0027-search-postgresql-and-pgvector-bleve-or-meilisearch-ce.md) | Accepted |
+| 0028 | [Admin: React, Inertia, shadcn/ui, Lucide icons](0028-admin-react-inertia-shadcn-ui-lucide-icons.md) | Accepted |
+| 0029 | [Guided tours: driver.js](0029-guided-tours-driver-js.md) | Accepted |
+| 0030 | [Rubrel brand: paper and ink](0030-rubrel-brand-paper-and-ink.md) | Accepted |
+| 0031 | [v1 interface options](0031-v1-interface-options.md) | Accepted |
+| 0032 | [Lettrine logo](0032-lettrine-logo.md) | Accepted, to be redrawn (see 0035) |
+| 0033 | [Project backer: RuBee](0033-project-backer-rubee.md) | Accepted |
+| 0034 | [Product name: Lettrine](0034-product-name-lettrine.md) | Superseded by 0035 |
+| 0035 | [Product name: Rubrel](0035-product-name-rubrel.md) | Accepted |
+| 0036 | [English as the repository language](0036-english-as-the-repository-language.md) | Accepted |
 
-## Correspondance avec `docs/DECISIONS.md`
+## Mapping to `docs/DECISIONS.md`
 
-Chaque ligne de `DECISIONS.md` est couverte par exactement un ADR.
+Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`.
 
-| Ligne de DECISIONS.md | ADR |
+| DECISIONS.md row | ADR |
 | --- | --- |
-| Socle › Langage et framework | [0001](0001-laravel-go-comme-socle-applicatif.md) |
-| Socle › Base de données | [0002](0002-postgresql-unique-jsonb-plein-texte-et-pgvector.md) |
-| Socle › Modèle de contenu | [0003](0003-schema-de-contenu-hybride-versionne-en-base-et-exportable-en.md) |
-| API et IA › Validation | [0004](0004-json-schema-comme-source-unique-valide-par-santhosh-tekuri-j.md) |
-| API et IA › API publique | [0005](0005-huma-pour-l-api-publique-isole-derriere-notre-couche.md) |
-| Édition et rendu › Articles | [0006](0006-plate-pour-les-articles-puck-pour-les-pages.md) |
-| Édition et rendu › Pages | [0006](0006-plate-pour-les-articles-puck-pour-les-pages.md) |
-| Édition et rendu › Rendu du site | [0007](0007-react-ssr-comme-moteur-de-reference-templ-en-second-moteur.md) |
-| API et IA › IA | [0008](0008-ia-organisee-par-taches-et-profils-ecritures-ia-en-brouillon.md) |
-| Édition et rendu › Extensions | [0009](0009-extensions-modules-go-puis-plugins-webassembly-wazero.md) |
-| Structure › Licence | [0010](0010-licence-mit-du-coeur-dependances-compatibles-uniquement.md) |
-| Capacités, skills et agents › Registre des capacités | [0014](0014-registre-unique-des-capacites.md) |
-| Capacités, skills et agents › Skills de site | [0015](0015-skills-de-site-au-format-agent-skills-stockes-comme-contenus.md) |
-| Capacités, skills et agents › Agents de site | [0016](0016-agents-de-site-role-dedie-brouillon-obligatoire-journal.md) |
-| Socle › Cache et files | [0018](0018-valkey-pour-le-cache-et-les-files.md) |
-| Socle › Contrat des champs | [0019](0019-contrat-des-types-de-champs-en-six-points.md) |
-| API et IA › MCP | [0020](0020-mcp-sdk-go-officiel-specification-2026-07-28.md) |
-| Capacités, skills et agents › MCP | [0020](0020-mcp-sdk-go-officiel-specification-2026-07-28.md) |
-| Capacités, skills et agents › Skills pour développeurs | [0021](0021-agents-md-et-skills-pour-les-developpeurs.md) |
-| Capacités, skills et agents › Lecture par les agents | [0022](0022-lecture-par-les-agents-markdown-negocie-llms-txt-content-sig.md) |
-| Capacités, skills et agents › Trafic des agents | [0023](0023-trafic-des-agents-web-bot-auth-et-politique-par-agent.md) |
-| Capacités, skills et agents › AI Act art. 50 | [0024](0024-ai-act-art-50-tracabilite-de-l-ia-par-contenu-et-par-bloc.md) |
-| Capacités, skills et agents › Plus tard | [0025](0025-reportes-apres-la-v1-0-agents-multi-etapes-a2a-commerce-par.md) |
-| Édition et rendu › Médias | [0026](0026-medias-imgproxy-tusd-et-uppy.md) |
-| Édition et rendu › Recherche | [0027](0027-recherche-postgresql-et-pgvector-bleve-ou-meilisearch-ce.md) |
-| Interface d'administration › Socle | [0028](0028-admin-react-inertia-shadcn-ui-icones-lucide.md) |
-| Interface d'administration › Visites guidées | [0029](0029-visites-guidees-driver-js.md) |
-| Interface d'administration › Charte | [0030](0030-charte-rubrel-papier-et-encre.md) |
-| Interface d'administration › Options v1 | [0031](0031-options-d-interface-v1.md) |
-| Interface d'administration › Logo | [0032](0032-logo-lettrine.md) |
-| Structure › Porteur | [0033](0033-porteur-du-projet-rubee.md) |
-| Structure › Nom | [0035](0035-nom-du-produit-rubrel.md) (remplace [0034](0034-nom-du-produit-lettrine.md)) |
+| Foundation › Language and framework | [0001](0001-laravel-go-as-application-foundation.md) |
+| Foundation › Database | [0002](0002-single-postgresql-jsonb-full-text-and-pgvector.md) |
+| Foundation › Content model | [0003](0003-hybrid-content-schema-versioned-in-db-exportable-to-files.md) |
+| API and AI › Validation | [0004](0004-json-schema-as-single-source-validated-by-jsonschema.md) |
+| API and AI › Public API | [0005](0005-huma-for-the-public-api-behind-our-layer.md) |
+| Editing and rendering › Articles | [0006](0006-plate-for-articles-puck-for-pages.md) |
+| Editing and rendering › Pages | [0006](0006-plate-for-articles-puck-for-pages.md) |
+| Editing and rendering › Site rendering | [0007](0007-react-ssr-reference-engine-templ-second-engine.md) |
+| API and AI › AI | [0008](0008-ai-by-tasks-and-profiles-ai-writes-as-drafts.md) |
+| Editing and rendering › Extensions | [0009](0009-extensions-go-modules-then-webassembly-plugins.md) |
+| Structure › License | [0010](0010-mit-core-license-compatible-dependencies-only.md) |
+| Capabilities, skills and agents › Capability registry | [0014](0014-single-capability-registry.md) |
+| Capabilities, skills and agents › Site skills | [0015](0015-site-skills-in-agent-skills-format-stored-as-entries.md) |
+| Capabilities, skills and agents › Site agents | [0016](0016-site-agents-dedicated-role-mandatory-draft-log.md) |
+| Foundation › Cache and queues | [0018](0018-valkey-for-cache-and-queues.md) |
+| Foundation › Field contract | [0019](0019-six-point-field-type-contract.md) |
+| API and AI › MCP | [0020](0020-mcp-official-go-sdk-specification-2026-07-28.md) |
+| Capabilities, skills and agents › MCP | [0020](0020-mcp-official-go-sdk-specification-2026-07-28.md) |
+| Capabilities, skills and agents › Developer skills | [0021](0021-agents-md-and-skills-for-developers.md) |
+| Capabilities, skills and agents › Agent reading | [0022](0022-agent-reading-negotiated-markdown-llms-txt-webmcp.md) |
+| Capabilities, skills and agents › Agent traffic | [0023](0023-agent-traffic-web-bot-auth-and-per-agent-policy.md) |
+| Capabilities, skills and agents › AI Act art. 50 | [0024](0024-ai-act-art-50-ai-traceability-per-entry-and-block.md) |
+| Capabilities, skills and agents › Later | [0025](0025-deferred-after-v1-0-multi-step-agents-a2a-agentic-commerce.md) |
+| Editing and rendering › Media | [0026](0026-media-imgproxy-tusd-and-uppy.md) |
+| Editing and rendering › Search | [0027](0027-search-postgresql-and-pgvector-bleve-or-meilisearch-ce.md) |
+| Admin interface › Foundation | [0028](0028-admin-react-inertia-shadcn-ui-lucide-icons.md) |
+| Admin interface › Guided tours | [0029](0029-guided-tours-driver-js.md) |
+| Admin interface › Brand | [0030](0030-rubrel-brand-paper-and-ink.md) |
+| Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
+| Admin interface › Logo | [0032](0032-lettrine-logo.md) |
+| Structure › Backer | [0033](0033-project-backer-rubee.md) |
+| Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

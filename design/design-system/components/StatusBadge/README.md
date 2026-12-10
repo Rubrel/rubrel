@@ -1,15 +1,15 @@
 # StatusBadge
 
-Badge de statut de publication, construit sur le `Badge` de shadcn/ui avec une icône obligatoire.
+Publishing status badge, built on the shadcn/ui `Badge` with a mandatory icon.
 
-| Statut | Fond | Texte |
+| Status | Background | Text |
 | --- | --- | --- |
-| Brouillon | `muted` | `muted-foreground`, cercle pointillé |
-| En relecture | `ocre-soft` | `warning` |
-| Planifié | `bleu-prusse-soft` | `info`, avec la date |
-| Publié | `vert-imprimerie-soft` | `success` |
-| Archivé | transparent, bordure `border` | `muted-foreground` |
+| Draft | `muted` | `muted-foreground`, dotted circle |
+| In review | `ocre-soft` | `warning` |
+| Scheduled | `bleu-prusse-soft` | `info`, with the date |
+| Published | `vert-imprimerie-soft` | `success` |
+| Archived | transparent, `border` border | `muted-foreground` |
 
-- Rayon `radius-xs`, hauteur 24 px, texte 12 px graisse 500.
-- Le libellé est toujours présent : la couleur ne porte jamais seule l'information.
-- Le cinabre n'est jamais utilisé pour un statut.
+- Radius `radius-xs`, height 24 px, text 12 px weight 500.
+- The label is always present: color never conveys the information alone.
+- Cinnabar is never used for a status.

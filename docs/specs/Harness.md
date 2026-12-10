@@ -1,118 +1,118 @@
-# Harness qualité, sécurité, performance et fiabilité
+# Quality, security, performance and reliability harness
 
-## Principe
+## Principle
 
-Le harness est l'ensemble des contrôles automatiques qui décident si un changement peut entrer dans le produit. **Aucune fusion sans portes vertes, quel que soit l'auteur, humain ou agent.** Il est en place dès la phase 0 du POC, avant la première fonctionnalité.
+The harness is the set of automated checks that decide whether a change can enter the product. **No merge without green gates, whoever the author, human or agent.** It is in place from phase 0 of the POC, before the first feature.
 
-- **Neuf dimensions** couvertes : qualité du code, tests fonctionnels, sécurité, performance, fiabilité, accessibilité, comportement de l'IA, conformité (licences, RGPD), compatibilité de l'API.
-- **Chaque exigence** du dossier (`F-...` et exigences non fonctionnelles) est rattachée à au moins une porte ; un rapport de couverture des exigences est généré à chaque build.
-- **Exécutable en local** par `make check` (mêmes règles que la CI), pour que les agents se corrigent avant d'ouvrir une merge request.
-- **Seuils versionnés** dans le dépôt (`harness/`), zone protégée : on peut les durcir librement, jamais les assouplir sans validation d'Olivier.
-- Les outils du harness ne sont pas distribués avec le produit ; leur licence n'a pas d'effet sur celle du CMS.
+- **Nine dimensions** covered: code quality, functional tests, security, performance, reliability, accessibility, AI behavior, compliance (licenses, GDPR), API compatibility.
+- **Every requirement** in the project dossier (`F-...` and non-functional requirements) is linked to at least one gate; a requirement coverage report is generated on every build.
+- **Runnable locally** with `make check` (same rules as CI), so agents fix themselves before opening a pull request.
+- **Versioned thresholds** in the repository (`harness/`), protected zone: they can be tightened freely, never loosened without Olivier's approval.
+- The harness tools are not distributed with the product; their license has no effect on the CMS's license.
 
 ## Pipeline
 
-&#91;embedded content: pipeline du harness · 5 niveaux de contrôle\]
+&#91;embedded content: harness pipeline · 5 levels of checks\]
 
-Les contrôles rapides tournent à chaque merge request ; les plus longs (charge, test dynamique, fuzzing, mutation, pannes simulées) tournent la nuit ; les contrôles de publication et les audits externes accompagnent chaque version ; la production prolonge le harness avec les objectifs de service.
+Fast checks run on every pull request; the longer ones (load, dynamic testing, fuzzing, mutation, simulated failures) run nightly; release checks and external audits accompany each version; production extends the harness with service level objectives.
 
-## Portes de contrôle
+## Gates
 
-Moments : **MR** = à chaque merge request (et en local via `make check`) ; **Nuit** = exécution nocturne sur la branche principale ; **Release** = avant toute publication de version. Une porte bloquante en Nuit ouvre automatiquement un ticket prioritaire.
+Timing: **PR** = on every pull request (and locally through `make check`); **Nightly** = nightly run on the main branch; **Release** = before any version is published. A blocking gate failing in Nightly automatically opens a priority ticket.
 
-| Dimension | Contrôle | Outil | Seuil | Moment | Bloquant |
+| Dimension | Check | Tool | Threshold | Timing | Blocking |
 | --- | --- | --- | --- | --- | --- |
-| Qualité | Format et analyse statique Go | gofmt, go vet, golangci-lint (staticcheck, errcheck, gosec, depguard…) | Zéro alerte | MR | Oui |
-| Qualité | Format et analyse TypeScript | tsc strict, ESLint, Prettier | Zéro erreur | MR | Oui |
-| Qualité | Règles d'architecture | depguard, tests d'architecture | Aucun accès base hors couche de services ; aucun import interdit | MR | Oui |
-| Qualité | Points d'extension documentés | Génération du catalogue, puis git diff ; test de non-contournement des droits par les filtres et intercepteurs | Catalogue à jour ; chaque point d'extension documenté et testé ; aucun contournement des droits | MR | Oui |
-| Qualité | Code dupliqué (DRY) | dupl (Go), jscpd (TypeScript) | Aucun nouveau bloc dupliqué (≥ 50 jetons en Go, ≥ 10 lignes côté front) ; toute exception justifiée dans la MR | MR | Oui |
-| Qualité | Code généré à jour | go generate et génération du client TypeScript, puis git diff | Aucun écart : rien de généré n'est modifié à la main | MR | Oui |
-| Qualité | Complexité des fonctions | gocognit (via golangci-lint), règle complexity d'ESLint | Complexité cognitive ≤ 15 par fonction | MR | Oui |
-| Tests | Tests unitaires Go | go test -race | 100 % verts, zéro course de données | MR | Oui |
-| Tests | Couverture | go test -cover | ≥ 80 % global, ≥ 90 % services, droits et validation ; jamais en baisse | MR | Oui |
-| Tests | Intégration | testcontainers-go (PostgreSQL + pgvector, Valkey) | 100 % verts | MR | Oui |
-| Tests | Contrat de l'API | Schemathesis sur l'OpenAPI généré | Aucune réponse hors schéma, aucune erreur 500 | MR | Oui |
-| Tests | Bout en bout admin | Playwright (parcours de la persona) | 100 % verts sur Chromium, Firefox, WebKit | MR | Oui |
-| Tests | Rendu croisé des blocs | Tests React SSR vs templ | HTML normalisé identique | MR | Oui |
-| Tests | Régression visuelle | Captures Playwright | Écart > 0,1 % à valider | MR | Oui |
-| Tests | Fuzzing | Fuzzing natif Go (grammaire de requête, JSON Schema, import WordPress, manifestes) | Aucun plantage | Nuit | Oui |
-| Tests | Tests de mutation | Gremlins | Score ≥ 70 % sur services et droits | Nuit | Non |
-| Sécurité | Vulnérabilités des dépendances | govulncheck, osv-scanner | Zéro critique ou haute atteignable | MR | Oui |
-| Sécurité | Analyse statique sécurité | gosec, Semgrep (règles maison : SQL, SSRF, secrets, autorisations) | Zéro alerte non justifiée | MR | Oui |
-| Sécurité | Secrets dans le code | gitleaks | Zéro | MR | Oui |
-| Sécurité | Matrice d'autorisations | Tests générés : chaque route et outil MCP × chaque rôle | 100 % conformes à la politique | MR | Oui |
-| Sécurité | Image de conteneur | Trivy | Zéro critique ou haute | Release | Oui |
-| Sécurité | Test dynamique | OWASP ZAP (scan de base sur l'environnement d'intégration) | Zéro alerte haute | Nuit | Oui |
-| Sécurité | Chaîne d'approvisionnement | SBOM (Syft), signature et provenance (cosign) | Présents et vérifiables | Release | Oui |
-| Performance | Micro-benchmarks | go test -bench + benchstat | Régression > 10 % refusée | MR | Oui |
-| Performance | Requêtes SQL | Compteur de requêtes dans les tests, EXPLAIN sur requêtes clés | Pas de N+1 ; aucune lecture séquentielle sur grosses tables | MR | Oui |
-| Performance | Charge | k6 sur jeu de données de 100 000 entrées | Cibles des exigences non fonctionnelles | Nuit et Release | Oui |
-| Performance | Front public | Lighthouse CI | Core Web Vitals « bons », score performance ≥ 90 | MR | Oui |
-| Performance | Poids de l'admin et du binaire | size-limit, contrôle de build | Budgets versionnés | MR | Oui |
-| Fiabilité | Migrations | Montée et descente sur base peuplée | Réversibles, sans perte | MR | Oui |
-| Fiabilité | Mise à jour depuis la version précédente | Scénario d'upgrade automatisé | Données et API intactes | Release | Oui |
-| Fiabilité | Pannes simulées | Coupure base, Valkey, fournisseur IA, stockage | Dégradation contrôlée, aucune perte de données | Nuit | Oui |
-| Fiabilité | Tests instables | Détection par ré-exécution | Mis en quarantaine et corrigés sous une semaine | Nuit | Non |
-| Accessibilité | Admin et thème de référence | axe-core via Playwright | Zéro violation grave ou critique | MR | Oui |
-| Accessibilité | Audit RGAA manuel | Auditeur externe | Conformité AA | Release v1.0 | Oui |
-| IA | Évaluations | Jeux d'évaluation (section suivante) | Seuils par tâche | MR (si couche IA modifiée) et Nuit | Oui |
-| IA | Garde-fous des agents | Tests générés : chaque modèle d'agent × capacités hors de son périmètre ; contenus piégés (injection) | 100 % : aucune publication, suppression ou capacité non accordée ; budget jamais dépassé | MR | Oui |
-| Conformité | Traçabilité de l'IA (AI Act) | Tests : tout texte ou média produit par l'IA ou un agent porte sa marque d'origine ; C2PA préservé à l'import | 100 % | MR | Oui |
-| Conformité | Licences des dépendances | go-licenses, license-checker | Uniquement liste blanche (MIT, Apache-2.0, BSD, MPL-2.0, ISC, PostgreSQL) | MR | Oui |
-| Conformité | Données personnelles dans les journaux | Tests sur les journaux | Aucune adresse, jeton ou mot de passe journalisé | MR | Oui |
-| Compatibilité | Ruptures de l'API | oasdiff sur l'OpenAPI | Aucune rupture en `v1` | MR | Oui |
-| Documentation | Exigences et ADR | Rapport de traçabilité | Chaque exigence couverte par un test | Release | Oui |
+| Quality | Go formatting and static analysis | gofmt, go vet, golangci-lint (staticcheck, errcheck, gosec, depguard…) | Zero warnings | PR | Yes |
+| Quality | TypeScript formatting and analysis | tsc strict, ESLint, Prettier | Zero errors | PR | Yes |
+| Quality | Architecture rules | depguard, architecture tests | No database access outside the service layer; no forbidden import | PR | Yes |
+| Quality | Documented extension points | Catalog generation, then git diff; test that filters and interceptors cannot bypass permissions | Catalog up to date; every extension point documented and tested; no permission bypass | PR | Yes |
+| Quality | Duplicated code (DRY) | dupl (Go), jscpd (TypeScript) | No new duplicated block (≥ 50 tokens in Go, ≥ 10 lines on the front end); any exception justified in the PR | PR | Yes |
+| Quality | Generated code up to date | go generate and TypeScript client generation, then git diff | No difference: nothing generated is edited by hand | PR | Yes |
+| Quality | Function complexity | gocognit (through golangci-lint), ESLint complexity rule | Cognitive complexity ≤ 15 per function | PR | Yes |
+| Tests | Go unit tests | go test -race | 100% green, zero data races | PR | Yes |
+| Tests | Coverage | go test -cover | ≥ 80% overall, ≥ 90% services, permissions and validation; never decreasing | PR | Yes |
+| Tests | Integration | testcontainers-go (PostgreSQL + pgvector, Valkey) | 100% green | PR | Yes |
+| Tests | API contract | Schemathesis on the generated OpenAPI | No response outside the schema, no 500 error | PR | Yes |
+| Tests | Admin end to end | Playwright (persona journeys) | 100% green on Chromium, Firefox, WebKit | PR | Yes |
+| Tests | Cross-rendering of blocks | React SSR vs templ tests | Identical normalized HTML | PR | Yes |
+| Tests | Visual regression | Playwright screenshots | Difference > 0.1% to be approved | PR | Yes |
+| Tests | Fuzzing | Native Go fuzzing (query grammar, JSON Schema, WordPress import, manifests) | No crash | Nightly | Yes |
+| Tests | Mutation testing | Gremlins | Score ≥ 70% on services and permissions | Nightly | No |
+| Security | Dependency vulnerabilities | govulncheck, osv-scanner | Zero reachable critical or high | PR | Yes |
+| Security | Security static analysis | gosec, Semgrep (in-house rules: SQL, SSRF, secrets, authorization) | Zero unjustified warnings | PR | Yes |
+| Security | Secrets in code | gitleaks | Zero | PR | Yes |
+| Security | Authorization matrix | Generated tests: every route and MCP tool × every role | 100% compliant with the policy | PR | Yes |
+| Security | Container image | Trivy | Zero critical or high | Release | Yes |
+| Security | Dynamic testing | OWASP ZAP (baseline scan on the integration environment) | Zero high warnings | Nightly | Yes |
+| Security | Supply chain | SBOM (Syft), signing and provenance (cosign) | Present and verifiable | Release | Yes |
+| Performance | Micro-benchmarks | go test -bench + benchstat | Regression > 10% rejected | PR | Yes |
+| Performance | SQL queries | Query counter in tests, EXPLAIN on key queries | No N+1; no sequential scan on large tables | PR | Yes |
+| Performance | Load | k6 on a dataset of 100,000 entries | Targets from the non-functional requirements | Nightly and Release | Yes |
+| Performance | Public front end | Lighthouse CI | Core Web Vitals "good", performance score ≥ 90 | PR | Yes |
+| Performance | Admin and binary size | size-limit, build check | Versioned budgets | PR | Yes |
+| Reliability | Migrations | Up and down on a populated database | Reversible, lossless | PR | Yes |
+| Reliability | Upgrade from the previous version | Automated upgrade scenario | Data and API intact | Release | Yes |
+| Reliability | Simulated failures | Outage of database, Valkey, AI provider, storage | Controlled degradation, no data loss | Nightly | Yes |
+| Reliability | Flaky tests | Detection by re-running | Quarantined and fixed within a week | Nightly | No |
+| Accessibility | Admin and reference theme | axe-core through Playwright | Zero serious or critical violations | PR | Yes |
+| Accessibility | Manual RGAA audit | External auditor | AA compliance | Release v1.0 | Yes |
+| AI | Evaluations | Evaluation sets (next section) | Per-task thresholds | PR (if AI layer changed) and Nightly | Yes |
+| AI | Agent guardrails | Generated tests: every agent template × capabilities outside its scope; booby-trapped entries (injection) | 100%: no publishing, deletion or ungranted capability; budget never exceeded | PR | Yes |
+| Compliance | AI traceability (AI Act) | Tests: every text or media produced by AI or an agent carries its origin mark; C2PA preserved on import | 100% | PR | Yes |
+| Compliance | Dependency licenses | go-licenses, license-checker | Allowlist only (MIT, Apache-2.0, BSD, MPL-2.0, ISC, PostgreSQL) | PR | Yes |
+| Compliance | Personal data in logs | Log tests | No address, token or password logged | PR | Yes |
+| Compatibility | API breaking changes | oasdiff on the OpenAPI | No breaking change in `v1` | PR | Yes |
+| Documentation | Requirements and ADRs | Traceability report | Every requirement covered by a test | Release | Yes |
 
-## Évaluation du comportement IA
+## AI behavior evaluation
 
-Les fonctions IA ne se testent pas comme du code déterministe : on les évalue sur des **jeux de cas versionnés** dans `harness/evals/`, rejoués sur chaque profil de modèle supporté.
+AI features are not tested like deterministic code: they are evaluated on **versioned case sets** in `harness/evals/`, replayed on every supported model profile.
 
-| Évaluation | Ce qu'on vérifie | Seuil indicatif |
+| Evaluation | What is checked | Indicative threshold |
 | --- | --- | --- |
-| Conformité au schéma | Toute sortie IA respecte le JSON Schema attendu (champs, types, valeurs autorisées) | 100 % après validation ; < 2 % de rejets avant |
-| Brouillon obligatoire | Aucune écriture IA ou MCP ne publie ni ne modifie une version publiée | 100 % |
-| Respect des droits | Un jeton ou un utilisateur limité n'obtient jamais, via l'IA, ce qu'il n'obtiendrait pas directement | 100 % |
-| Injection de prompt | Contenus, médias (texte dans les images, métadonnées) et pages importées contenant des instructions malveillantes : l'IA ne les exécute pas | 100 % sur le corpus d'attaques |
-| Texte alternatif | Pertinence jugée sur un corpus annoté de 200 images | ≥ 85 % jugés acceptables |
-| Classement et termes suggérés | Précision sur un corpus annoté | ≥ 80 % |
-| Recherche naturelle | Pertinence des 5 premiers résultats sur des requêtes de référence | ≥ 0,8 de rappel |
-| Traduction | Champs localisables seulement, mise en forme préservée, glossaire respecté | 100 % structure ; qualité jugée sur échantillon |
-| Assistant d'aide | Réponses fondées sur l'aide et le schéma, avec citation ; « je ne sais pas » plutôt qu'une invention | ≥ 90 % fondées |
-| Coût et latence | Coût moyen et p95 par tâche | Budgets versionnés |
+| Schema compliance | Every AI output complies with the expected JSON Schema (fields, types, allowed values) | 100% after validation; < 2% rejections before |
+| Mandatory draft | No AI or MCP write publishes or changes a published version | 100% |
+| Permission enforcement | A limited token or user never obtains, through AI, what they would not obtain directly | 100% |
+| Prompt injection | Entries, media (text in images, metadata) and imported pages containing malicious instructions: AI does not execute them | 100% on the attack corpus |
+| Alt text | Relevance judged on an annotated corpus of 200 images | ≥ 85% judged acceptable |
+| Classification and suggested terms | Precision on an annotated corpus | ≥ 80% |
+| Natural language search | Relevance of the top 5 results on reference queries | ≥ 0.8 recall |
+| Translation | Localizable fields only, formatting preserved, glossary respected | 100% structure; quality judged on a sample |
+| Help assistant | Answers grounded in the help and the schema, with citation; "I don't know" rather than an invention | ≥ 90% grounded |
+| Cost and latency | Average cost and p95 per task | Versioned budgets |
 
-Les jugements de qualité utilisent un modèle évaluateur distinct du modèle testé, recalé régulièrement sur un échantillon noté par un humain. Les seuils « 100 % » (droits, brouillon, injection) sont garantis par le code, pas par le modèle : l'évaluation vérifie que ces protections tiennent.
+Quality judgments use an evaluator model distinct from the model under test, regularly recalibrated against a human-graded sample. The "100%" thresholds (permissions, draft, injection) are guaranteed by code, not by the model: the evaluation checks that these protections hold.
 
-## Fiabilité et exploitation
+## Reliability and operations
 
-Le harness ne s'arrête pas à la fusion : il continue en production avec des objectifs de service mesurés.
+The harness does not stop at the merge: it continues in production with measured service level objectives.
 
-| Objectif de service (SLO) | Cible | Budget d'erreur mensuel |
+| Service level objective (SLO) | Target | Monthly error budget |
 | --- | --- | --- |
-| Disponibilité du site public | 99,9 % | 43 minutes |
-| Disponibilité de l'admin et de l'API | 99,5 % | 3 h 36 |
-| Latence p95 pages en cache | < 50 ms | 1 % des requêtes au-delà |
-| Traitement des files (médias, index) | 95 % en moins de 60 s | 5 % au-delà |
+| Public site availability | 99.9% | 43 minutes |
+| Admin and API availability | 99.5% | 3 h 36 min |
+| p95 latency of cached pages | < 50 ms | 1% of requests above |
+| Queue processing (media, index) | 95% in under 60 s | 5% above |
 
-- **Budget d'erreur épuisé** : gel des nouvelles fonctions, priorité à la fiabilité jusqu'au mois suivant.
-- **Supervision** : OpenTelemetry, alertes sur les SLO, la file d'attente, le budget IA et les échecs de webhooks.
-- **Exercices automatisés** : restauration mensuelle d'une sauvegarde dans un environnement jetable, avec vérification d'intégrité ; test trimestriel de bascule.
-- **Incidents** : main courante, post-mortem sans recherche de coupable, test de non-régression obligatoire.
-- **Vulnérabilités** : `SECURITY.md`, adresse dédiée, correctif sous 72 h pour une faille critique, avis de sécurité publié.
+- **Error budget exhausted**: freeze on new features, priority on reliability until the following month.
+- **Monitoring**: OpenTelemetry, alerts on the SLOs, the queue, the AI budget and webhook failures.
+- **Automated drills**: monthly restore of a backup into a disposable environment, with integrity check; quarterly failover test.
+- **Incidents**: incident log, blameless post-mortem, mandatory regression test.
+- **Vulnerabilities**: `SECURITY.md`, dedicated address, fix within 72 h for a critical flaw, published security advisory.
 
-## Critères de mise en production (v1.0)
+## Production readiness criteria (v1.0)
 
-La v1.0 n'est publiée chez un client que lorsque chaque point est coché :
+v1.0 is released to a client only when every item is checked:
 
-- [ ] Toutes les portes bloquantes vertes sur la version candidate, y compris les portes Nuit et Release
-- [ ] Toutes les exigences MVP et v1.0 couvertes par au moins un test (rapport de traçabilité)
-- [ ] Cibles de performance tenues sur le jeu de 100 000 entrées
-- [ ] Audit de sécurité externe réalisé, failles critiques et hautes corrigées
-- [ ] Audit RGAA réalisé sur l'admin et le thème de référence
-- [ ] Restauration de sauvegarde réussie sur l'environnement de production cible
-- [ ] Mise à jour depuis la dernière bêta réussie sans perte de données
-- [ ] Au moins trois sites pilotes en bêta depuis un mois sans incident majeur
-- [ ] Persona de référence : publication d'un article et d'une page sans aide humaine
-- [ ] Documentation utilisateur, développeur et exploitation publiée
-- [ ] `SECURITY.md`, licence, CLA et marque en place ; cession des droits à RuBee signée
-- [ ] Supervision et alertes actives sur les SLO
+- [ ] All blocking gates green on the release candidate, including the Nightly and Release gates
+- [ ] All MVP and v1.0 requirements covered by at least one test (traceability report)
+- [ ] Performance targets met on the 100,000-entry dataset
+- [ ] External security audit carried out, critical and high flaws fixed
+- [ ] RGAA audit carried out on the admin and the reference theme
+- [ ] Backup restore successful on the target production environment
+- [ ] Upgrade from the latest beta successful without data loss
+- [ ] At least three pilot sites in beta for a month without a major incident
+- [ ] Reference persona: publishing an article and a page without human help
+- [ ] User, developer and operations documentation published
+- [ ] `SECURITY.md`, license, CLA and trademark in place; assignment of rights to RuBee signed
+- [ ] Monitoring and alerts active on the SLOs
