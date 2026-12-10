@@ -1,0 +1,3 @@
+# osv-scanner configuration (protected zone). Every vulnerability is blocking, Medium included (stricter
+# than docs/specs/Harness.md). An [[IgnoredVulns]] entry needs an id, an ignoreUntil date and a reason,
+# and must be approved in its pull request.

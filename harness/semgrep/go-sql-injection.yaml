@@ -1,0 +1,26 @@
+rules:
+  - id: go-sql-injection
+    languages: [go]
+    severity: ERROR
+    message: >-
+      SQL built from a non-constant string. Pass values as query parameters ($1, $2…) and keep the
+      SQL text constant (docs/specs/Harness.md, security static analysis).
+    metadata:
+      category: security
+      cwe: "CWE-89: SQL Injection"
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$METHOD($Q, ...)
+          - pattern: $DB.$METHOD($CTX, $Q, ...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(Query|QueryRow|Exec|Prepare|Raw|Select|Get)(Context)?$
+      - metavariable-pattern:
+          metavariable: $Q
+          patterns:
+            - pattern-either:
+                - pattern: $A + $B
+                - pattern: fmt.Sprintf(...)
+                - pattern: strings.Join(...)
+                - pattern: strings.Replace(...)
+                - pattern: strings.ReplaceAll(...)
