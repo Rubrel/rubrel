@@ -4,7 +4,7 @@ Ordre conseillé. Chaque étape se termine par un critère vérifiable ; ne pas 
 
 ## Semaine 0 — préparer
 
-- [ ] Créer le dépôt (GitLab ou GitHub) au nom de RuBee, licence MIT, `AGENTS.md` à la racine.
+- [x] Créer le dépôt au nom de RuBee, licence MIT, `AGENTS.md` à la racine : [github.com/Rubrel/rubrel](https://github.com/Rubrel/rubrel), `main` protégée (PR et portes de la CI obligatoires).
 - [ ] Exporter le dossier de projet et l'étude en Markdown dans `docs/specs/`.
 - [ ] Convertir `docs/DECISIONS.md` en ADR numérotés dans `docs/adr/`.
 - [ ] Vérifier marque, domaine, licences de Laravel Go et d'Extism.
