@@ -5,11 +5,10 @@ export function App() {
     <main className="mx-auto max-w-2xl p-8">
       <h1 className="font-display text-title-1">Rubrel</h1>
       <p className="mt-4 text-muted-foreground">
-        Page de démonstration du harness : elle sert au contrôle d'accessibilité en attendant les écrans de
-        l'administration.
+        Harness demo page: it is used for the accessibility check until the admin screens are ready.
       </p>
       <button type="button" className="mt-6 rounded-sm bg-primary px-4 py-2 text-primary-foreground">
-        Créer un contenu
+        Create an entry
       </button>
     </main>
   );

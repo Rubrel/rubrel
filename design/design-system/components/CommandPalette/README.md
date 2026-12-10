@@ -1,10 +1,10 @@
 # CommandPalette
 
-Palette de commandes globale ⌘K, basée sur le `Command` de shadcn/ui (cmdk) : chercher un contenu, aller à un écran, lancer une action ou interroger l'assistant.
+Global ⌘K command palette, based on the shadcn/ui `Command` (cmdk): search for an entry, go to a screen, run an action, or query the assistant.
 
-- Groupes dans cet ordre : Contenus, Médias, Actions, Réglages, Assistant ; titres en `overline`.
-- Élément actif en `accent` (cinabre-soft) ; correspondances surlignées en `cinabre-soft`.
-- Métadonnées et raccourcis à droite en `data` (IBM Plex Mono).
-- Le groupe Assistant est marqué de l'astérisme ⁂ en `assist` ; la requête est envoyée telle quelle à l'IA, qui répond par des résultats, jamais par une action directe.
-- Fond `popover`, rayon `radius-lg`, ombre `shadow-overlay`, largeur 560 px.
-- Les modules ajoutent leurs commandes par l'API d'extension, jamais en modifiant la palette.
+- Groups in this order: Entries, Media, Actions, Settings, Assistant; headings in `overline`.
+- Active item in `accent` (cinabre-soft); matches highlighted in `cinabre-soft`.
+- Metadata and shortcuts on the right in `data` (IBM Plex Mono).
+- The Assistant group is marked with the asterism ⁂ in `assist`; the query is sent as is to the AI, which responds with results, never with a direct action.
+- `popover` background, radius `radius-lg`, shadow `shadow-overlay`, width 560 px.
+- Modules add their commands through the extension API, never by modifying the palette.

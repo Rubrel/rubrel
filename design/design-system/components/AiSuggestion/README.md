@@ -1,9 +1,9 @@
 # AiSuggestion
 
-Présentation des propositions de l'IA comme des corrections d'épreuve : texte retiré barré, texte proposé souligné, note en marge avec Accepter et Refuser.
+Presents AI proposals as proof corrections: removed text struck through, proposed text underlined, margin note with Accept and Reject.
 
-- Couleur unique `assist` (bleu de Prusse) pour tout ce qui vient de l'IA ; fond `assist-soft` pour la note et le texte inséré.
-- Marque : l'astérisme ⁂ en Bodoni Moda, jamais d'étincelle ni d'icône de robot.
-- La note dit **pourquoi** (« Phrase plus directe : 11 mots en moins ») et **qui** (tâche et profil de modèle, en `data`).
-- Rien n'est appliqué sans clic sur Accepter ; plusieurs suggestions se valident une par une ou toutes ensemble.
-- Le même composant sert aux traductions, textes alternatifs et classifications proposés.
+- A single color, `assist` (Prussian blue), for everything that comes from AI; `assist-soft` background for the note and the inserted text.
+- Mark: the asterism ⁂ in Bodoni Moda, never a sparkle or a robot icon.
+- The note says **why** ("More direct sentence: 11 fewer words") and **who** (task and model profile, in `data`).
+- Nothing is applied without a click on Accept; multiple suggestions are approved one by one or all at once.
+- The same component is used for proposed translations, alt texts, and taxonomies.

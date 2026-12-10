@@ -22,7 +22,7 @@ PLAYWRIGHT_INSTALL_FLAGS ?=
         front-node front-build front-test front-lint front-dup front-licenses front-a11y tools clean
 
 check: go-check front-check generate-check ci-lint ## All merge-request gates
-	@echo "make check : toutes les portes sont vertes."
+	@echo "make check: all gates are green."
 
 # --- Pinned Go tools (one stamp file per version: bumping a version reinstalls the tool) ---
 
@@ -68,7 +68,7 @@ front-check: front-build front-test front-lint front-dup front-licenses front-a1
 front-node:
 	@want="$$(cat .nvmrc)"; have="$$(node -p 'process.versions.node.split(".")[0]')"; \
 	if [[ "$$have" != "$$want" ]]; then \
-	  echo "Node $$want attendu (.nvmrc), Node $$have trouvé : utilisez la même version que la CI." >&2; exit 1; fi
+	  echo "Expected Node $$want (.nvmrc), found Node $$have: use the same version as CI." >&2; exit 1; fi
 
 $(ADMIN)/node_modules/.package-lock.json: $(ADMIN)/package-lock.json | front-node
 	$(NPM) ci

@@ -1,5 +1,5 @@
 # Harness thresholds (protected zone): tighten freely, never loosen without Olivier's approval.
-# Reference: docs/specs/Harness.md, "Portes de contrôle" table.
+# Reference: docs/specs/Harness.md, "Gates" table.
 version: "2"
 
 run:

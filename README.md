@@ -1,71 +1,71 @@
-# Rubrel — kit de démarrage v1
+# Rubrel — v1 starter kit
 
-CMS open source en Go (Laravel Go + PostgreSQL), pensé pour l'IA, porté par RuBee.
-Ce kit rassemble tout ce qui est décidé à ce jour pour démarrer le dépôt de la première version.
+Open-source CMS in Go (Laravel Go + PostgreSQL), designed for AI, backed by RuBee.
+This kit gathers everything decided so far to start the repository of the first version.
 
-## Contenu
+## Contents
 
-| Dossier | Ce qu'il contient | Usage |
+| Folder | What it contains | Use |
 | --- | --- | --- |
-| `AGENTS.md` | Règles de travail pour les agents de code (et les humains) | À la racine du futur dépôt, tel quel |
-| `docs/DECISIONS.md` | Les décisions prises, avec leur raison | Point de départ des ADR du dépôt |
-| `docs/PREMIERS-PAS.md` | Ordre de démarrage conseillé, du POC à l'alpha | Feuille de route des premières semaines |
-| `docs/specs/` | Emplacement des spécifications (dossier de projet à exporter ici) | Voir « Documents de référence » |
-| `design/design-system/` | Charte Rubrel : brand book (`README.md`), `tokens.json`, polices, logos, composants de référence | Source de vérité visuelle |
-| `design/maquettes/` | 6 écrans (dont Agents) de l'admin en HTML autonome + captures PNG | Référence d'intégration |
-| `tools/gen_theme.py` | Générateur du thème CSS depuis les tokens | Après toute modification de `tokens.json` |
-| `admin/theme/` | `rubrel.css` (Tailwind 4 + variables shadcn/ui, thèmes clair/sombre, densité), polices, `components.json` | Importé tel quel par `admin/src/app.css` (jamais copié : une seule source) |
+| `AGENTS.md` | Working rules for code agents (and humans) | At the root of the future repository, as is |
+| `docs/DECISIONS.md` | The decisions made, with their rationale | Starting point for the repository's ADRs |
+| `docs/GETTING-STARTED.md` | Recommended start order, from POC to alpha | Roadmap for the first weeks |
+| `docs/specs/` | Location of the specifications (project dossier to export here) | See "Reference documents" |
+| `design/design-system/` | Rubrel brand guidelines: brand book (`README.md`), `tokens.json`, fonts, logos, reference components | Visual source of truth |
+| `design/mockups/` | 6 admin screens (including Agents) as standalone HTML + PNG screenshots | Integration reference |
+| `tools/gen_theme.py` | Generator of the CSS theme from the tokens | After any change to `tokens.json` |
+| `admin/theme/` | `rubrel.css` (Tailwind 4 + shadcn/ui variables, light/dark themes, density), fonts, `components.json` | Imported as is by `admin/src/app.css` (never copied: a single source) |
 
-## Démarrer l'admin avec le thème
+## Starting the admin with the theme
 
-`admin/src/app.css` importe Tailwind puis `admin/theme/rubrel.css` directement : le thème n'est jamais copié,
-il est régénéré depuis les tokens (`make generate`), et la porte `generate-check` refuse toute modification à la main.
+`admin/src/app.css` imports Tailwind then `admin/theme/rubrel.css` directly: the theme is never copied,
+it is regenerated from the tokens (`make generate`), and the `generate-check` gate rejects any change made by hand.
 
 ```css
 @import "tailwindcss";
 @import "../theme/rubrel.css";
 ```
 
-shadcn/ui n'est pas encore initialisé (étape 2) : `npx shadcn@latest init`, puis remplacer `admin/components.json` par
-`admin/theme/components.json` et ajouter les composants (`button input select dialog command sheet tabs table badge tooltip`).
+shadcn/ui is not initialized yet (step 2): `npx shadcn@latest init`, then replace `admin/components.json` with
+`admin/theme/components.json` and add the components (`button input select dialog command sheet tabs table badge tooltip`).
 
-- Thème sombre « Encre » : `class="dark"` (ou `data-theme="dark"`) sur `<html>`.
-- Densité compacte : `data-density="compact"` ; utiliser `h-(--control-h)` et `h-(--row-h)` pour les contrôles et les lignes.
-- Marque blanche : seule `--primary` est surchargeable par client, refusée si le contraste est inférieur à 4,5:1.
-- Classes utiles : `font-display`, `text-title-1`, `bg-assist-soft`, `text-assist`, `shadow-overlay`, `rounded-sm`.
+- "Ink" dark theme: `class="dark"` (or `data-theme="dark"`) on `<html>`.
+- Compact density: `data-density="compact"`; use `h-(--control-h)` and `h-(--row-h)` for controls and rows.
+- White label: only `--primary` can be overridden per client, rejected if the contrast is below 4.5:1.
+- Useful classes: `font-display`, `text-title-1`, `bg-assist-soft`, `text-assist`, `shadow-overlay`, `rounded-sm`.
 
-`rubrel.css` est généré depuis `design/design-system/tokens.json` (régénérer avec `python3 tools/gen_theme.py`) : modifier les tokens, pas le CSS.
+`rubrel.css` is generated from `design/design-system/tokens.json` (regenerate with `python3 tools/gen_theme.py`): change the tokens, not the CSS.
 
-## Documents de référence (en ligne)
+## Reference documents (online)
 
-- Dossier de projet (vision et fonctionnel, technique, développement par agents, harness) : https://claude.ai/artifact/QcpZGKGXC8QcDVaJDr2rY6
-- Étude préalable (choix des briques, comparaisons, sources) : https://claude.ai/artifact/SrCDWcktp6ZqsvKJ1noWsf
-- Design system (version vivante, encore titrée « Lettrine ») : https://claude.ai/artifact/5BkfnNaQruHy2FNg2TsiaD
-- Maquettes de l'admin (version vivante, prototype cliquable) : https://claude.ai/artifact/TGo6UGbyjFdByCYQDBXRFv
+- Project dossier (vision and functional, technical, agent-driven development, harness): https://claude.ai/artifact/QcpZGKGXC8QcDVaJDr2rY6
+- Preliminary study (choice of building blocks, comparisons, sources): https://claude.ai/artifact/SrCDWcktp6ZqsvKJ1noWsf
+- Design system (living version, still titled "Lettrine"): https://claude.ai/artifact/5BkfnNaQruHy2FNg2TsiaD
+- Admin mockups (living version, clickable prototype): https://claude.ai/artifact/TGo6UGbyjFdByCYQDBXRFv
 
-Pour que les agents y aient accès hors ligne, exporter les deux documents en Markdown (menu ⋯ › Exporter, tous les onglets) dans `docs/specs/`.
+So that agents can access them offline, export both documents as Markdown (⋯ menu › Export, all tabs) into `docs/specs/`.
 
-## À faire avant d'ouvrir le dépôt
+## To do before opening the repository
 
-- Redessiner le logo pour le nom Rubrel (`design/design-system/assets/Logos/`, ADR 0032 et 0035).
-- Vérifier la disponibilité de la marque « Rubrel » (INPI, EUIPO) et du nom de domaine, puis déposer au nom de RuBee.
-- ~~Vérifier la licence de Laravel Go et celle d'Extism~~ : fait le 2026-12-10 (MIT ; BSD-3-Clause), voir ADR 0001 et 0009.
-- Formaliser par écrit : cession des droits d'Olivier à RuBee, accord avec les associés d'AmphiBee, absence de moyens AmphiBee (avocat et expert-comptable).
+- Redesign the logo for the Rubrel name (`design/design-system/assets/Logos/`, ADR 0032 and 0035).
+- Check the availability of the "Rubrel" trademark (INPI, EUIPO) and of the domain name, then register them in RuBee's name.
+- ~~Check the license of Laravel Go and that of Extism~~: done on 2026-12-10 (MIT; BSD-3-Clause), see ADR 0001 and 0009.
+- Put in writing: assignment of Olivier's rights to RuBee, agreement with the AmphiBee partners, no use of AmphiBee resources (lawyer and accountant).
 
-## Développer
+## Developing
 
-Prérequis : Go (version de `go.mod`, téléchargée automatiquement par la chaîne d'outils), Node (version de `.nvmrc`), Python 3, GNU Make.
+Prerequisites: Go (version from `go.mod`, downloaded automatically by the toolchain), Node (version from `.nvmrc`), Python 3, GNU Make.
 
 ```bash
-make check        # toutes les portes du harness, exactement comme la CI
-make go-check     # Go : build, test -race, golangci-lint (gocognit, dupl, gosec…), govulncheck, licences
-make front-check  # admin : build Vite, Vitest, ESLint, jscpd, licences npm, axe via Playwright
-make generate     # régénère le code généré (go generate, thème CSS) ; generate-check vérifie qu'il est à jour
+make check        # every harness gate, exactly like CI
+make go-check     # Go: build, test -race, golangci-lint (gocognit, dupl, gosec…), govulncheck, licenses
+make front-check  # admin: Vite build, Vitest, ESLint, jscpd, npm licenses, axe via Playwright
+make generate     # regenerates generated code (go generate, CSS theme); generate-check verifies it is up to date
 ```
 
-| Emplacement | Rôle |
+| Location | Role |
 | --- | --- |
-| `harness/` | Seuils et listes blanches du harness (zone protégée : durcir oui, assouplir jamais sans Olivier) |
-| `docs/adr/` | Décisions d'architecture, index dans `docs/adr/README.md` |
-| `core/` | Cœur Go |
-| `.github/` | CI (n'appelle que des cibles du `Makefile`) et gabarit de PR avec référence de spec obligatoire |
+| `harness/` | Harness thresholds and allowlists (protected zone: tighten yes, loosen never without Olivier) |
+| `docs/adr/` | Architecture decisions, index in `docs/adr/README.md` |
+| `core/` | Go core |
+| `.github/` | CI (only calls `Makefile` targets) and PR template with mandatory spec reference |

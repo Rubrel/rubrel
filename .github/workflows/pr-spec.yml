@@ -1,5 +1,5 @@
 # Spec-reference gate: the PR must cite a requirement (F-XXX-NN) or an ADR (ADR-NNNN) on the template's
-# "Spec :" line. Re-runs when the description changes (edited) without re-running the whole CI.
+# "Spec:" line. Re-runs when the description changes (edited) without re-running the whole CI.
 name: PR
 
 on:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   spec-ref:
-    name: Référence de spec
+    name: Spec reference
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

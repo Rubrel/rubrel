@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   go:
-    name: Go (build, test -race, golangci-lint, govulncheck, licences)
+    name: Go (build, test -race, golangci-lint, govulncheck, licenses)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,7 +29,7 @@ jobs:
       - run: make go-check
 
   front:
-    name: Front (build, Vitest, ESLint, jscpd, licences, axe)
+    name: Front (build, Vitest, ESLint, jscpd, licenses, axe)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,7 +41,7 @@ jobs:
       - run: make front-check PLAYWRIGHT_INSTALL_FLAGS=--with-deps
 
   generated:
-    name: Code généré à jour
+    name: Generated code up to date
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
