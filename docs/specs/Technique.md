@@ -306,4 +306,4 @@ Chaque décision structurante est consignée dans `docs/adr/` (contexte, options
 | 0014 | Registre unique des capacités, source des outils MCP, de la palette ⌘K, des agents et de WebMCP | À rédiger (avant le POC) |
 | 0015 | Skills au format Agent Skills, stockés comme contenus versionnés | À rédiger |
 | 0016 | Agents de site : droits d'un rôle, brouillon obligatoire, workflows durables | À rédiger |
-| 0017 | Points d'extension typés : événements, filtres, intercepteurs et conteneur de services | À rédiger (avant le POC) |
+| 0017 | Points d'extension typés : événements, filtres, intercepteurs et conteneur de services | Proposée (`docs/adr/0017-points-d-extension-types.md`) |

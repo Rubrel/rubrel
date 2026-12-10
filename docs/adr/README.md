@@ -22,7 +22,7 @@ La numérotation 0001 à 0017 reprend la table de `docs/specs/Technique.md` ; le
 | 0014 | [Registre unique des capacités](0014-registre-unique-des-capacites.md) | Accepté |
 | 0015 | [Skills de site au format Agent Skills, stockés comme contenus versionnés](0015-skills-de-site-au-format-agent-skills-stockes-comme-contenus.md) | Accepté |
 | 0016 | [Agents de site : rôle dédié, brouillon obligatoire, journal](0016-agents-de-site-role-dedie-brouillon-obligatoire-journal.md) | Accepté |
-| 0017 | Points d'extension typés : événements, filtres, intercepteurs et conteneur de services (avant le POC) | À rédiger (numéro réservé) |
+| 0017 | [Points d'extension typés : événements, filtres, intercepteurs et conteneur de services](0017-points-d-extension-types.md) | Proposé |
 | 0018 | [Valkey pour le cache et les files](0018-valkey-pour-le-cache-et-les-files.md) | Accepté |
 | 0019 | [Contrat des types de champs en six points](0019-contrat-des-types-de-champs-en-six-points.md) | Accepté |
 | 0020 | [MCP : SDK Go officiel, spécification 2026-07-28](0020-mcp-sdk-go-officiel-specification-2026-07-28.md) | Accepté |
