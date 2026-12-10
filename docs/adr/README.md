@@ -16,13 +16,13 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0008 | [AI organized by tasks and profiles; AI writes as drafts](0008-ai-by-tasks-and-profiles-ai-writes-as-drafts.md) | Accepted |
 | 0009 | [Extensions: Go modules, then WebAssembly plugins (wazero)](0009-extensions-go-modules-then-webassembly-plugins.md) | Accepted |
 | 0010 | [MIT license for the core, compatible dependencies only](0010-mit-core-license-compatible-dependencies-only.md) | Accepted |
-| 0011 | [API query grammar and error format](0011-api-query-grammar-and-error-format.md) | Proposed |
-| 0012 | [Cache and invalidation strategy](0012-cache-and-invalidation-strategy.md) | Proposed |
-| 0013 | [Permission and token model](0013-permission-and-token-model.md) | Proposed |
+| 0011 | [API query grammar and error format](0011-api-query-grammar-and-error-format.md) | Accepted |
+| 0012 | [Cache and invalidation strategy](0012-cache-and-invalidation-strategy.md) | Accepted |
+| 0013 | [Permission and token model](0013-permission-and-token-model.md) | Accepted |
 | 0014 | [Single capability registry](0014-single-capability-registry.md) | Accepted |
 | 0015 | [Site skills in the Agent Skills format, stored as versioned entries](0015-site-skills-in-agent-skills-format-stored-as-entries.md) | Accepted |
 | 0016 | [Site agents: dedicated role, mandatory draft, log](0016-site-agents-dedicated-role-mandatory-draft-log.md) | Accepted |
-| 0017 | [Typed extension points: events, filters, interceptors and service container](0017-typed-extension-points.md) | Proposed |
+| 0017 | [Typed extension points: events, filters, interceptors and service container](0017-typed-extension-points.md) | Accepted |
 | 0018 | [Valkey for cache and queues](0018-valkey-for-cache-and-queues.md) | Accepted |
 | 0019 | [Six-point field type contract](0019-six-point-field-type-contract.md) | Accepted |
 | 0020 | [MCP: official Go SDK, 2026-07-28 specification](0020-mcp-official-go-sdk-specification-2026-07-28.md) | Accepted |
