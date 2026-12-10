@@ -13,6 +13,8 @@ export type PropertySchema = {
   pattern?: string;
   format?: "uri";
   "x-rubrel-widget"?: "textarea";
+  // Role of the prop in the block's Markdown export; unmarked props are not exported.
+  "x-rubrel-markdown"?: "heading" | "paragraph" | "linkLabel" | "linkUrl";
 };
 
 // "none": a leaf block edited only through the inspector; "blocks": any blocks as children;
@@ -53,6 +55,7 @@ const PROPERTY_KEYS = new Set([
   "pattern",
   "format",
   "x-rubrel-widget",
+  "x-rubrel-markdown",
 ]);
 
 function fail(id: string, message: string): never {

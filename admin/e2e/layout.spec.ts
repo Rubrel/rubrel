@@ -90,3 +90,23 @@ test("a paragraph can be dragged into a column and back out", async ({ page }) =
   // The block keeps its id through both moves (AI provenance is attached to it).
   await expect(loose()).toHaveAttribute("data-id", id ?? "missing");
 });
+
+test("a selection can span blocks across columns", async ({ page }) => {
+  await insert(page, "columns");
+  await page.keyboard.type("Left text");
+  const columns = editor(page).locator('[data-block="column"]');
+  await columns.nth(1).locator("p").click();
+  await page.keyboard.type("Right text");
+
+  await columns
+    .nth(0)
+    .locator("p")
+    .click({ position: { x: 2, y: 5 } });
+  await columns
+    .nth(1)
+    .locator("p")
+    .click({ modifiers: ["Shift"], position: { x: 60, y: 5 } });
+  const selected = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+  expect(selected).toContain("Left text");
+  expect(selected).toContain("Right");
+});
