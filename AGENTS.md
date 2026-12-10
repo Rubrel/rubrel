@@ -6,7 +6,7 @@ Read this file in full before the first change.
 ## The project in one sentence
 
 A CMS in Go (Laravel Go, PostgreSQL JSONB + pgvector, Valkey) with a React admin (Inertia + shadcn/ui),
-a Plate article editor, a Puck page builder, a REST API described in OpenAPI 3.1 (Huma)
+a single block editor (Tiptap on ProseMirror) for all content, a REST API described in OpenAPI 3.1 (Huma)
 and a native MCP server. Core license: MIT.
 
 ## Two rules that override everything
@@ -24,7 +24,7 @@ and a native MCP server. Core license: MIT.
   and in the tests that cover it.
 - One change = one small PR, with its tests. The test is written before or with the code, never after the fact.
 - Every new architecture decision goes through an ADR (`docs/adr/NNNN-title.md`) reviewed by Olivier.
-- Isolate third-party building blocks (Laravel Go, Huma, Plate, Puck, imgproxy…) behind our own interfaces:
+- Isolate third-party building blocks (Laravel Go, Huma, Tiptap, imgproxy…) behind our own interfaces:
   Laravel Go is in beta, its APIs may change.
 - Dependencies: only MIT-compatible licenses (MIT, Apache-2.0, BSD, ISC, MPL-2.0, PostgreSQL).
   No GPL/AGPL dependency in the distributed product (example: driver.js yes, Shepherd no).

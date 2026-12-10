@@ -11,7 +11,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0003 | [Hybrid content schema, versioned in the database and exportable to files](0003-hybrid-content-schema-versioned-in-db-exportable-to-files.md) | Accepted |
 | 0004 | [JSON Schema as the single source, validated by santhosh-tekuri/jsonschema](0004-json-schema-as-single-source-validated-by-jsonschema.md) | Accepted |
 | 0005 | [Huma for the public API, isolated behind our layer](0005-huma-for-the-public-api-behind-our-layer.md) | Accepted |
-| 0006 | [Plate for articles, Puck for pages](0006-plate-for-articles-puck-for-pages.md) | Accepted |
+| 0006 | [Plate for articles, Puck for pages](0006-plate-for-articles-puck-for-pages.md) | Superseded by 0037 |
 | 0007 | [React SSR as the reference engine, templ as the second engine](0007-react-ssr-reference-engine-templ-second-engine.md) | Accepted |
 | 0008 | [AI organized by tasks and profiles; AI writes as drafts](0008-ai-by-tasks-and-profiles-ai-writes-as-drafts.md) | Accepted |
 | 0009 | [Extensions: Go modules, then WebAssembly plugins (wazero)](0009-extensions-go-modules-then-webassembly-plugins.md) | Accepted |
@@ -42,6 +42,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0034 | [Product name: Lettrine](0034-product-name-lettrine.md) | Superseded by 0035 |
 | 0035 | [Product name: Rubrel](0035-product-name-rubrel.md) | Accepted |
 | 0036 | [English as the repository language](0036-english-as-the-repository-language.md) | Accepted |
+| 0037 | [One block editor for all content](0037-one-block-editor-for-all-content.md) | Accepted |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -54,8 +55,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Foundation › Content model | [0003](0003-hybrid-content-schema-versioned-in-db-exportable-to-files.md) |
 | API and AI › Validation | [0004](0004-json-schema-as-single-source-validated-by-jsonschema.md) |
 | API and AI › Public API | [0005](0005-huma-for-the-public-api-behind-our-layer.md) |
-| Editing and rendering › Articles | [0006](0006-plate-for-articles-puck-for-pages.md) |
-| Editing and rendering › Pages | [0006](0006-plate-for-articles-puck-for-pages.md) |
+| Editing and rendering › Content editor | [0037](0037-one-block-editor-for-all-content.md) (supersedes [0006](0006-plate-for-articles-puck-for-pages.md)) |
 | Editing and rendering › Site rendering | [0007](0007-react-ssr-reference-engine-templ-second-engine.md) |
 | API and AI › AI | [0008](0008-ai-by-tasks-and-profiles-ai-writes-as-drafts.md) |
 | Editing and rendering › Extensions | [0009](0009-extensions-go-modules-then-webassembly-plugins.md) |

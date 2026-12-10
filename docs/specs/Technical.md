@@ -80,7 +80,7 @@ The Laravel spirit must not cost what makes Go strong:
 | File upload | tusd + Uppy | MIT | Resumable upload to S3 / Cellar |
 | Plugins | wazero | Apache-2.0 | Isolated WebAssembly execution (after v1.0) |
 | Admin | React, Inertia, shadcn/ui, Radix, cmdk, driver.js | MIT | Administration interface |
-| Editing | Puck (pages), Plate (articles) | MIT | Editors |
+| Editing | Tiptap on ProseMirror, one block editor for all content (ADR 0037) | MIT | Editor |
 | Front end | React SSR (reference), templ + templUI (second engine) | MIT | Theme rendering |
 | Search for large sites | Meilisearch Community Edition (module) | MIT | Hybrid search |
 
@@ -129,11 +129,11 @@ All interfaces (admin, public API, MCP, import) go through **the same service la
 
 ## Rendering and themes
 
-The core exposes a **rendering interface**; a theme chooses its engine. Entries stay typed JSON (Plate block tree, Puck tree), never stored HTML.
+The core exposes a **rendering interface**; a theme chooses its engine. Entries stay typed JSON (ProseMirror block tree, ADR 0037), never stored HTML.
 
 | Engine | Status | For what | Cost |
 | --- | --- | --- | --- |
-| React SSR (Inertia) | v1 reference | Rich themes; same components as the Puck preview | Node runtime for server rendering |
+| React SSR (Inertia) | v1 reference | Rich themes; same components as the editor's block preview | Node runtime for server rendering |
 | templ | Second engine (v1.0) | Performance-oriented themes, 100% Go | Each block in two versions |
 | Headless | From the MVP | Existing Next.js front ends | The front end is the project's responsibility |
 
@@ -295,7 +295,7 @@ Each structural decision is recorded in `docs/adr/` (context, options, decision,
 | 0003 | Hybrid schema versioned in the database, file export | Accepted |
 | 0004 | JSON Schema as the single source (validation, admin, API, MCP) | Accepted |
 | 0005 | Huma for the public API, isolated behind our layer | Accepted |
-| 0006 | Puck for pages, Plate for articles | Accepted |
+| 0006 | Puck for pages, Plate for articles | Superseded by 0037 (one block editor, Tiptap) |
 | 0007 | React SSR as the reference engine, templ as the second engine | Accepted |
 | 0008 | AI by tasks and profiles; AI writes as drafts | Accepted |
 | 0009 | Extensions: Go modules, then WebAssembly plugins (wazero) | Accepted |

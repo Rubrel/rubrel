@@ -39,8 +39,7 @@ Each row will become an ADR in the repository. Details and sources are in the pr
 
 | Topic | Decision |
 | --- | --- |
-| Articles | Plate: Markdown shortcuts while typing, pasted Markdown converted to blocks, `/` menu for special blocks |
-| Pages | Puck, with text editing directly in the blocks; the "Rich text" block embeds Plate; the inspector keeps the settings |
+| Content editor | One block editor for every content type (10 December 2026, replaces Plate for articles + Puck for pages): Tiptap (MIT) on ProseMirror, extended with Rubrel layout blocks (columns, group, section, theme blocks), a block registry derived from JSON Schema, a shadcn inspector, drag and drop, `/` menu and Markdown shortcuts; experience modeled on Gutenberg, whose GPL packages are excluded |
 | Site rendering | Both engines, chosen by the theme: React SSR as the reference, templ as the second engine, plus headless mode |
 | Media | imgproxy (transformations), tusd + Uppy (resumable upload) |
 | Search | Bleve or Meilisearch CE for full text, pgvector for meaning |
@@ -54,7 +53,7 @@ Each row will become an ADR in the repository. Details and sources are in the pr
 | Guided tours | driver.js (MIT), not Shepherd or Intro.js (AGPL) |
 | Brand | Rubrel: paper and ink, cinnabar #B8361A, Bodoni Moda (editorial), Schibsted Grotesk (interface and logo), IBM Plex Mono (data) |
 | v1 options | "Ink" dark theme, bilingual FR/EN, adjustable density, client customization limited to `--primary` |
-| Logo | Geometric icon (knocked-out L + block) and "lettrine" in Schibsted Grotesk 700; to be redrawn for the Rubrel name |
+| Logo | Geometric icon (R in reserve: stem, block bowl, slanted leg) and "rubrel" in Schibsted Grotesk 700; proposal to be approved, replaces the "lettrine" logo (knocked-out L + block) |
 
 ## Structure
 
@@ -62,4 +61,4 @@ Each row will become an ADR in the repository. Details and sources are in the pr
 | --- | --- |
 | Backer | RuBee; development on Olivier's personal time, without AmphiBee resources |
 | License | MIT core; premium modules under a RuBee commercial license; trademark in RuBee's name; CLA for contributions |
-| Name | Rubrel, which replaces Lettrine on 2026-12-10 (trademark check to do) |
+| Name | Rubrel (10 December 2026), from *rubrica*, the red ink of rubrics. "Lettrine" dropped: GitHub organization taken, an iOS app and a LaTeX package with the same name. GitHub organization created ([github.com/Rubrel](https://github.com/Rubrel)); .com, .dev, .io and .fr domains and the npm name were free on 10 December 2026, to be reserved; trademark filing to do |

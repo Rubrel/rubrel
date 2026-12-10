@@ -1,0 +1,100 @@
+# 0037. One block editor for all content
+
+- Status: Accepted
+- Date: 2026-12-10
+- Deciders: Olivier
+- Target version: MVP (POC spike first)
+- Supersedes: [0006](0006-plate-for-articles-puck-for-pages.md)
+- Source: `docs/DECISIONS.md`, `Editing and rendering › Content editor`
+
+## Context
+
+Rubrel planned two editors: Plate for articles and Puck for pages, with a Plate "Rich text" block inside Puck (ADR 0006). This split has three problems:
+
+- Editors have to pick a tool before they start writing.
+- In Puck, text lives inside separate fields of each component. Selection, Enter, Markdown shortcuts and the `/` menu stop at the edge of every block. Plate, as configured, has no layout.
+- Two document formats, two serializers and two renderers have to be maintained, which strains the single-schema rule.
+
+The product goal is one editing experience equivalent to the WordPress block editor (Gutenberg) for every content type. Gutenberg's own packages are GPL-2.0-or-later and are therefore excluded (ADR 0010). The experience has to cover:
+
+- Fluid writing: Markdown shortcuts, pasted Markdown, the `/` menu, Enter creating the next block, and selection across blocks.
+- Layout blocks in the same document: columns, groups, sections and theme-provided blocks, nested freely.
+- Drag and drop with a block handle, a block toolbar, block selection and actions on several blocks at once.
+- An inspector panel that edits the selected block's settings.
+- A list view (document outline), and undo/redo across all of the above.
+
+## Decision
+
+Every content type uses one editor: Tiptap (MIT) on ProseMirror, extended with Rubrel layout blocks. Plate and Puck are removed from the stack.
+
+- **Block registry generated from the schema.** Each block type is declared once in a block registry, with a JSON Schema for its props. The ProseMirror node spec, the inspector form, API validation, Markdown rules, help text and MCP tools all derive from it, as they do for fields (ADR 0004, ADR 0019).
+- **Layout blocks.** Columns, group and section are Rubrel container nodes. Theme blocks are contributed by the active theme through the same registry.
+- **Inspector.** A shadcn side panel renders the selected block's schema as a form, like Gutenberg's settings sidebar.
+- **Block chrome.** The drag handle (`@tiptap/extension-drag-handle`, MIT), block toolbar, `/` menu, block selection and list view are built with shadcn/ui, following the Rubrel brand guidelines.
+- **Templates per content type.** A content type can define a block template, restrict the allowed blocks and set a lock level, as Gutenberg templates do.
+- **Stable ids and AI provenance.** Every block carries a stable id from the unique-id extension (MIT). AI provenance (model, capability, run id, accepted by) is stored against that id (ADR 0024). AI output arrives only as suggestions, through Rubrel's own AI gateway (ADR 0008).
+- **MIT packages only.** The paid Tiptap Platform features (hosted AI, comments, version history) are not used. Collaboration, when it comes later, uses Yjs and Hocuspocus (MIT, self-hosted).
+- **Isolation.** Tiptap stays behind our own editor interface, and its versions are pinned.
+
+Long-term maintenance decided between the two options that passed. ProseMirror has been a stable 1.x for years, and Tiptap, BlockNote and Puck's own text editor all build on it. Plate, by contrast, runs on its own fork of Slate (still 0.x upstream), has a single npm maintainer and ships a new major version every few months.
+
+## Consequences
+
+- One document format (ProseMirror JSON), one serializer, one SSR renderer and one templ walker. Entries stay typed JSON, never stored HTML.
+- Writing flow and layout live in the same document, as in Gutenberg.
+- The editor rests on a stable 1.x foundation shared by a large ecosystem, with a slow-moving 3.x Tiptap API.
+- Block props follow the single-schema rule.
+- We build the whole editor UI ourselves: toolbars, menus, inspector and list view. Tiptap is not shadcn-native, unlike Plate UI.
+- Each block rendered as a React node view mounts its own React component, which is costly in large documents. Layout blocks render their frame with plain DOM where possible, and editor performance is measured in the harness.
+- Comments and the AI review interface are ours to build.
+- The mockups `design/mockups/article-editor-plate.html` and `page-builder-puck.html` show the old split. They stay as visual references until the single editor screen is designed.
+
+## Alternatives considered
+
+Versions and licenses were read from the npm registry on 10 December 2026.
+
+| Option | Latest stable, license | Writing flow | Layout in the same document | License verdict | Main drawback |
+| --- | --- | --- | --- | --- | --- |
+| **Tiptap / ProseMirror, extended** (chosen) | @tiptap/core 3.35.2, MIT; drag-handle, unique-id and markdown now MIT | Native, very mature | The strict ProseMirror schema allows nested containers; columns to build | Pass (comments, AI and version history are paid Platform features) | Not shadcn-native: we build the UI that Plate ships as shadcn components |
+| Plate, extended (former article editor) | platejs 53.5.8, MIT; column, dnd, selection, markdown, ai and yjs plugins all MIT | Native: Markdown shortcuts, `/` menu, block selection, block menu | Column plugin and nested elements exist; groups, sections and theme blocks to build | Pass | v54 still in beta (beta.40 at the end of November 2026) with many breaking changes; fast release pace; own Slate fork; single maintainer |
+| Puck, extended | @puckeditor/core 0.24.2, MIT | Rich text only inside a field of a component; no flow across blocks | Native: slots, drag and drop, inspector | Pass | A page builder, not a document editor |
+| BlockNote | @blocknote/core 0.57.1, MPL-2.0 | Excellent, Notion-like | Multi-column is in `@blocknote/xl-multi-column`: GPL-3.0 or commercial | Fail for layout and AI (XL packages GPL-3.0 or $2,340/year) | The core alone does not meet the layout requirement |
+| Lexical | lexical 0.54.0, MIT | Good | Possible with custom nodes; few ready-made blocks | Pass | Still 0.x, small block ecosystem, everything to build |
+| Yoopta | @yoopta/editor 6.0.5, MIT | Good, Notion-like | Limited nesting | Pass | Last stable release in May 2026; small team |
+| Editor.js | @editorjs/editorjs 2.31.7, Apache-2.0 | Weaker: blocks are isolated, no selection across them | Flat block list; nesting is not native | Pass | Flat model, weak Markdown, no Yjs story |
+| Gutenberg packages | @wordpress/block-editor 20.2.0, GPL-2.0-or-later | The reference | The reference | Fail: GPL in the distributed product | Excluded by ADR 0010 |
+
+How the two passing finalists compare on Rubrel's other criteria:
+
+| Criterion | Tiptap, extended | Plate, extended |
+| --- | --- | --- |
+| JSON storage mapped to the single JSON Schema | ProseMirror JSON; each block type's props in JSON Schema | Plain JSON tree of elements; same |
+| Markdown output (`Accept: text/markdown`) | `@tiptap/markdown` (MIT); layout blocks need our own rules | `@platejs/markdown`; same need for layout blocks |
+| React SSR rendering | Static renderer available; custom node views written twice | `PlateStatic` and `serializeHtml` |
+| templ rendering | Our Go walker over the JSON tree | Same |
+| Collaboration later | Yjs + Hocuspocus (MIT), the most proven path | Yjs plugin today, `platejs/sync` in v54 |
+| AI traceability per block | Unique-id extension (MIT); AI and suggestions to build ourselves | Permanent ids in v54, suggestion marks, AI plugin |
+| shadcn/ui first | No; to be built | Plate UI is distributed as shadcn components |
+
+## Validation: prototype spike
+
+A two-to-three-day spike on Tiptap 3.x validates the approach before the POC editor screen. Pass criteria:
+
+- [ ] Typing, Markdown shortcuts, the `/` menu and Enter work inside a column inside a section.
+- [ ] A paragraph can be dragged into and out of a column; selection spans blocks across columns.
+- [ ] The inspector form and the node spec are generated from a block's JSON Schema, with no hand-written form.
+- [ ] One theme block (for example a hero) is registered from outside the editor package.
+- [ ] The same JSON renders server-side in React and exports to Markdown, layout blocks included.
+- [ ] Each block keeps a stable id through edits, copy and paste, and drag and drop.
+- [ ] A 200-block page with nested columns stays fluid (input latency measured in the harness).
+
+If the spike fails on a blocking criterion, this decision is reopened before the POC goes further, with Plate, extended, as the fallback.
+
+## Sources
+
+- npm registry, read on 10 December 2026: [platejs](https://www.npmjs.com/package/platejs), [@puckeditor/core](https://www.npmjs.com/package/@puckeditor/core), [@blocknote/xl-multi-column](https://www.npmjs.com/package/@blocknote/xl-multi-column), [@tiptap/extension-drag-handle](https://www.npmjs.com/package/@tiptap/extension-drag-handle), [lexical](https://www.npmjs.com/package/lexical), [@yoopta/editor](https://www.npmjs.com/package/@yoopta/editor), [@editorjs/editorjs](https://www.npmjs.com/package/@editorjs/editorjs), [@wordpress/block-editor](https://www.npmjs.com/package/@wordpress/block-editor)
+- [Plate plugins](https://platejs.org/docs/plugins) and [Plate static rendering](https://platejs.org/docs/static)
+- [Plate v54.0.0-beta.9 release notes](https://newreleases.io/project/github/udecode/plate/release/v54.0.0-beta.9)
+- [BlockNote pricing and XL license](https://www.blocknotejs.org/pricing)
+- [Tiptap open source and Platform](https://tiptap.dev/open-source-to-platform)
+- [Puck 0.21 release notes](https://puckeditor.com/blog/puck-021)

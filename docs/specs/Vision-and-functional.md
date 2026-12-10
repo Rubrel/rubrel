@@ -44,7 +44,7 @@ This dossier builds on the preliminary study of December 10, 2026 (choice of bui
 | --- | --- | --- | --- | --- |
 | Language | PHP | PHP (Laravel) | TypeScript | Go |
 | Storage | MySQL (key-value) | Flat files or database | Database | PostgreSQL (JSONB + vectors) |
-| Page builder | Gutenberg | Bard / sets | No | Puck |
+| Block editor | Gutenberg | Bard / sets | No | One block editor for all content (Tiptap), layout included |
 | Extensions | PHP plugins without isolation | PHP addons | Isolated plugins | Go modules + isolated WebAssembly plugins |
 | Native AI | Via plugins | Partial | Native MCP | MCP + task-based AI + indexed media library |
 | Extensible contextual help | Basic help tabs | No | No | Help API overridable per site |
@@ -82,8 +82,8 @@ The MVP corresponds to the beta open to pilot customers; v1.0 is the first versi
 | Content | Global content and menus | MVP |
 | Content | References, polymorphic references and reverse links | MVP |
 | Content | Schema export and import as files for Git | v1.0 |
-| Editing | Article editor (Plate) | MVP |
-| Editing | Page builder (Puck) with blocks locked to the brand guidelines | MVP |
+| Editing | Single block editor (Tiptap) for every content type: writing flow, Markdown shortcuts, `/` menu | MVP |
+| Editing | Layout blocks (columns, group, section) and theme blocks locked to the brand guidelines, inspector, content-type templates | MVP |
 | Editing | Revisions, drafts, scheduled publishing | MVP |
 | Editing | Side-by-side live preview | v1.0 |
 | Editing | Multi-step approval workflows (premium) | Later |
@@ -268,7 +268,7 @@ December 2026 watch on how CMSs are evolving in response to agents. The points r
 | Uneven quality of agent-produced code | Medium | High | Blocking harness, human review of sensitive zones, precise specifications |
 | Security flaw at release | Medium | Very high | Harness security gates, external audit before v1.0, vulnerability disclosure program |
 | Weak adoption against WordPress and EmDash | Medium | High | Careful WordPress import, pilot customers, MIT license, Laravel community |
-| Dependence on an abandoned third-party building block (Huma, Puck, Plate) | Low | Medium | Building blocks isolated behind our interfaces; licenses that allow a fork |
+| Dependence on an abandoned third-party building block (Huma, Tiptap) | Low | Medium | Building blocks isolated behind our interfaces; licenses that allow a fork |
 | Ownership dispute with AmphiBee | Low | High | Strict separation of resources, written agreement with the associates, assignment to RuBee |
 | Uncontrolled AI costs at customers | Medium | Medium | Budgets per site, economical models per task, cache |
 

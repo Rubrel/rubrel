@@ -1,6 +1,6 @@
 # 0006. Plate for articles, Puck for pages
 
-- Status: Accepted
+- Status: Superseded by [0037](0037-one-block-editor-for-all-content.md)
 - Date: 2026-12-10
 - Target version: MVP
 - Source: `docs/DECISIONS.md`, `Editing and rendering › Articles`; `Editing and rendering › Pages`
