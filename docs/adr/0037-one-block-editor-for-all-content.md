@@ -98,6 +98,7 @@ Outcome (December 2026): all seven criteria pass, so the decision stands. Findin
 - A container's number of children and its ready-made layouts (`x-rubrel.layouts`: 50 / 50, 33 / 67, 25 / 50 / 25…) are inspector controls derived from its schema. Removing columns moves their content into the last column kept; each choice is one undo step. Column widths render as `data-width` for the front.
 - The inspector edits the same block the toolbar shows. For a block without settings, it offers the settings of the registered block around it.
 - Block links are filtered by `safeUrl` (web, mail and relative URLs only) in both React rendering and Markdown export.
+- Block actions (lot A of the parity matrix) are declared once in the block action registry: the rail, its "Options" menu, the keyboard shortcuts and the shortcuts help all read it. Every action checks its change against the content rules derived from the schema, so duplicating a fifth column or removing one of two columns is refused. New blocks get new ids; group, ungroup and one-to-one transforms keep the existing ones. The rail and the block path are one tab stop each (WAI-ARIA toolbar pattern). The menu and the shortcuts help are lazy chunks.
 
 ## Sources
 

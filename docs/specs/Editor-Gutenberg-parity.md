@@ -52,10 +52,10 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Block toolbar next to the block                            | Done    | Rail in the gutter, follows the selection               |
 | Move up and down, drag and drop                            | Done    | Ids kept                                                |
 | Select parent, breadcrumb                                  | Done    | Rail button and block path                              |
-| Options menu: duplicate, insert before/after, copy, remove | Now (A) | From the block action registry                          |
-| Group, ungroup                                             | Now (A) | Into a section                                          |
-| Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Now (A) |                                                         |
-| Gutenberg keyboard shortcuts and their help dialog         | Now (A) | `Mod-Shift-d`, `Mod-Alt-t`, `Mod-Alt-y`, `Shift-Alt-z`… |
+| Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept |
+| Group, ungroup                                             | Done    | Into a section; ungroup a section or a group            |
+| Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Done    | Headings 1 to 3; text kept, id kept when one-to-one     |
+| Gutenberg keyboard shortcuts and their help dialog         | Done    | `Shift-Alt-h` or `Mod-/`; help generated, lazy          |
 | Block appender "+" and inserter panel with search          | Now (C) | Lazy panel                                              |
 | Patterns (compositions provided by the theme)              | Now (C) | JSON documents in the theme                             |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
