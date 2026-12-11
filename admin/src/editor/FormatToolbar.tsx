@@ -19,7 +19,6 @@ import { BarButton } from "./TopBar";
 
 const GAP = 8;
 
-// Transparent rather than hidden until placed, so the link field can take focus at once.
 // Puts a floating element above the selection, or below it when there is no room above: it never
 // covers the selected text. It follows the selection, never the pointer, so the mouse can travel
 // to it. Layout is read in an animation frame only, never while a key is handled.
@@ -37,6 +36,7 @@ function useFollowSelection(editor: Editor, element: HTMLElement | null) {
       const y = above >= GAP ? above : Math.max(start.bottom, end.bottom) + GAP;
       const x = Math.max(GAP, Math.min(start.left, window.innerWidth - element.offsetWidth - GAP));
       element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      // Transparent, not hidden, until placed: the link field can take focus at once.
       element.style.opacity = "1";
     };
     const schedule = () => {
