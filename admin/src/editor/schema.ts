@@ -47,6 +47,9 @@ export type BlockSchema = {
     // Ready-made arrangements of a container's children (50 / 50, 33 / 67…): each gives the
     // props of every child, so applying one sets the number of children and their props at once.
     layouts?: BlockLayout[];
+    // Style features the block takes (ADR 0042). Read by styles/supports.ts in the lazy inspector;
+    // Go checks them when the theme is registered (core/styles), so a bad key stops startup.
+    supports?: unknown;
   };
 };
 

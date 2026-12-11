@@ -35,9 +35,14 @@
     "limit": "1.5 kB"
   },
   {
-    "name": "Editor controls: inspector form, text controls, toolbar menus, link popover (lazy, brotli)",
+    "name": "Editor controls: text controls, toolbar menus, link popover (lazy, brotli)",
     "path": "dist/assets/controls-*.js",
     "limit": "4.2 kB"
+  },
+  {
+    "name": "Inspector: settings sidebar, its form, layout and table controls, Settings and Styles tabs (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/Inspector-*.js",
+    "limit": "4.1 kB"
   },
   {
     "name": "Editor top bar, with its Lucide icons (lazy, fetched with the editor, brotli)",

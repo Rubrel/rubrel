@@ -29,7 +29,7 @@ import { keyboardParityExtension } from "./keyboard-parity";
 import { preloadWhenIdle } from "./lazy-module";
 import { MARKDOWN } from "./markdown-module";
 import { moveBlockExtension } from "./move-block";
-import { Inspector } from "./Inspector";
+import { INSPECTOR } from "./inspector-module";
 import { PANELS } from "./panels";
 import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
@@ -63,6 +63,9 @@ const HISTORY: [string, (editor: Editor) => boolean][] = [
 // it (use() suspends under LazyBlockEditor's fallback), so the bar never pops in late. Should it
 // fail to load, the editor shows without it and the next render tries again.
 const topBarLoading = TOP_BAR.load().catch(() => undefined);
+// The inspector is open by default where it fits: its chunk is fetched with the top bar's, and its
+// frame holds the place until it arrives (a failed load is tried again at the next render).
+void INSPECTOR.load().catch(() => undefined);
 
 // A panel's header with its close button, from the top bar's chunk (none while it is missing).
 function panelHeader(
@@ -150,6 +153,7 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
 
   const [menuRequest, setMenuRequest] = useBlockContextMenu(editor);
   const topBar = TOP_BAR.use() ?? use(topBarLoading);
+  const inspector = INSPECTOR.use();
 
   // The controls that show after a selection, and Markdown for copy and paste, load while editors
   // read the page.
@@ -239,16 +243,28 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
             {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
-        {editor && settings && (
-          <Inspector
-            id={inspectorId}
-            editor={editor}
-            registry={registry}
-            header={(title, titleId) =>
-              panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
-            }
-          />
-        )}
+        {editor &&
+          settings &&
+          (inspector ? (
+            <inspector.Inspector
+              id={inspectorId}
+              editor={editor}
+              registry={registry}
+              header={(title, titleId) =>
+                panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
+              }
+            />
+          ) : (
+            <aside id={inspectorId} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
+              {panelHeader(
+                topBar,
+                t("editor.inspector.title"),
+                t("editor.inspector.close"),
+                closeSettings,
+                "rubrel-inspector-title",
+              )}
+            </aside>
+          ))}
       </div>
       {/* The footer: the block path under the canvas, as Gutenberg's. */}
       {editor && <BlockPath editor={editor} registry={registry} />}
