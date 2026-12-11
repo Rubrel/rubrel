@@ -1,32 +1,27 @@
 package capability
 
-// The only file that imports the JSON Schema library (ADR 0004): replacing it touches nothing else.
+// Capability schemas are compiled and checked by core/validation, the only package that wraps the JSON
+// Schema library (ADR 0004); this file adds the rules MCP sets on tool schemas.
 
 import (
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
-	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/rubrel/rubrel/core/validation"
 )
 
 // schema is a compiled JSON Schema (draft 2020-12) together with its compact source.
 type schema struct {
 	source   json.RawMessage
-	compiled *jsonschema.Schema
+	compiled *validation.Schema
 }
 
-// refuseLoader makes every external $ref a compile error: a capability schema is self-contained, and
-// compiling it must never read a file or the network.
-type refuseLoader struct{}
-
-func (refuseLoader) Load(url string) (any, error) {
-	return nil, fmt.Errorf("external reference %q: capability schemas must be self-contained", url)
-}
-
-// compileSchema checks that source is a valid JSON Schema whose root describes a JSON object, as MCP
-// requires for tool inputs and structured outputs.
+// compileSchema checks that source is a valid, self-contained JSON Schema whose root describes a JSON
+// object, as MCP requires for tool inputs and structured outputs. Compiling never reads a file or the
+// network: validation refuses every external $ref.
 func compileSchema(location, source string) (*schema, error) {
 	var compact bytes.Buffer
 	if err := json.Compact(&compact, []byte(source)); err != nil {
@@ -38,28 +33,17 @@ func compileSchema(location, source string) (*schema, error) {
 	if err := json.Unmarshal(compact.Bytes(), &root); err != nil || root.Type != "object" {
 		return nil, errors.New(`the root must declare "type": "object"`)
 	}
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(compact.Bytes()))
+	compiled, err := validation.Compile(compact.Bytes())
 	if err != nil {
-		return nil, err
-	}
-	c := jsonschema.NewCompiler()
-	c.DefaultDraft(jsonschema.Draft2020)
-	c.UseLoader(refuseLoader{})
-	if err := c.AddResource(location, doc); err != nil {
-		return nil, err
-	}
-	compiled, err := c.Compile(location)
-	if err != nil {
-		return nil, err
+		if strings.Contains(err.Error(), "external reference") {
+			return nil, fmt.Errorf("%s: capability schemas must be self-contained: %w", location, err)
+		}
+		return nil, fmt.Errorf("%s: %w", location, err)
 	}
 	return &schema{source: compact.Bytes(), compiled: compiled}, nil
 }
 
 // validate checks a JSON document against the schema.
 func (s *schema) validate(document []byte) error {
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(document))
-	if err != nil {
-		return fmt.Errorf("not valid JSON: %w", err)
-	}
-	return s.compiled.Validate(doc)
+	return s.compiled.Validate(document)
 }

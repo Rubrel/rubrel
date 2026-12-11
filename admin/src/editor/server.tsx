@@ -1,0 +1,40 @@
+import type { JSONContent } from "@tiptap/core";
+import { MarkdownManager } from "@tiptap/markdown";
+import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
+import type { ReactNode } from "react";
+import { coreExtensions } from "./extensions";
+import type { BlockRegistry } from "./registry";
+import type { BlockDocument } from "./types";
+
+// Rendering without an editor: server-side React for themes (ADR 0007) and Markdown for agents
+// (ADR 0022). Kept out of index.ts so the admin entry never pulls these in.
+
+export type BlockComponent = (props: { attrs: Record<string, unknown>; children?: ReactNode }) => ReactNode;
+
+// Renders a document to React. A theme maps block names to its own components; any block it does
+// not map renders with the editor's default HTML structure.
+export function renderDocument(
+  document: BlockDocument,
+  registry: BlockRegistry,
+  components: Record<string, BlockComponent> = {},
+): ReactNode {
+  const nodeMapping = Object.fromEntries(
+    Object.entries(components).map(([name, Component]) => [
+      name,
+      ({ node, children }: { node: { attrs: Record<string, unknown> }; children?: ReactNode }) => (
+        <Component attrs={node.attrs}>{children}</Component>
+      ),
+    ]),
+  );
+  return renderToReactElement({
+    content: document as JSONContent,
+    extensions: coreExtensions(registry),
+    options: { nodeMapping },
+  });
+}
+
+export function toMarkdown(document: BlockDocument, registry: BlockRegistry): string {
+  return new MarkdownManager({ extensions: coreExtensions(registry) })
+    .serialize(document as JSONContent)
+    .trim();
+}

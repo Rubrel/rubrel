@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:section",
+  "title": "Section",
+  "description": "A full-width band of the page with its own background.",
+  "type": "object",
+  "properties": {
+    "background": {
+      "type": "string",
+      "title": "Background",
+      "enum": ["paper", "ink", "cinnabar-soft"],
+      "default": "paper"
+    },
+    "width": { "type": "string", "title": "Content width", "enum": ["content", "wide", "full"], "default": "content" },
+    "anchor": {
+      "type": "string",
+      "title": "Anchor",
+      "description": "Lets a link jump to this section (letters, digits and hyphens).",
+      "pattern": "^[a-z0-9-]*$",
+      "maxLength": 60,
+      "default": ""
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": { "name": "section", "category": "layout", "content": "blocks" }
+}
