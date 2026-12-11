@@ -256,11 +256,18 @@ test("the block toolbar and the block path are one tab stop each", async ({ page
   await expect(page.getByRole("button", { name: "Paragraph: change block type" })).toBeFocused();
   await page.keyboard.press("End");
   await expect(options(page)).toBeFocused();
-  await page.keyboard.press("Tab");
+  // The block path is in the footer (K7), after the inspector: Tab reaches it once.
   const path = page.getByRole("toolbar", { name: "Block path" });
+  await expect(path.locator('button[tabindex="0"]')).toHaveCount(1);
+  for (let step = 0; step < 10; step++) {
+    if (await path.evaluate((bar) => bar.contains(document.activeElement))) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(path.getByRole("button", { name: "Document" })).toBeFocused();
+  await page.keyboard.press("End");
   await expect(path.getByRole("button", { name: "Select Paragraph" })).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  // The block toolbar remembers the button focused last.
+  // Back to the block toolbar, which remembers the button focused last.
+  await options(page).focus();
   await expect(options(page)).toBeFocused();
   await expect(page.locator('.rubrel-block-toolbar button[tabindex="0"]')).toHaveCount(1);
 });

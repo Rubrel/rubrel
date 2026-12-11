@@ -216,12 +216,13 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
               <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />
             )}
             {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
-            {editor && <BlockPath editor={editor} registry={registry} />}
             {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
         {editor && settings && <Inspector id={inspectorId} editor={editor} registry={registry} />}
       </div>
+      {/* The footer: the block path under the canvas, as Gutenberg's. */}
+      {editor && <BlockPath editor={editor} registry={registry} />}
       {editor && (
         <BlockContextMenu
           editor={editor}

@@ -93,6 +93,9 @@ test("on a block taller than the screen, the toolbar sticks to the top of the ca
   await expect(() => heading.scrollIntoViewIfNeeded()).toPass();
   await heading.click();
   await path(page).getByRole("button", { name: "Select Section" }).click();
+  // The path is in the footer now (K7): the wheel scrolls the canvas from over the canvas.
+  const over = await boxOf(page.locator(".rubrel-canvas"));
+  await page.mouse.move(over.x + over.width / 2, over.y + over.height / 2);
   await page.mouse.wheel(0, 300);
   // The canvas scrolls under the top bar: the toolbar stays at its top.
   const canvas = await boxOf(page.locator(".rubrel-canvas"));
