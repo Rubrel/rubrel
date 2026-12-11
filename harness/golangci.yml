@@ -33,6 +33,17 @@ linters:
               desc: use the standard errors package (errors.Is, errors.As, fmt.Errorf with %w)
             - pkg: log$
               desc: use log/slog (structured logs that can be filtered for personal data)
+        # Third-party building blocks stay behind our own packages (AGENTS.md).
+        json-schema-adapter:
+          files: ["$all", "!**/core/validation/*.go"]
+          deny:
+            - pkg: github.com/santhosh-tekuri/jsonschema
+              desc: only core/validation wraps the JSON Schema library (ADR 0004)
+        database-adapter:
+          files: ["$all", "!**/core/content/postgres/*.go"]
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: only the PostgreSQL adapter talks to the driver; go through content.Service (ADR 0002)
 
 issues:
   # Zero issues: no reporting cap that could hide problems.
