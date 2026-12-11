@@ -8,7 +8,7 @@ import type { PanelDefinition } from "./panels";
 const buttonClass =
   "flex h-8 min-w-8 items-center justify-center gap-1 rounded-sm px-2 text-sm hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-accent";
 
-function BarButton(props: {
+export function BarButton(props: {
   label: string;
   shortcut?: string;
   pressed?: boolean;

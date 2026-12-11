@@ -12,6 +12,8 @@ import { containerSelectExtension } from "./container-select";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
+import { FormatToolbar } from "./FormatToolbar";
+import { Formatting } from "./formatting";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
 import { PANELS } from "./panels";
@@ -39,6 +41,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       currentBlockExtension(registry),
       containerSelectExtension(registry),
       blockActionsExtension(actions, registry),
+      Formatting,
     ],
     [registry, store, actions],
   );
@@ -94,6 +97,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
           <EditorContent editor={editor} className="rubrel-editor-frame" />
           {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
           {editor && <BlockPath editor={editor} registry={registry} />}
+          {editor && <FormatToolbar editor={editor} />}
         </div>
         {editor && <Inspector editor={editor} registry={registry} />}
       </div>

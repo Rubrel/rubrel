@@ -1,0 +1,238 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+// Spec: ADR-0037, lot B of docs/specs/Editor-Gutenberg-parity.md (formatting toolbar, links through
+// safeUrl, text alignment; WCAG 2.2, 2.1.1 keyboard and 2.5.7 dragging, no hover dependency).
+const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
+const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Text formatting" });
+const linkDialog = (page: Page) => page.getByRole("dialog", { name: "Link" });
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("element is not visible");
+  return box;
+}
+
+// The floating toolbar is transparent until placed next to the selection, in the next frame.
+async function placed(page: Page) {
+  await expect(page.locator(".rubrel-format")).toHaveCSS("opacity", "1");
+}
+
+// Selects the last characters typed, from the keyboard only.
+async function selectBack(page: Page, count: number) {
+  for (let i = 0; i < count; i++) await page.keyboard.press("Shift+ArrowLeft");
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await editor(page).click();
+  await page.keyboard.type("Hello brave world");
+});
+
+test("a mouse selection shows the toolbar beside the text, and it stays put on the way", async ({ page }) => {
+  await expect(toolbar(page)).toHaveCount(0);
+  const paragraph = editor(page).locator("p", { hasText: "Hello brave world" });
+  // Drag across "brave": the toolbar waits for the button to be released.
+  const range = await paragraph.evaluate((p) => {
+    const text = p.firstChild as Text;
+    const range = document.createRange();
+    range.setStart(text, 6);
+    range.setEnd(text, 11);
+    const r = range.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  });
+  const y = (range.top + range.bottom) / 2;
+  await page.mouse.move(range.left + 1, y);
+  await page.mouse.down();
+  await page.mouse.move(range.right - 1, y, { steps: 10 });
+  await expect(toolbar(page)).toHaveCount(0);
+  await page.mouse.up();
+  await expect(toolbar(page)).toBeVisible();
+  await placed(page);
+
+  // Never over the selected text.
+  const bar = await boxOf(toolbar(page));
+  const overlaps =
+    bar.x < range.right &&
+    bar.x + bar.width > range.left &&
+    bar.y < range.bottom &&
+    bar.y + bar.height > range.top;
+  expect(overlaps).toBe(false);
+
+  // A slow, realistic path from the text to the button: nothing moves or vanishes.
+  const bold = toolbar(page).getByRole("button", { name: "Bold" });
+  const before = await boxOf(bold);
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2, { steps: 30 });
+  expect(await boxOf(bold)).toEqual(before);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(editor(page).locator("strong")).toHaveText("brave");
+  await expect(bold).toHaveAttribute("aria-pressed", "true");
+  await expect(bold).toHaveAttribute("title", /\((⌘B|Ctrl\+B)\)$/);
+});
+
+test("from the keyboard: select, Alt+F10, arrows, Enter, Escape", async ({ page }) => {
+  await selectBack(page, 5);
+  await expect(toolbar(page)).toBeVisible();
+  await page.keyboard.press("Alt+F10");
+  await expect(toolbar(page).getByRole("button", { name: "Bold" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(toolbar(page).getByRole("button", { name: "Italic" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(editor(page).locator("em")).toHaveText("world");
+  await page.keyboard.press("Escape");
+  await expect(editor(page)).toBeFocused();
+
+  // The selection is kept: shortcuts apply to it, and the toolbar shows their state.
+  await page.keyboard.press("ControlOrMeta+Shift+s");
+  await expect(editor(page).locator("s")).toHaveText("world");
+  await expect(toolbar(page).getByRole("button", { name: "Strikethrough" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Inline code excludes the other marks.
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(editor(page).locator("code")).toHaveText("world");
+  await expect(toolbar(page).getByRole("button", { name: "Inline code" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(toolbar(page).getByRole("button", { name: "Italic" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+
+  // A collapsed caret has nothing to format: Alt+F10 goes back to the block rail.
+  await page.keyboard.press("End");
+  await expect(toolbar(page)).toHaveCount(0);
+  await page.keyboard.press("Alt+F10");
+  await expect(page.getByRole("button", { name: "Drag to move block" })).toBeFocused();
+});
+
+test("text alignment of paragraphs and headings", async ({ page }) => {
+  await selectBack(page, 5);
+  const center = toolbar(page).getByRole("button", { name: "Align text center" });
+  await center.click();
+  await expect(editor(page).locator("p")).toHaveAttribute("data-align", "center");
+  await expect(center).toHaveAttribute("aria-pressed", "true");
+  await center.click();
+  await expect(editor(page).locator("p")).not.toHaveAttribute("data-align");
+
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("## Title");
+  await selectBack(page, 5);
+  await toolbar(page).getByRole("button", { name: "Align text right" }).click();
+  await expect(editor(page).locator("h2")).toHaveAttribute("data-align", "right");
+});
+
+test("links from the keyboard: add with Mod-k, edit, open and remove", async ({ page }) => {
+  await selectBack(page, 5);
+  await page.keyboard.press("ControlOrMeta+k");
+  const url = linkDialog(page).getByLabel("Link address");
+  await expect(url).toBeFocused();
+  await page.keyboard.type("example.com");
+  await page.keyboard.press("Enter");
+  const link = editor(page).locator("a");
+  await expect(link).toHaveText("world");
+  await expect(link).toHaveAttribute("href", "https://example.com");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(link).not.toHaveAttribute("target");
+  await expect(editor(page)).toBeFocused();
+  await expect(toolbar(page).getByRole("button", { name: "Link" })).toHaveAttribute("aria-pressed", "true");
+
+  // Edit: the field starts with the current address; the open link is safe.
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(url).toHaveValue("https://example.com");
+  const open = linkDialog(page).getByRole("link", { name: "Open link in a new tab" });
+  await expect(open).toHaveAttribute("href", "https://example.com");
+  await expect(open).toHaveAttribute("rel", "noopener noreferrer");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("/about");
+  await page.keyboard.press("Enter");
+  await expect(link).toHaveAttribute("href", "/about");
+  await expect(link).toHaveText("world");
+  await expect(link).not.toHaveAttribute("rel");
+
+  // Remove, reaching the button with Tab.
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(url).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(linkDialog(page).getByRole("button", { name: "Remove link" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(editor(page).locator("a")).toHaveCount(0);
+  await expect(editor(page)).toHaveText("Hello brave world");
+  await expect(editor(page)).toBeFocused();
+});
+
+test("an unsafe address is refused, and Escape returns to the text", async ({ page }) => {
+  await selectBack(page, 5);
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("javascript:alert(1)");
+  await page.keyboard.press("Enter");
+  const url = linkDialog(page).getByLabel("Link address");
+  await expect(url).toHaveAttribute("aria-invalid", "true");
+  await expect(url).toHaveAccessibleDescription(/web address/);
+  await expect(editor(page).locator("a")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(linkDialog(page)).toHaveCount(0);
+  await expect(editor(page)).toBeFocused();
+  await expect(toolbar(page)).toBeVisible();
+});
+
+test("Mod-k with no selection inserts the address as a link", async ({ page }) => {
+  await page.keyboard.type(" ");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("someone@example.com");
+  await page.keyboard.press("Enter");
+  await expect(editor(page).locator("a")).toHaveAttribute("href", "mailto:someone@example.com");
+  await expect(editor(page).locator("a")).toHaveText("mailto:someone@example.com");
+});
+
+test("pasted links are kept only when safe", async ({ page }) => {
+  await page.keyboard.press("Enter");
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData(
+      "text/html",
+      '<p><a href="javascript:alert(1)">bad</a> and <a href="https://ok.test" target="_blank" rel="opener">good</a></p>',
+    );
+    document
+      .querySelector('[role="textbox"]')
+      ?.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(editor(page)).toContainText("bad and good");
+  const links = editor(page).locator("a");
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute("href", "https://ok.test");
+  await expect(links).not.toHaveAttribute("target");
+  await expect(links).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`the toolbar, a link and the link popover pass axe (${theme})`, async ({ page }) => {
+    if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
+    const audit = async () => {
+      await placed(page);
+      const results = await new AxeBuilder({ page })
+        .include(".rubrel-editor-frame")
+        .include(".rubrel-format")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
+    };
+    await selectBack(page, 5);
+    await audit();
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("/x");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(linkDialog(page)).toBeVisible();
+    await audit();
+  });
+}
