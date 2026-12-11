@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { use, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -33,16 +33,14 @@ import { PANELS } from "./panels";
 import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
-import { TopBar } from "./TopBar";
+import { TOP_BAR } from "./top-bar-module";
 import type { BlockDocument, BlockEditorProps } from "./types";
 // Lot A: block actions menu, transforms and the keyboard shortcuts help.
-import { t } from "../i18n";
 import { EDIT_BLOCK_ACTIONS } from "./block-edit";
 import { GROUP_BLOCK_ACTIONS } from "./block-group";
 import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
-import { HELP_SHORTCUTS, shortcutsHelpExtension } from "./shortcuts-help";
+import { shortcutsHelpExtension } from "./shortcuts-help";
 import { ShortcutsHelp } from "./ShortcutsHelp";
-import { BarButton } from "./TopBar";
 
 // Block actions of the editor, one list per feature (block-actions.ts explains the model).
 const ACTIONS = [
@@ -58,6 +56,11 @@ const HISTORY: [string, (editor: Editor) => boolean][] = [
   ["Mod-z", (editor) => editor.commands.undo()],
   ["Mod-Shift-z", (editor) => editor.commands.redo()],
 ];
+
+// The top bar is a chunk of its own, fetched as soon as the editor's arrives; the editor waits for
+// it (use() suspends under LazyBlockEditor's fallback), so the bar never pops in late. Should it
+// fail to load, the editor shows without it and the next render tries again.
+const topBarLoading = TOP_BAR.load().catch(() => undefined);
 
 const WIDE = "(min-width: 48rem)";
 const INSPECTOR_KEY = "rubrel.editor.inspector";
@@ -86,7 +89,7 @@ function rememberInspector(open: boolean) {
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
 // top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
 // its own.
-export default function BlockEditor({ value, onChange, label, registry }: BlockEditorProps) {
+export default function BlockEditor({ value, onChange, label, registry, title, back }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
   const [open, setOpen] = useState<string | null>(null);
@@ -132,6 +135,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   );
 
   const [menuRequest, setMenuRequest] = useBlockContextMenu(editor);
+  const topBar = TOP_BAR.use() ?? use(topBarLoading);
 
   // The controls that show after a selection load while editors read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS) : undefined), [editor]);
@@ -172,26 +176,25 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
 
   return (
     <div className="rubrel-workspace" onKeyDown={onKeyDown}>
-      {editor && (
-        <TopBar editor={editor} panels={PANELS} open={open} panelId={panelId} onToggle={toggle}>
-          {/* Lot A */}
-          <BarButton
-            label={t("editor.shortcuts.title")}
-            shortcut={HELP_SHORTCUTS[0]}
-            onClick={() => setHelp(true)}
-          >
-            <span aria-hidden="true">?</span>
-          </BarButton>
-          <BarButton
-            label={t("editor.topBar.settings")}
-            shortcut={SETTINGS_SHORTCUT}
-            pressed={settings}
-            controls={settings ? inspectorId : undefined}
-            onClick={toggleSettings}
-          >
-            <span aria-hidden="true">◨</span>
-          </BarButton>
-        </TopBar>
+      {editor && topBar ? (
+        <topBar.default
+          editor={editor}
+          registry={registry}
+          panels={PANELS}
+          open={open}
+          panelId={panelId}
+          onToggle={toggle}
+          settings={settings}
+          settingsId={inspectorId}
+          settingsShortcut={SETTINGS_SHORTCUT}
+          onToggleSettings={toggleSettings}
+          onHelp={() => setHelp(true)}
+          title={title}
+          back={back}
+        />
+      ) : (
+        // Holds the bar's place while it loads (it normally comes with the editor: lazy.tsx).
+        <div className="rubrel-top-bar" />
       )}
       <div className="rubrel-workspace-body">
         {editor && panel && (

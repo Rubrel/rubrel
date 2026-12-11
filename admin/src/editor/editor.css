@@ -517,3 +517,156 @@
 .rubrel-status:empty {
   padding: 0;
 }
+
+/* Top bar (K2), laid out as Gutenberg's header: tools on the left, the entry's title in the middle,
+   the settings toggle and the options on the right. Groups are set apart by space, not rules. One
+   control height and icon size throughout; states change colours only, so nothing moves on hover. */
+.rubrel-top-bar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+  block-size: var(--topbar-height);
+  padding-inline: var(--space-3);
+  background: var(--card);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.rubrel-top-bar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rubrel-top-bar-end {
+  justify-self: end;
+}
+
+.rubrel-top-bar-title {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rubrel-bar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.rubrel-bar-button:hover {
+  background: var(--muted);
+}
+
+.rubrel-bar-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* A pressed toggle (settings, the document overview) is ink on paper reversed. */
+.rubrel-bar-button[aria-pressed="true"],
+.rubrel-bar-button[aria-expanded="true"] {
+  background: var(--foreground);
+  color: var(--card);
+}
+
+/* The inserter is the bar's one primary control, pressed or not. */
+.rubrel-bar-button-primary,
+.rubrel-bar-button-primary[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.rubrel-bar-button-primary:hover {
+  background: var(--cinabre-strong);
+}
+
+.rubrel-bar-button[aria-disabled="true"] {
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Tooltip of a top bar control: its name and chord, after a short hover or at once on keyboard
+   focus. The gap above it is padding, so the pointer can move onto it (WCAG 1.4.13). */
+.rubrel-tip-host {
+  position: relative;
+  display: inline-flex;
+}
+
+.rubrel-tip {
+  position: absolute;
+  inset-block-start: 100%;
+  z-index: 60;
+  padding-block-start: var(--space-2);
+  visibility: hidden;
+  /* No fade: shown or not, after the delay (a half-faded tip would also fail contrast). */
+  transition: visibility 0s;
+}
+
+.rubrel-tip[data-align="center"] {
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.rubrel-tip[data-align="start"] {
+  inset-inline-start: 0;
+}
+
+.rubrel-tip[data-align="end"] {
+  inset-inline-end: 0;
+}
+
+.rubrel-tip-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--card);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.rubrel-tip-box kbd {
+  font-family: inherit;
+}
+
+.rubrel-tip-host:hover .rubrel-tip {
+  visibility: visible;
+  transition-delay: 500ms;
+}
+
+.rubrel-tip-host:has(:focus-visible) .rubrel-tip {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.rubrel-tip-host[data-dismissed] .rubrel-tip,
+.rubrel-tip-host:has([aria-expanded="true"]) .rubrel-tip {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubrel-bar-button {
+    transition: none;
+  }
+}

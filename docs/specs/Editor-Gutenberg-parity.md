@@ -99,12 +99,20 @@ one block copies as text.
 
 ## Editor chrome
 
-| Gutenberg feature                                              | Status | Notes                               |
-| -------------------------------------------------------------- | ------ | ----------------------------------- |
-| Undo and redo buttons                                          | Done   | Top bar; keys work everywhere (C22) |
-| Settings sidebar (inspector)                                   | Done   | From the schema; closable (C4)      |
-| Top toolbar mode, spotlight mode, distraction free, fullscreen | Later  | After A to D                        |
-| Preview in device sizes                                        | Later  | React SSR rendering (ADR 0007)      |
-| Revisions, autosave, publishing panel                          | Later  | Content storage (#20) and workflows |
-| Collaborative editing                                          | Later  | Not in the MVP                      |
-| Welcome guide                                                  | Later  | Guided tours (ADR 0029)             |
+| Gutenberg feature                                                    | Status | Notes                                                            |
+| -------------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
+| Undo and redo buttons                                                | Done   | Top bar; keys work everywhere (C22)                              |
+| Header layout: inserter, history, overview; title; settings, options | Done   | K2: Lucide icons, tooltips with the chord, title centred and cut |
+| Options menu (⋮): shortcuts help, copy all blocks                    | Done   | K2: lazy chunk; view modes and preferences come with K9          |
+| Save, preview and publish buttons                                    | Later  | Shown once content storage exists (#20)                          |
+| Settings sidebar (inspector)                                         | Done   | From the schema; closable (C4)                                   |
+| Top toolbar mode, spotlight mode, distraction free, fullscreen       | Later  | After A to D                                                     |
+| Preview in device sizes                                              | Later  | React SSR rendering (ADR 0007)                                   |
+| Revisions, autosave, publishing panel                                | Later  | Content storage (#20) and workflows                              |
+| Collaborative editing                                                | Later  | Not in the MVP                                                   |
+| Welcome guide                                                        | Later  | Guided tours (ADR 0029)                                          |
+
+Note 6 (K2): the top bar shows only what works today. The back link shows when the host gives one
+(`back`), the title when it gives one (`title`). Undo and redo stay focusable when there is nothing
+to undo (`aria-disabled`), as Gutenberg's. Tooltips show on hover after a short delay and at once on
+keyboard focus; Escape hides them.
