@@ -2,6 +2,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import {
+  actionShortcuts,
   blockActionsExtension,
   CORE_BLOCK_ACTIONS,
   createBlockActions,
@@ -123,7 +124,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     editor?.commands.focus();
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    const panel = PANELS.find((p) => p.shortcut && matchesShortcut(event, p.shortcut));
+    const panel = PANELS.find((p) => actionShortcuts(p).some((key) => matchesShortcut(event, key)));
     if (panel) {
       event.preventDefault();
       toggle(panel.id);

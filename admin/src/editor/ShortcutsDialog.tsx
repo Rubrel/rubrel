@@ -52,7 +52,7 @@ function sections(actions: BlockActions): { title: MessageKey; rows: Row[] }[] {
     { label: t("editor.topBar.redo"), keys: ["Mod-Shift-z"] },
     ...PANELS.filter((panel) => panel.shortcut).map((panel) => ({
       label: t(panel.label),
-      keys: [panel.shortcut ?? ""],
+      keys: actionShortcuts(panel),
     })),
   ];
   const blocks = actions

@@ -20,7 +20,7 @@ test("the list view shows the blocks, follows the editor and selects blocks with
 }) => {
   await write(page, "One", "Two", "Three");
   const toggle = page.getByRole("button", { name: "Document overview" });
-  await expect(toggle).toHaveAttribute("aria-keyshortcuts", "Alt+Shift+O");
+  await expect(toggle).toHaveAttribute("aria-keyshortcuts", "Shift+Alt+O");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(tree(page).getByRole("treeitem")).toHaveCount(3);
@@ -183,6 +183,26 @@ test("the remove chord removes every selected block", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+z");
   await page.keyboard.press(apple ? "Control+Alt+z" : "Shift+Alt+z");
   await expect(editor(page).locator("p")).toHaveText(["Four"]);
+});
+
+// Spec: ADR-0037, parity review C9: Gutenberg's access chord toggles the overview too.
+test("Gutenberg's overview chord toggles the document overview, listed in the help", async ({ page }) => {
+  await write(page, "One");
+  const apple = await page.evaluate(() => /Mac/.test(navigator.platform));
+  const toggle = page.getByRole("button", { name: "Document overview" });
+  await page.keyboard.press(apple ? "Control+Alt+o" : "Shift+Alt+o");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press(apple ? "Control+Alt+o" : "Shift+Alt+o");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  // One more modifier is another chord.
+  await page.keyboard.press("Control+Shift+Alt+o");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("ControlOrMeta+/");
+  const keys = page
+    .getByRole("dialog", { name: "Keyboard shortcuts" })
+    .locator("dt", { hasText: /^Document overview$/ })
+    .locator("+ dd kbd");
+  await expect(keys).toHaveCount(apple ? 2 : 1);
 });
 
 test("the outline lists headings, flags skipped levels and counts the text", async ({ page }) => {

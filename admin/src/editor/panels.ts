@@ -21,6 +21,8 @@ export type PanelDefinition = {
   icon: string;
   // Tiptap key notation, toggles the panel from the text.
   shortcut?: string;
+  // More chords, as for block actions (block-actions.ts): Gutenberg's where ours differ.
+  aliases?: readonly string[];
   load: () => Promise<{ default: ComponentType<PanelProps> }>;
 };
 
@@ -34,13 +36,14 @@ export const PANELS: readonly PanelDefinition[] = [
     shortcut: "Mod-Shift-Enter",
     load: () => import("./Inserter"),
   },
-  // Gutenberg uses Ctrl+Alt+O on macOS and Shift+Alt+O elsewhere; Alt+Shift+O works on both (the
-  // physical key is matched, so macOS typing "Ø" does not get in the way).
+  // Shift+Alt+O on every platform, and Gutenberg's access chord too (Ctrl+Alt+O on macOS; the same
+  // chord elsewhere). The key's letter is matched, so macOS typing "Ø" does not get in the way.
   {
     id: "overview",
     label: "editor.overview.panel",
     icon: "☰",
-    shortcut: "Alt-Shift-o",
+    shortcut: "Shift-Alt-o",
+    aliases: ["Access-o"],
     load: () => import("./DocumentOverview"),
   },
 ];
