@@ -49,6 +49,27 @@ const HISTORY: [string, (editor: Editor) => boolean][] = [
 ];
 
 const WIDE = "(min-width: 48rem)";
+const INSPECTOR_KEY = "rubrel.editor.inspector";
+
+// Where the inspector fits beside the page, it opens as editors last left it (open by default); on
+// small screens, where it covers the page, it starts closed. Storage may be refused (private mode,
+// quota): the default applies then.
+function inspectorStartsOpen(): boolean {
+  if (globalThis.matchMedia?.(WIDE).matches === false) return false;
+  try {
+    return localStorage.getItem(INSPECTOR_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+}
+
+function rememberInspector(open: boolean) {
+  try {
+    localStorage.setItem(INSPECTOR_KEY, open ? "open" : "closed");
+  } catch {
+    // Not remembered: the next visit opens with the default.
+  }
+}
 
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
@@ -60,9 +81,8 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   const [open, setOpen] = useState<string | null>(null);
   const panelId = useId();
   const [help, setHelp] = useState(false); // Lot A
-  // The inspector starts open where it fits beside the page, closed on small screens, where it opens
-  // over the canvas (editor.css).
-  const [settings, setSettings] = useState(() => globalThis.matchMedia?.(WIDE).matches ?? true);
+  // On small screens the inspector opens over the canvas (editor.css).
+  const [settings, setSettings] = useState(inspectorStartsOpen);
   const inspectorId = useId();
   const extensions = useMemo(
     () => [
@@ -139,7 +159,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
             label={t("editor.topBar.settings")}
             pressed={settings}
             controls={settings ? inspectorId : undefined}
-            onClick={() => setSettings(!settings)}
+            onClick={() => {
+              setSettings(!settings);
+              rememberInspector(!settings);
+            }}
           >
             <span aria-hidden="true">◨</span>
           </BarButton>

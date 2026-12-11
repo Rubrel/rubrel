@@ -69,3 +69,34 @@ for (const width of [1024, 1280, 1440]) {
     expect(await pageWidth(page)).toBe(before);
   });
 }
+
+test("the inspector opens as editors last left it, except on small screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?demo=empty");
+  await settings(page).click();
+  await expect(settings(page)).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(settings(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(inspector(page)).toHaveCount(0);
+  await settings(page).click();
+  await page.reload();
+  await expect(settings(page)).toHaveAttribute("aria-pressed", "true");
+  // Small screens start closed whatever was stored.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(settings(page)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the inspector falls back to its default when storage is refused", async ({ page }) => {
+  await page.addInitScript(() => {
+    const refuse = () => {
+      throw new DOMException("refused", "SecurityError");
+    };
+    Object.defineProperty(window, "localStorage", { get: refuse });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?demo=empty");
+  await expect(settings(page)).toHaveAttribute("aria-pressed", "true");
+  await settings(page).click();
+  await expect(settings(page)).toHaveAttribute("aria-pressed", "false");
+});
