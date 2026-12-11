@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 
 test("undo and redo from the top bar, with their shortcuts announced", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   const bar = page.getByRole("toolbar", { name: "Editor tools" });
   const undo = bar.getByRole("button", { name: "Undo" });
   const redo = bar.getByRole("button", { name: "Redo" });
@@ -22,7 +22,7 @@ test("undo and redo from the top bar, with their shortcuts announced", async ({ 
 });
 
 test("block toolbar buttons announce their shortcuts", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("One");
   await page.keyboard.press("Enter");

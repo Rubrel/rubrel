@@ -28,7 +28,7 @@ async function selectBack(page: Page, count: number) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("Hello brave world");
 });
@@ -151,10 +151,14 @@ test("the block type switcher turns a paragraph into a heading and back", async 
   );
   await page.getByRole("menuitemradio", { name: "Heading 2" }).click();
   await expect(editor(page).locator("h2")).toHaveText("Hello brave world");
-  await expect(toolbar(page).getByRole("button", { name: "Heading: change block type" })).toHaveText(
+  await expect(toolbar(page).getByRole("button", { name: "Heading 2: change block type" })).toHaveText(
     /Heading 2/,
   );
-  await toolbar(page).getByRole("button", { name: "Heading: change block type" }).click();
+  // From one level to another: the switcher follows.
+  await toolbar(page).getByRole("button", { name: "Heading 2: change block type" }).click();
+  await page.getByRole("menuitemradio", { name: "Heading 3" }).click();
+  await expect(editor(page).locator("h3")).toHaveText("Hello brave world");
+  await toolbar(page).getByRole("button", { name: "Heading 3: change block type" }).click();
   await page.getByRole("menuitemradio", { name: "Paragraph" }).click();
   await expect(editor(page).locator("h2")).toHaveCount(0);
   // A heading at the end got an empty paragraph after it, to keep writing (block appender).

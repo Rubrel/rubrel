@@ -13,7 +13,7 @@ const insert = async (page: Page, name: string) => {
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
 });
 

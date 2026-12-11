@@ -8,7 +8,11 @@ const toggle = (page: Page) =>
 const panel = (page: Page) => page.getByRole("region", { name: "Block inserter" });
 const search = (page: Page) => panel(page).getByRole("combobox", { name: "Search" });
 const quick = (page: Page) => page.getByRole("dialog", { name: "Add block" });
-const endAppender = (page: Page) => page.getByRole("button", { name: "Add block" });
+// The "+" under the current block (hidden while typing: moving the pointer brings it back).
+async function addBelow(page: Page) {
+  await page.mouse.move(5, 5);
+  return page.getByRole("button", { name: "Add a block below" });
+}
 
 async function expectNoAxeViolation(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -19,7 +23,7 @@ async function expectNoAxeViolation(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
 });
 
@@ -112,20 +116,38 @@ test("keyboard: insert a pattern from the Patterns tab", async ({ page }) => {
   await expect(editor(page).locator("h3").first()).toHaveText("!First feature");
 });
 
-test("the end appender opens a quick inserter; Escape returns focus to it", async ({ page }) => {
+test("the + under the current block opens a quick inserter; it adds after the block", async ({ page }) => {
   await page.keyboard.type("Intro");
-  await endAppender(page).click();
+  await (await addBelow(page)).click();
   await expect(quick(page).getByRole("combobox", { name: "Search" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(quick(page)).toBeHidden();
-  await expect(endAppender(page)).toBeFocused();
+  await expect(editor(page)).toBeFocused();
 
-  // Keyboard only: the appender is a button after the text.
-  await page.keyboard.press("Enter");
+  await (await addBelow(page)).click();
   await page.keyboard.type("divider");
   await page.keyboard.press("Enter");
   await expect(quick(page)).toBeHidden();
+  await expect(editor(page).locator("> *").nth(0)).toHaveText("Intro");
   await expect(editor(page).locator("> *").nth(1)).toHaveJSProperty("tagName", "HR");
+});
+
+test("in a column, the + adds inside the column; on a column, it adds a column", async ({ page }) => {
+  await page.keyboard.type("/columns");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Left");
+  const column = editor(page).locator('[data-block="column"]').first();
+  await (await addBelow(page)).click();
+  await quick(page).getByRole("option", { name: /Quote/ }).click();
+  await expect(column.locator("> blockquote")).toHaveCount(1);
+
+  await page
+    .getByRole("toolbar", { name: "Block path" })
+    .getByRole("button", { name: "Select Column", exact: true })
+    .click();
+  await page.mouse.move(5, 5);
+  await page.getByRole("button", { name: "Add a Column after this one" }).click();
+  await expect(editor(page).locator('[data-block="column"]')).toHaveCount(3);
 });
 
 test("an empty container shows a + that inserts inside it", async ({ page }) => {
@@ -142,7 +164,7 @@ test("an empty container shows a + that inserts inside it", async ({ page }) => 
 });
 
 test("Browse all opens the inserter panel", async ({ page }) => {
-  await endAppender(page).click();
+  await (await addBelow(page)).click();
   await quick(page).getByRole("button", { name: "Browse all" }).click();
   await expect(quick(page)).toBeHidden();
   await expect(panel(page)).toBeVisible();
@@ -159,7 +181,7 @@ for (const theme of ["light", "dark"] as const) {
     await expectNoAxeViolation(page);
     await panel(page).getByRole("tab", { name: "Patterns" }).click();
     await expectNoAxeViolation(page);
-    await endAppender(page).click();
+    await (await addBelow(page)).click();
     await expect(quick(page)).toBeVisible();
     await expectNoAxeViolation(page);
   });

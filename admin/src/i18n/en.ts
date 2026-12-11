@@ -98,6 +98,8 @@ export const en = {
   "editor.format.more": "More formatting",
   "editor.toolbar.transform": "{block}: change block type",
   "editor.toolbar.noTransforms": "No other block type applies",
+  "editor.inserter.addBelow": "Add a block below",
+  "editor.inserter.addSibling": "Add a {block} after this one",
   "editor.link.label": "Link",
   "editor.link.url": "Link address",
   "editor.link.invalid":

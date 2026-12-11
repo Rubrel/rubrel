@@ -22,7 +22,7 @@ async function insertColumns(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("First");
   await page.keyboard.press("Enter");
@@ -85,7 +85,7 @@ test("the block toolbar follows a block deep in a long page", async ({ page }) =
   await expect(path(page)).toHaveText(/Section›Columns›Column›Paragraph/);
 });
 
-test("on a block taller than the screen, the toolbar sticks to the top of the screen", async ({ page }) => {
+test("on a block taller than the screen, the toolbar sticks to the top of the canvas", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
   await page.goto("/?demo=large");
   const section = editor(page).locator('[data-block="section"]').nth(3);
@@ -94,10 +94,12 @@ test("on a block taller than the screen, the toolbar sticks to the top of the sc
   await heading.click();
   await path(page).getByRole("button", { name: "Select Section" }).click();
   await page.mouse.wheel(0, 300);
+  // The canvas scrolls under the top bar: the toolbar stays at its top.
+  const canvas = await boxOf(page.locator(".rubrel-canvas"));
   await expect(async () => {
     const bar = await boxOf(rail(page));
-    expect(bar.y).toBeGreaterThanOrEqual(0);
-    expect(bar.y).toBeLessThan(16);
+    expect(bar.y).toBeGreaterThanOrEqual(canvas.y);
+    expect(bar.y).toBeLessThan(canvas.y + 16);
   }).toPass();
 });
 

@@ -188,10 +188,7 @@ export function Inspector({ editor, registry }: { editor: Editor; registry: Bloc
   }
 
   return (
-    <aside
-      aria-labelledby="rubrel-inspector-title"
-      className="self-start rounded-sm border border-border bg-card p-4 lg:sticky lg:top-0"
-    >
+    <aside aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
       <h2 id="rubrel-inspector-title" className="font-semibold">
         {title}
       </h2>

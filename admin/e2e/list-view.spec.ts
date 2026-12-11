@@ -7,7 +7,7 @@ const tree = (page: Page) => page.getByRole("tree", { name: "Document blocks" })
 const row = (page: Page, text: string) => tree(page).getByRole("treeitem", { name: text });
 
 async function write(page: Page, ...paragraphs: string[]) {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   for (const [index, text] of paragraphs.entries()) {
     if (index > 0) await page.keyboard.press("Enter");
@@ -74,7 +74,7 @@ test("keyboard only: open the overview, browse the tree, move a block, edit it",
 });
 
 test("containers expand and collapse with the arrow keys", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("/columns");
   await page.keyboard.press("Enter");
@@ -143,7 +143,7 @@ test("shift+click selects several blocks; the block toolbar moves and removes th
 });
 
 test("the outline lists headings, flags skipped levels and counts the text", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("## Intro");
   await page.keyboard.press("Enter");

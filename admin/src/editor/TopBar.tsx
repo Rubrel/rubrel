@@ -58,7 +58,7 @@ export function TopBar(props: {
     <div
       role="toolbar"
       aria-label={t("editor.topBar.label")}
-      className="flex flex-wrap items-center gap-0.5 rounded-sm border border-border bg-card p-1"
+      className="rubrel-top-bar flex flex-wrap items-center gap-0.5 border-b border-border bg-card p-1"
     >
       {panels.map((panel) => (
         <BarButton
