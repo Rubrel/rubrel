@@ -133,7 +133,7 @@ days), L (a week or more). No blocker was found.
 | C17 | 2. Slash menu     | No icons, no heading 1, fixed order                          | minor    | S    |                    |
 | C18 | 3. Options menu   | No cut, no group                                             | minor    | S    |                    |
 | C19 | 3. Table          | Row and column actions only in the inspector                 | minor    | S    |                    |
-| C20 | 3. Buttons        | Toolbar link formats the label; button URL only in inspector | minor    | S    |                    |
+| C20 | 3. Buttons        | Toolbar link button does nothing; URL only in inspector      | minor    | S    |                    |
 | C21 | 4. Appenders      | Sibling "+" overlaps text; container "+" hidden from AT      | minor    | S    |                    |
 | C22 | 9. Undo           | `Mod-z` does nothing while focus is in the inspector         | minor    | S    |                    |
 | C23 | 10. Accessibility | Unlabelled landmarks; tooltips only through `title`          | minor    | S    |                    |
@@ -168,10 +168,11 @@ inspector shows the first block's settings. Fix: a multi-selection toolbar label
 actions that only make sense for one block. This contradicts the "Done" status of "Multi-block
 selection and actions on several blocks".
 
-**C3. Theme blocks are not edited in place.** Gutenberg's layout blocks (cover, media and text) look
-like the front end in the canvas and their text is typed in place. Rubrel's hero is an atom: the
-canvas shows its headline in a dashed frame, and headline, introduction and call to action are typed
-in the inspector. Fix: let a block schema mark string props as inline (for example an
+**C3. Theme blocks are not edited in place.** In Gutenberg every block text observed was typed in the
+canvas, where it looks like the front end: button labels, table cells and caption, quote citation.
+(The cover block, the closest to our hero, needs an image first, which the reference build cannot
+provide.) Rubrel's hero is an atom: the canvas shows its headline in a dashed frame, and headline,
+introduction and call to action are typed in the inspector. Fix: let a block schema mark string props as inline (for example an
 `x-rubrel.inline` keyword) and render those as editable fields in the canvas, keeping other props in
 the inspector; a visual preview of the rest waits on the React SSR rendering (ADR 0007).
 
@@ -266,8 +267,9 @@ alignment and a caption toggle. Rubrel has these in the inspector only. Fix: put
 actions in the toolbar as well.
 
 **C20. Button links.** Gutenberg's button toolbar has a link button that sets the button's address.
-Rubrel's button toolbar shows the text formatting link (which acts on the label) and the button's
-address is only in the inspector. Fix: in a button, the toolbar link and `Mod-k` edit the button's
+Rubrel's button toolbar shows the text formatting link button, but applying an address from it
+changes nothing: no link in the label and the button's `url` unchanged. The address can only be set
+in the inspector. Fix: in a button, the toolbar link and `Mod-k` edit the button's
 `url` prop through the link popover.
 
 **C21. Appenders.** Rubrel always shows a filled "+" centred on the bottom edge of the selected block;
@@ -315,8 +317,9 @@ columns (the schema minimum) where Gutenberg allows a single column. Headings st
 
 ### What Rubrel does better
 
-- Inserter search: arrow keys and Enter insert from the search field; in Gutenberg Enter does nothing
-  there and the result must be reached with Tab.
+- Inserter search: arrow keys and Enter insert the first match from the search field. In the
+  reference build, ArrowDown and Enter from the search field inserted nothing, Tab went to the
+  reset-search button, and no keyboard path to a result was found (the result was clicked).
 - Columns: count (2 to 4) and ready-made layouts in the inspector; removing columns moves their
   content into the last column kept, and the Undo button restores it in one step.
 - Document overview has an Outline tab (headings, words, characters, blocks, reading time); the
