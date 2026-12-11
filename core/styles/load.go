@@ -4,11 +4,11 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/rubrel/rubrel/core/validation"
 )
@@ -19,10 +19,19 @@ var (
 	//go:embed block-style.schema.json
 	blockStyleSchema []byte
 
-	compileOnce              sync.Once
-	themeSchema, styleSchema *validation.Schema
-	errCompile               error
+	// The schemas are part of the binary: a schema that does not compile is a build error, caught by
+	// every test of this package.
+	themeSchema = mustCompile(themeStylesSchema)
+	styleSchema = mustCompile(blockStyleSchema)
 )
+
+func mustCompile(raw []byte) *validation.Schema {
+	schema, err := validation.Compile(raw)
+	if err != nil {
+		panic(err)
+	}
+	return schema
+}
 
 // ThemeStylesSchema and BlockStyleSchema return the JSON Schemas of this package, for the editor,
 // OpenAPI and MCP descriptions.
@@ -30,16 +39,6 @@ func ThemeStylesSchema() []byte { return bytes.Clone(themeStylesSchema) }
 
 // BlockStyleSchema returns urn:rubrel:schema:block-style.
 func BlockStyleSchema() []byte { return bytes.Clone(blockStyleSchema) }
-
-func compiledSchemas() (*validation.Schema, *validation.Schema, error) {
-	compileOnce.Do(func() {
-		themeSchema, errCompile = validation.Compile(themeStylesSchema)
-		if errCompile == nil {
-			styleSchema, errCompile = validation.Compile(blockStyleSchema)
-		}
-	})
-	return themeSchema, styleSchema, errCompile
-}
 
 // ConfigError lists every problem of a styles.json file, each with its JSON Pointer, so that a
 // theme author can fix them all at once.
@@ -76,18 +75,15 @@ func Load(fsys fs.FS, name string, blocks map[string]Supports) (*Config, error) 
 
 // Parse checks the content of a style file; name is used in error messages only.
 func Parse(name string, raw []byte, blocks map[string]Supports) (*Config, error) {
-	theme, style, err := compiledSchemas()
-	if err != nil {
-		return nil, err
-	}
-	if problems := schemaProblems("", theme.Validate(raw)); len(problems) > 0 {
+	if problems := schemaProblems("", themeSchema.Validate(raw)); len(problems) > 0 {
 		return nil, &ConfigError{File: name, Problems: problems}
 	}
-	if problems := blockStyleShapes(raw, style); len(problems) > 0 {
+	if problems := blockStyleShapes(raw, styleSchema); len(problems) > 0 {
 		return nil, &ConfigError{File: name, Problems: problems}
 	}
 	var c Config
 	if err := json.Unmarshal(raw, &c); err != nil {
+		// Unreachable for a file the schema accepted; kept so a future schema change cannot panic.
 		return nil, &ConfigError{File: name, Problems: []Problem{{"", err.Error()}}}
 	}
 	if c.Breakpoints == nil {
@@ -109,8 +105,8 @@ func schemaProblems(prefix string, err error) []Problem {
 	if err == nil {
 		return nil
 	}
-	invalid, ok := err.(*validation.Error)
-	if !ok {
+	var invalid *validation.Error
+	if !errors.As(err, &invalid) {
 		return []Problem{{prefix, err.Error()}}
 	}
 	problems := make([]Problem, len(invalid.Fields))
@@ -130,9 +126,7 @@ func blockStyleShapes(raw []byte, schema *validation.Schema) []Problem {
 			} `json:"styles"`
 		} `json:"blocks"`
 	}
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return []Problem{{"", err.Error()}}
-	}
+	_ = json.Unmarshal(raw, &doc) // the file passed the theme schema, so these members decode
 	var problems []Problem
 	for _, name := range sortedKeys(doc.Blocks) {
 		block := doc.Blocks[name]

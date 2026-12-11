@@ -18,11 +18,15 @@ import (
 
 //go:generate go run . -theme ../../themes/demo
 
-func main() {
-	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+func main() { os.Exit(cli(os.Args[1:], os.Stdout, os.Stderr)) }
+
+// cli runs the command and returns its exit status, printing any error.
+func cli(args []string, out, errOut io.Writer) int {
+	if err := run(args, out); err != nil {
+		_, _ = fmt.Fprintln(errOut, err)
+		return 1
 	}
+	return 0
 }
 
 func run(args []string, out io.Writer) error {

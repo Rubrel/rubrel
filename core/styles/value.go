@@ -63,10 +63,8 @@ func ParseValue(s string) (Value, error) {
 		return Value{Kind: Token, Name: s}, nil
 	case lengthPattern.MatchString(s):
 		parts := lengthParts.FindStringSubmatch(s)
-		number, err := strconv.ParseFloat(parts[1], 64)
-		if err != nil {
-			return Value{}, fmt.Errorf("invalid length %q: %w", s, err)
-		}
+		// The pattern admits only plain decimals, which always parse.
+		number, _ := strconv.ParseFloat(parts[1], 64)
 		return Value{Kind: Length, Number: number, Unit: parts[2]}, nil
 	case colorPattern.MatchString(s):
 		return Value{Kind: Color, Hex: strings.ToLower(s[1:])}, nil

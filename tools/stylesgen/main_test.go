@@ -72,3 +72,41 @@ func TestRunReportsProblems(t *testing.T) {
 		t.Errorf("a broken block schema is named: %v", err)
 	}
 }
+
+func TestCliReturnsAnExitStatus(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := cli(nil, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "-theme is required") {
+		t.Errorf("code %d, stderr %q", code, errOut.String())
+	}
+	demo, err := os.ReadFile("../../themes/demo/styles.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := cli([]string{"-theme", copyTheme(t, string(demo))}, &out, &errOut); code != 0 {
+		t.Errorf("code %d, stderr %q", code, errOut.String())
+	}
+}
+
+func TestRunReportsWriteFailures(t *testing.T) {
+	demo, err := os.ReadFile("../../themes/demo/styles.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := copyTheme(t, string(demo))
+	// "generated" is a file, so the output folder cannot be created.
+	if err := os.WriteFile(filepath.Join(dir, "generated"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := run([]string{"-theme", dir}, &out); err == nil {
+		t.Error("an unwritable output folder is an error")
+	}
+	dir = copyTheme(t, string(demo))
+	// "generated/styles.css" is a folder, so the stylesheet cannot be written.
+	if err := os.MkdirAll(filepath.Join(dir, "generated", "styles.css"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"-theme", dir}, &out); err == nil {
+		t.Error("an unwritable stylesheet is an error")
+	}
+}
