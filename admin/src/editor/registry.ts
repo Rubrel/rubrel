@@ -1,5 +1,6 @@
 import { CORE_BLOCKS } from "./core-blocks";
 import { defaultProps, parseBlockSchema, type BlockSchema } from "./schema";
+import { emptyRows } from "./table-content";
 import type { BlockDocument } from "./types";
 
 // Node types owned by the editor core: a registered block may not reuse these names.
@@ -15,6 +16,8 @@ const RESERVED = new Set([
   "codeBlock",
   "horizontalRule",
   "hardBreak",
+  "tableRow",
+  "tableCell",
 ]);
 
 export type BlockRegistry = {
@@ -87,6 +90,8 @@ export function newBlock(registry: BlockRegistry, schema: BlockSchema): BlockDoc
   const node: BlockDocument = { type: meta.name, attrs: defaultProps(schema) };
   if (meta.content === "blocks") {
     node.content = [{ type: "paragraph" }];
+  } else if (meta.content === "table") {
+    node.content = emptyRows();
   } else if (typeof meta.content === "object") {
     const child = registry.get(meta.content.only[0] ?? "");
     if (child) {

@@ -1,9 +1,12 @@
 import type { Editor } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
 import { t } from "../i18n";
 import { blockLabel } from "./block-label";
 import { LayoutControls } from "./LayoutControls";
+import { safeUrl } from "./safe-url";
+import { TableControls } from "./TableControls";
 import { fieldsFor, selectedBlock, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema } from "./schema";
@@ -26,7 +29,15 @@ function Control({
   const id = useId();
   const helpId = field.help ? `${id}-help` : undefined;
   const { property } = field;
-  const common = { id, "aria-describedby": helpId, required: field.required };
+  // A link that safeUrl refuses is kept as typed, but editors are told it will not be published.
+  const unsafe = field.control === "url" && String(value ?? "").trim() !== "" && safeUrl(value) === null;
+  const describedBy = [helpId, unsafe ? `${id}-unsafe` : undefined].filter(Boolean).join(" ") || undefined;
+  const common = {
+    id,
+    "aria-describedby": describedBy,
+    "aria-invalid": unsafe || undefined,
+    required: field.required,
+  };
   let control;
   if (field.control === "checkbox") {
     control = (
@@ -94,6 +105,11 @@ function Control({
           {field.help}
         </p>
       )}
+      {unsafe && (
+        <p id={`${id}-unsafe`} className="mt-1 text-sm text-destructive">
+          {t("editor.inspector.unsafeUrl")}
+        </p>
+      )}
     </div>
   );
 }
@@ -109,7 +125,11 @@ function SchemaForm(props: {
     editor
       .chain()
       .command(({ tr }) => {
+        // A selected container stays selected: mapping would drop the selection into its text, and
+        // the field being typed in would vanish after one keystroke.
+        const reselect = tr.selection instanceof NodeSelection && tr.selection.from === selected.pos;
         tr.setNodeMarkup(selected.pos, undefined, { ...selected.attrs, [key]: value });
+        if (reselect) tr.setSelection(NodeSelection.create(tr.doc, selected.pos));
         return true;
       })
       .run();
@@ -117,6 +137,7 @@ function SchemaForm(props: {
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
       <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
+      <TableControls editor={editor} />
       {fieldsFor(schema).map((field) => (
         <Control
           key={`${selected.pos}-${field.key}`}

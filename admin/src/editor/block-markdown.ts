@@ -1,14 +1,19 @@
 import type { BlockSchema } from "./schema";
 import { safeUrl } from "./safe-url";
+import type { BlockDocument } from "./types";
 
 // Characters that would change the meaning of a prop's text once inside Markdown.
 const escape = (text: string) => text.replace(/([\\`*_[\]<>#|])/g, "\\$1");
 
-// Markdown of a leaf block, for agents and `Accept: text/markdown` (ADR 0022). Only props marked
-// with x-rubrel-markdown are exported: presentation props (tone, width) carry no meaning.
-export function leafMarkdown(schema: BlockSchema, attrs: Record<string, unknown>): string {
+// Markdown of a block's props, for agents and `Accept: text/markdown` (ADR 0022). Only props marked
+// with x-rubrel-markdown are exported: presentation props (tone, width) carry no meaning. `label` is
+// the text typed in the block itself (a button label): it is the link label, or a paragraph.
+export function leafMarkdown(
+  schema: BlockSchema,
+  attrs: Record<string, unknown>,
+  label: string | null = null,
+): string {
   const parts: string[] = [];
-  let label: string | null = null;
   let url: string | null = null;
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     const value = attrs[key];
@@ -16,9 +21,72 @@ export function leafMarkdown(schema: BlockSchema, attrs: Record<string, unknown>
     if (!role || typeof value !== "string" || value.trim() === "") continue;
     if (role === "heading") parts.push(`## ${escape(value.trim())}`);
     if (role === "paragraph") parts.push(escape(value.trim()));
+    if (role === "strong") parts.push(`**${escape(value.trim())}**`);
     if (role === "linkLabel") label = value.trim();
     if (role === "linkUrl") url = safeUrl(value);
   }
   if (label && url) parts.push(`[${escape(label)}](<${url.replace(/[<>\s]/g, encodeURIComponent)}>)`);
+  else if (label && schema["x-rubrel"].content === "text") parts.push(escape(label));
   return parts.join("\n\n");
 }
+
+const plainText = (nodes: BlockDocument[] = []) =>
+  nodes
+    .map((node) => node.text ?? "")
+    .join("")
+    .trim();
+
+// A GFM cell is one line: pipes are escaped, line breaks become <br>.
+const cell = (markdown: string) =>
+  markdown
+    .trim()
+    .replace(/\|/g, "\\|")
+    .replace(/ *(\\|  )?\n */g, "<br>");
+
+// A GFM table. GFM always has a header line: without a header row, it is left empty. Rows with
+// fewer cells than the widest one (JSON from the API may be ragged) are padded.
+export function tableMarkdown(
+  rows: BlockDocument[],
+  headerRow: boolean,
+  inline: (nodes: BlockDocument[]) => string,
+): string {
+  const cells = rows.map((row) => (row.content ?? []).map((c) => cell(inline(c.content ?? []))));
+  const width = Math.max(1, ...cells.map((row) => row.length));
+  const line = (row: string[]) => `| ${Array.from({ length: width }, (_, i) => row[i] ?? "").join(" | ")} |`;
+  const [head = [], ...body] = headerRow ? cells : [[], ...cells];
+  return [line(head), line(Array<string>(width).fill("---")), ...body.map(line)].join("\n");
+}
+
+// Markdown of any registered block, by the kind of its content.
+export function blockMarkdown(
+  schema: BlockSchema,
+  node: BlockDocument,
+  inline: (nodes: BlockDocument[], separator?: string) => string,
+): string {
+  const attrs = node.attrs ?? {};
+  const kind = schema["x-rubrel"].content ?? "none";
+  if (kind === "none") return leafMarkdown(schema, attrs);
+  if (kind === "text") return leafMarkdown(schema, attrs, plainText(node.content));
+  const body =
+    kind === "table"
+      ? tableMarkdown(node.content ?? [], attrs.headerRow !== false, inline)
+      : inline(node.content ?? [], "\n\n");
+  return [leafMarkdown(schema, attrs), body].filter((part) => part !== "").join("\n\n");
+}
+
+// Blocks with nothing to say in Markdown (a spacer) are taken out of the tree before export, so
+// they leave no blank lines behind.
+export function withoutSilentBlocks(node: BlockDocument, silent: (type: string) => boolean): BlockDocument {
+  if (!node.content) return node;
+  return {
+    ...node,
+    content: node.content
+      .filter((child) => !silent(child.type))
+      .map((child) => withoutSilentBlocks(child, silent)),
+  };
+}
+
+export const isSilent = (schema: BlockSchema | undefined) =>
+  schema !== undefined &&
+  (schema["x-rubrel"].content ?? "none") === "none" &&
+  !Object.values(schema.properties ?? {}).some((property) => property["x-rubrel-markdown"]);

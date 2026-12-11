@@ -2,6 +2,8 @@ import type { JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import type { ReactNode } from "react";
+import { isSilent, withoutSilentBlocks } from "./block-markdown";
+import { coreNodeMapping } from "./core-components";
 import { coreExtensions } from "./extensions";
 import type { BlockRegistry } from "./registry";
 import type { BlockDocument } from "./types";
@@ -29,12 +31,12 @@ export function renderDocument(
   return renderToReactElement({
     content: document as JSONContent,
     extensions: coreExtensions(registry),
-    options: { nodeMapping },
+    options: { nodeMapping: { ...coreNodeMapping, ...nodeMapping } },
   });
 }
 
 export function toMarkdown(document: BlockDocument, registry: BlockRegistry): string {
   return new MarkdownManager({ extensions: coreExtensions(registry) })
-    .serialize(document as JSONContent)
+    .serialize(withoutSilentBlocks(document, (type) => isSilent(registry.get(type))) as JSONContent)
     .trim();
 }

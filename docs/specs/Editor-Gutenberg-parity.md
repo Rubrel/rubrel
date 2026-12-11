@@ -35,10 +35,11 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Columns with count, layouts and widths                    | Done    | Schema `x-rubrel.layouts`                                |
 | Group and section                                         | Done    | Core schemas                                             |
 | Theme blocks from JSON Schema                             | Done    | Demo theme `hero`                                        |
-| Table                                                     | Now (E) |                                                          |
-| Buttons                                                   | Now (E) | Links through `safeUrl`                                  |
-| Spacer                                                    | Now (E) | Theme spacing tokens                                     |
-| Details (accordion)                                       | Now (E) |                                                          |
+| Table                                                     | Done    | Header row, caption, rows and columns; GFM in Markdown   |
+| Buttons                                                   | Done    | Labels typed in place; links through `safeUrl`           |
+| Spacer                                                    | Done    | Theme spacing tokens; left out of Markdown               |
+| Details (accordion)                                       | Done    | Summary in the inspector; `<details>` server-side        |
+| Table cell merging, column widths, pasted Markdown tables | Later   | prosemirror-tables costs about 11.5 kB: if editors ask   |
 | Image, gallery, cover, media and text, video, audio, file | Later   | Media library (ADR 0026)                                 |
 | Embeds (YouTube, Vimeo…)                                  | Later   | Provider allowlist and CSP decision first                |
 | Custom HTML block, code editor mode for HTML              | Won't   | Raw HTML is an XSS risk; Markdown and JSON views instead |
