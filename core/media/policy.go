@@ -2,6 +2,7 @@ package media
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"image"
 	_ "image/gif" // registers the decoders image.DecodeConfig reads dimensions with
@@ -72,8 +73,9 @@ func (l Limits) check() error {
 	return nil
 }
 
-// sniffLength is how many bytes http.DetectContentType considers.
-const sniffLength = 512
+// headLength is how much of a file is read up front: enough for http.DetectContentType (512 bytes)
+// and for the EXIF segment phones write at the start of a JPEG (64 KiB at most).
+const headLength = 64 << 10
 
 // probe is what the service learns from a file's first bytes.
 type probe struct {
@@ -84,7 +86,7 @@ type probe struct {
 // sniff reads the type and, for images, the dimensions of the content r yields. It reads only the
 // head of the file.
 func (l Limits) sniff(r io.Reader) (probe, error) {
-	head := make([]byte, sniffLength)
+	head := make([]byte, headLength)
 	n, err := io.ReadFull(r, head)
 	if err != nil && err != io.ErrUnexpectedEOF {
 		return probe{}, fmt.Errorf("%w: cannot read the file: %w", ErrInvalid, err)
@@ -105,7 +107,65 @@ func (l Limits) sniff(r io.Reader) (probe, error) {
 		return probe{}, fmt.Errorf("%w: %d×%d pixels is over the %d pixel limit", ErrTooLarge, cfg.Width, cfg.Height, l.MaxPixels)
 	}
 	p.width, p.height = cfg.Width, cfg.Height
+	// Orientations 5 to 8 turn the image a quarter: browsers, the editor and imgproxy (auto-rotation)
+	// all show it turned, so crops are drawn in the turned space and the dimensions must match it.
+	if p.mimeType == "image/jpeg" && jpegOrientation(head) >= 5 {
+		p.width, p.height = p.height, p.width
+	}
 	return p, nil
+}
+
+// jpegOrientation returns the EXIF orientation (1 to 8) of a JPEG from its first bytes, 1 when it
+// has none or the data is malformed.
+func jpegOrientation(b []byte) int {
+	if len(b) < 2 || b[0] != 0xFF || b[1] != 0xD8 {
+		return 1
+	}
+	for i := 2; i+4 <= len(b) && b[i] == 0xFF; {
+		marker, size := b[i+1], int(binary.BigEndian.Uint16(b[i+2:]))
+		if marker == 0xDA || size < 2 || i+2+size > len(b) { // image data starts: no EXIF before it
+			return 1
+		}
+		if segment := b[i+4 : i+2+size]; marker == 0xE1 && bytes.HasPrefix(segment, []byte("Exif\x00\x00")) {
+			return tiffOrientation(segment[6:])
+		}
+		i += 2 + size
+	}
+	return 1
+}
+
+// tiffOrientation reads the Orientation tag (0x0112) of the first image directory of a TIFF header.
+func tiffOrientation(t []byte) int {
+	var order binary.ByteOrder
+	switch {
+	case bytes.HasPrefix(t, []byte("II*\x00")):
+		order = binary.LittleEndian
+	case bytes.HasPrefix(t, []byte("MM\x00*")):
+		order = binary.BigEndian
+	default:
+		return 1
+	}
+	if len(t) < 8 {
+		return 1
+	}
+	dir := int64(order.Uint32(t[4:]))
+	if dir+2 > int64(len(t)) {
+		return 1
+	}
+	entries := t[dir+2:]
+	for range order.Uint16(t[dir:]) {
+		if len(entries) < 12 {
+			return 1
+		}
+		if order.Uint16(entries) == 0x0112 {
+			if v := int(order.Uint16(entries[8:])); v >= 1 && v <= 8 {
+				return v
+			}
+			return 1
+		}
+		entries = entries[12:]
+	}
+	return 1
 }
 
 // maxFilenameLength bounds a stored filename, in bytes.
