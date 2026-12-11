@@ -185,3 +185,27 @@ test("the open document overview has no serious or critical axe violation", asyn
     }
   }
 });
+
+test("Shift+arrows extend from the current block; closing the panel gives focus back to the text", async ({
+  page,
+}) => {
+  await write(page, "One", "Two", "Three");
+  await page.keyboard.press("Alt+Shift+O");
+  await expect(row(page, "Paragraph Three")).toBeFocused();
+  await page.keyboard.press("Shift+ArrowUp");
+  await expect(tree(page).locator('[aria-selected="true"]')).toHaveCount(2);
+  await expect(editor(page).locator(".rubrel-range-block")).toHaveText(["Two", "Three"]);
+  await page.keyboard.press("Alt+Shift+O");
+  await expect(tree(page)).toHaveCount(0);
+  await expect(editor(page)).toBeFocused();
+});
+
+test("selecting a far block from the list view scrolls the editor to it", async ({ page }) => {
+  await page.goto("/?demo=large");
+  await page.getByRole("button", { name: "Document overview" }).click();
+  await row(page, "Heading Section 20").click();
+  await expect(page.getByRole("heading", { name: "Section 20" })).toBeInViewport();
+  await page.keyboard.press("Home");
+  await page.keyboard.press(" ");
+  await expect(editor(page).locator('[data-block="section"]').first()).toBeInViewport();
+});

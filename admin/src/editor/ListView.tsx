@@ -158,10 +158,12 @@ export function ListView({
   const [drop, setDrop] = useState<Drop>(null);
   const container = useRef<HTMLUListElement>(null);
   const dragging = useRef<TreeRow | null>(null);
-  const anchor = useRef<TreeRow | null>(null);
+  // Key of the row a Shift selection extends from.
+  const anchor = useRef<string | null>(null);
   const helpId = useId();
 
   const rows = useMemo(() => visibleRows(tree, collapsed), [tree, collapsed]);
+  const rowByKey = useMemo(() => new Map(rows.map((row) => [row.node.key, row])), [rows]);
   const parentOf = useMemo(() => parents(tree), [tree]);
   const excerpts = useMemo(
     () => blockExcerpts(editor.state.doc, registry),
@@ -210,19 +212,27 @@ export function ListView({
     const pos = posAtPath(state.doc, row.node.path);
     const node = pos === null ? null : state.doc.nodeAt(pos);
     if (pos === null || !node) return;
-    anchor.current = row;
+    anchor.current = row.node.key;
     // Editing a text block puts the cursor at its end; otherwise the whole block is selected.
     const selection =
       edit && node.isTextblock
         ? TextSelection.create(state.doc, pos + node.nodeSize - 1)
         : NodeSelection.create(state.doc, pos);
-    editor.view.dispatch(state.tr.setSelection(selection).scrollIntoView());
+    editor.view.dispatch(state.tr.setSelection(selection));
     if (edit) editor.commands.focus();
+    // ProseMirror only scrolls to the selection when it has focus: the tree keeps it here.
+    const dom = editor.view.nodeDOM(pos);
+    if (dom instanceof HTMLElement) dom.scrollIntoView({ block: "nearest" });
   };
 
-  // Shift: sibling blocks from the anchor row to this one become the selection.
-  const extendTo = (row: TreeRow) => {
-    const from = anchor.current;
+  // Shift: sibling blocks from the anchor row to this one become the selection. The anchor is the
+  // last row selected from the tree while it stays selected; otherwise `origin`, the row the
+  // keyboard comes from or the editor's selected block.
+  const extendTo = (row: TreeRow, origin: TreeRow | undefined) => {
+    const kept =
+      anchor.current !== null && selectedSet.has(anchor.current) ? rowByKey.get(anchor.current) : undefined;
+    const from = kept ?? origin;
+    anchor.current = from?.node.key ?? null;
     const { state } = editor;
     if (!from || parentPath(from.node.path) !== parentPath(row.node.path)) return selectRow(row, false);
     const a = posAtPath(state.doc, from.node.path);
@@ -234,6 +244,16 @@ export function ListView({
           ? NodeSelection.create(state.doc, a)
           : selectBlocks(state, a, b);
     if (selection) editor.view.dispatch(state.tr.setSelection(selection));
+  };
+
+  // Back to the text. A text block selected whole from the tree gets the cursor at its end
+  // instead, so the next keystroke does not replace it.
+  const backToText = () => {
+    const { selection, doc, tr } = editor.state;
+    if (selection instanceof NodeSelection && selection.node.isTextblock) {
+      editor.view.dispatch(tr.setSelection(TextSelection.create(doc, selection.to - 1)));
+    }
+    editor.commands.focus();
   };
 
   const toggle = (row: TreeRow) =>
@@ -256,17 +276,16 @@ export function ListView({
   const events = useRef<RowEvents>(null as unknown as RowEvents);
   // No dependency list: the handlers read this render's state.
   useLayoutEffect(() => {
-    const byKey = new Map(rows.map((row) => [row.node.key, row]));
     const withRow =
       <A extends unknown[]>(handler: (row: TreeRow, ...args: A) => void) =>
       (key: string, ...args: A) => {
-        const row = byKey.get(key);
+        const row = rowByKey.get(key);
         if (row) handler(row, ...args);
       };
     events.current = {
       click: withRow((row, shift: boolean) => {
         setFocusKey(row.node.key);
-        if (shift) extendTo(row);
+        if (shift) extendTo(row, rowByKey.get(first));
         else selectRow(row, false);
       }),
       toggle: withRow(toggle),
@@ -323,7 +342,7 @@ export function ListView({
           : go(rows.find((candidate) => candidate.node.key === row.parent)),
       Enter: () => selectRow(row, true),
       " ": () => selectRow(row, false),
-      Escape: () => editor.commands.focus(),
+      Escape: () => backToText(),
     };
   };
 
@@ -340,7 +359,7 @@ export function ListView({
     const go = (target: TreeRow | undefined) => {
       if (!target) return;
       focusRow(target.node.key);
-      if (event.shiftKey) extendTo(target);
+      if (event.shiftKey) extendTo(target, row);
     };
     const action = treeKeys(index, go)[event.key];
     if (!action) return;

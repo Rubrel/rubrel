@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { TextSelection, type EditorState } from "@tiptap/pm/state";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { t } from "../i18n";
 import { blocksOfRange, selectedBlockRange } from "./block-range";
 import { documentCounts, headingOutline, headingPos } from "./document-stats";
@@ -10,8 +10,8 @@ import { locateBlock } from "./move-block";
 import type { PanelProps } from "./panels";
 import type { BlockRegistry } from "./registry";
 
-// Delay before excerpts, outline and counts catch up with typing: they are not worth a frame
-// of input latency on a long page.
+// Excerpts, outline and counts refresh at most this often while typing: they are not worth a
+// frame of input latency on a long page.
 const TEXT_REFRESH_MS = 300;
 
 function keyAt(state: EditorState, pos: number): string {
@@ -36,7 +36,7 @@ function selectedKeys(state: EditorState, registry: BlockRegistry): string {
 export type Overview = { tree: TreeNode[]; textVersion: number; selected: string };
 
 // Follows the editor at the cost of a few comparisons per keystroke: the tree is derived again
-// only when the structure changes, text-dependent views refresh after a pause in typing, and
+// only when the structure changes, text-dependent views refresh at most every TEXT_REFRESH_MS, and
 // the selected rows update when the selected blocks change.
 function useOverview(editor: Editor, registry: BlockRegistry): Overview {
   const [tree, setTree] = useState(() => deriveBlockTree(editor.state.doc, registry));
@@ -92,7 +92,7 @@ function Outline({
         blocks: countBlocks(doc, registry),
       };
     },
-    // textVersion: recomputed when the document changed, after a pause in typing.
+    // textVersion: recomputed when the document changed (throttled while typing).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [editor, registry, textVersion],
   );
@@ -169,6 +169,13 @@ export default function DocumentOverview({ editor, registry, close }: PanelProps
   useEffect(() => {
     root.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
   }, []);
+  // Closing the panel (its shortcut, the top bar) with focus inside it gives focus back to the text.
+  useLayoutEffect(() => {
+    const element = root.current;
+    return () => {
+      if (element?.contains(document.activeElement) && !editor.isDestroyed) editor.commands.focus();
+    };
+  }, [editor]);
   const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = TABS.findIndex((item) => item.id === tab);
     const next =
