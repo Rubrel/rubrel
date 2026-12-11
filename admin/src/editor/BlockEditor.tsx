@@ -1,7 +1,10 @@
 import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useMemo } from "react";
+import { BlockHandle } from "./BlockHandle";
+import "./editor.css";
 import { editingExtensions } from "./extensions";
+import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
@@ -11,7 +14,7 @@ import type { BlockDocument, BlockEditorProps } from "./types";
 export default function BlockEditor({ value, onChange, label, registry }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const extensions = useMemo(
-    () => [...editingExtensions(registry), slashMenu(registry, store)],
+    () => [...editingExtensions(registry), slashMenu(registry, store), moveBlockExtension(registry)],
     [registry, store],
   );
   const editor = useEditor(
@@ -35,7 +38,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <EditorContent editor={editor} />
+      <div className="pl-20">
+        <EditorContent editor={editor} />
+        {editor && <BlockHandle editor={editor} />}
+      </div>
       {editor && <Inspector editor={editor} registry={registry} />}
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />
     </div>

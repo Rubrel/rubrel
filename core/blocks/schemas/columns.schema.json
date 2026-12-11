@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:columns",
+  "title": "Columns",
+  "description": "Two to four columns side by side, stacked on small screens.",
+  "type": "object",
+  "properties": {
+    "gap": { "type": "string", "title": "Gap", "enum": ["small", "medium", "large"], "default": "medium" },
+    "stackOnMobile": { "type": "boolean", "title": "Stack on small screens", "default": true }
+  },
+  "additionalProperties": false,
+  "x-rubrel": { "name": "columns", "category": "layout", "content": { "only": ["column"], "min": 2, "max": 4 } }
+}

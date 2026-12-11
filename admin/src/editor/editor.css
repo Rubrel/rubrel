@@ -1,0 +1,106 @@
+/* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
+   large documents stay fast (ADR 0037). Theme tokens only. */
+.rubrel-editor .rubrel-block {
+  position: relative;
+  margin-block: var(--space-2);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+.rubrel-editor .rubrel-block::before {
+  content: attr(data-block);
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-2));
+  inset-inline-start: var(--space-2);
+  padding-inline: var(--space-1);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: var(--text-overline);
+  line-height: var(--text-overline--line-height);
+}
+
+.rubrel-editor .rubrel-block-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.rubrel-editor .rubrel-block-columns[data-gap="small"] {
+  gap: var(--space-2);
+}
+
+.rubrel-editor .rubrel-block-columns[data-gap="large"] {
+  gap: var(--space-6);
+}
+
+.rubrel-editor .rubrel-block-section[data-background="ink"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.rubrel-editor .rubrel-block-section[data-background="cinnabar-soft"] {
+  background: var(--accent);
+}
+
+.rubrel-editor .rubrel-block-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rubrel-editor .rubrel-block-label {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.rubrel-editor .ProseMirror-selectednode {
+  outline: 2px solid var(--ring);
+}
+
+/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. */
+.rubrel-editor h1 {
+  font-size: var(--text-title-1);
+  line-height: var(--text-title-1--line-height);
+  font-family: var(--font-display);
+}
+
+.rubrel-editor h2 {
+  font-size: var(--text-title-2);
+  line-height: var(--text-title-2--line-height);
+  font-family: var(--font-display);
+}
+
+.rubrel-editor h3 {
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  font-weight: 600;
+}
+
+.rubrel-editor :is(p, h1, h2, h3, ul, ol, blockquote, pre) + :is(p, h1, h2, h3, ul, ol, blockquote, pre) {
+  margin-block-start: var(--space-2);
+}
+
+.rubrel-editor ul {
+  list-style: disc;
+  padding-inline-start: var(--space-6);
+}
+
+.rubrel-editor ol {
+  list-style: decimal;
+  padding-inline-start: var(--space-6);
+}
+
+.rubrel-editor blockquote {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: var(--space-4);
+  font-style: italic;
+}
+
+.rubrel-editor pre {
+  background: var(--muted);
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+}

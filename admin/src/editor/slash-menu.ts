@@ -1,5 +1,5 @@
 import { Extension, type Editor, type Range } from "@tiptap/core";
-import { PluginKey } from "@tiptap/pm/state";
+import { PluginKey, TextSelection } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import { t, type MessageKey } from "../i18n";
 import { newBlock, type BlockRegistry } from "./registry";
@@ -101,8 +101,27 @@ function handleKey(store: MenuStore, event: KeyboardEvent): boolean {
   return false;
 }
 
+// Inserts the block and, for containers, puts the cursor in its first text block (the first
+// column of new columns), as the editor would after creating an empty paragraph.
 function insert(editor: Editor, range: Range, item: SlashItem): void {
-  editor.chain().focus().deleteRange(range).insertContent(structuredClone(item.content)).run();
+  const isContainer = item.content.content !== undefined;
+  editor
+    .chain()
+    .focus()
+    .deleteRange(range)
+    .insertContent(structuredClone(item.content))
+    .command(({ tr }) => {
+      if (!isContainer) return true;
+      let target: number | null = null;
+      tr.doc.nodesBetween(range.from, tr.doc.content.size, (node, pos) => {
+        if (target !== null) return false;
+        if (node.isTextblock) target = pos + 1;
+        return target === null;
+      });
+      if (target !== null) tr.setSelection(TextSelection.create(tr.doc, target));
+      return true;
+    })
+    .run();
 }
 
 export function slashMenu(registry: BlockRegistry, store: MenuStore) {
