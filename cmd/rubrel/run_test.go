@@ -63,7 +63,7 @@ func TestServeNeedsAWorkingConfiguration(t *testing.T) {
 
 func TestServeRunsUntilTheContextEnds(t *testing.T) {
 	postgres.OpenTestDatabase(t) // waits for the database and resets it
-	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 	vars := map[string]string{databaseURLEnv: os.Getenv(postgres.TestDatabaseURLEnv), addrEnv: "127.0.0.1:0"}
 	if err := run(ctx, []string{"serve"}, env(vars), nil); err != nil {

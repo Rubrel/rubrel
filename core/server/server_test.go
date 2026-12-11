@@ -12,7 +12,8 @@ import (
 	"github.com/rubrel/rubrel/core/api"
 )
 
-// The server's middleware: headers, request IDs, unknown routes, panics and the authentication seam.
+// The server's middleware (ADR 0011, ADR 0012, ADR 0013): headers, request IDs, unknown routes, panics and the
+// authentication seam.
 // The API itself is tested end to end in core/api.
 
 func serve(h http.Handler, method, target string, header ...string) *httptest.ResponseRecorder {
