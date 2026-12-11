@@ -13,3 +13,18 @@ func TestOpenIsolatesSchemas(t *testing.T) {
 		t.Fatalf("table of one schema visible from another: %v, %v", visible, err)
 	}
 }
+
+// A test resetting the shared schema (exclusive lock) waits for tests holding their schema.
+func TestOpenHoldsTheSharedTestLock(t *testing.T) {
+	db := Open(t)
+	var free bool
+	if err := db.QueryRow(t.Context(), `SELECT pg_try_advisory_lock($1)`, int64(testLock)).Scan(&free); err != nil || free {
+		t.Fatalf("exclusive test lock available while a test holds its schema: %v, %v", free, err)
+	}
+	if err := db.QueryRow(t.Context(), `SELECT pg_try_advisory_lock_shared($1)`, int64(testLock)).Scan(&free); err != nil || !free {
+		t.Fatalf("shared test lock refused: %v, %v", free, err)
+	}
+	if _, err := db.Exec(t.Context(), `SELECT pg_advisory_unlock_shared($1)`, int64(testLock)); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -20,6 +20,11 @@ import (
 // development database is never used by accident.
 const URLEnv = "RUBREL_TEST_DATABASE_URL"
 
+// testLock is the advisory lock key that tests resetting the shared schema hold exclusively (the API's
+// test helper). Tests here hold it shared: they never conflict with each other, each having its own
+// schema, but they wait for, and are waited on by, a test that resets the shared schema.
+const testLock = 7_301_964_118
+
 // Open returns a pool whose search_path is a new, empty schema, dropped when the test ends.
 // Without a database the test is skipped, except in CI, where a skipped integration test would let the
 // gate pass silently.
@@ -32,6 +37,7 @@ func Open(t testing.TB) *pgxpool.Pool {
 		}
 		t.Skipf("%s is not set: skipping the PostgreSQL integration test", URLEnv)
 	}
+	holdSharedLock(t, url)
 	// Lower case: search_path folds unquoted names.
 	schema := pgx.Identifier{"test_" + strings.ToLower(rand.Text())}
 	// The schema name is generated above, never user input; DDL cannot take it as a parameter.
@@ -62,5 +68,20 @@ func admin(t testing.TB, url, statement string) {
 	}
 	if err != nil {
 		t.Fatalf("%s: %v", statement, err)
+	}
+}
+
+// holdSharedLock takes testLock shared on a connection kept until the test ends; closing it releases
+// the lock.
+func holdSharedLock(t testing.TB, url string) {
+	t.Helper()
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, url)
+	if err == nil {
+		t.Cleanup(func() { _ = conn.Close(ctx) })
+		_, err = conn.Exec(ctx, `SELECT pg_advisory_lock_shared($1)`, testLock)
+	}
+	if err != nil {
+		t.Fatalf("lock the test database: %v", err)
 	}
 }
