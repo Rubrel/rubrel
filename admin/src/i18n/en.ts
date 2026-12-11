@@ -62,6 +62,16 @@ export const en = {
   "editor.stats.minutes": "{count} min",
   "editor.stats.underAMinute": "Less than a minute",
   "editor.range.remove": "Remove selected blocks",
+  "editor.inspector.unsafeUrl": "Only web, mail and relative links are published: this one will be left out.",
+  "editor.table.size": "{rows} rows, {columns} columns",
+  "editor.table.rows": "Rows",
+  "editor.table.rowBefore": "Add row above",
+  "editor.table.rowAfter": "Add row below",
+  "editor.table.rowRemove": "Remove row",
+  "editor.table.columns": "Columns",
+  "editor.table.columnBefore": "Add column before",
+  "editor.table.columnAfter": "Add column after",
+  "editor.table.columnRemove": "Remove column",
 } as const;
 
 export type MessageKey = keyof typeof en;

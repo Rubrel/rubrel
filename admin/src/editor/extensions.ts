@@ -5,6 +5,8 @@ import StarterKit from "@tiptap/starter-kit";
 import { MarkdownPaste } from "./markdown-paste";
 import { nodeFromBlock } from "./nodes";
 import { assertResolvable, type BlockRegistry } from "./registry";
+import { tableExtensions } from "./table";
+import { textBlockKeys } from "./text-block-keys";
 
 // Block-level node types that carry a stable id (ADR 0037, ADR 0024): AI provenance and
 // comments are attached to these ids, so they must survive edits, drag and drop and undo.
@@ -28,6 +30,9 @@ export function coreExtensions(registry: BlockRegistry): Extensions {
     StarterKit.configure({ link: { openOnClick: false }, dropcursor: { color: "var(--ring)", width: 2 } }),
     Markdown,
     ...blocks.map(nodeFromBlock),
+    // Rows and cells of table blocks, and the keys of tables and button labels.
+    ...tableExtensions,
+    textBlockKeys(blocks),
     UniqueID.configure({ types: [...IDENTIFIED_BLOCKS, ...blocks.map((schema) => schema["x-rubrel"].name)] }),
   ];
 }

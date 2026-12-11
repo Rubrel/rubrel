@@ -134,6 +134,8 @@ export function slashMenu(registry: BlockRegistry, store: MenuStore) {
           editor: this.editor,
           pluginKey: new PluginKey("slashMenu"),
           char: "/",
+          // Blocks are inserted between blocks, never inside a table cell or a button label.
+          allow: ({ state, range }) => state.doc.resolve(range.from).parent.type.isInGroup("block"),
           items: ({ query }) => filterItems(items, query),
           command: ({ editor, range, props }) => insert(editor, range, props),
           render: () => ({

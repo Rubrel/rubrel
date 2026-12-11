@@ -1,6 +1,6 @@
 # Core block schemas
 
-The layout blocks every Rubrel site has (ADR 0037). One JSON Schema per block: the editor node,
+The layout and content blocks every Rubrel site has (ADR 0037). One JSON Schema per block: the editor node,
 the inspector form, API validation, Markdown rules and help all derive from these files. The Go
 side embeds them from here; the admin imports them at build time.
 
@@ -9,3 +9,29 @@ gives the props of every child (`columns` offers 50 / 50, 33 / 67, 25 / 50 / 25â
 them in the inspector next to a control for the number of children, bounded by
 `x-rubrel.content.min` and `max`. Removing children never drops their content: it moves into the
 last remaining child.
+
+## Schema vocabulary
+
+Every keyword below is checked when a block registers (`admin/src/editor/schema.ts`): an unknown one
+is an error, never silently ignored.
+
+`x-rubrel.content` says what a block holds:
+
+- `"none"` (default): a leaf, edited only through the inspector (spacer, theme hero).
+- `"blocks"`: any blocks (group, section, column, details).
+- `{ "only": [...], "min", "max" }`: only the listed block types, within bounds (columns, buttons).
+- `"text"`: one line of plain text typed in the block itself, without formatting (a button label).
+  Enter starts a new block of the same type after it; Backspace in an empty one removes it.
+- `"table"`: rows of cells holding formatted text (table). Rows and cells are parts of the table,
+  not blocks: no id, no inspector, no rail. A table block may declare a boolean `headerRow` prop:
+  the first row then renders as `<thead>` with `<th scope="col">`.
+
+`x-rubrel-markdown` gives a prop a role in the block's Markdown export; unmarked props are not
+exported, and a leaf block with no marked prop is left out of the Markdown entirely (spacer):
+
+- `heading`: a `##` heading; `paragraph`: a paragraph; `strong`: a bold line (details summary).
+- `linkLabel` and `linkUrl`: a link, its URL filtered by `safeUrl`. A `"text"` block's own text is
+  the link label (button); without a safe URL, the label is exported alone.
+
+Props with `"format": "uri"` are filtered by `safeUrl` everywhere: when pasted HTML is parsed, in the
+editor's DOM, in server rendering and in Markdown. The inspector warns when a typed link would be left out.

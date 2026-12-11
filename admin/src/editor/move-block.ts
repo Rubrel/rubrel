@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { selectedBlockRange } from "./block-range";
 import type { BlockRegistry } from "./registry";
+import { holdsBlocks } from "./schema";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -43,7 +44,7 @@ export function locateBlock(state: EditorState, registry: BlockRegistry): Locate
   const { $from } = selection;
   for (let depth = $from.depth; depth > 0; depth--) {
     const parent = $from.node(depth - 1);
-    if (depth === 1 || registry.get(parent.type.name)) {
+    if (depth === 1 || holdsBlocks(registry.get(parent.type.name))) {
       return {
         start: $from.before(depth),
         size: $from.node(depth).nodeSize,
