@@ -75,3 +75,27 @@ test("the Markdown chunk loads while the editor is idle; copied blocks are Markd
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe("## Title\n\nSome **bold**");
 });
+
+// Spec: ADR-0042, milestone 1 of docs/specs/Block-styles.md: the inspector is a lazy chunk fetched
+// with the editor, and nothing changes for editors.
+test("the inspector comes in its own chunk and edits the selected block as before", async ({ page }) => {
+  await page.goto("/?demo=empty");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((entry) => /\/assets\/Inspector-[^/]+\.js$/.test(entry.name)),
+      ),
+    )
+    .toBe(true);
+  await editor(page).click();
+  await page.keyboard.type("/hero");
+  await page.keyboard.press("Enter");
+  const hero = editor(page).locator('[data-block="hero"]');
+  await hero.click();
+  const inspector = page.getByRole("complementary", { name: "Hero settings" });
+  await expect(inspector.getByLabel("Headline")).toBeVisible();
+  // No style panel exists yet: no tabs.
+  await expect(inspector.getByRole("tablist")).toHaveCount(0);
+});

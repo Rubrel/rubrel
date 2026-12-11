@@ -12,28 +12,22 @@ const WARM_UP = 20;
 // The editor preloads its lazy chunks when the browser is idle, with a 2 s deadline: while typing
 // without a pause, the deadline fires mid-measurement and one frame pays for parsing them. That
 // frame is real, but it happens once per page load, not per keystroke, so the budget is measured
-// once they are in.
-const LAZY_CHUNKS = [/\/assets\/controls-[^/]+\.js$/, /\/assets\/markdown-[^/]+\.js$/];
-
+// once every chunk is in: when no new script has arrived for a second. Any chunk a later change
+// adds is covered without naming it here.
 async function lazyChunksLoaded(page: Page) {
-  const sources = LAZY_CHUNKS.map((pattern) => pattern.source);
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (patterns) =>
-          patterns.every((pattern) =>
-            performance
-              .getEntriesByType("resource")
-              .some(
-                (entry) =>
-                  new RegExp(pattern).test(entry.name) &&
-                  (entry as PerformanceResourceTiming).responseEnd > 0,
-              ),
-          ),
-        sources,
-      ),
-    )
-    .toBe(true);
+  const scripts = () =>
+    page.evaluate(
+      () =>
+        performance.getEntriesByType("resource").filter((entry) => /\/assets\/[^/]+\.js$/.test(entry.name))
+          .length,
+    );
+  let previous = -1;
+  for (;;) {
+    const count = await scripts();
+    if (count === previous) return;
+    previous = count;
+    await page.waitForTimeout(1000);
+  }
 }
 
 async function typingLatency(page: Page, title: string) {

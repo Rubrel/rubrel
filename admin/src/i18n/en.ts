@@ -56,6 +56,8 @@ export const en = {
   "editor.inserter.close": "Close block inserter",
   "editor.inspector.close": "Close settings",
   "editor.inspector.section": "Settings",
+  "editor.inspector.styles": "Styles",
+  "editor.inspector.tabs": "Block settings and styles",
   "editor.stats.title": "Statistics",
   "editor.listView.label": "Document blocks",
   "editor.listView.help":
