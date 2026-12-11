@@ -1,4 +1,5 @@
 import { mergeAttributes, Node, type Attributes } from "@tiptap/core";
+import { leafMarkdown } from "./block-markdown";
 import type { BlockSchema, PropertySchema } from "./schema";
 
 const dataAttribute = (key: string) => `data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
@@ -61,6 +62,11 @@ export function nodeFromBlock(schema: BlockSchema): Node {
     selectable: true,
     addAttributes: () => attributesFrom(schema),
     parseHTML: () => [{ tag: `div[data-block="${meta.name}"]` }],
+    // Layout reads in document order in Markdown: a container is its children, one after another.
+    renderMarkdown: (node, helpers) =>
+      content === undefined
+        ? leafMarkdown(schema, node.attrs ?? {})
+        : helpers.renderChildren(node.content ?? [], "\n\n"),
     renderHTML: ({ node, HTMLAttributes }) => {
       const attrs = mergeAttributes(HTMLAttributes, base);
       if (content !== undefined) return ["div", attrs, 0];
