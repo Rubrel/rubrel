@@ -44,7 +44,9 @@ const ACTIONS = [
 ];
 
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
-// Layout, like Gutenberg: top bar; then the open side panel, the document and the inspector.
+// Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
+// top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
+// its own.
 export default function BlockEditor({ value, onChange, label, registry }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -99,7 +101,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   const panel = PANELS.find((p) => p.id === open);
 
   return (
-    <div className="flex flex-col gap-3" onKeyDown={onKeyDown}>
+    <div className="rubrel-workspace" onKeyDown={onKeyDown}>
       {editor && (
         <TopBar editor={editor} panels={PANELS} open={open} panelId={panelId} onToggle={toggle}>
           {/* Lot A */}
@@ -112,9 +114,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
           </BarButton>
         </TopBar>
       )}
-      <div
-        className={`grid gap-4 ${panel ? "lg:grid-cols-[16rem_minmax(0,1fr)_18rem]" : "lg:grid-cols-[minmax(0,1fr)_18rem]"}`}
-      >
+      <div className="rubrel-workspace-body">
         {editor && panel && (
           <SidePanel
             id={panelId}
@@ -125,12 +125,17 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
             close={close}
           />
         )}
-        <div>
-          <EditorContent editor={editor} className="rubrel-editor-frame" />
-          {editor && <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />}
-          {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
-          {editor && <BlockPath editor={editor} registry={registry} />}
-          {editor && <FormatToolbar editor={editor} />}
+        {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
+        <div className="rubrel-canvas">
+          <div className="rubrel-page">
+            <EditorContent editor={editor} className="rubrel-editor-frame" />
+            {editor && (
+              <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />
+            )}
+            {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
+            {editor && <BlockPath editor={editor} registry={registry} />}
+            {editor && <FormatToolbar editor={editor} />}
+          </div>
         </div>
         {editor && <Inspector editor={editor} registry={registry} />}
       </div>

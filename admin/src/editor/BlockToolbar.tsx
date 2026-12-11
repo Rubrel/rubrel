@@ -13,6 +13,7 @@ import {
   type BlockActions,
 } from "./block-actions";
 import { startBlockDrag } from "./drag-block";
+import { APPENDER_EVENT } from "./block-appender";
 import { BlockMenu } from "./BlockMenu";
 import { TRANSFORM_TARGETS } from "./block-transform";
 import { TextControls } from "./TextControls";
@@ -90,7 +91,14 @@ function useEditorHost(editor: Editor, className: string): HTMLElement | null {
 // within reach on long blocks. It never goes below the text area nor under the block path. It
 // follows the selection, never the pointer. Positions are read in an animation frame, never while a
 // key is handled, to keep typing fast.
-function useToolbarPosition(editor: Editor, bar: HTMLElement | null, start: number | null, hidden: boolean) {
+// The "+" under the block is placed in the same frame, centred on the block's bottom edge.
+function useToolbarPosition(
+  editor: Editor,
+  bar: HTMLElement | null,
+  plus: HTMLElement | null,
+  start: number | null,
+  hidden: boolean,
+) {
   useEffect(() => {
     if (!bar) return;
     let frame = 0;
@@ -100,13 +108,22 @@ function useToolbarPosition(editor: Editor, bar: HTMLElement | null, start: numb
       const dom = start === null || editor.isDestroyed ? null : editor.view.nodeDOM(start);
       if (hidden || !host || !(dom instanceof HTMLElement)) {
         bar.style.visibility = "hidden";
+        if (plus) plus.style.visibility = "hidden";
         return;
       }
       const box = host.getBoundingClientRect();
       const block = dom.getBoundingClientRect();
+      if (plus) {
+        const px = block.left - box.left + block.width / 2 - plus.offsetWidth / 2;
+        const py = block.bottom - box.top - plus.offsetHeight / 2;
+        plus.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
+        plus.style.visibility = "visible";
+      }
       const height = bar.offsetHeight;
       const above = block.top - box.top - height - GAP;
-      const onScreen = Math.min(Math.max(above, -box.top + GAP), block.bottom - box.top - height);
+      // The top of the visible area: the canvas when the editor scrolls in one, else the screen.
+      const top = host.closest(".rubrel-canvas")?.getBoundingClientRect().top ?? 0;
+      const onScreen = Math.min(Math.max(above, top - box.top + GAP), block.bottom - box.top - height);
       const path = host.querySelector(".rubrel-path-host")?.getBoundingClientRect();
       const floor = Math.min(editor.view.dom.getBoundingClientRect().bottom, path ? path.top : Infinity);
       const y = Math.min(Math.max(above, onScreen), floor - box.top - height);
@@ -134,7 +151,7 @@ function useToolbarPosition(editor: Editor, bar: HTMLElement | null, start: numb
       window.removeEventListener("resize", schedule);
       observer.disconnect();
     };
-  }, [editor, bar, start, hidden]);
+  }, [editor, bar, plus, start, hidden]);
 }
 
 const GAP = 6;
@@ -240,10 +257,11 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
   const { editor, registry, actions } = props;
   const host = useEditorHost(editor, "rubrel-toolbar-host");
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  const [plus, setPlus] = useState<HTMLButtonElement | null>(null);
   const block = useCurrentBlock(editor, registry);
   const enabled = useEnabledActions(editor, registry, actions);
   const [typing, setTyping] = useTypingMode(editor);
-  useToolbarPosition(editor, bar, block?.start ?? null, typing);
+  useToolbarPosition(editor, bar, plus, block?.start ?? null, typing);
   useRovingTabStops(bar);
 
   useEffect(() => {
@@ -297,49 +315,110 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
     .map((action) => railAction(action.id));
 
   return createPortal(
-    <div
-      ref={setBar}
-      role="toolbar"
-      aria-orientation="horizontal"
-      aria-label={t("editor.toolbar.label", { block: label })}
-      className="rubrel-block-toolbar flex items-center gap-0.5 rounded-sm border border-border bg-card p-0.5 shadow-sm"
-      onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
-      onFocus={rememberFocus}
-    >
-      {block && block.path.length > 1 && (
-        <>
-          {railAction("block.selectParent")}
-          <Divider />
-        </>
-      )}
-      {block && (
-        <BlockSwitcher
-          editor={editor}
-          registry={registry}
-          actions={actions}
-          type={block.type}
-          label={label}
-        />
-      )}
-      <button
-        type="button"
-        draggable={block !== null}
-        disabled={!block}
-        className={`${buttonClass} cursor-grab`}
-        aria-label={t("editor.toolbar.drag")}
-        title={t("editor.toolbar.drag")}
-        onDragStart={(event) => block && startBlockDrag(editor, block.start, event.dataTransfer)}
+    <>
+      <div
+        ref={setBar}
+        role="toolbar"
+        aria-orientation="horizontal"
+        aria-label={t("editor.toolbar.label", { block: label })}
+        className="rubrel-block-toolbar flex items-center gap-0.5 rounded-sm border border-border bg-card p-0.5 shadow-sm"
+        onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
+        onFocus={rememberFocus}
       >
-        <span aria-hidden="true">⠿</span>
-      </button>
-      {railAction("block.moveUp")}
-      {railAction("block.moveDown")}
-      {others}
-      <TextControls editor={editor} />
-      <Divider />
-      {block && <BlockMenu editor={editor} registry={registry} actions={actions} />}
-    </div>,
+        {block && block.path.length > 1 && (
+          <>
+            {railAction("block.selectParent")}
+            <Divider />
+          </>
+        )}
+        {block && (
+          <BlockSwitcher
+            editor={editor}
+            registry={registry}
+            actions={actions}
+            type={block.type}
+            label={label}
+          />
+        )}
+        <button
+          type="button"
+          draggable={block !== null}
+          disabled={!block}
+          className={`${buttonClass} cursor-grab`}
+          aria-label={t("editor.toolbar.drag")}
+          title={t("editor.toolbar.drag")}
+          onDragStart={(event) => block && startBlockDrag(editor, block.start, event.dataTransfer)}
+        >
+          <span aria-hidden="true">⠿</span>
+        </button>
+        {railAction("block.moveUp")}
+        {railAction("block.moveDown")}
+        {others}
+        <TextControls editor={editor} />
+        <Divider />
+        {block && <BlockMenu editor={editor} registry={registry} actions={actions} />}
+      </div>
+      {block && (
+        <AddBelow setButton={setPlus} editor={editor} registry={registry} actions={actions} label={label} />
+      )}
+    </>,
     host,
+  );
+}
+
+// The "+" under the current block, as in Gutenberg: it adds a block after this one, in the same
+// container (a block in a column stays in the column). Where only one kind of block fits, a column
+// in a row of columns, it adds that block at once (a new column), and is disabled when the row is
+// full. It is for the mouse: from the keyboard, "/", the inserter panel and Mod-Alt-y do the same,
+// so it is not a tab stop.
+function AddBelow(props: {
+  setButton: (element: HTMLButtonElement | null) => void;
+  editor: Editor;
+  registry: BlockRegistry;
+  actions: BlockActions;
+  label: string;
+}) {
+  const { editor, registry, actions, setButton } = props;
+  const blockName = props.label;
+  const sibling = useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      const context = actionContext(current, registry);
+      if (!context) return null;
+      const $start = current.state.doc.resolve(context.block.start);
+      const paragraph = current.state.schema.nodes.paragraph;
+      const index = $start.index();
+      if (paragraph && $start.parent.canReplaceWith(index + 1, index + 1, paragraph)) return null;
+      return { enabled: actions.get("block.insertAfter")?.enabled(context) ?? false };
+    },
+    equalityFn: (a, b) => a?.enabled === b?.enabled && (a === null) === (b === null),
+  });
+  const label = sibling
+    ? t("editor.inserter.addSibling", { block: blockName })
+    : t("editor.inserter.addBelow");
+  return (
+    <button
+      ref={setButton}
+      type="button"
+      tabIndex={-1}
+      className="rubrel-add-below"
+      aria-label={label}
+      title={label}
+      disabled={sibling?.enabled === false}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        const action = actions.get("block.insertAfter");
+        if (sibling && action) {
+          runBlockAction(action, editor, registry);
+          return;
+        }
+        editor.view.dom.dispatchEvent(
+          new CustomEvent(APPENDER_EVENT, { detail: event.currentTarget.getBoundingClientRect() }),
+        );
+      }}
+    >
+      <span aria-hidden="true">+</span>
+    </button>
   );
 }
 
