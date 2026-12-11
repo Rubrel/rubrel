@@ -1,0 +1,79 @@
+# Block editor: Gutenberg parity
+
+Scope contract of the block editor (ADR 0037) against the WordPress block editor (Gutenberg). Each
+feature is **Done**, **Now** (lot in progress, see the lot letter), **Later** (with what it waits
+for) or **Won't** (with the reason). Update the row in the PR that changes it.
+
+Lots of the current round, each one pull request on top of `feat/editor-workbench`:
+
+- **A. Block actions:** options menu, transforms, shortcuts and their help.
+- **B. Inline formatting:** selection toolbar, links, alignment.
+- **C. Inserter and patterns:** block appender, inserter panel, patterns from the theme.
+- **D. List view and multi-selection.**
+- **E. More core blocks:** table, buttons, spacer, details.
+
+## Writing and formatting
+
+| Gutenberg feature                                  | Status  | Notes                                               |
+| -------------------------------------------------- | ------- | --------------------------------------------------- |
+| Markdown shortcuts (`#`, `-`, `>`, `1.`, ` ``` `)  | Done    | StarterKit input rules                              |
+| Markdown paste                                     | Done    | `markdown-paste.ts`                                 |
+| Bold, italic, strikethrough, inline code           | Now (B) | Selection toolbar; shortcuts `Mod-b`, `Mod-i`…      |
+| Links with a link popover (edit, open, remove)     | Now (B) | URLs through `safeUrl`; `rel` and target rules in B |
+| Text alignment (paragraph, heading)                | Now (B) |                                                     |
+| Highlight, subscript, superscript, keyboard input  | Later   | After B, if editors ask                             |
+| Text and background color, font size, font family  | Later   | Theme tokens only (ADR 0030), with the design tools |
+| Drop cap                                           | Later   | Theme setting                                       |
+| Placeholder "Type / to choose a block"             | Now (C) |                                                     |
+| Word count, character count, reading time, outline | Now (D) | Document overview panel                             |
+
+## Blocks
+
+| Gutenberg feature                                         | Status  | Notes                                                    |
+| --------------------------------------------------------- | ------- | -------------------------------------------------------- |
+| Paragraph, heading, list, quote, code, separator          | Done    |                                                          |
+| Columns with count, layouts and widths                    | Done    | Schema `x-rubrel.layouts`                                |
+| Group and section                                         | Done    | Core schemas                                             |
+| Theme blocks from JSON Schema                             | Done    | Demo theme `hero`                                        |
+| Table                                                     | Now (E) |                                                          |
+| Buttons                                                   | Now (E) | Links through `safeUrl`                                  |
+| Spacer                                                    | Now (E) | Theme spacing tokens                                     |
+| Details (accordion)                                       | Now (E) |                                                          |
+| Image, gallery, cover, media and text, video, audio, file | Later   | Media library (ADR 0026)                                 |
+| Embeds (YouTube, Vimeo…)                                  | Later   | Provider allowlist and CSP decision first                |
+| Custom HTML block, code editor mode for HTML              | Won't   | Raw HTML is an XSS risk; Markdown and JSON views instead |
+| Shortcode, legacy widgets, classic block                  | Won't   | WordPress-specific                                       |
+| Query loop, post template, site blocks                    | Later   | Collections API and full-site editing                    |
+
+## Block manipulation
+
+| Gutenberg feature                                          | Status  | Notes                                                   |
+| ---------------------------------------------------------- | ------- | ------------------------------------------------------- |
+| Block toolbar next to the block                            | Done    | Rail in the gutter, follows the selection               |
+| Move up and down, drag and drop                            | Done    | Ids kept                                                |
+| Select parent, breadcrumb                                  | Done    | Rail button and block path                              |
+| Options menu: duplicate, insert before/after, copy, remove | Now (A) | From the block action registry                          |
+| Group, ungroup                                             | Now (A) | Into a section                                          |
+| Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Now (A) |                                                         |
+| Gutenberg keyboard shortcuts and their help dialog         | Now (A) | `Mod-Shift-d`, `Mod-Alt-t`, `Mod-Alt-y`, `Shift-Alt-z`… |
+| Block appender "+" and inserter panel with search          | Now (C) | Lazy panel                                              |
+| Patterns (compositions provided by the theme)              | Now (C) | JSON documents in the theme                             |
+| Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
+| List view (document tree)                                  | Now (D) | Lazy panel                                              |
+| Multi-block selection and actions on several blocks        | Now (D) |                                                         |
+| Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
+| Block styles and variations                                | Later   | Schema extension                                        |
+| Copy styles, paste styles                                  | Later   |                                                         |
+| Rename blocks in the list view                             | Later   | After D                                                 |
+
+## Editor chrome
+
+| Gutenberg feature                                              | Status | Notes                               |
+| -------------------------------------------------------------- | ------ | ----------------------------------- |
+| Undo and redo buttons                                          | Done   | Top bar                             |
+| Settings sidebar (inspector)                                   | Done   | Generated from the block schema     |
+| Top toolbar mode, spotlight mode, distraction free, fullscreen | Later  | After A to D                        |
+| Preview in device sizes                                        | Later  | React SSR rendering (ADR 0007)      |
+| Revisions, autosave, publishing panel                          | Later  | Content storage (#20) and workflows |
+| Collaborative editing                                          | Later  | Not in the MVP                      |
+| Welcome guide                                                  | Later  | Guided tours (ADR 0029)             |

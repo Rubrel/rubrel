@@ -15,7 +15,7 @@ Rubrel planned two editors: Plate for articles and Puck for pages, with a Plate 
 - In Puck, text lives inside separate fields of each component. Selection, Enter, Markdown shortcuts and the `/` menu stop at the edge of every block. Plate, as configured, has no layout.
 - Two document formats, two serializers and two renderers have to be maintained, which strains the single-schema rule.
 
-The product goal is one editing experience equivalent to the WordPress block editor (Gutenberg) for every content type. Gutenberg's own packages are GPL-2.0-or-later and are therefore excluded (ADR 0010). The experience has to cover:
+The product goal is one editing experience equivalent to the WordPress block editor (Gutenberg) for every content type; feature by feature status in [the Gutenberg parity matrix](../specs/Editor-Gutenberg-parity.md). Gutenberg's own packages are GPL-2.0-or-later and are therefore excluded (ADR 0010). The experience has to cover:
 
 - Fluid writing: Markdown shortcuts, pasted Markdown, the `/` menu, Enter creating the next block, and selection across blocks.
 - Layout blocks in the same document: columns, groups, sections and theme-provided blocks, nested freely.

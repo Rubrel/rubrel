@@ -1,0 +1,28 @@
+import type { Editor } from "@tiptap/core";
+import type { ComponentType } from "react";
+import type { MessageKey } from "../i18n";
+import type { BlockActions } from "./block-actions";
+import type { BlockRegistry } from "./registry";
+
+export type PanelProps = {
+  editor: Editor;
+  registry: BlockRegistry;
+  actions: BlockActions;
+  // Closes the panel and returns focus to the text.
+  close: () => void;
+};
+
+// A panel of the editor's left side (block inserter, list view…), opened from the top bar. Each
+// panel is its own lazy chunk: the editor does not pay for a panel until it is opened.
+export type PanelDefinition = {
+  id: string;
+  label: MessageKey;
+  // Glyph of the top bar toggle (aria-hidden).
+  icon: string;
+  // Tiptap key notation, toggles the panel from the text.
+  shortcut?: string;
+  load: () => Promise<{ default: ComponentType<PanelProps> }>;
+};
+
+// One line per panel. Nothing else needs to change to add one.
+export const PANELS: readonly PanelDefinition[] = [];

@@ -1,6 +1,12 @@
 import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useMemo } from "react";
+import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import {
+  blockActionsExtension,
+  CORE_BLOCK_ACTIONS,
+  createBlockActions,
+  matchesShortcut,
+} from "./block-actions";
 import { BlockPath, BlockToolbar } from "./BlockToolbar";
 import { containerSelectExtension } from "./container-select";
 import "./editor.css";
@@ -8,13 +14,23 @@ import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
+import { PANELS } from "./panels";
+import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
+import { TopBar } from "./TopBar";
 import type { BlockDocument, BlockEditorProps } from "./types";
 
+// Block actions of the editor, one list per feature (block-actions.ts explains the model).
+const ACTIONS = [...CORE_BLOCK_ACTIONS];
+
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
+// Layout, like Gutenberg: top bar; then the open side panel, the document and the inspector.
 export default function BlockEditor({ value, onChange, label, registry }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
+  const actions = useMemo(() => createBlockActions(ACTIONS), []);
+  const [open, setOpen] = useState<string | null>(null);
+  const panelId = useId();
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry),
@@ -22,8 +38,9 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       moveBlockExtension(registry),
       currentBlockExtension(registry),
       containerSelectExtension(registry),
+      blockActionsExtension(actions, registry),
     ],
-    [registry, store],
+    [registry, store, actions],
   );
   const editor = useEditor(
     {
@@ -43,14 +60,43 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     [extensions],
   );
 
+  const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
+  const close = () => {
+    setOpen(null);
+    editor?.commands.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const panel = PANELS.find((p) => p.shortcut && matchesShortcut(event, p.shortcut));
+    if (panel) {
+      event.preventDefault();
+      toggle(panel.id);
+    }
+  };
+  const panel = PANELS.find((p) => p.id === open);
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div>
-        <EditorContent editor={editor} className="rubrel-editor-frame" />
-        {editor && <BlockToolbar editor={editor} registry={registry} />}
-        {editor && <BlockPath editor={editor} registry={registry} />}
+    <div className="flex flex-col gap-3" onKeyDown={onKeyDown}>
+      {editor && <TopBar editor={editor} panels={PANELS} open={open} panelId={panelId} onToggle={toggle} />}
+      <div
+        className={`grid gap-4 ${panel ? "lg:grid-cols-[16rem_minmax(0,1fr)_18rem]" : "lg:grid-cols-[minmax(0,1fr)_18rem]"}`}
+      >
+        {editor && panel && (
+          <SidePanel
+            id={panelId}
+            panel={panel}
+            editor={editor}
+            registry={registry}
+            actions={actions}
+            close={close}
+          />
+        )}
+        <div>
+          <EditorContent editor={editor} className="rubrel-editor-frame" />
+          {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
+          {editor && <BlockPath editor={editor} registry={registry} />}
+        </div>
+        {editor && <Inspector editor={editor} registry={registry} />}
       </div>
-      {editor && <Inspector editor={editor} registry={registry} />}
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />
     </div>
   );
