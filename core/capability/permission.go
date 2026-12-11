@@ -80,9 +80,9 @@ func (p Permission) ReadOnly() bool {
 	return p.Action == Read
 }
 
-// forbiddenToTokens reports whether MCP and agent tokens can never hold the permission: they can neither
+// ForbiddenToTokens reports whether MCP and agent tokens can never hold the permission: they can neither
 // publish, nor delete, nor touch users, settings, schema or extensions (ADR 0013, ADR 0016).
-func (p Permission) forbiddenToTokens() bool {
+func (p Permission) ForbiddenToTokens() bool {
 	switch p.Resource {
 	case "users", "settings", "schema", "extensions":
 		return true
