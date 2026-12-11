@@ -1,0 +1,4 @@
+// Public interface of the editor package. Nothing outside src/editor imports @tiptap/* (lint rule),
+// so the editor library can change without touching the rest of the admin (ADR 0037).
+export { LazyBlockEditor } from "./lazy";
+export type { BlockDocument, BlockEditorProps } from "./types";
