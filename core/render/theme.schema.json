@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:theme-manifest",
+  "title": "Theme manifest (theme.json)",
+  "description": "Engine, block folder, style file and templates of a theme (ADR 0038). Paths are relative to the theme folder; Go checks that they stay inside it.",
+  "type": "object",
+  "required": ["name", "version", "engine"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "engine": { "enum": ["react", "templ", "headless"] },
+    "blocks": { "$ref": "#/$defs/path" },
+    "styles": { "$ref": "#/$defs/path", "pattern": "\\.json$" },
+    "preview": {
+      "description": "Headless themes: the front end's preview URL, with {token} and {path}.",
+      "type": "string",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 500
+    },
+    "templates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "include": { "$ref": "#/$defs/names" },
+          "menus": { "$ref": "#/$defs/names" },
+          "globals": { "$ref": "#/$defs/names" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "path": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_./-]{0,199}$" },
+    "names": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_.-]{0,59}$" } }
+  }
+}

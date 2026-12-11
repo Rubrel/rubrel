@@ -1,0 +1,154 @@
+package render
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"sort"
+
+	"github.com/rubrel/rubrel/core/content"
+)
+
+// Content is what the view builder reads: the content service's read side. Nothing else reaches the
+// data, so every tag is recorded here (ADR 0012) and engines never query anything (ADR 0038).
+type Content interface {
+	Collections(ctx context.Context) ([]content.Collection, error)
+	Entries(ctx context.Context, collection string, p content.QueryParams) (content.Page, error)
+}
+
+// ErrNotFound reports a path that matches no published entry and no template.
+var ErrNotFound = errors.New("page not found")
+
+// Tags are the cache tags of a page: one per object it read ("entry:<id>"), in a stable order.
+type Tags struct{ set map[string]bool }
+
+// Add records a tag.
+func (t *Tags) Add(tag string) {
+	if t.set == nil {
+		t.set = map[string]bool{}
+	}
+	t.set[tag] = true
+}
+
+// List returns the tags, sorted.
+func (t *Tags) List() []string {
+	out := make([]string, 0, len(t.set))
+	for tag := range t.set {
+		out = append(out, tag)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Built is a resolved view and the tags recorded while resolving it.
+type Built struct {
+	View View
+	Tags Tags
+}
+
+// Builder resolves the view of a request.
+type Builder struct {
+	Content  Content
+	Manifest *Manifest
+}
+
+// Request is what the view builder needs to know about a request.
+type Request struct {
+	Path  string
+	Mode  Mode
+	Nonce string
+}
+
+// Build resolves the view of a path: "/" is the home template, any other path the entry whose
+// collection's URL pattern matches it. In public mode only published entries are visible.
+func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
+	built := Built{View: View{
+		Theme: b.Manifest.Ref(), Locale: content.DefaultLocale, Mode: r.Mode, Nonce: r.Nonce,
+		Site: SiteView{DefaultLocale: content.DefaultLocale},
+	}}
+	if r.Path == "/" {
+		if !b.Manifest.HasTemplate("home") {
+			return built, ErrNotFound
+		}
+		built.View.Template = "home"
+		return built, nil
+	}
+	collections, err := b.Content.Collections(ctx)
+	if err != nil {
+		return built, err
+	}
+	for _, c := range collections {
+		pattern, ok := ParsePattern(c.URLPattern)
+		if !ok {
+			continue
+		}
+		params, ok := pattern.Match(r.Path)
+		if !ok {
+			continue
+		}
+		entry, err := b.entry(ctx, c.Handle, params, r.Mode)
+		if errors.Is(err, ErrNotFound) {
+			continue // another collection may own a path of the same shape
+		}
+		if err != nil {
+			return built, err
+		}
+		template, ok := b.Manifest.EntryTemplate(c.Handle)
+		if !ok {
+			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
+		}
+		built.Tags.Add("entry:" + entry.ID)
+		built.View.Template = template
+		built.View.Locale = entry.Locale
+		built.View.Entry = entryView(entry, pattern.Path(entry))
+		return built, nil
+	}
+	return built, ErrNotFound
+}
+
+// entry finds the entry a matched path names. Draft entries are only visible in preview.
+func (b *Builder) entry(ctx context.Context, collection string, params map[string]string, mode Mode) (content.Entry, error) {
+	filter := map[string]map[string]string{"slug": {"eq": params["slug"]}}
+	locale := params["locale"]
+	if locale == "" {
+		locale = content.DefaultLocale
+	}
+	filter["locale"] = map[string]string{"eq": locale}
+	if mode == Public {
+		filter["status"] = map[string]string{"eq": "published"}
+	}
+	raw, _ := json.Marshal(filter) // a map of strings always encodes
+	page, err := b.Content.Entries(ctx, collection, content.QueryParams{Filter: string(raw), PageSize: 1})
+	switch {
+	case errors.Is(err, content.ErrInvalidQuery):
+		return content.Entry{}, ErrNotFound // a slug or locale outside the grammar names nothing
+	case err != nil:
+		return content.Entry{}, err
+	case len(page.Entries) == 0:
+		return content.Entry{}, ErrNotFound
+	}
+	return page.Entries[0], nil
+}
+
+func entryView(e content.Entry, url string) *EntryView {
+	fields := e.Data
+	if len(fields) == 0 {
+		fields = json.RawMessage("{}")
+	}
+	return &EntryView{
+		ID: e.ID, Collection: e.Collection, Slug: e.Slug, Locale: e.Locale, Status: e.Status,
+		SchemaVersion: e.SchemaVersion, URL: url, Fields: slices.Clone(fields),
+		CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt,
+	}
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}

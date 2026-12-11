@@ -97,3 +97,34 @@ func TestServeShutsDownWhenTheContextEnds(t *testing.T) {
 		t.Fatal("Serve() on a closed listener = nil, want an error")
 	}
 }
+
+// The theme's pages answer every path outside the API, without authentication; the API keeps its
+// problems (rendering plan, milestone 6, ADR 0038).
+func TestSiteServesPathsOutsideTheAPI(t *testing.T) {
+	var authenticated []string
+	authenticate := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			authenticated = append(authenticated, r.URL.Path)
+			next.ServeHTTP(w, r)
+		})
+	}
+	var pages []string
+	site := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pages = append(pages, r.URL.Path)
+		_, _ = io.WriteString(w, "page")
+	})
+	h := Handler(Config{Authenticate: authenticate, Site: site})
+	for _, target := range []string{"/", "/blog/hello", "/api", "/api/v10"} {
+		if rec := serve(h, http.MethodGet, target); rec.Body.String() != "page" || pages[len(pages)-1] != target || rec.Header().Get("Cache-Control") != "private, no-store" {
+			t.Errorf("GET %s = %d %s", target, rec.Code, rec.Body)
+		}
+	}
+	for _, target := range []string{"/api/v1", "/api/v1/nowhere"} {
+		if rec := serve(h, http.MethodGet, target); rec.Header().Get("Content-Type") != "application/problem+json" {
+			t.Errorf("GET %s = %d %s, want an API problem", target, rec.Code, rec.Body)
+		}
+	}
+	if len(authenticated) != 2 {
+		t.Errorf("only API requests are authenticated: %v", authenticated)
+	}
+}
