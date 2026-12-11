@@ -14,12 +14,19 @@ export type PropertySchema = {
   format?: "uri";
   "x-rubrel-widget"?: "textarea";
   // Role of the prop in the block's Markdown export; unmarked props are not exported.
-  "x-rubrel-markdown"?: "heading" | "paragraph" | "linkLabel" | "linkUrl";
+  "x-rubrel-markdown"?: MarkdownRole;
 };
 
+export const MARKDOWN_ROLES = ["heading", "paragraph", "strong", "linkLabel", "linkUrl"] as const;
+export type MarkdownRole = (typeof MARKDOWN_ROLES)[number];
+
 // "none": a leaf block edited only through the inspector; "blocks": any blocks as children;
-// an object: only the listed block types, with optional bounds.
-export type BlockContent = "none" | "blocks" | { only: string[]; min?: number; max?: number };
+// an object: only the listed block types, with optional bounds; "text": a line of plain text typed
+// in the block (a button label); "table": rows of cells holding formatted text.
+export type BlockContent =
+  "none" | "blocks" | "text" | "table" | { only: string[]; min?: number; max?: number };
+
+const CONTENT_KINDS = new Set(["none", "blocks", "text", "table"]);
 
 export type BlockSchema = {
   $id: string;
@@ -42,6 +49,8 @@ export type BlockSchema = {
     layouts?: BlockLayout[];
   };
 };
+
+export type BlockCategory = BlockSchema["x-rubrel"]["category"];
 
 export type BlockLayout = { title: string; children: Record<string, string | number | boolean>[] };
 
@@ -75,6 +84,18 @@ function checkProperty(id: string, key: string, raw: unknown): void {
   for (const name of Object.keys(property)) {
     if (!PROPERTY_KEYS.has(name)) fail(id, `property "${key}" uses unsupported keyword "${name}"`);
   }
+  const role = property["x-rubrel-markdown"];
+  if (role !== undefined && !(MARKDOWN_ROLES as readonly unknown[]).includes(role)) {
+    fail(id, `property "${key}" has an unknown Markdown role`);
+  }
+}
+
+function checkContent(id: string, content: unknown): void {
+  if (content === undefined || CONTENT_KINDS.has(content as string)) return;
+  const only = (content as { only?: unknown } | null)?.only;
+  if (typeof content !== "object" || !Array.isArray(only) || only.length === 0) {
+    fail(id, "x-rubrel.content must be none, blocks, text, table or a list of block types");
+  }
 }
 
 function checkHeader(id: string, schema: BlockSchema): void {
@@ -82,6 +103,7 @@ function checkHeader(id: string, schema: BlockSchema): void {
   const meta = schema["x-rubrel"];
   if (!meta || !NAME.test(meta.name)) fail(id, "x-rubrel.name must be camelCase");
   if (schema.additionalProperties !== false) fail(id, "additionalProperties must be false");
+  checkContent(id, meta.content);
   if (meta.layouts !== undefined) checkLayouts(id, meta);
 }
 
@@ -113,6 +135,13 @@ export function parseBlockSchema(raw: unknown): BlockSchema {
     if (!schema.properties?.[key]) fail(id, `required property "${key}" is not declared`);
   }
   return schema;
+}
+
+// A container of blocks: its children are blocks of their own (selected, moved, inspected), unlike
+// the text of a button or the rows of a table.
+export function holdsBlocks(schema: BlockSchema | undefined): boolean {
+  const content = schema?.["x-rubrel"].content;
+  return content === "blocks" || typeof content === "object";
 }
 
 export function defaultProps(schema: BlockSchema): Record<string, unknown> {

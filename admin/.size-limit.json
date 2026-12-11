@@ -10,6 +10,31 @@
     "limit": "150 kB"
   },
   {
+    "name": "Demo editor setup: block registry, theme blocks and patterns (lazy, brotli)",
+    "path": "dist/assets/DemoEditor-*.js",
+    "limit": "6 kB"
+  },
+  {
+    "name": "Document overview panel (lazy, brotli)",
+    "path": "dist/assets/DocumentOverview-*.js",
+    "limit": "5 kB"
+  },
+  {
+    "name": "Block inserter chunk (lazy, brotli)",
+    "path": "dist/assets/Inserter-*.js",
+    "limit": "3 kB"
+  },
+  {
+    "name": "Block options menu chunk (lazy, brotli)",
+    "path": "dist/assets/BlockMenuList-*.js",
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "Keyboard shortcuts help chunk (lazy, brotli)",
+    "path": "dist/assets/ShortcutsDialog-*.js",
+    "limit": "1.5 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

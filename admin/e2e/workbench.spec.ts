@@ -21,12 +21,14 @@ test("undo and redo from the top bar, with their shortcuts announced", async ({ 
   await expect(redo).toBeDisabled();
 });
 
-test("rail buttons announce their shortcuts", async ({ page }) => {
+test("block toolbar buttons announce their shortcuts", async ({ page }) => {
   await page.goto("/");
   await editor(page).click();
   await page.keyboard.type("One");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Two");
+  // The toolbar steps aside while typing; moving the pointer brings it back.
+  await page.mouse.move(10, 10);
   const up = page.getByRole("button", { name: "Move block up" });
   await expect(up).toHaveAttribute("aria-keyshortcuts", /^Alt\+Shift\+ArrowUp$/);
   await page.keyboard.press("Alt+Shift+ArrowUp");

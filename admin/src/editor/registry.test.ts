@@ -70,6 +70,11 @@ describe("core layout blocks", () => {
       "group",
       "columns",
       "column",
+      "table",
+      "buttons",
+      "button",
+      "details",
+      "spacer",
     ]);
     expect(() => assertResolvable(registry)).not.toThrow();
   });

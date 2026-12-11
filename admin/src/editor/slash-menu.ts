@@ -3,9 +3,21 @@ import { PluginKey, TextSelection } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import { t, type MessageKey } from "../i18n";
 import { newBlock, type BlockRegistry } from "./registry";
+import type { BlockCategory } from "./schema";
+import { firstTextblock } from "./text-cursor";
 import type { BlockDocument } from "./types";
 
-export type SlashItem = { id: string; title: string; description?: string; content: BlockDocument };
+// The one list of insertable blocks: the `/` menu, the inserter panel and the block appender read it.
+export type SlashItem = {
+  id: string;
+  title: string;
+  description?: string;
+  category: BlockCategory;
+  content: BlockDocument;
+};
+
+// Core blocks are text blocks, except the divider.
+const coreCategory = (id: string): BlockCategory => (id === "horizontalRule" ? "layout" : "text");
 
 const CORE_ITEMS: { id: string; key: MessageKey; content: BlockDocument }[] = [
   { id: "heading2", key: "editor.insert.heading2", content: { type: "heading", attrs: { level: 2 } } },
@@ -30,7 +42,12 @@ const CORE_ITEMS: { id: string; key: MessageKey; content: BlockDocument }[] = [
 ];
 
 export function slashItems(registry: BlockRegistry): SlashItem[] {
-  const core = CORE_ITEMS.map(({ id, key, content }) => ({ id, title: t(key), content }));
+  const core = CORE_ITEMS.map(({ id, key, content }) => ({
+    id,
+    title: t(key),
+    category: coreCategory(id),
+    content,
+  }));
   const blocks = registry
     .list()
     .filter((schema) => !schema["x-rubrel"].hidden && !schema["x-rubrel"].parent)
@@ -38,6 +55,7 @@ export function slashItems(registry: BlockRegistry): SlashItem[] {
       id: schema["x-rubrel"].name,
       title: schema.title,
       description: schema.description,
+      category: schema["x-rubrel"].category,
       content: newBlock(registry, schema),
     }));
   return [...core, ...blocks];
@@ -112,12 +130,7 @@ function insert(editor: Editor, range: Range, item: SlashItem): void {
     .insertContent(structuredClone(item.content))
     .command(({ tr }) => {
       if (!isContainer) return true;
-      let target: number | null = null;
-      tr.doc.nodesBetween(range.from, tr.doc.content.size, (node, pos) => {
-        if (target !== null) return false;
-        if (node.isTextblock) target = pos + 1;
-        return target === null;
-      });
+      const target = firstTextblock(tr.doc, range.from);
       if (target !== null) tr.setSelection(TextSelection.create(tr.doc, target));
       return true;
     })
@@ -134,6 +147,8 @@ export function slashMenu(registry: BlockRegistry, store: MenuStore) {
           editor: this.editor,
           pluginKey: new PluginKey("slashMenu"),
           char: "/",
+          // Blocks are inserted between blocks, never inside a table cell or a button label.
+          allow: ({ state, range }) => state.doc.resolve(range.from).parent.type.isInGroup("block"),
           items: ({ query }) => filterItems(items, query),
           command: ({ editor, range, props }) => insert(editor, range, props),
           render: () => ({

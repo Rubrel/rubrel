@@ -8,10 +8,15 @@ import {
   matchesShortcut,
 } from "./block-actions";
 import { BlockPath, BlockToolbar } from "./BlockToolbar";
+import { blockRangeExtension, RANGE_BLOCK_ACTIONS } from "./block-range";
+import { Appender } from "./BlockAppender";
+import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
+import { FormatToolbar } from "./FormatToolbar";
+import { Formatting } from "./formatting";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
 import { PANELS } from "./panels";
@@ -20,9 +25,23 @@ import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
 import { TopBar } from "./TopBar";
 import type { BlockDocument, BlockEditorProps } from "./types";
+// Lot A: block actions menu, transforms and the keyboard shortcuts help.
+import { t } from "../i18n";
+import { EDIT_BLOCK_ACTIONS } from "./block-edit";
+import { GROUP_BLOCK_ACTIONS } from "./block-group";
+import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
+import { HELP_SHORTCUTS, shortcutsHelpExtension } from "./shortcuts-help";
+import { ShortcutsHelp } from "./ShortcutsHelp";
+import { BarButton } from "./TopBar";
 
 // Block actions of the editor, one list per feature (block-actions.ts explains the model).
-const ACTIONS = [...CORE_BLOCK_ACTIONS];
+const ACTIONS = [
+  ...CORE_BLOCK_ACTIONS,
+  ...RANGE_BLOCK_ACTIONS,
+  ...EDIT_BLOCK_ACTIONS,
+  ...GROUP_BLOCK_ACTIONS,
+  ...TRANSFORM_BLOCK_ACTIONS,
+];
 
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: top bar; then the open side panel, the document and the inspector.
@@ -31,6 +50,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
   const [open, setOpen] = useState<string | null>(null);
   const panelId = useId();
+  const [help, setHelp] = useState(false); // Lot A
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry),
@@ -39,6 +59,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       currentBlockExtension(registry),
       containerSelectExtension(registry),
       blockActionsExtension(actions, registry),
+      blockRangeExtension(registry),
+      appenderExtension(registry),
+      Formatting,
+      shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
     [registry, store, actions],
   );
@@ -76,7 +100,18 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
 
   return (
     <div className="flex flex-col gap-3" onKeyDown={onKeyDown}>
-      {editor && <TopBar editor={editor} panels={PANELS} open={open} panelId={panelId} onToggle={toggle} />}
+      {editor && (
+        <TopBar editor={editor} panels={PANELS} open={open} panelId={panelId} onToggle={toggle}>
+          {/* Lot A */}
+          <BarButton
+            label={t("editor.shortcuts.title")}
+            shortcut={HELP_SHORTCUTS[0]}
+            onClick={() => setHelp(true)}
+          >
+            <span aria-hidden="true">?</span>
+          </BarButton>
+        </TopBar>
+      )}
       <div
         className={`grid gap-4 ${panel ? "lg:grid-cols-[16rem_minmax(0,1fr)_18rem]" : "lg:grid-cols-[minmax(0,1fr)_18rem]"}`}
       >
@@ -92,11 +127,14 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
         )}
         <div>
           <EditorContent editor={editor} className="rubrel-editor-frame" />
+          {editor && <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />}
           {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
           {editor && <BlockPath editor={editor} registry={registry} />}
+          {editor && <FormatToolbar editor={editor} />}
         </div>
         {editor && <Inspector editor={editor} registry={registry} />}
       </div>
+      <ShortcutsHelp open={help} actions={actions} onClose={() => setHelp(false)} />
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />
     </div>
   );

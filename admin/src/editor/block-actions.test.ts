@@ -8,7 +8,7 @@ import {
   type BlockAction,
 } from "./block-actions";
 
-// Spec: ADR-0037 (one list of block actions feeds the rail, its menu, shortcuts and their help).
+// Spec: ADR-0037 (one list of block actions feeds the block toolbar, its menu, shortcuts and their help).
 const action = (id: string, shortcut?: string): BlockAction => ({
   id,
   label: "editor.toolbar.up",

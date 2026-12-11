@@ -8,7 +8,7 @@ import type { PanelDefinition } from "./panels";
 const buttonClass =
   "flex h-8 min-w-8 items-center justify-center gap-1 rounded-sm px-2 text-sm hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-accent";
 
-function BarButton(props: {
+export function BarButton(props: {
   label: string;
   shortcut?: string;
   pressed?: boolean;
@@ -45,6 +45,8 @@ export function TopBar(props: {
   open: string | null;
   panelId: string;
   onToggle: (id: string) => void;
+  // Lot A: more items at the end of the bar (the keyboard shortcuts help).
+  children?: ReactNode;
 }) {
   const { editor, panels, open } = props;
   const history = useEditorState({
@@ -86,6 +88,7 @@ export function TopBar(props: {
       >
         <span aria-hidden="true">↷</span>
       </BarButton>
+      {props.children}
     </div>
   );
 }

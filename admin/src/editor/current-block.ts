@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { rangeDecorations, selectedBlockRange } from "./block-range";
 import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
 
@@ -14,6 +15,8 @@ export function currentBlockExtension(registry: BlockRegistry) {
           key: new PluginKey("currentBlock"),
           props: {
             decorations(state) {
+              const range = selectedBlockRange(state, registry);
+              if (range) return DecorationSet.create(state.doc, rangeDecorations(range));
               const block = locateBlock(state, registry);
               if (!block) return null;
               return DecorationSet.create(state.doc, [

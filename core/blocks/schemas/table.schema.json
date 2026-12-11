@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:table",
+  "title": "Table",
+  "description": "Rows and columns of text, with an optional header row.",
+  "type": "object",
+  "properties": {
+    "headerRow": {
+      "type": "boolean",
+      "title": "Header row",
+      "description": "The first row names the columns.",
+      "default": true
+    },
+    "caption": {
+      "type": "string",
+      "title": "Caption",
+      "description": "Says what the table shows; read first by screen readers.",
+      "maxLength": 300,
+      "default": "",
+      "x-rubrel-markdown": "paragraph"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": { "name": "table", "category": "text", "content": "table" }
+}
