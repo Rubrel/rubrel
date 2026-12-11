@@ -95,6 +95,18 @@ test("a selected container ignores typing and Enter goes inside it", async ({ pa
   await expect(editor(page).locator('[data-block="column"]').first()).toContainText("Typed In a column");
 });
 
+test("a paste on a selected container adds to it instead of replacing it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await insertColumns(page);
+  await editor(page).locator("p", { hasText: "First" }).click({ clickCount: 3 });
+  await page.keyboard.press("ControlOrMeta+c");
+  await editor(page).locator("p", { hasText: "In a column" }).click();
+  await path(page).getByRole("button", { name: "Select Column", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+v");
+  // The column keeps its text; the pasted words land at its end.
+  await expect(editor(page).locator('[data-block="column"]').first()).toHaveText(/^In a column.*First$/);
+});
+
 test("the number of columns and their widths are chosen in the inspector, content kept", async ({ page }) => {
   await insertColumns(page);
   await path(page).getByRole("button", { name: "Select Columns" }).click();
