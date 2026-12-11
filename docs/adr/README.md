@@ -43,10 +43,14 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0035 | [Product name: Rubrel](0035-product-name-rubrel.md) | Accepted |
 | 0036 | [English as the repository language](0036-english-as-the-repository-language.md) | Accepted |
 | 0037 | [One block editor for all content](0037-one-block-editor-for-all-content.md) | Accepted |
+| 0038 | [Rendering interface: pure engines over a resolved view](0038-rendering-interface-pure-engines-over-a-resolved-view.md) | Proposed |
+| 0039 | [React SSR in a supervised Node process, over stdio](0039-react-ssr-in-a-supervised-node-process-over-stdio.md) | Proposed |
+| 0040 | [Inline block props and editable regions](0040-inline-block-props-and-editable-regions.md) | Proposed |
+| 0041 | [Theme blocks in the canvas, device preview in a sandboxed iframe](0041-theme-blocks-in-the-canvas-device-preview-in-a-sandboxed-iframe.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
-Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`.
+Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own.
 
 | DECISIONS.md row | ADR |
 | --- | --- |

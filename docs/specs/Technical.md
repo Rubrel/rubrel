@@ -131,6 +131,8 @@ All interfaces (admin, public API, MCP, import) go through **the same service la
 
 The core exposes a **rendering interface**; a theme chooses its engine. Entries stay typed JSON (ProseMirror block tree, ADR 0037), never stored HTML.
 
+The implementation plan, its milestones and the proposed ADRs 0038 to 0041 are in [Rendering.md](Rendering.md).
+
 | Engine | Status | For what | Cost |
 | --- | --- | --- | --- |
 | React SSR (Inertia) | v1 reference | Rich themes; same components as the editor's block preview | Node runtime for server rendering |
