@@ -9,22 +9,22 @@ export type BlockTarget = NonNullable<ReturnType<typeof locateBlock>>;
 
 export type BlockActionContext = { editor: Editor; registry: BlockRegistry; block: BlockTarget };
 
-// Where an action shows: the rail's own buttons, or a section of its "More options" menu.
-export type BlockActionGroup = "rail" | "insert" | "transform" | "edit" | "remove";
+// Where an action shows: the block toolbar's own buttons, or a section of its "More options" menu.
+export type BlockActionGroup = "toolbar" | "insert" | "transform" | "edit" | "remove";
 
-// One block action, declared once: the rail, its menu, the keyboard shortcut and the shortcuts
+// One block action, declared once: the block toolbar, its menu, the keyboard shortcut and the shortcuts
 // help all read this list, and so will the ⌘K palette (ADR 0014). Nothing else defines actions.
 export type BlockAction = {
   id: string;
   label: MessageKey;
   // A more precise name for the current block ("Select parent block: Column"); defaults to label.
   describe?: (context: BlockActionContext) => string;
-  // Short glyph shown on the rail and in menus (aria-hidden; the label is the accessible name).
+  // Short glyph shown on the block toolbar and in menus (aria-hidden; the label is the accessible name).
   icon: string;
   group: BlockActionGroup;
   // Tiptap key notation ("Mod-Shift-d", "Alt-Shift-ArrowUp"); Mod is ⌘ on Apple, Ctrl elsewhere.
   shortcut?: string;
-  // Shown on the rail only where it applies (actions on a range of blocks), instead of disabled.
+  // Shown on the block toolbar only where it applies (actions on a range of blocks), instead of disabled.
   contextual?: boolean;
   enabled: (context: BlockActionContext) => boolean;
   run: (context: BlockActionContext) => boolean;
@@ -69,13 +69,13 @@ const parentPos = ({ editor, block }: BlockActionContext) =>
 const siblings = ({ editor, block }: BlockActionContext) =>
   editor.state.doc.resolve(block.start).node(block.parentDepth).childCount;
 
-// The core actions, shown as the rail's buttons. Lots add theirs with register().
+// The core actions, shown as the block toolbar's buttons. Lots add theirs with register().
 export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
   {
     id: "block.moveUp",
     label: "editor.toolbar.up",
     icon: "↑",
-    group: "rail",
+    group: "toolbar",
     shortcut: "Alt-Shift-ArrowUp",
     enabled: ({ block }) => block.index > 0,
     run: ({ editor }) => editor.chain().focus().moveBlock("up").run(),
@@ -84,7 +84,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
     id: "block.moveDown",
     label: "editor.toolbar.down",
     icon: "↓",
-    group: "rail",
+    group: "toolbar",
     shortcut: "Alt-Shift-ArrowDown",
     // A range of blocks (block-range.ts) moves as one: its last block must have a next sibling.
     enabled: (context) => context.block.index + (context.block.count ?? 1) < siblings(context),
@@ -101,7 +101,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
         : t("editor.toolbar.selectParent");
     },
     icon: "⤒",
-    group: "rail",
+    group: "toolbar",
     enabled: (context) => parentPos(context) !== null,
     run: (context) => {
       const pos = parentPos(context);

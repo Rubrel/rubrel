@@ -5,7 +5,7 @@ import { isBlockContainer } from "./block-range";
 import { summary } from "./nodes";
 import type { BlockRegistry } from "./registry";
 
-// The document as a tree of blocks, for the list view. A block is what the rail moves: a child of
+// The document as a tree of blocks, for the list view. A block is what the block toolbar moves: a child of
 // the page or of a registered container. Lists, quotes and code blocks are leaves, like Gutenberg.
 // Rows are keyed by the block's stable id and located by their path (child indexes from the page),
 // which typing never changes: the tree is derived again only when the structure changes.

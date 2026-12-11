@@ -4,7 +4,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // Spec: ADR-0037, lot B of docs/specs/Editor-Gutenberg-parity.md (formatting toolbar, links through
 // safeUrl, text alignment; WCAG 2.2, 2.1.1 keyboard and 2.5.7 dragging, no hover dependency).
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
-const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Text formatting" });
+// Text controls live in the block toolbar, above the current block (Gutenberg's model).
+const toolbar = (page: Page) => page.getByRole("toolbar", { name: /block tools$/ });
 const linkDialog = (page: Page) => page.getByRole("dialog", { name: "Link" });
 
 async function boxOf(locator: Locator) {
@@ -13,9 +14,12 @@ async function boxOf(locator: Locator) {
   return box;
 }
 
-// The floating toolbar is transparent until placed next to the selection, in the next frame.
+// The block toolbar is placed above the block in the next frame, and the link popover next to the
+// selection.
 async function placed(page: Page) {
-  await expect(page.locator(".rubrel-format")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".rubrel-block-toolbar")).toHaveCSS("visibility", "visible");
+  const popover = page.locator(".rubrel-format");
+  if ((await popover.count()) > 0) await expect(popover).toHaveCSS("opacity", "1");
 }
 
 // Selects the last characters typed, from the keyboard only.
@@ -29,10 +33,9 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.type("Hello brave world");
 });
 
-test("a mouse selection shows the toolbar beside the text, and it stays put on the way", async ({ page }) => {
-  await expect(toolbar(page)).toHaveCount(0);
+test("a mouse selection keeps the toolbar above the block, and it stays put on the way", async ({ page }) => {
   const paragraph = editor(page).locator("p", { hasText: "Hello brave world" });
-  // Drag across "brave": the toolbar waits for the button to be released.
+  // Drag across "brave".
   const range = await paragraph.evaluate((p) => {
     const text = p.firstChild as Text;
     const range = document.createRange();
@@ -45,10 +48,8 @@ test("a mouse selection shows the toolbar beside the text, and it stays put on t
   await page.mouse.move(range.left + 1, y);
   await page.mouse.down();
   await page.mouse.move(range.right - 1, y, { steps: 10 });
-  await expect(toolbar(page)).toHaveCount(0);
   await page.mouse.up();
   await expect(toolbar(page)).toBeVisible();
-  await placed(page);
 
   // Never over the selected text.
   const bar = await boxOf(toolbar(page));
@@ -68,62 +69,96 @@ test("a mouse selection shows the toolbar beside the text, and it stays put on t
   await page.mouse.up();
   await expect(editor(page).locator("strong")).toHaveText("brave");
   await expect(bold).toHaveAttribute("aria-pressed", "true");
-  await expect(bold).toHaveAttribute("title", /\((⌘B|Ctrl\+B)\)$/);
+  await expect(bold).toHaveAttribute("aria-keyshortcuts", /^(Meta|Control)\+B$/i);
 });
 
-test("from the keyboard: select, Alt+F10, arrows, Enter, Escape", async ({ page }) => {
+test("from the keyboard: arrows, Enter, Escape, and the state of every mark", async ({ page }) => {
   await selectBack(page, 5);
-  await expect(toolbar(page)).toBeVisible();
+  // Alt+F10 enters the toolbar; End reaches its last button, Options, then left: More, Link, Italic.
   await page.keyboard.press("Alt+F10");
-  await expect(toolbar(page).getByRole("button", { name: "Bold" })).toBeFocused();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("End");
+  await expect(toolbar(page).getByRole("button", { name: "Options" })).toBeFocused();
+  for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowLeft");
   await expect(toolbar(page).getByRole("button", { name: "Italic" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(editor(page).locator("em")).toHaveText("world");
   await page.keyboard.press("Escape");
   await expect(editor(page)).toBeFocused();
 
-  // The selection is kept: shortcuts apply to it, and the toolbar shows their state.
+  // The selection is kept: shortcuts apply to it, and the toolbar shows their state, the less used
+  // marks in "More formatting".
   await page.keyboard.press("ControlOrMeta+Shift+s");
   await expect(editor(page).locator("s")).toHaveText("world");
-  await expect(toolbar(page).getByRole("button", { name: "Strikethrough" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expectInMore(page, "Strikethrough", true);
   // Inline code excludes the other marks.
   await page.keyboard.press("ControlOrMeta+e");
   await expect(editor(page).locator("code")).toHaveText("world");
-  await expect(toolbar(page).getByRole("button", { name: "Inline code" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expectInMore(page, "Inline code", true);
   await expect(toolbar(page).getByRole("button", { name: "Italic" })).toHaveAttribute(
     "aria-pressed",
     "false",
   );
-
-  // A collapsed caret has nothing to format: Alt+F10 goes back to the block rail.
-  await page.keyboard.press("End");
-  await expect(toolbar(page)).toHaveCount(0);
-  await page.keyboard.press("Alt+F10");
-  await expect(page.getByRole("button", { name: "Drag to move block" })).toBeFocused();
 });
 
+// Opens "More formatting", checks a mark's state, and closes the menu back to the text.
+async function expectInMore(page: Page, mark: string, checked: boolean) {
+  const more = toolbar(page).getByRole("button", { name: "More formatting" });
+  await more.click();
+  await expect(page.getByRole("menuitemcheckbox", { name: mark })).toHaveAttribute(
+    "aria-checked",
+    String(checked),
+  );
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(editor(page)).toBeFocused();
+}
+
 test("text alignment of paragraphs and headings", async ({ page }) => {
-  await selectBack(page, 5);
-  const center = toolbar(page).getByRole("button", { name: "Align text center" });
-  await center.click();
+  // The toolbar steps aside while typing; moving the pointer brings it back.
+  await page.mouse.move(5, 5);
+  const align = toolbar(page).getByRole("button", { name: "Align text" });
+  await align.click();
+  // The menu opens on the current choice; arrows move, Enter chooses.
+  await expect(page.getByRole("menuitemradio", { name: "Align text left" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
   await expect(editor(page).locator("p")).toHaveAttribute("data-align", "center");
-  await expect(center).toHaveAttribute("aria-pressed", "true");
+  await align.click();
+  const center = page.getByRole("menuitemradio", { name: "Align text center" });
+  await expect(center).toHaveAttribute("aria-checked", "true");
   await center.click();
   await expect(editor(page).locator("p")).not.toHaveAttribute("data-align");
 
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await page.keyboard.type("## Title");
-  await selectBack(page, 5);
-  await toolbar(page).getByRole("button", { name: "Align text right" }).click();
+  await page.mouse.move(5, 5);
+  await align.click();
+  await page.getByRole("menuitemradio", { name: "Align text right" }).click();
   await expect(editor(page).locator("h2")).toHaveAttribute("data-align", "right");
+});
+
+test("the block type switcher turns a paragraph into a heading and back", async ({ page }) => {
+  await page.mouse.move(5, 5);
+  const type = toolbar(page).getByRole("button", {
+    name: "Paragraph: change block type",
+  });
+  await type.click();
+  await expect(page.getByRole("menuitemradio", { name: "Paragraph" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.getByRole("menuitemradio", { name: "Heading 2" }).click();
+  await expect(editor(page).locator("h2")).toHaveText("Hello brave world");
+  await expect(toolbar(page).getByRole("button", { name: "Heading: change block type" })).toHaveText(
+    /Heading 2/,
+  );
+  await toolbar(page).getByRole("button", { name: "Heading: change block type" }).click();
+  await page.getByRole("menuitemradio", { name: "Paragraph" }).click();
+  await expect(editor(page).locator("h2")).toHaveCount(0);
+  // A heading at the end got an empty paragraph after it, to keep writing (block appender).
+  await expect(editor(page).locator("p").first()).toHaveText("Hello brave world");
 });
 
 test("links from the keyboard: add with Mod-k, edit, open and remove", async ({ page }) => {
@@ -146,7 +181,9 @@ test("links from the keyboard: add with Mod-k, edit, open and remove", async ({ 
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ControlOrMeta+k");
   await expect(url).toHaveValue("https://example.com");
-  const open = linkDialog(page).getByRole("link", { name: "Open link in a new tab" });
+  const open = linkDialog(page).getByRole("link", {
+    name: "Open link in a new tab",
+  });
   await expect(open).toHaveAttribute("href", "https://example.com");
   await expect(open).toHaveAttribute("rel", "noopener noreferrer");
   await page.keyboard.press("ControlOrMeta+a");
@@ -225,11 +262,13 @@ for (const [kind, clipboard] of [
       ([type, value]) => {
         const data = new DataTransfer();
         data.setData(type, value);
-        document
-          .querySelector('[role="textbox"]')
-          ?.dispatchEvent(
-            new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-          );
+        document.querySelector('[role="textbox"]')?.dispatchEvent(
+          new ClipboardEvent("paste", {
+            clipboardData: data,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
       },
       [kind, clipboard] as const,
     );
@@ -244,13 +283,13 @@ for (const [kind, clipboard] of [
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the toolbar, a link and the link popover pass axe (${theme})`, async ({ page }) => {
+  test(`the block toolbar, its menus, a link and the link popover pass axe (${theme})`, async ({ page }) => {
     if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
     const audit = async () => {
       await placed(page);
-      const results = await new AxeBuilder({ page })
-        .include(".rubrel-editor-frame")
-        .include(".rubrel-format")
+      const builder = new AxeBuilder({ page }).include(".rubrel-editor-frame");
+      if ((await page.locator(".rubrel-format").count()) > 0) builder.include(".rubrel-format");
+      const results = await builder
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
       const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -258,6 +297,12 @@ for (const theme of ["light", "dark"] as const) {
     };
     await selectBack(page, 5);
     await audit();
+    // With a menu open.
+    await toolbar(page).getByRole("button", { name: "Align text" }).click();
+    await audit();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(editor(page)).toBeFocused();
     await page.keyboard.press("ControlOrMeta+k");
     await page.keyboard.type("/x");
     await page.keyboard.press("Enter");

@@ -96,14 +96,14 @@ test("table: rows, columns, header and caption from the inspector with the mouse
   await settings.getByLabel("Caption").fill("Prices in 2026");
   await expect(table).toHaveAttribute("data-header-row", "false");
   await expect(table).toHaveAttribute("data-caption", "Prices in 2026");
-  // The rail moves the whole table, never a row or a cell.
+  // The block toolbar moves the whole table, never a row or a cell.
   await expect(page.getByRole("toolbar", { name: "Table block tools" })).toBeAttached();
 });
 
 test("table: rows, columns and header row from the inspector with the keyboard alone", async ({ page }) => {
   await insert(page, "table");
   const table = editor(page).locator('[data-block="table"]');
-  // From the cell to the rail (Alt+F10), then on with Tab to the table's settings.
+  // From the cell to the block toolbar (Alt+F10), then on with Tab to the table's settings.
   await page.keyboard.press("Alt+F10");
   const settings = inspector(page, "Table");
   await tabTo(page, settings.getByRole("button", { name: "Add column after" }));

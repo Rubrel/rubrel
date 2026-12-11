@@ -1,7 +1,7 @@
 import type { BlockDocument } from "./types";
 
 // Node types inside a table block (content "table"). They are parts of the table, not blocks: no
-// id, no inspector, no rail, like list items in a list.
+// id, no inspector, no block toolbar of their own, like list items in a list.
 export const TABLE_ROW = "tableRow";
 export const TABLE_CELL = "tableCell";
 

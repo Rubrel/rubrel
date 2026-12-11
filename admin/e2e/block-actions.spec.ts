@@ -28,11 +28,24 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.type("First");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Second");
+  // The block toolbar steps aside while typing; moving the pointer brings it back.
+  await page.mouse.move(5, 5);
 });
 
 test("the options menu duplicates a block with the mouse, with a new id", async ({ page }) => {
-  await paragraphs(page).first().click();
+  // The toolbar sits above the current block (the second), over the left of the first one: click
+  // the first block's right end.
+  const first = await paragraphs(page).first().boundingBox();
+  if (!first) throw new Error("not visible");
+  await paragraphs(page)
+    .first()
+    .click({ position: { x: first.width - 8, y: first.height / 2 } });
   const text = await paragraphs(page).first().boundingBox();
+  // The toolbar moves above the clicked block in the next frame.
+  await expect(async () => {
+    const bar = await page.getByRole("toolbar", { name: /block tools$/ }).boundingBox();
+    expect(bar && text && bar.y + bar.height <= text.y).toBe(true);
+  }).toPass();
   const button = await options(page).boundingBox();
   if (!text || !button) throw new Error("not visible");
   await page.mouse.move(text.x + 10, text.y + 4);
@@ -69,15 +82,21 @@ test("the menu is driven from the keyboard, and Escape returns to its button", a
   await expect(menu(page)).toBeHidden();
   await expect(options(page)).toBeFocused();
 
-  // Transform the paragraph into a heading, keyboard only.
+  // Transform the paragraph into a heading, keyboard only, with the block type switcher.
+  await page.keyboard.press("Home");
+  const type = page.getByRole("button", {
+    name: "Paragraph: change block type",
+  });
+  await expect(type).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(item(page, "Copy block")).toBeFocused();
-  // Copy, Duplicate, Add before, Add after, Group, Heading 1, then Heading 2.
-  for (let step = 0; step < 6; step++) await page.keyboard.press("ArrowDown");
-  await expect(item(page, "Heading 2")).toBeFocused();
+  // The menu opens on the current type: Paragraph, then Heading 1 and Heading 2.
+  const heading2 = page.getByRole("menuitemradio", { name: "Heading 2" });
+  await expect(page.getByRole("menuitemradio", { name: "Paragraph" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(heading2).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(editor(page).locator("h2")).toHaveText("Second");
-  await expect(editor(page)).toBeFocused();
 });
 
 test("only the transforms that apply are offered", async ({ page }) => {
@@ -85,16 +104,18 @@ test("only the transforms that apply are offered", async ({ page }) => {
   await page.keyboard.type("- one");
   await page.keyboard.press("Enter");
   await page.keyboard.type("two");
-  await options(page).click();
-  const transforms = menu(page).getByRole("group", { name: "Transform to" }).getByRole("menuitem");
-  await expect(transforms).toHaveText([
-    /Group into a section$/,
+  await page.mouse.move(5, 5);
+  await page.getByRole("button", { name: /change block type$/ }).click();
+  // The current type is checked; only the transforms that apply are listed.
+  await expect(page.getByRole("menuitemradio")).toHaveText([
     /Paragraph$/,
     /Quote$/,
+    /Bulleted list$/,
     /Numbered list$/,
     /Code$/,
+    /Group into a section$/,
   ]);
-  await item(page, "Numbered list").click();
+  await page.getByRole("menuitemradio", { name: "Numbered list" }).click();
   await expect(editor(page).locator("ol > li")).toHaveText(["one", "two"]);
 });
 
@@ -139,14 +160,14 @@ test("a copied block pastes as a new block with new ids", async ({ page, context
 });
 
 test("group and ungroup a block, and a full row of columns cannot grow", async ({ page }) => {
-  await options(page).click();
-  await item(page, "Group into a section").click();
+  await page.getByRole("button", { name: "Paragraph: change block type" }).click();
+  await page.getByRole("menuitemradio", { name: "Group into a section" }).click();
   await expect(editor(page).locator('[data-block="section"] p')).toHaveText("Second");
   await expect(page.getByRole("toolbar", { name: /block tools$/ })).toHaveAccessibleName(
     "Section block tools",
   );
-  await options(page).click();
-  await item(page, "Ungroup").click();
+  await page.getByRole("button", { name: "Section: change block type" }).click();
+  await page.getByRole("menuitemradio", { name: "Ungroup" }).click();
   await expect(editor(page).locator('[data-block="section"]')).toHaveCount(0);
   // The editor keeps an empty paragraph after a section that ends the page (StarterKit).
   await expect(paragraphs(page)).toHaveText(["First", "Second", ""]);
@@ -200,16 +221,18 @@ test("the shortcuts help opens from the keyboard and the top bar, and gives the 
   await expect(editor(page)).toBeFocused();
 });
 
-test("the rail and the block path are one tab stop each", async ({ page }) => {
+test("the block toolbar and the block path are one tab stop each", async ({ page }) => {
+  await page.keyboard.type(" typed");
+  // Tab brings back the toolbar, hidden while typing, and enters it.
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Drag to move block" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Paragraph: change block type" })).toBeFocused();
   await page.keyboard.press("End");
   await expect(options(page)).toBeFocused();
   await page.keyboard.press("Tab");
   const path = page.getByRole("toolbar", { name: "Block path" });
   await expect(path.getByRole("button", { name: "Select Paragraph" })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  // The rail remembers the button focused last.
+  // The block toolbar remembers the button focused last.
   await expect(options(page)).toBeFocused();
-  await expect(page.locator('.rubrel-rail button[tabindex="0"]')).toHaveCount(1);
+  await expect(page.locator('.rubrel-block-toolbar button[tabindex="0"]')).toHaveCount(1);
 });

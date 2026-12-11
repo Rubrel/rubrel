@@ -14,13 +14,13 @@ import {
 import type { BlockRegistry } from "./registry";
 import { itemFor } from "./roving";
 
-// Lot A: the "Options" menu (lazy chunk). It lists the block actions of every group but the rail's,
-// by group. Transforms that do not apply are left out; other actions that do not apply are shown
-// disabled, so the menu keeps its shape. The actions are checked when it opens, not on every key.
+// Lot A: the "Options" menu (lazy chunk). It lists the block actions of every group but the block
+// toolbar's own buttons and the transforms (in the block type switcher, as in Gutenberg), by group.
+// Actions that do not apply are shown disabled, so the menu keeps its shape. The actions are checked
+// when it opens, not on every key.
 const GROUPS: [BlockActionGroup, MessageKey][] = [
   ["edit", "editor.menu.edit"],
   ["insert", "editor.menu.insert"],
-  ["transform", "editor.menu.transform"],
   ["remove", "editor.menu.remove"],
 ];
 
@@ -52,7 +52,7 @@ export default function BlockMenuList({ editor, registry, actions, id, button, c
     runBlockAction(action, editor, registry);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // The rail around the menu has its own arrow keys and Escape.
+    // The block toolbar around the menu has its own arrow keys and Escape.
     event.stopPropagation();
     if (event.key === "Escape") return close(true);
     if (event.key === "Tab") return close(false);

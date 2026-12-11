@@ -82,7 +82,7 @@ describe("selectedBlockRange", () => {
     expect(types(select("C", "D"))).toEqual(["C", "C1C2D"]);
   });
 
-  it("treats a list as one block, as the rail does", () => {
+  it("treats a list as one block, as the block toolbar does", () => {
     expect(types(select("L1", "L2"))).toBeNull();
     expect(types(select("C", "L1"))).toEqual(["C", "C1C2D", "L1L2"]);
   });

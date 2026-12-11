@@ -115,7 +115,7 @@ test("drag and drop in the list view moves a block and keeps its id", async ({ p
   await expect(tree(page).getByRole("treeitem").last()).toHaveAccessibleName("Paragraph One");
 });
 
-test("shift+click selects several blocks; the rail moves and removes them; Escape collapses", async ({
+test("shift+click selects several blocks; the block toolbar moves and removes them; Escape collapses", async ({
   page,
 }) => {
   await write(page, "One", "Two", "Three", "Four");

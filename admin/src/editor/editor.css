@@ -86,7 +86,7 @@
   gap: var(--space-1);
 }
 
-/* Editor frame: the block rail lives in the left gutter, the block path sticks to the bottom. */
+/* Editor frame: the block toolbar floats above the current block, the block path sticks to the bottom. */
 .rubrel-editor-frame {
   position: relative;
   display: flex;
@@ -101,19 +101,21 @@
   outline-offset: 2px;
 }
 
+/* Room above the first block for its toolbar, which sits above the current block. */
 .rubrel-editor-frame > .rubrel-editor {
-  padding-inline-start: var(--space-8);
+  padding-block-start: var(--space-8);
 }
 
-.rubrel-rail-host {
+.rubrel-toolbar-host {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: var(--space-1);
+  inset-inline-start: 0;
   z-index: 10;
 }
 
-.rubrel-rail {
+.rubrel-block-toolbar {
   visibility: hidden;
+  inline-size: max-content;
 }
 
 .rubrel-path-host {
@@ -373,7 +375,7 @@
   text-align: right;
 }
 
-/* Lot A: an open options menu goes over the block path stuck to the bottom of the editor. */
-.rubrel-rail-host:has([role="menu"]) {
+/* An open menu of the block toolbar goes over the block path stuck to the bottom of the editor. */
+.rubrel-toolbar-host:has([role="menu"]) {
   z-index: 20;
 }

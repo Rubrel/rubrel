@@ -94,6 +94,10 @@ export const en = {
   "editor.format.alignLeft": "Align text left",
   "editor.format.alignCenter": "Align text center",
   "editor.format.alignRight": "Align text right",
+  "editor.format.align": "Align text",
+  "editor.format.more": "More formatting",
+  "editor.toolbar.transform": "{block}: change block type",
+  "editor.toolbar.noTransforms": "No other block type applies",
   "editor.link.label": "Link",
   "editor.link.url": "Link address",
   "editor.link.invalid":

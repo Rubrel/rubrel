@@ -41,6 +41,22 @@ export function formatState(editor: Editor): FormatState | null {
   };
 }
 
+// What the block toolbar's text controls show: like formatState, but also for a caret (the marks
+// that the next typed text gets). Null outside text, in code, or when a block is selected.
+export function textFormatState(editor: Editor): FormatState | null {
+  const { selection } = editor.state;
+  if (!(selection instanceof TextSelection) || selection.$from.parent.type.spec.code) return null;
+  if (!selection.$from.parent.isTextblock) return null;
+  const block = selection.$from.parent;
+  return {
+    from: selection.from,
+    to: selection.to,
+    marks: FORMAT_MARKS.filter((mark) => editor.isActive(mark.name)).map((mark) => mark.name),
+    link: editor.isActive("link"),
+    align: ALIGNABLE_BLOCKS.includes(block.type.name) ? (block.attrs.textAlign ?? "default") : null,
+  };
+}
+
 // Returns focus to the text, selection kept, then chains commands on it. Unlike Tiptap's focus
 // command, which waits for the next frame, focus moves at once: the next key typed lands in the text.
 export function inText(editor: Editor) {

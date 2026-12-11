@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import type { BlockActions } from "./block-actions";
 import type { BlockRegistry } from "./registry";
 
-// Lot A: the "Options" menu button at the end of the rail (WAI-ARIA menu button). The menu itself
+// Lot A: the "Options" menu button at the end of the block toolbar (WAI-ARIA menu button). The menu itself
 // is a lazy chunk, fetched as soon as the pointer or the focus reaches the button.
 const loadMenu = () => import("./BlockMenuList");
 const BlockMenuList = lazy(loadMenu);
@@ -32,7 +32,7 @@ export function BlockMenu(props: { editor: Editor; registry: BlockRegistry; acti
         onPointerEnter={loadMenu}
         onFocus={loadMenu}
         onMouseDown={(event) => event.preventDefault()}
-        // The arrow keys stay the rail's: the menu opens with Enter, Space or a click.
+        // The arrow keys stay the block toolbar's: the menu opens with Enter, Space or a click.
         onClick={() => (open ? close(true) : setOpen(true))}
       >
         <span aria-hidden="true">⋮</span>
