@@ -73,11 +73,15 @@ export function copyBlocks(editor: Editor, registry: BlockRegistry, blocks: Sele
   announce(editor, plural("editor.status.copied", blocks.count));
 }
 
+// Every block of the entry, top-level blocks counted (containers bring their content).
+export function allBlocks(state: Pick<EditorState, "doc">): SelectedBlocks {
+  return { from: 0, to: state.doc.content.size, count: state.doc.childCount };
+}
+
 // Every block of the entry (K2, the top bar's options menu), as for a selection of them all: blocks
 // for a paste in an editor, Markdown for any other application.
 export function copyAllBlocks(editor: Editor, registry: BlockRegistry) {
-  const { doc } = editor.state;
-  writeBlocks(editor, registry, { from: 0, to: doc.content.size, count: doc.childCount });
+  writeBlocks(editor, registry, allBlocks(editor.state));
   announce(editor, t("editor.status.copiedAll"));
 }
 

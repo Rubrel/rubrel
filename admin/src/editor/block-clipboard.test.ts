@@ -1,6 +1,6 @@
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
-import { selectedBlocks } from "./block-clipboard";
+import { allBlocks, selectedBlocks } from "./block-clipboard";
 import { cursorIn, docOf, node, p, registry } from "./test-state";
 
 // Spec: ADR-0037, K3 of docs/specs/Editor-Gutenberg-parity.md (G25): Mod-c and Mod-x take whole
@@ -25,5 +25,14 @@ describe("selectedBlocks", () => {
     const state = cursorIn(doc, "A");
     const section = state.apply(state.tr.setSelection(NodeSelection.create(doc, 6)));
     expect(selectedBlocks(section, registry)).toEqual({ from: 6, to: doc.content.size, count: 1 });
+  });
+});
+
+// Spec: ADR-0037, K2: "Copy all blocks" in the top bar's options menu takes the whole entry.
+describe("allBlocks", () => {
+  it("spans every top-level block, containers with their content", () => {
+    const doc = docOf(p("A"), node("section", [p("B"), p("C")]), p("D"));
+    expect(allBlocks({ doc })).toEqual({ from: 0, to: doc.content.size, count: 3 });
+    expect(doc.slice(0, doc.content.size).content.textBetween(0, doc.content.size, " ")).toBe("A B C D");
   });
 });
