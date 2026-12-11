@@ -24,7 +24,7 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Highlight, subscript, superscript, keyboard input  | Later   | After B, if editors ask                             |
 | Text and background color, font size, font family  | Later   | Theme tokens only (ADR 0030), with the design tools |
 | Drop cap                                           | Later   | Theme setting                                       |
-| Placeholder "Type / to choose a block"             | Now (C) |                                                     |
+| Placeholder "Type / to choose a block"             | Done    | Current empty paragraph only (`block-appender.ts`)  |
 | Word count, character count, reading time, outline | Now (D) | Document overview panel                             |
 
 ## Blocks
@@ -56,8 +56,9 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Group, ungroup                                             | Now (A) | Into a section                                          |
 | Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Now (A) |                                                         |
 | Gutenberg keyboard shortcuts and their help dialog         | Now (A) | `Mod-Shift-d`, `Mod-Alt-t`, `Mod-Alt-y`, `Shift-Alt-z`… |
-| Block appender "+" and inserter panel with search          | Now (C) | Lazy panel                                              |
-| Patterns (compositions provided by the theme)              | Now (C) | JSON documents in the theme                             |
+| Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`        |
+| Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
+| Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
 | List view (document tree)                                  | Now (D) | Lazy panel                                              |
 | Multi-block selection and actions on several blocks        | Now (D) |                                                         |
