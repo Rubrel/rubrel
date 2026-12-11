@@ -25,9 +25,15 @@ export function leafMarkdown(
     if (role === "linkLabel") label = value.trim();
     if (role === "linkUrl") url = safeUrl(value);
   }
-  if (label && url) parts.push(`[${escape(label)}](<${url.replace(/[<>\s]/g, encodeURIComponent)}>)`);
-  else if (label && schema["x-rubrel"].content === "text") parts.push(escape(label));
-  return parts.join("\n\n");
+  const link = linkMarkdown(label, url, schema["x-rubrel"].content === "text");
+  return [...parts, link].filter((part) => part !== "").join("\n\n");
+}
+
+// A link; a block's own text without a safe URL is still exported, as plain text.
+function linkMarkdown(label: string | null, url: string | null, ownText: boolean): string {
+  if (!label) return "";
+  if (url) return `[${escape(label)}](<${url.replace(/[<>\s]/g, encodeURIComponent)}>)`;
+  return ownText ? escape(label) : "";
 }
 
 const plainText = (nodes: BlockDocument[] = []) =>
@@ -41,7 +47,7 @@ const cell = (markdown: string) =>
   markdown
     .trim()
     .replace(/\|/g, "\\|")
-    .replace(/ *(\\|  )?\n */g, "<br>");
+    .replace(/ *(\\| {2})?\n */g, "<br>");
 
 // A GFM table. GFM always has a header line: without a header row, it is left empty. Rows with
 // fewer cells than the widest one (JSON from the API may be ragged) are padded.

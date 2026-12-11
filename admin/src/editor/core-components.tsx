@@ -21,7 +21,7 @@ const blockAttributes = (node: PMNode) => ({
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
-function Table({ node, renderElement }: MappingProps) {
+export function Table({ node, renderElement }: MappingProps) {
   const rows: PMNode[][] = [];
   node.forEach((row) => {
     const cells: PMNode[] = [];
@@ -65,7 +65,7 @@ function Table({ node, renderElement }: MappingProps) {
   );
 }
 
-function Details({ node, children }: MappingProps) {
+export function Details({ node, children }: MappingProps) {
   return (
     <details {...blockAttributes(node)} open={node.attrs.open === true}>
       <summary>{text(node.attrs.summary)}</summary>
@@ -74,7 +74,7 @@ function Details({ node, children }: MappingProps) {
   );
 }
 
-function Button({ node, children }: MappingProps) {
+export function Button({ node, children }: MappingProps) {
   const href = safeUrl(node.attrs.url);
   const newTab = href !== null && node.attrs.newTab === true;
   return (
@@ -94,9 +94,6 @@ function Button({ node, children }: MappingProps) {
   );
 }
 
-function Spacer({ node }: MappingProps) {
+export function Spacer({ node }: MappingProps) {
   return <div {...blockAttributes(node)} data-height={String(node.attrs.height ?? "")} aria-hidden="true" />;
 }
-
-// Default node mapping of the static renderer; a theme's components take precedence.
-export const coreNodeMapping = { table: Table, details: Details, button: Button, spacer: Spacer };

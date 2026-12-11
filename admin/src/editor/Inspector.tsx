@@ -17,6 +17,13 @@ const sameBlock = (a: SelectedBlock | null, b: SelectedBlock | null) => signatur
 
 const inputClass = "mt-1 w-full rounded-sm border border-input bg-background px-2 py-1.5";
 
+// A link that safeUrl refuses is kept as typed, but editors are told it will not be published.
+function linkCheck(field: Field, value: unknown, id: string, helpId: string | undefined) {
+  const unsafe = field.control === "url" && String(value ?? "").trim() !== "" && safeUrl(value) === null;
+  if (!unsafe) return { "aria-describedby": helpId, "aria-invalid": undefined };
+  return { "aria-describedby": [helpId, `${id}-unsafe`].filter(Boolean).join(" "), "aria-invalid": true };
+}
+
 function Control({
   field,
   value,
@@ -29,15 +36,7 @@ function Control({
   const id = useId();
   const helpId = field.help ? `${id}-help` : undefined;
   const { property } = field;
-  // A link that safeUrl refuses is kept as typed, but editors are told it will not be published.
-  const unsafe = field.control === "url" && String(value ?? "").trim() !== "" && safeUrl(value) === null;
-  const describedBy = [helpId, unsafe ? `${id}-unsafe` : undefined].filter(Boolean).join(" ") || undefined;
-  const common = {
-    id,
-    "aria-describedby": describedBy,
-    "aria-invalid": unsafe || undefined,
-    required: field.required,
-  };
+  const common = { id, required: field.required, ...linkCheck(field, value, id, helpId) };
   let control;
   if (field.control === "checkbox") {
     control = (
@@ -105,7 +104,7 @@ function Control({
           {field.help}
         </p>
       )}
-      {unsafe && (
+      {common["aria-invalid"] && (
         <p id={`${id}-unsafe`} className="mt-1 text-sm text-destructive">
           {t("editor.inspector.unsafeUrl")}
         </p>
