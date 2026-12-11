@@ -31,7 +31,7 @@ func TestServiceVersionsSchemasOnPostgres(t *testing.T) {
 	if _, err := s.CreateEntry(ctx, content.Entry{Collection: "articles", Slug: "new", Data: json.RawMessage(`{"title": "New"}`)}); !errors.Is(err, content.ErrInvalid) {
 		t.Fatalf("CreateEntry() against version 2 without summary = %v, want ErrInvalid", err)
 	}
-	if got, _ := s.Entry(ctx, old.ID); got.SchemaVersion != 1 {
+	if got, _ := s.Entry(ctx, "articles", old.ID); got.SchemaVersion != 1 {
 		t.Fatalf("existing entry at schema version %d, want 1 (the version it was written with)", got.SchemaVersion)
 	}
 

@@ -44,6 +44,11 @@ linters:
           deny:
             - pkg: github.com/jackc/pgx
               desc: only the PostgreSQL adapter talks to the driver; go through content.Service (ADR 0002)
+        http-api-adapter:
+          files: ["$all", "!**/core/api/humaapi/*.go"]
+          deny:
+            - pkg: github.com/danielgtaylor/huma
+              desc: only core/api/humaapi wraps Huma; handlers and types stay in core/api (ADR 0005)
 
 issues:
   # Zero issues: no reporting cap that could hide problems.

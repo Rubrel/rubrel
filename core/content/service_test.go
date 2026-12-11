@@ -1,6 +1,7 @@
 package content
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -99,13 +100,13 @@ func TestSchemaChangesAreVersionedAndCanBeUndone(t *testing.T) {
 	if _, err := s.ReviseSchema(ctx, "articles", 2, json.RawMessage(`{"type": 1}`)); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("ReviseSchema() with an invalid schema = %v, want ErrInvalid", err)
 	}
-	if got, _ := s.Entry(ctx, old.ID); got.SchemaVersion != 1 {
+	if got, _ := s.Entry(ctx, "articles", old.ID); got.SchemaVersion != 1 {
 		t.Fatalf("existing entry moved to schema version %d, want 1", got.SchemaVersion)
 	}
-	if _, err := s.UpdateEntry(ctx, Entry{ID: old.ID, Slug: "old", Data: old.Data}); !errors.Is(err, ErrInvalid) {
+	if _, err := s.UpdateEntry(ctx, Entry{Collection: "articles", ID: old.ID, Slug: "old", Data: old.Data}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("UpdateEntry() missing the new required field = %v, want ErrInvalid", err)
 	}
-	updated, err := s.UpdateEntry(ctx, Entry{ID: old.ID, Slug: "old", Data: json.RawMessage(`{"title": "Old", "summary": "S"}`)})
+	updated, err := s.UpdateEntry(ctx, Entry{Collection: "articles", ID: old.ID, Slug: "old", Data: json.RawMessage(`{"title": "Old", "summary": "S"}`)})
 	if err != nil || updated.SchemaVersion != 2 || updated.Collection != "articles" {
 		t.Fatalf("UpdateEntry() = %+v, %v; want the entry at schema version 2", updated, err)
 	}
@@ -125,21 +126,21 @@ func TestSchemaChangesAreVersionedAndCanBeUndone(t *testing.T) {
 func TestUpdateAndDeleteUnknownEntries(t *testing.T) {
 	s, _ := newService(t)
 	ctx := t.Context()
-	if _, err := s.UpdateEntry(ctx, Entry{ID: "missing", Slug: "x"}); !errors.Is(err, ErrNotFound) {
+	if _, err := s.UpdateEntry(ctx, Entry{Collection: "articles", ID: "missing", Slug: "x"}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("UpdateEntry() = %v, want ErrNotFound", err)
 	}
-	if err := s.DeleteEntry(ctx, "missing"); !errors.Is(err, ErrNotFound) {
+	if err := s.DeleteEntry(ctx, "articles", "missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("DeleteEntry() = %v, want ErrNotFound", err)
 	}
 	e, _ := s.CreateEntry(ctx, Entry{Collection: "articles", Slug: "x", Data: json.RawMessage(`{"title": "X"}`)})
-	if _, err := s.UpdateEntry(ctx, Entry{ID: e.ID, Slug: "Not A Slug"}); !errors.Is(err, ErrInvalid) {
+	if _, err := s.UpdateEntry(ctx, Entry{Collection: "articles", ID: e.ID, Slug: "Not A Slug"}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("UpdateEntry() with a bad slug = %v, want ErrInvalid", err)
 	}
-	if err := s.DeleteEntry(ctx, e.ID); err != nil {
+	if err := s.DeleteEntry(ctx, "articles", e.ID); err != nil {
 		t.Fatalf("DeleteEntry() = %v", err)
 	}
-	if all, err := s.Entries(ctx, "articles"); err != nil || len(all) != 0 {
-		t.Fatalf("Entries() = %+v, %v; want none", all, err)
+	if page, err := s.Entries(ctx, "articles", QueryParams{}); err != nil || len(page.Entries) != 0 {
+		t.Fatalf("Entries() = %+v, %v; want none", page, err)
 	}
 }
 
@@ -164,6 +165,7 @@ type memoryRepo struct {
 	revisions   map[string][]SchemaRevision
 	entries     map[string]Entry
 	nextID      int
+	lastQuery   EntryQuery
 }
 
 func (m *memoryRepo) CreateCollection(_ context.Context, c Collection, schema json.RawMessage) (Collection, error) {
@@ -215,7 +217,7 @@ func (m *memoryRepo) SchemaRevisions(_ context.Context, collection string) ([]Sc
 
 func (m *memoryRepo) CreateEntry(_ context.Context, e Entry) (Entry, error) {
 	m.nextID++
-	e.ID = fmt.Sprint(m.nextID)
+	e.ID = fmt.Sprintf("%03d", m.nextID)
 	m.entries[e.ID] = e
 	return e, nil
 }
@@ -235,14 +237,37 @@ func (m *memoryRepo) Entry(_ context.Context, id string) (Entry, error) {
 	return e, nil
 }
 
-func (m *memoryRepo) Entries(_ context.Context, collection string) ([]Entry, error) {
+// FindEntries records the query and returns the entries of the collection in ID order, after q.After:
+// filters are compiled to SQL, so their semantics are tested on PostgreSQL.
+func (m *memoryRepo) FindEntries(_ context.Context, q EntryQuery) ([]Entry, error) {
+	m.lastQuery = q
 	var all []Entry
 	for _, e := range m.entries {
-		if e.Collection == collection {
+		if e.Collection == q.Collection && (q.After == nil || e.ID > q.After.ID) {
 			all = append(all, e)
 		}
 	}
-	return all, nil
+	slices.SortFunc(all, func(a, b Entry) int { return cmp.Compare(a.ID, b.ID) })
+	return all[:min(len(all), q.Limit)], nil
+}
+
+func (m *memoryRepo) UpdateCollection(_ context.Context, c Collection) (Collection, error) {
+	c.SchemaVersion = m.collections[c.Handle].SchemaVersion // the schema changes through revisions only
+	m.collections[c.Handle] = c
+	return c, nil
+}
+
+func (m *memoryRepo) DeleteCollection(_ context.Context, handle string) error {
+	if _, ok := m.collections[handle]; !ok {
+		return ErrNotFound
+	}
+	for _, e := range m.entries {
+		if e.Collection == handle {
+			return ErrConflict
+		}
+	}
+	delete(m.collections, handle)
+	return nil
 }
 
 func (m *memoryRepo) DeleteEntry(_ context.Context, id string) error {
