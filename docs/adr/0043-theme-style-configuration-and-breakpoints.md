@@ -35,6 +35,15 @@ Six readers use it: the editor, Go validation, CSS generation, the view builder,
 - **No admin editing in v1.** Production is immutable (Technical.md). Breakpoints and scales change with the theme's code, in a deploy. Changing them changes the theme version, which is part of the page cache key (ADR 0012, ADR 0038).
 - **Child themes** merge their parent's `styles.json` key by key. Lists (breakpoints, palette entries, block styles) are replaced whole, never merged item by item.
 
+## Decided on 2026-12-11
+
+The owner approved the plan's recommendations; the status stays Proposed until this ADR is merged.
+
+- `styles.json` is a separate file, referenced from `theme.json`.
+- Default breakpoints: `md` 48rem and `lg` 64rem, at most four besides `base`.
+- No admin overrides of breakpoints or tokens in v1.
+- Our own token format; a DTCG importer may come later.
+
 ## Consequences
 
 - `theme.json` stays a small manifest that only Go reads. `styles.json` is the theme author's design file, sent to the browser and the API as it is.

@@ -42,6 +42,16 @@ Constraints that shape the answer:
    - Custom values and CSS classes need `styles.manage`. Without it, a user can keep, reset or remove them, but not add or change them.
    - Agent roles never get `styles.manage` (ADR 0016).
 
+## Decided on 2026-12-11
+
+The owner approved the plan's recommendations; the status stays Proposed until this ADR is merged.
+
+- `styles.manage` is granted by default to the technical administrator and site administrator roles only. Custom values are off by default in every theme.
+- Output uses logical CSS properties; the inspector keeps the words top, right, bottom and left.
+- Resolved styles in the entry API use a new `resolve=styles` parameter in the ADR 0011 grammar.
+- Hiding a block per breakpoint and styling several selected blocks at once come later.
+- New size-limit entries (lazy inspector, style panels) and a larger theme setup budget are approved, each close to its measured size; the 150 kB editor budget does not change.
+
 ## Consequences
 
 - The ad hoc style props of the core blocks and the demo hero become supports or block styles (mapping in the spec). Nothing is in production, so no data migration is needed.

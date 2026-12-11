@@ -1,6 +1,6 @@
 # Block styles, block supports and responsive settings
 
-Status: plan, for review. It implements proposed [ADR 0042](../adr/0042-block-styles-presets-custom-values-responsive.md) (style model) and [ADR 0043](../adr/0043-theme-style-configuration-and-breakpoints.md) (theme style file and breakpoints). It builds on ADR 0037 (one block editor) and on the rendering plan of PR #33 (`Rendering.md`, proposed ADRs 0038 to 0041). It covers F-EDIT-02 (theme blocks locked to the brand guidelines) and F-EDIT-06 (preview at screen sizes).
+Status: plan; decisions recorded in section 11. It implements proposed [ADR 0042](../adr/0042-block-styles-presets-custom-values-responsive.md) (style model) and [ADR 0043](../adr/0043-theme-style-configuration-and-breakpoints.md) (theme style file and breakpoints). It builds on ADR 0037 (one block editor) and on the rendering plan of PR #33 (`Rendering.md`, proposed ADRs 0038 to 0041). It covers F-EDIT-02 (theme blocks locked to the brand guidelines) and F-EDIT-06 (preview at screen sizes).
 
 Gutenberg is the reference for ergonomics only. This document describes positions and behaviour in our own words, and nothing is copied from its code, styles, icons or text (ADR 0010).
 
@@ -214,7 +214,7 @@ Nothing renders as a `style` attribute: a nonce CSP blocks them (ADR 0042).
 - **Custom values.** Go parses each value into a number and a unit, or into a colour. It builds the declaration from the parsed parts, hashes the declarations and the breakpoint (FNV-1a, the same in Go and TypeScript) and emits each rule once per page. A stored string never reaches the CSS. Class names and anchors are checked against their patterns again at render; a bad one is dropped and logged.
 - **Who computes it.** The view builder (ADR 0038) resolves each block into `classes` and `id`, and collects the custom rules into `Page.Head.Styles`. Go adds the nonce when it assembles the page. React and templ print what they receive, so the cross-rendering test sees identical class lists. The TypeScript twin of the resolver serves the canvas and `server.tsx` until the Go view builder lands. Both are tested on `testdata/styles/` (stored style, theme file, expected classes and CSS).
 - **Caching.** The generated stylesheet URL carries a content hash and is immutable. The theme version is in the page cache key (ADR 0038), so a new `styles.json` never serves stale pages. Per-page custom rules live in the page, so they are covered by the entry's tags (ADR 0012).
-- **Headless.** The entry API returns the stored attributes as they are. With an opt-in query parameter (proposed `resolve=styles`, new to the ADR 0011 grammar, open question 9), each block also gets `{ "classes": [...], "values": { "padding-block-start": { "base": "1rem", "md": "2rem" } } }`, and the response gets the page CSS. `GET /api/v1/theme/styles` returns the breakpoints, the resolved tokens and the stylesheet URL. A headless front end can therefore reuse Rubrel's CSS or map the values into its own.
+- **Headless.** The entry API returns the stored attributes as they are. With an opt-in query parameter (`resolve=styles`, added to the ADR 0011 grammar, decision 9), each block also gets `{ "classes": [...], "values": { "padding-block-start": { "base": "1rem", "md": "2rem" } } }`, and the response gets the page CSS. `GET /api/v1/theme/styles` returns the breakpoints, the resolved tokens and the stylesheet URL. A headless front end can therefore reuse Rubrel's CSS or map the values into its own.
 - **Markdown and plain text.** Styles are dropped.
 
 ## 6. Permissions and agents
@@ -283,15 +283,17 @@ One pull request each, in order. Each cites ADR 0042 or 0043 and adds its corpus
 | 10 | Copy, paste and reset styles; list view mark | Styles copied from one block to others in two clicks |
 | 11 | Go resolver in the view builder (after #33's milestone 6), `testdata/styles/` in the cross-rendering corpus, `?resolve=styles` and `/api/v1/theme/styles` | Same classes from React and templ; headless clients receive resolved styles |
 
-## 11. Open questions
+## 11. Decisions
 
-1. **Separate `styles.json` or a key in `theme.json`?** Recommendation: separate, referenced from the manifest (ADR 0043). It has another audience (browser and API), another size and another pace.
-2. **Default breakpoints.** Recommendation: `md` 48rem and `lg` 64rem besides `base`, at most four, and the device preview offers one width per breakpoint (to settle with #33).
-3. **Who may set custom values and classes?** Recommendation: a new `styles.manage` permission for the technical administrator and site administrator roles only, with custom values off by default in every theme.
-4. **Site-level overrides of breakpoints and tokens from the admin** (like Gutenberg's global styles)? Recommendation: not in v1, because production is immutable. Later, a site setting merged over `styles.json`.
-5. **Hide a block at some breakpoints.** It is often asked for, but hidden content is still sent and read by screen readers. Recommendation: later, as a `visibility` support, once the accessibility review has said how it behaves.
-6. **Logical CSS properties.** Recommendation: yes, with physical words in the inspector.
-7. **Styling several selected blocks at once.** Recommendation: later. Paste styles covers the common case from milestone 10.
-8. **Design token import (DTCG).** Recommendation: our own format now, a DTCG importer for scales later if designers ask.
-9. **Resolved styles in the entry API.** ADR 0011 has no parameter for it. Recommendation: add `resolve=styles` to the grammar, rather than overload `include`, which is for relations.
-10. **Size budgets.** `admin/.size-limit.json` is a protected zone. The new `Inspector` and `StylesPanel` entries and a larger theme setup budget need Olivier's approval. The 150 kB editor budget does not change.
+Decided on 2026-12-11 (the owner approved every recommendation of the first version of this plan):
+
+1. **`styles.json` is a separate file**, referenced from the `theme.json` manifest (ADR 0043).
+2. **Default breakpoints** are `md` 48rem and `lg` 64rem besides `base`, at most four. The device preview offers one width per breakpoint (to settle with #33).
+3. **Custom values and CSS classes need `styles.manage`**, granted by default to the technical administrator and site administrator roles only. Custom values are off by default in every theme.
+4. **No admin overrides of breakpoints or tokens in v1**, because production is immutable. Later, a site setting merged over `styles.json`.
+5. **Hiding a block per breakpoint comes later**, as a `visibility` support, after an accessibility review.
+6. **Logical CSS properties**, with top, right, bottom and left as the words in the inspector.
+7. **Styling several selected blocks at once comes later.** Paste styles covers the common case from milestone 10.
+8. **Our own token format.** A DTCG importer for scales may come later.
+9. **`resolve=styles`** joins the ADR 0011 query grammar for resolved styles in the entry API; `include` stays for relations.
+10. **Size budgets.** New size-limit entries for the lazy `Inspector` and `StylesPanel` chunks and a larger theme setup budget are approved, each set close to its measured size. The 150 kB editor budget does not change.
