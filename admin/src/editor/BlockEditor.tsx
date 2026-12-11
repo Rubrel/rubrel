@@ -1,4 +1,4 @@
-import type { JSONContent } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import {
@@ -41,6 +41,11 @@ const ACTIONS = [
   ...EDIT_BLOCK_ACTIONS,
   ...GROUP_BLOCK_ACTIONS,
   ...TRANSFORM_BLOCK_ACTIONS,
+];
+
+const HISTORY: [string, (editor: Editor) => boolean][] = [
+  ["Mod-z", (editor) => editor.commands.undo()],
+  ["Mod-Shift-z", (editor) => editor.commands.redo()],
 ];
 
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
@@ -96,6 +101,18 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     if (panel) {
       event.preventDefault();
       toggle(panel.id);
+    }
+    // Undo and redo work from the whole screen (the inspector, the panels), not only from the text,
+    // which has its own. The inspector's fields edit the document, so its undo applies there; other
+    // fields (the link address, the inserter search) keep their own, and a modal dialog blocks it.
+    const target = event.target as HTMLElement;
+    const history = HISTORY.find(([shortcut]) => matchesShortcut(event, shortcut));
+    const field =
+      (target.matches("input, textarea") && !target.closest(".rubrel-inspector")) ||
+      !!target.closest("dialog");
+    if (editor && history && !field && !editor.view.dom.contains(target)) {
+      event.preventDefault();
+      history[1](editor);
     }
   };
   const panel = PANELS.find((p) => p.id === open);
