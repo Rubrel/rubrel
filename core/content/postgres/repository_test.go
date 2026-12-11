@@ -120,7 +120,7 @@ func TestEntriesAreStoredAsJSONB(t *testing.T) {
 	if err != nil || matches != 1 {
 		t.Fatalf("JSONB containment query = %d, %v; want 1", matches, err)
 	}
-	all, err := repo.Entries(ctx, "articles")
+	all, err := repo.FindEntries(ctx, newestFirst("articles"))
 	if err != nil || len(all) != 2 || all[0].ID != second.ID {
 		t.Fatalf("Entries() = %+v, %v; want the newest first", all, err)
 	}
@@ -189,11 +189,9 @@ func TestDeletedEntriesDisappearFromReads(t *testing.T) {
 	wantErr(t, "second delete", repo.DeleteEntry(ctx, e.ID), content.ErrNotFound)
 	_, err := repo.Entry(ctx, e.ID)
 	wantErr(t, "read of a deleted entry", err, content.ErrNotFound)
-	if all, err := repo.Entries(ctx, "articles"); err != nil || len(all) != 0 {
-		t.Fatalf("Entries() = %+v, %v; want an empty list", all, err)
+	if all, err := repo.FindEntries(ctx, newestFirst("articles")); err != nil || len(all) != 0 {
+		t.Fatalf("FindEntries() = %+v, %v; want an empty list", all, err)
 	}
-	_, err = repo.Entries(ctx, "missing")
-	wantErr(t, "entries of an unknown collection", err, content.ErrNotFound)
 	newEntry(t, repo, "articles", "gone") // the slug is free again
 }
 
@@ -218,7 +216,9 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 		"CreateEntry":       func() error { _, err := repo.CreateEntry(ctx, e); return err },
 		"UpdateEntry":       func() error { _, err := repo.UpdateEntry(ctx, e); return err },
 		"Entry":             func() error { _, err := repo.Entry(ctx, e.ID); return err },
-		"Entries":           func() error { _, err := repo.Entries(ctx, "a"); return err },
+		"FindEntries":       func() error { _, err := repo.FindEntries(ctx, newestFirst("a")); return err },
+		"UpdateCollection":  func() error { _, err := repo.UpdateCollection(ctx, content.Collection{Handle: "a"}); return err },
+		"DeleteCollection":  func() error { return repo.DeleteCollection(ctx, "a") },
 		"DeleteEntry":       func() error { return repo.DeleteEntry(ctx, e.ID) },
 	}
 	for name, call := range calls {
@@ -226,6 +226,10 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 			t.Errorf("%s on a closed pool = %v, want the database error", name, err)
 		}
 	}
+}
+
+func newestFirst(collection string) content.EntryQuery {
+	return content.EntryQuery{Collection: collection, Sort: []content.SortKey{{Field: "created_at", Descending: true}}, Limit: 100}
 }
 
 func jsonEqual(a, b json.RawMessage) bool {

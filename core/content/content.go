@@ -74,6 +74,11 @@ type Repository interface {
 	CreateCollection(ctx context.Context, c Collection, schema json.RawMessage) (Collection, error)
 	Collection(ctx context.Context, handle string) (Collection, error)
 	Collections(ctx context.Context) ([]Collection, error)
+	// UpdateCollection stores the name and settings of an existing collection.
+	UpdateCollection(ctx context.Context, c Collection) (Collection, error)
+	// DeleteCollection deletes a collection with its schema history, or returns ErrConflict while it
+	// still has entries.
+	DeleteCollection(ctx context.Context, handle string) error
 
 	// AddSchemaRevision stores schema as version current+1, provided the current version is still
 	// basedOn; otherwise it returns ErrConflict, so concurrent edits never overwrite each other.
@@ -87,9 +92,9 @@ type Repository interface {
 	CreateEntry(ctx context.Context, e Entry) (Entry, error)
 	UpdateEntry(ctx context.Context, e Entry) (Entry, error)
 	Entry(ctx context.Context, id string) (Entry, error)
-	// Entries lists the entries of a collection, newest first. Filtering and pagination come with the
-	// query grammar (ADR 0011).
-	Entries(ctx context.Context, collection string) ([]Entry, error)
+	// FindEntries lists at most q.Limit entries of an existing collection matching q, in q.Sort order
+	// with the entry ID breaking ties, starting after q.After.
+	FindEntries(ctx context.Context, q EntryQuery) ([]Entry, error)
 	// DeleteEntry soft-deletes an entry: it disappears from reads but stays in the table.
 	DeleteEntry(ctx context.Context, id string) error
 }

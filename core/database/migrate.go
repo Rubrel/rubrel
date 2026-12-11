@@ -32,6 +32,10 @@ type migration struct {
 	name, up, down string
 }
 
+// Pool is a PostgreSQL connection pool. Code outside the adapters names it through this alias, so the
+// driver stays an import of core/database and the adapters only (depguard, ADR 0002).
+type Pool = pgxpool.Pool
+
 // Migrate applies every pending migration in one transaction: either all of them land, or none.
 func Migrate(ctx context.Context, db *pgxpool.Pool) error {
 	return migrateUp(ctx, db, migrationFiles)

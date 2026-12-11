@@ -27,10 +27,16 @@ var (
 // Service is the single entry point to content: it validates every write against the collection's
 // JSON Schema before handing it to the repository.
 type Service struct {
-	repo Repository
+	repo    Repository
+	cursors cursorSigner
 
 	mu      sync.RWMutex
-	schemas map[schemaKey]*validation.Schema // revisions are immutable, so compiled schemas never go stale
+	schemas map[schemaKey]compiledSchema // revisions are immutable, so compiled schemas never go stale
+}
+
+type compiledSchema struct {
+	validator *validation.Schema
+	fields    schemaFields
 }
 
 type schemaKey struct {
@@ -38,9 +44,22 @@ type schemaKey struct {
 	version    int
 }
 
+// Option configures a Service.
+type Option func(*Service)
+
+// WithCursorKey sets the secret that signs pagination cursors (ADR 0011). Every instance serving the
+// same site needs the same key; without one, cursors are valid until the process restarts.
+func WithCursorKey(key []byte) Option {
+	return func(s *Service) { s.cursors = newCursorSigner(key) }
+}
+
 // NewService returns a Service storing content in repo.
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo, schemas: map[schemaKey]*validation.Schema{}}
+func NewService(repo Repository, options ...Option) *Service {
+	s := &Service{repo: repo, cursors: newCursorSigner(nil), schemas: map[schemaKey]compiledSchema{}}
+	for _, option := range options {
+		option(s)
+	}
+	return s
 }
 
 // CreateCollection creates a collection whose entries must match schema (F-CONT-01). The schema
@@ -68,6 +87,26 @@ func checkCollection(c Collection) error {
 		return fmt.Errorf("%w: unknown sort mode %q", ErrInvalid, c.Sort)
 	}
 	return nil
+}
+
+// UpdateCollection changes a collection's name, URL pattern, icon and sort mode; its handle and schema
+// stay (ReviseSchema changes the schema). An empty sort mode keeps the stored one.
+func (s *Service) UpdateCollection(ctx context.Context, c Collection) (Collection, error) {
+	stored, err := s.repo.Collection(ctx, c.Handle)
+	if err != nil {
+		return Collection{}, err
+	}
+	c.Sort = cmp.Or(c.Sort, stored.Sort)
+	if err := checkCollection(c); err != nil {
+		return Collection{}, err
+	}
+	return s.repo.UpdateCollection(ctx, c)
+}
+
+// DeleteCollection deletes a collection and its schema history. It returns ErrConflict while the
+// collection still has entries, so that deleting a collection never deletes content by surprise.
+func (s *Service) DeleteCollection(ctx context.Context, handle string) error {
+	return s.repo.DeleteCollection(ctx, handle)
 }
 
 // ReviseSchema publishes a new version of a collection's schema. basedOn is the version the change
@@ -108,13 +147,13 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 }
 
 // UpdateEntry replaces an entry's data, validated against the collection's current schema; the entry
-// then records that version. An empty slug or locale keeps the stored one.
+// then records that version. An empty slug or locale keeps the stored one. The entry must belong to
+// e.Collection: an ID never reaches an entry of another collection.
 func (s *Service) UpdateEntry(ctx context.Context, e Entry) (Entry, error) {
-	stored, err := s.repo.Entry(ctx, e.ID)
+	stored, err := s.Entry(ctx, e.Collection, e.ID)
 	if err != nil {
 		return Entry{}, err
 	}
-	e.Collection = stored.Collection
 	e.Slug = cmp.Or(e.Slug, stored.Slug)
 	e.Locale = cmp.Or(e.Locale, stored.Locale)
 	if err := checkEntry(e); err != nil {
@@ -146,13 +185,13 @@ func (s *Service) validate(ctx context.Context, collection string, data json.Raw
 	if err != nil {
 		return 0, err
 	}
-	if err := schema.Validate(data); err != nil {
+	if err := schema.validator.Validate(data); err != nil {
 		return 0, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	return c.SchemaVersion, nil
 }
 
-func (s *Service) schema(ctx context.Context, collection string, version int) (*validation.Schema, error) {
+func (s *Service) schema(ctx context.Context, collection string, version int) (compiledSchema, error) {
 	key := schemaKey{collection, version}
 	s.mu.RLock()
 	schema, ok := s.schemas[key]
@@ -162,15 +201,27 @@ func (s *Service) schema(ctx context.Context, collection string, version int) (*
 	}
 	revision, err := s.repo.SchemaRevision(ctx, collection, version)
 	if err != nil {
-		return nil, err
+		return compiledSchema{}, err
 	}
-	if schema, err = compile(revision.Schema); err != nil {
-		return nil, err
+	validator, err := compile(revision.Schema)
+	if err != nil {
+		return compiledSchema{}, err
 	}
+	schema = compiledSchema{validator: validator, fields: newSchemaFields(revision.Schema)}
 	s.mu.Lock()
 	s.schemas[key] = schema
 	s.mu.Unlock()
 	return schema, nil
+}
+
+// currentFields returns the fields of a collection's current schema.
+func (s *Service) currentFields(ctx context.Context, collection string) (schemaFields, error) {
+	c, err := s.repo.Collection(ctx, collection)
+	if err != nil {
+		return schemaFields{}, err
+	}
+	schema, err := s.schema(ctx, c.Handle, c.SchemaVersion)
+	return schema.fields, err
 }
 
 func compile(schema json.RawMessage) (*validation.Schema, error) {
@@ -196,17 +247,80 @@ func (s *Service) SchemaRevisions(ctx context.Context, collection string) ([]Sch
 	return s.repo.SchemaRevisions(ctx, collection)
 }
 
-// Entry returns the entry with the given ID.
-func (s *Service) Entry(ctx context.Context, id string) (Entry, error) {
-	return s.repo.Entry(ctx, id)
+// CurrentSchema returns the current revision of a collection's schema.
+func (s *Service) CurrentSchema(ctx context.Context, collection string) (SchemaRevision, error) {
+	c, err := s.repo.Collection(ctx, collection)
+	if err != nil {
+		return SchemaRevision{}, err
+	}
+	return s.repo.SchemaRevision(ctx, c.Handle, c.SchemaVersion)
 }
 
-// Entries lists the entries of a collection, newest first.
-func (s *Service) Entries(ctx context.Context, collection string) ([]Entry, error) {
-	return s.repo.Entries(ctx, collection)
+// Entry returns an entry of a collection. An entry of another collection is ErrNotFound, so that a
+// caller allowed to read one collection cannot read another one's entries by ID.
+func (s *Service) Entry(ctx context.Context, collection, id string) (Entry, error) {
+	e, err := s.repo.Entry(ctx, id)
+	if err != nil {
+		return Entry{}, err
+	}
+	if e.Collection != collection {
+		return Entry{}, ErrNotFound
+	}
+	return e, nil
 }
 
-// DeleteEntry soft-deletes an entry.
-func (s *Service) DeleteEntry(ctx context.Context, id string) error {
+// Page is one page of entries.
+type Page struct {
+	Entries []Entry
+	// Fields are the fields the entries were asked with; Entries are already projected on them.
+	Fields Fields
+	// Next is the cursor of the next page, "" on the last page.
+	Next string
+}
+
+// Entries lists the entries of a collection matching the ADR 0011 query parameters. A malformed query
+// returns a *QueryError (ErrInvalidQuery) listing every problem.
+func (s *Service) Entries(ctx context.Context, collection string, p QueryParams) (Page, error) {
+	fields, err := s.currentFields(ctx, collection)
+	if err != nil {
+		return Page{}, err
+	}
+	q, projection, err := parseQuery(collection, fields, p, s.cursors)
+	if err != nil {
+		return Page{}, err
+	}
+	size := q.Limit
+	q.Limit++ // one more entry tells whether there is a next page
+	entries, err := s.repo.FindEntries(ctx, q)
+	if err != nil {
+		return Page{}, err
+	}
+	page := Page{Fields: projection}
+	if len(entries) > size {
+		entries = entries[:size]
+		page.Next = s.cursors.encode(q.Sort, entries[size-1])
+	}
+	for _, e := range entries {
+		page.Entries = append(page.Entries, projection.Project(e))
+	}
+	return page, nil
+}
+
+// Fields parses a sparse fieldset (ADR 0011) for the entries of a collection.
+func (s *Service) Fields(ctx context.Context, collection, raw string) (Fields, error) {
+	fields, err := s.currentFields(ctx, collection)
+	if err != nil {
+		return Fields{}, err
+	}
+	problems := &QueryError{}
+	projection := parseFields(raw, fields, problems)
+	return projection, problems.orNil()
+}
+
+// DeleteEntry soft-deletes an entry of a collection.
+func (s *Service) DeleteEntry(ctx context.Context, collection, id string) error {
+	if _, err := s.Entry(ctx, collection, id); err != nil {
+		return err
+	}
 	return s.repo.DeleteEntry(ctx, id)
 }
