@@ -108,6 +108,8 @@ export const en = {
   "editor.link.apply": "Apply",
   "editor.link.open": "Open link in a new tab",
   "editor.link.remove": "Remove link",
+  "editor.link.edit": "Edit link",
+  "editor.link.placeholder": "Type or paste an address",
   "editor.link.cancel": "Cancel",
   // Lot A: block actions, transforms and the keyboard shortcuts help.
   "editor.action.copy": "Copy block",

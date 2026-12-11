@@ -19,7 +19,7 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Markdown shortcuts (`#`, `-`, `>`, `1.`, ` ``` `)  | Done    | StarterKit input rules                              |
 | Markdown paste                                     | Done    | `markdown-paste.ts`                                 |
 | Bold, italic, strikethrough, inline code           | Done    | Selection toolbar and shortcuts (note 1)            |
-| Links with a link popover (edit, open, remove)     | Done    | `Mod-k`; URLs through `safeUrl` (note 2)            |
+| Links with a link popover (edit, open, remove)     | Done    | `Mod-k` or a click; URLs through `safeUrl` (note 2)  |
 | Text alignment (paragraph, heading)                | Done    | `data-align`, dropped from Markdown (note 3)        |
 | Highlight, subscript, superscript, keyboard input  | Later   | After B, if editors ask                             |
 | Text and background color, font size, font family  | Later   | Theme tokens only (ADR 0030), with the design tools |
@@ -38,6 +38,8 @@ Notes on inline formatting (lot B):
    exported. An unsafe link keeps its text and loses the link. Only `href` is stored: absolute
    http(s) links render with `rel="noopener noreferrer"`, and links never open in a new tab. The
    popover turns `example.com` into `https://example.com` and an email address into `mailto:`.
+   It opens under the selected text, which stays marked while the field has focus; a caret placed
+   in a link (a click, the arrows) shows the address with edit and remove (C5).
 3. Alignment is presentation: a `data-align` attribute for the theme's CSS (no inline style, so a
    CSP with nonces keeps it), not exported to Markdown. No shortcut: `Ctrl+Shift+R` reloads the page.
 

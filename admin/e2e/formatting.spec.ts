@@ -313,5 +313,54 @@ for (const theme of ["light", "dark"] as const) {
     await page.keyboard.press("ControlOrMeta+k");
     await expect(linkDialog(page)).toBeVisible();
     await audit();
+    // The preview of the link under the caret.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("group", { name: "Link" })).toBeVisible();
+    await audit();
   });
 }
+
+// Spec: ADR-0037, parity review C5: a click in a link shows it; the link field opens under the
+// text, away from the block toolbar, and the text being linked stays marked.
+test("Mod-k opens under the selection and keeps the selected text marked", async ({ page }) => {
+  await selectBack(page, 5);
+  await page.keyboard.press("ControlOrMeta+k");
+  await placed(page);
+  const popover = await boxOf(linkDialog(page));
+  const word = await boxOf(editor(page).locator(".rubrel-link-target"));
+  await expect(editor(page).locator(".rubrel-link-target")).toHaveText("world");
+  expect(popover.y).toBeGreaterThanOrEqual(word.y + word.height);
+  const bar = await boxOf(toolbar(page));
+  expect(popover.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await expect(linkDialog(page).getByLabel("Link address")).toHaveAttribute("placeholder", /.+/);
+  await page.keyboard.press("Escape");
+  await expect(editor(page).locator(".rubrel-link-target")).toHaveCount(0);
+});
+
+test("a click in a link shows its address, with edit and remove", async ({ page }) => {
+  await selectBack(page, 5);
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("example.com");
+  await page.keyboard.press("Enter");
+  const preview = page.getByRole("group", { name: "Link" });
+  // Typing after the link shows nothing; a click in the link shows the preview.
+  await page.keyboard.press("End");
+  await expect(preview).toHaveCount(0);
+  await editor(page).locator("a").click();
+  await expect(preview.getByRole("link", { name: "https://example.com" })).toHaveAttribute(
+    "href",
+    "https://example.com",
+  );
+  await preview.getByRole("button", { name: "Edit link" }).click();
+  await expect(linkDialog(page).getByLabel("Link address")).toHaveValue("https://example.com");
+  await page.keyboard.press("Escape");
+  await expect(linkDialog(page)).toHaveCount(0);
+  await page.keyboard.press("ArrowLeft");
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Remove link" }).click();
+  await expect(editor(page).locator("a")).toHaveCount(0);
+  await expect(preview).toHaveCount(0);
+  await expect(editor(page)).toHaveText("Hello brave world");
+});

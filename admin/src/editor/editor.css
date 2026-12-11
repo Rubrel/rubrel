@@ -455,6 +455,10 @@
   text-underline-offset: 2px;
 }
 
+.rubrel-editor .rubrel-link-target {
+  background: var(--accent);
+}
+
 .rubrel-editor code {
   border-radius: var(--radius-xs);
   background: var(--muted);

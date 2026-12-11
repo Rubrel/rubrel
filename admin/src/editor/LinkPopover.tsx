@@ -13,6 +13,44 @@ const setBlockLink = (
 ) => chain.command(({ tr }) => !!tr.setNodeAttribute(target.pos, target.key, href));
 
 const actionClass = "rounded-sm px-2 py-1 text-sm hover:bg-accent";
+const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-sm";
+
+function removeLink(editor: Editor, registry: BlockRegistry) {
+  const target = blockLink(editor.state, registry);
+  const chain = inText(editor);
+  if (target) setBlockLink(chain, target, "");
+  else chain.extendMarkRange("link").unsetLink();
+  chain.run();
+}
+
+// What a click in a link shows, as in Gutenberg: the address, which opens in a new tab, then edit
+// and remove. It keeps the caret in the text; Mod-k reaches the same actions from the keyboard.
+export function LinkPreview(props: { editor: Editor; registry: BlockRegistry; edit: () => void }) {
+  const href = safeUrl(props.editor.getAttributes("link").href);
+  if (!href) return null;
+  return (
+    <div
+      role="group"
+      aria-label={t("editor.link.label")}
+      className={`${boxClass} flex max-w-80 items-center gap-1`}
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      <a href={href} target="_blank" rel={linkRel(href) ?? undefined} className={`${actionClass} truncate`}>
+        {href}
+      </a>
+      <button type="button" className={`${actionClass} shrink-0`} onClick={props.edit}>
+        {t("editor.link.edit")}
+      </button>
+      <button
+        type="button"
+        className={`${actionClass} shrink-0`}
+        onClick={() => removeLink(props.editor, props.registry)}
+      >
+        {t("editor.link.remove")}
+      </button>
+    </div>
+  );
+}
 
 // Adds, edits, opens or removes the link of the selection. Only safe URLs are accepted (safeUrl,
 // after linkFromInput turns "example.com" into https). Escape or a click back in the text closes
@@ -64,10 +102,7 @@ export function LinkPopover(props: { editor: Editor; registry: BlockRegistry; cl
     close();
   };
   const remove = () => {
-    const chain = inText(editor);
-    if (target) setBlockLink(chain, target, "");
-    else chain.extendMarkRange("link").unsetLink();
-    chain.run();
+    removeLink(editor, props.registry);
     close();
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -81,7 +116,7 @@ export function LinkPopover(props: { editor: Editor; registry: BlockRegistry; cl
     <div
       role="dialog"
       aria-label={t("editor.link.label")}
-      className="w-80 rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-sm"
+      className={`${boxClass} w-80`}
       onKeyDown={onKeyDown}
     >
       <form onSubmit={apply} className="flex flex-col gap-2">
@@ -94,6 +129,7 @@ export function LinkPopover(props: { editor: Editor; registry: BlockRegistry; cl
           type="text"
           inputMode="url"
           autoComplete="off"
+          placeholder={t("editor.link.placeholder")}
           value={value}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}

@@ -1,5 +1,6 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { MessageKey } from "../i18n";
 import type { BlockRegistry } from "./registry";
 import { ALIGNABLE_BLOCKS, type TextAlignment } from "./text-align";
@@ -125,6 +126,18 @@ export const Formatting = Extension.create<{ registry: BlockRegistry | null }>({
         state: {
           init: () => false,
           apply: (tr, open) => (tr.getMeta(linkEditing) as boolean | undefined) ?? open,
+        },
+        // The text being linked stays marked while focus is in the link field, which hides the
+        // browser's own selection.
+        props: {
+          decorations: (state) => {
+            const { from, to, empty } = state.selection;
+            return isEditingLink(state) && !empty
+              ? DecorationSet.create(state.doc, [
+                  Decoration.inline(from, to, { class: "rubrel-link-target" }),
+                ])
+              : null;
+          },
         },
       }),
     ];
