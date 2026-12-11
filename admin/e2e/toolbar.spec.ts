@@ -54,7 +54,8 @@ test("the rail sits next to the selected block and stays put on the way to it", 
 test("the rail follows a block deep in a long page", async ({ page }) => {
   await page.goto("/?demo=large");
   const target = editor(page).locator("p", { hasText: "Left column 15" });
-  await target.scrollIntoViewIfNeeded();
+  // The editor redraws its blocks while it starts (ids are assigned): retry if the element goes.
+  await expect(() => target.scrollIntoViewIfNeeded()).toPass();
   await target.click();
   await expect(rail(page)).toBeInViewport();
   await expect(async () => {
