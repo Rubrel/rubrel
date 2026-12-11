@@ -1,7 +1,8 @@
 import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useMemo } from "react";
-import { BlockToolbar } from "./BlockToolbar";
+import { BlockPath, BlockToolbar } from "./BlockToolbar";
+import { containerSelectExtension } from "./container-select";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
@@ -20,6 +21,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       slashMenu(registry, store),
       moveBlockExtension(registry),
       currentBlockExtension(registry),
+      containerSelectExtension(registry),
     ],
     [registry, store],
   );
@@ -46,6 +48,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       <div>
         <EditorContent editor={editor} className="rubrel-editor-frame" />
         {editor && <BlockToolbar editor={editor} registry={registry} />}
+        {editor && <BlockPath editor={editor} registry={registry} />}
       </div>
       {editor && <Inspector editor={editor} registry={registry} />}
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />

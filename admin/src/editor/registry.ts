@@ -61,6 +61,23 @@ export function assertResolvable(registry: BlockRegistry): void {
         throw new Error(`block schema ${schema.$id}: refers to unknown block "${ref}"`);
       }
     }
+    checkLayoutProps(registry, schema);
+  }
+}
+
+// A layout may only set props the child block declares, with values its schema allows.
+function checkLayoutProps(registry: BlockRegistry, schema: BlockSchema): void {
+  const meta = schema["x-rubrel"];
+  const child = typeof meta.content === "object" ? registry.get(meta.content.only[0] ?? "") : undefined;
+  for (const layout of meta.layouts ?? []) {
+    for (const props of layout.children) {
+      for (const [key, value] of Object.entries(props)) {
+        const property = child?.properties?.[key];
+        if (!property || (property.enum && !property.enum.includes(value as string | number))) {
+          throw new Error(`block schema ${schema.$id}: layout "${layout.title}" sets an invalid "${key}"`);
+        }
+      }
+    }
   }
 }
 

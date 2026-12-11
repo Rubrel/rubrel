@@ -3,14 +3,14 @@ import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
 import { t } from "../i18n";
 import { blockLabel } from "./block-label";
+import { LayoutControls } from "./LayoutControls";
 import { fieldsFor, selectedBlock, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
+import type { BlockSchema } from "./schema";
 
-const sameBlock = (a: SelectedBlock | null, b: SelectedBlock | null) =>
-  a?.pos === b?.pos &&
-  a?.type === b?.type &&
-  a?.parent?.pos === b?.parent?.pos &&
-  JSON.stringify(a?.attrs) === JSON.stringify(b?.attrs);
+const signature = (block: SelectedBlock | null) =>
+  block && JSON.stringify([block.pos, block.type, block.parent?.pos, block.children, block.attrs]);
+const sameBlock = (a: SelectedBlock | null, b: SelectedBlock | null) => signature(a) === signature(b);
 
 const inputClass = "mt-1 w-full rounded-sm border border-input bg-background px-2 py-1.5";
 
@@ -98,16 +98,14 @@ function Control({
   );
 }
 
-// Settings sidebar of the selected block, like Gutenberg's: one control per schema property.
-export function Inspector({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
-  const selected = useEditorState({
-    editor,
-    selector: ({ editor: current }) => selectedBlock(current.state, registry),
-    equalityFn: sameBlock,
-  });
-
+function SchemaForm(props: {
+  editor: Editor;
+  registry: BlockRegistry;
+  selected: SelectedBlock;
+  schema: BlockSchema;
+}) {
+  const { editor, registry, selected, schema } = props;
   const update = (key: string, value: unknown) => {
-    if (!selected?.schema) return;
     editor
       .chain()
       .command(({ tr }) => {
@@ -116,6 +114,28 @@ export function Inspector({ editor, registry }: { editor: Editor; registry: Bloc
       })
       .run();
   };
+  return (
+    <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+      <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
+      {fieldsFor(schema).map((field) => (
+        <Control
+          key={`${selected.pos}-${field.key}`}
+          field={field}
+          value={selected.attrs[field.key]}
+          onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
+        />
+      ))}
+    </form>
+  );
+}
+
+// Settings sidebar of the selected block, like Gutenberg's: one control per schema property.
+export function Inspector({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
+  const selected = useEditorState({
+    editor,
+    selector: ({ editor: current }) => selectedBlock(current.state, registry),
+    equalityFn: sameBlock,
+  });
 
   const title = selected
     ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
@@ -123,31 +143,21 @@ export function Inspector({ editor, registry }: { editor: Editor; registry: Bloc
   let body;
   if (!selected) {
     body = <p className="mt-3 text-muted-foreground">{t("editor.inspector.empty")}</p>;
-  } else if (selected.schema) {
-    const schema = selected.schema;
-    body = (
-      <form className="mt-3 flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
-        {fieldsFor(schema).map((field) => (
-          <Control
-            key={`${selected.pos}-${field.key}`}
-            field={field}
-            value={selected.attrs[field.key]}
-            onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-          />
-        ))}
-      </form>
-    );
   } else {
     const parent = selected.parent;
     body = (
-      <div className="mt-3 flex flex-col items-start gap-3">
-        <p className="text-muted-foreground">
-          {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
-        </p>
+      <div className="mt-3 flex flex-col items-stretch gap-4">
+        {selected.schema ? (
+          <SchemaForm editor={editor} registry={registry} selected={selected} schema={selected.schema} />
+        ) : (
+          <p className="text-muted-foreground">
+            {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
+          </p>
+        )}
         {parent && (
           <button
             type="button"
-            className="rounded-sm border border-input px-3 py-1.5 hover:bg-accent"
+            className="self-start rounded-sm border border-input px-3 py-1.5 hover:bg-accent"
             onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
           >
             {t("editor.inspector.parent", { block: parent.schema.title })}

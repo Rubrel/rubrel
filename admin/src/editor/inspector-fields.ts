@@ -1,4 +1,5 @@
 import type { EditorState } from "@tiptap/pm/state";
+import { childBounds } from "./container-layout";
 import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema, PropertySchema } from "./schema";
@@ -55,6 +56,9 @@ export type SelectedBlock = {
   attrs: Record<string, unknown>;
   // The registered block around it, offered when the block itself has no settings.
   parent: { pos: number; schema: BlockSchema } | null;
+  // Number and props of the children of a container with layouts, so the inspector redraws
+  // when they change.
+  children: string;
 };
 
 // The block the inspector edits is the block the toolbar shows: the selected node, or the block
@@ -66,11 +70,15 @@ export function selectedBlock(state: EditorState, registry: BlockRegistry): Sele
   const $start = state.doc.resolve(block.start);
   const container = block.parentDepth > 0 ? $start.node(block.parentDepth) : null;
   const parentSchema = container ? registry.get(container.type.name) : undefined;
+  const schema = registry.get(node.type.name);
+  const children: unknown[] = [];
+  if (schema && childBounds(schema)) node.forEach((child) => children.push(child.attrs));
   return {
     pos: block.start,
     type: node.type.name,
-    schema: registry.get(node.type.name) ?? null,
+    schema: schema ?? null,
     attrs: node.attrs,
     parent: parentSchema ? { pos: $start.before(block.parentDepth), schema: parentSchema } : null,
+    children: children.length ? JSON.stringify(children) : "",
   };
 }

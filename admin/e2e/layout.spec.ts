@@ -58,7 +58,16 @@ test("a paragraph can be dragged into a column and back out with the toolbar gri
 
   const drag = async (target: { x: number; y: number }) => {
     await loose().click();
-    const grip = await boxOf(page.getByRole("button", { name: "Drag to move block" }));
+    const gripButton = page.getByRole("button", { name: "Drag to move block" });
+    // The rail moves next to the clicked block on the next frame (level with it, or raised a
+    // little near the end of the editor so it stays whole).
+    const text = await boxOf(loose());
+    await expect(async () => {
+      const rail = await boxOf(page.getByRole("toolbar", { name: /block tools$/ }));
+      expect(rail.y).toBeLessThanOrEqual(text.y + text.height);
+      expect(rail.y + rail.height).toBeGreaterThanOrEqual(text.y);
+    }).toPass();
+    const grip = await boxOf(gripButton);
     // Travel like a hand would: the toolbar follows the selection, so it stays put.
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2, { steps: 20 });
     await page.mouse.down();

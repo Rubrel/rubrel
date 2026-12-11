@@ -1,8 +1,25 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-// Spec: ADR-0037 (block toolbar anchored to the selected block; WCAG 2.2, 2.5.7 and keyboard access).
+// Spec: ADR-0037 (block tools next to the selected block, container selection, column layouts;
+// WCAG 2.2, 2.5.7 and keyboard access).
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
-const toolbar = (page: Page) => page.getByRole("toolbar");
+const rail = (page: Page) => page.getByRole("toolbar", { name: /block tools$/ });
+const path = (page: Page) => page.getByRole("toolbar", { name: "Block path" });
+const settings = (page: Page, block: string) =>
+  page.getByRole("complementary", { name: `${block} settings` });
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("element is not visible");
+  return box;
+}
+
+async function insertColumns(page: Page) {
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("/columns");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("In a column");
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -12,51 +29,106 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.type("Second");
 });
 
-test("the toolbar follows the selected block and stays reachable with the mouse", async ({ page }) => {
-  await editor(page).locator("p", { hasText: "First" }).click();
-  await expect(toolbar(page)).toHaveAccessibleName("Paragraph block tools");
+test("the rail sits next to the selected block and stays put on the way to it", async ({ page }) => {
+  const first = editor(page).locator("p", { hasText: "First" });
+  await first.click();
+  await expect(rail(page)).toHaveAccessibleName("Paragraph block tools");
   const down = page.getByRole("button", { name: "Move block down" });
-  const box = await down.boundingBox();
-  if (!box) throw new Error("toolbar is hidden");
-  // A slow, realistic path from the text to the button: the toolbar must not move or vanish.
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 30 });
-  await expect(down).toBeVisible();
+  const text = await boxOf(first);
+  await expect(async () => {
+    expect(Math.abs((await boxOf(rail(page))).y - text.y)).toBeLessThan(16);
+  }).toPass();
+  const before = await boxOf(down);
+  expect(before.x + before.width).toBeLessThanOrEqual(text.x);
+
+  // A slow, realistic path from the text to the button: the rail must not move or vanish.
+  await page.mouse.move(text.x + text.width / 2, text.y + 4);
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2, { steps: 30 });
+  expect(await boxOf(down)).toEqual(before);
   await page.mouse.down();
   await page.mouse.up();
   await expect(editor(page).locator("p")).toHaveText(["Second", "First"]);
   await expect(page.getByRole("button", { name: "Move block down" })).toBeDisabled();
 });
 
-test("Select parent climbs from a paragraph to its column and columns", async ({ page }) => {
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("/columns");
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("In a column");
-  await expect(page.getByRole("complementary", { name: "Paragraph settings" })).toContainText("no settings");
-
-  await page.getByRole("button", { name: "Select parent block" }).click();
-  await expect(toolbar(page)).toHaveAccessibleName("Column block tools");
-  await expect(page.getByRole("complementary", { name: "Column settings" })).toBeVisible();
-  await page.getByRole("button", { name: "Select parent block" }).click();
-  await expect(toolbar(page)).toHaveAccessibleName("Columns block tools");
-  await page.getByRole("complementary", { name: "Columns settings" }).getByLabel("Gap").selectOption("large");
-  await expect(editor(page).locator('[data-block="columns"]')).toHaveAttribute("data-gap", "large");
+test("the rail follows a block deep in a long page", async ({ page }) => {
+  await page.goto("/?demo=large");
+  const target = editor(page).locator("p", { hasText: "Left column 15" });
+  await target.scrollIntoViewIfNeeded();
+  await target.click();
+  await expect(rail(page)).toBeInViewport();
+  await expect(async () => {
+    expect(Math.abs((await boxOf(rail(page))).y - (await boxOf(target)).y)).toBeLessThan(16);
+  }).toPass();
+  await expect(path(page)).toBeInViewport();
+  await expect(path(page)).toHaveText(/Section›Columns›Column›Paragraph/);
 });
 
-test("the inspector offers the parent's settings for a block without settings", async ({ page }) => {
+test("a column is selected by clicking its frame, the path or the parent button", async ({ page }) => {
+  await insertColumns(page);
+  await expect(settings(page, "Paragraph")).toContainText("no settings");
+
+  const column = editor(page).locator('[data-block="column"]').first();
+  const frame = await boxOf(column);
+  await page.mouse.click(frame.x + 4, frame.y + frame.height - 4);
+  await expect(rail(page)).toHaveAccessibleName("Column block tools");
+  await expect(settings(page, "Column").getByLabel("Width")).toBeVisible();
+
+  await path(page).getByRole("button", { name: "Select Columns" }).click();
+  await expect(rail(page)).toHaveAccessibleName("Columns block tools");
+  await settings(page, "Columns").getByLabel("Gap").selectOption("large");
+  await expect(editor(page).locator('[data-block="columns"]')).toHaveAttribute("data-gap", "large");
+
+  await editor(page).locator("p", { hasText: "In a column" }).click();
+  await page.getByRole("button", { name: "Select parent block: Column" }).click();
+  await expect(rail(page)).toHaveAccessibleName("Column block tools");
+});
+
+test("a selected container ignores typing and Enter goes inside it", async ({ page }) => {
+  await insertColumns(page);
+  await path(page).getByRole("button", { name: "Select Columns" }).click();
+  await page.keyboard.type("x");
+  await expect(editor(page).locator('[data-block="column"]')).toHaveCount(2);
+  await expect(editor(page)).toContainText("In a column");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Typed ");
+  await expect(editor(page).locator('[data-block="column"]').first()).toContainText("Typed In a column");
+});
+
+test("the number of columns and their widths are chosen in the inspector, content kept", async ({ page }) => {
+  await insertColumns(page);
+  await path(page).getByRole("button", { name: "Select Columns" }).click();
+  const columns = editor(page).locator('[data-block="column"]');
+
+  await settings(page, "Columns").getByRole("button", { name: "3", exact: true }).click();
+  await expect(columns).toHaveCount(3);
+  const layout = settings(page, "Columns").getByRole("button", { name: "25 / 50 / 25" });
+  await layout.click();
+  await expect(layout).toHaveAttribute("aria-pressed", "true");
+  const [left, middle] = [await boxOf(columns.nth(0)), await boxOf(columns.nth(1))];
+  expect(middle.width / left.width).toBeGreaterThan(1.9);
+
+  await settings(page, "Columns").getByRole("button", { name: "2", exact: true }).click();
+  await expect(columns).toHaveCount(2);
+  await expect(editor(page)).toContainText("In a column");
+  await editor(page).focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(columns).toHaveCount(3);
+});
+
+test("the inspector offers the parent's settings", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.keyboard.type("/section");
   await page.keyboard.press("Enter");
   await page.keyboard.type("In a section");
   await page.getByRole("button", { name: "Edit Section settings" }).click();
-  await expect(page.getByRole("complementary", { name: "Section settings" })).toBeVisible();
+  await expect(settings(page, "Section")).toBeVisible();
 });
 
-test("Alt+F10 moves focus to the toolbar and Escape returns to the text", async ({ page }) => {
+test("Alt+F10 moves focus to the rail, arrows move in it, Escape returns to the text", async ({ page }) => {
   await page.keyboard.press("Alt+F10");
-  await expect(page.getByRole("button", { name: "Select parent block" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Drag to move block" })).toBeFocused();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("button", { name: "Move block up" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(editor(page).locator("p")).toHaveText(["Second", "First"]);
