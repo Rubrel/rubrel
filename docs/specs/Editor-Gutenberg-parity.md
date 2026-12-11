@@ -66,7 +66,7 @@ Notes on inline formatting (lot B):
 
 | Gutenberg feature                                          | Status  | Notes                                                   |
 | ---------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| Block toolbar next to the block                            | Done    | Rail in the gutter, follows the selection               |
+| Block toolbar next to the block                            | Done    | Horizontal, above the block; follows the selection      |
 | Move up and down, drag and drop                            | Done    | Ids kept                                                |
 | Select parent, breadcrumb                                  | Done    | Rail button and block path                              |
 | Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept |
@@ -78,7 +78,7 @@ Notes on inline formatting (lot B):
 | Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
-| Multi-block selection and actions on several blocks        | Done    | Shift+click, Shift+arrows; move, remove; `Escape`       |
+| Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; count, move, group, remove (C2)  |
 | Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
 | Block styles and variations                                | Later   | Schema extension                                        |
 | Copy styles, paste styles                                  | Later   |                                                         |

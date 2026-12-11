@@ -142,6 +142,49 @@ test("shift+click selects several blocks; the block toolbar moves and removes th
   await expect(blocks).toHaveText(["Four"]);
 });
 
+// Spec: ADR-0037, parity review C2: the toolbar and the inspector act on the whole selection.
+test("several selected blocks get a toolbar for all of them and no single-block settings", async ({
+  page,
+}) => {
+  await write(page, "One", "Two", "Three", "Four");
+  const blocks = editor(page).locator("p");
+  await blocks.nth(0).click();
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.mouse.move(5, 5);
+  const toolbar = page.getByRole("toolbar", { name: /block tools$/ });
+  const switcher = toolbar.getByRole("button", { name: "3 blocks: change block type" });
+  await expect(switcher).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "Options" })).toHaveCount(0);
+  await expect(toolbar.getByRole("button", { name: "Drag to move block" })).toBeDisabled();
+  await expect(page.getByRole("complementary", { name: "Block settings" })).toContainText(
+    "3 blocks are selected.",
+  );
+  // A single-block action does not touch the first block only.
+  await page.keyboard.press("ControlOrMeta+Shift+d");
+  await expect(blocks).toHaveText(["One", "Two", "Three", "Four"]);
+
+  await switcher.click();
+  await expect(page.getByRole("menuitemradio")).toHaveText([/Group into a section$/]);
+  await page.getByRole("menuitemradio", { name: "Group into a section" }).click();
+  await expect(editor(page).locator('[data-block="section"] p')).toHaveText(["One", "Two", "Three"]);
+  await expect(blocks).toHaveText(["One", "Two", "Three", "Four"]);
+});
+
+test("the remove chord removes every selected block", async ({ page }) => {
+  await write(page, "One", "Two", "Three", "Four");
+  await editor(page).locator("p").nth(0).click();
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(editor(page).locator(".rubrel-range-block")).toHaveCount(3);
+  const apple = await page.evaluate(() => /Mac/.test(navigator.platform));
+  await page.keyboard.press("Shift+Alt+z");
+  await expect(editor(page).locator("p")).toHaveText(["Four"]);
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press(apple ? "Control+Alt+z" : "Shift+Alt+z");
+  await expect(editor(page).locator("p")).toHaveText(["Four"]);
+});
+
 test("the outline lists headings, flags skipped levels and counts the text", async ({ page }) => {
   await page.goto("/?demo=empty");
   await editor(page).click();

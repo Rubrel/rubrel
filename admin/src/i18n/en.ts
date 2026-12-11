@@ -63,6 +63,8 @@ export const en = {
   "editor.stats.minutes": "{count} min",
   "editor.stats.underAMinute": "Less than a minute",
   "editor.range.remove": "Remove selected blocks",
+  "editor.range.count": "{count} blocks",
+  "editor.inspector.range": "{count} blocks are selected. Select one to edit its settings.",
   "editor.inspector.unsafeUrl": "Only web, mail and relative links are published: this one will be left out.",
   "editor.table.size": "{rows} rows, {columns} columns",
   "editor.table.rows": "Rows",

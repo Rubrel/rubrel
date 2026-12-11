@@ -74,15 +74,18 @@ export function insertTransaction(
 
 // Removes the block; the last block of a container becomes an empty paragraph instead, so the
 // document stays valid. The cursor goes to the end of the previous block, or the next one.
+// Several selected blocks (block.count) are removed together.
 export function removeTransaction(state: EditorState, block: BlockTarget): Transaction | null {
   const parent = parentOf(state, block);
-  const end = block.start + block.size;
+  const last = block.index + (block.count ?? 1);
+  let end = block.start;
+  for (let index = block.index; index < last; index++) end += parent.child(index).nodeSize;
   let tr: Transaction;
-  if (parent.canReplace(block.index, block.index + 1, Fragment.empty)) {
+  if (parent.canReplace(block.index, last, Fragment.empty)) {
     tr = state.tr.delete(block.start, end);
   } else {
     const empty = state.schema.nodes.paragraph?.create();
-    if (!empty || !parent.canReplace(block.index, block.index + 1, Fragment.from(empty))) return null;
+    if (!empty || !parent.canReplace(block.index, last, Fragment.from(empty))) return null;
     tr = state.tr.replaceWith(block.start, end, empty);
   }
   return tr.setSelection(Selection.near(tr.doc.resolve(block.start), block.index > 0 ? -1 : 1));
@@ -176,6 +179,7 @@ export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
       group: "remove",
       shortcut: "Shift-Alt-z",
       aliases: ["Access-z"],
+      range: true,
     },
     removeTransaction,
   ),

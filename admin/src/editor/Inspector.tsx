@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { blockLabel } from "./block-label";
 import { editingStarted } from "./current-block";
 import { LayoutControls } from "./LayoutControls";
+import { locateBlock } from "./move-block";
 import { safeUrl } from "./safe-url";
 import { TableControls } from "./TableControls";
 import { fieldsFor, selectedBlock, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
@@ -159,12 +160,23 @@ export function Inspector({ id, editor, registry }: { id: string; editor: Editor
     equalityFn: sameBlock,
   });
 
-  const title = selected
-    ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
-    : t("editor.inspector.title");
+  // Several blocks selected: their settings differ, so none are shown (as in Gutenberg).
+  const range = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? (locateBlock(current.state, registry)?.count ?? 0) : 0,
+  });
+  const title =
+    selected && !range
+      ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
+      : t("editor.inspector.title");
   let body;
-  if (!selected) {
-    body = <p className="mt-3 text-muted-foreground">{t("editor.inspector.empty")}</p>;
+  if (!selected || range) {
+    body = (
+      <p className="mt-3 text-muted-foreground">
+        {range ? t("editor.inspector.range", { count: range }) : t("editor.inspector.empty")}
+      </p>
+    );
   } else {
     const parent = selected.parent;
     body = (

@@ -30,6 +30,9 @@ export type BlockAction = {
   aliases?: readonly string[];
   // Shown on the block toolbar only where it applies (actions on a range of blocks), instead of disabled.
   contextual?: boolean;
+  // Acts on every block of a multi-selection (block-range.ts). Other actions are disabled there:
+  // they would only change the first block while all of them are shown selected.
+  range?: boolean;
   enabled: (context: BlockActionContext) => boolean;
   run: (context: BlockActionContext) => boolean;
 };
@@ -53,7 +56,11 @@ export function createBlockActions(initial: readonly BlockAction[] = []): BlockA
         throw new Error(`block action "${action.id}": shortcut ${key} is taken by "${owner}"`);
       }
     }
-    actions.set(action.id, action);
+    const enabled = action.enabled;
+    actions.set(action.id, {
+      ...action,
+      enabled: (context) => (action.range || !context.block.count) && enabled(context),
+    });
     keys.forEach((key) => shortcuts.set(key, action.id));
   };
   initial.forEach(registerOne);
@@ -86,6 +93,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
     group: "toolbar",
     shortcut: "Alt-Shift-ArrowUp",
     aliases: ["Mod-Shift-Alt-t"],
+    range: true,
     enabled: ({ block }) => block.index > 0,
     run: ({ editor }) => editor.chain().focus().moveBlock("up").run(),
   },
@@ -96,6 +104,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
     group: "toolbar",
     shortcut: "Alt-Shift-ArrowDown",
     aliases: ["Mod-Shift-Alt-y"],
+    range: true,
     // A range of blocks (block-range.ts) moves as one: its last block must have a next sibling.
     enabled: (context) => context.block.index + (context.block.count ?? 1) < siblings(context),
     run: ({ editor }) => editor.chain().focus().moveBlock("down").run(),

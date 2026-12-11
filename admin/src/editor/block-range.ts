@@ -116,6 +116,7 @@ export const RANGE_BLOCK_ACTIONS: readonly BlockAction[] = [
     icon: "×",
     group: "toolbar",
     contextual: true,
+    range: true,
     enabled: ({ editor, registry }) => removeBlockRangeTransaction(editor.state, registry) !== null,
     run: ({ editor, registry }) => {
       const tr = removeBlockRangeTransaction(editor.state, registry);

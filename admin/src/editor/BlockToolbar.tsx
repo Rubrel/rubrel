@@ -33,6 +33,8 @@ type Current = {
   level: number | null;
   // Blocks around the current one, outermost first: the path editors climb to select a container.
   path: { pos: number; type: string }[];
+  // Number of blocks of a multi-selection (block-range.ts).
+  count?: number;
 };
 
 function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
@@ -54,7 +56,14 @@ function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
     type: node.type.name,
     level: typeof node.attrs.level === "number" ? node.attrs.level : null,
     path,
+    count: block.count,
   };
+}
+
+// Several blocks selected: the toolbar says how many, and offers what applies to all of them.
+function toolbarLabel(block: Current | null, registry: BlockRegistry): string {
+  if (block?.count) return t("editor.range.count", { count: block.count });
+  return block ? blockLabel(block.type, registry) : t("editor.toolbar.none");
 }
 
 function useCurrentBlock(editor: Editor, registry: BlockRegistry): Current | null {
@@ -291,7 +300,10 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
   }, [editor, bar, setTyping]);
 
   if (!host) return null;
-  const label = block ? blockLabel(block.type, registry) : t("editor.toolbar.none");
+  const range = block?.count;
+  // Drag, the parent and the options menu are for one block.
+  const single = range ? null : block;
+  const label = toolbarLabel(block, registry);
   const context = actionContext(editor, registry);
   const railAction = (id: string) => {
     const action = actions.get(id);
@@ -329,7 +341,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
         onFocus={rememberFocus}
       >
-        {block && block.path.length > 1 && (
+        {single && single.path.length > 1 && (
           <>
             {railAction("block.selectParent")}
             <Divider />
@@ -340,19 +352,18 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
             editor={editor}
             registry={registry}
             actions={actions}
-            type={block.type}
-            level={block.level}
-            label={label}
+            // The visible name starts the accessible name (WCAG 2.5.3, label in name).
+            name={block.type === "heading" && !range ? headingLabel(block.level) : label}
           />
         )}
         <button
           type="button"
-          draggable={block !== null}
-          disabled={!block}
+          draggable={single !== null}
+          disabled={!single}
           className={`${buttonClass} cursor-grab`}
           aria-label={t("editor.toolbar.drag")}
           title={t("editor.toolbar.drag")}
-          onDragStart={(event) => block && startBlockDrag(editor, block.start, event.dataTransfer)}
+          onDragStart={(event) => single && startBlockDrag(editor, single.start, event.dataTransfer)}
         >
           <span aria-hidden="true">⠿</span>
         </button>
@@ -361,7 +372,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         {others}
         <TextControls editor={editor} registry={registry} />
         <Divider />
-        {block && <BlockMenu editor={editor} registry={registry} actions={actions} />}
+        {single && <BlockMenu editor={editor} registry={registry} actions={actions} />}
       </div>
       {block && (
         <AddBelow setButton={setPlus} editor={editor} registry={registry} actions={actions} label={label} />
@@ -437,15 +448,13 @@ function BlockSwitcher(props: {
   editor: Editor;
   registry: BlockRegistry;
   actions: BlockActions;
-  type: string;
-  level: number | null;
-  label: string;
+  name: string;
 }) {
   const { editor, registry, actions } = props;
   const transforms = () => {
     const context = actionContext(editor, registry);
     if (!context) return [];
-    const node = editor.state.doc.nodeAt(context.block.start);
+    const node = context.block.count ? null : editor.state.doc.nodeAt(context.block.start);
     // The block types first, in their usual order, then the other transforms (group).
     const order = (id: string) => {
       const index = TRANSFORM_TARGETS.findIndex((target) => `block.transform.${target.id}` === id);
@@ -472,8 +481,7 @@ function BlockSwitcher(props: {
         ];
       });
   };
-  // The visible name starts the accessible name (WCAG 2.5.3, label in name): "Heading 2: change…".
-  const name = props.type === "heading" ? headingLabel(props.level) : props.label;
+  const { name } = props;
   const text = <span className="max-w-32 truncate px-1 text-sm font-medium">{name}</span>;
   // Every block has the switcher, as in Gutenberg: a section offers Ungroup, a column nothing yet.
   return (
