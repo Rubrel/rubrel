@@ -44,6 +44,11 @@ linters:
           deny:
             - pkg: github.com/jackc/pgx
               desc: only the PostgreSQL adapter talks to the driver; go through content.Service (ADR 0002)
+        upload-adapter:
+          files: ["$all", "!**/core/media/tus/*.go"]
+          deny:
+            - pkg: github.com/tus/tusd
+              desc: only core/media/tus wraps tusd; go through media.Service (ADR 0026)
 
 issues:
   # Zero issues: no reporting cap that could hide problems.
