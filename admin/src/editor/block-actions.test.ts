@@ -148,3 +148,48 @@ describe("Gutenberg chords", () => {
     );
   });
 });
+
+// Spec: ADR-0037. Outside Apple devices AltGr is reported as Ctrl+Alt: a character it types is text,
+// never a block action (AltGr+T or AltGr+Y would insert a block before or after).
+describe("AltGr on Windows and Linux", () => {
+  const owners = (event: ReturnType<typeof key> & { code?: string; keyCode?: number }, platform: string) =>
+    ALL_ACTIONS.filter((candidate) =>
+      actionShortcuts(candidate, platform).some((shortcut) => matchesShortcut(event, shortcut, platform)),
+    ).map((candidate) => candidate.id);
+  const altGr = (k: string, letter: string) => ({
+    ...key(k, { ctrlKey: true, altKey: true }),
+    code: `Key${letter}`,
+    keyCode: letter.charCodeAt(0),
+  });
+
+  it.each(["Win32", "Linux x86_64"])("a character typed with AltGr matches nothing on %s", (platform) => {
+    // AltGr+T and AltGr+Y on layouts where they type a character; Polish AltGr+C.
+    expect(owners(altGr("ŧ", "T"), platform)).toEqual([]);
+    expect(owners(altGr("←", "Y"), platform)).toEqual([]);
+    expect(owners(altGr("ć", "C"), platform)).toEqual([]);
+    expect(matchesShortcut(altGr("ţ", "T"), "Mod-Alt-t", platform)).toBe(false);
+  });
+
+  it.each(["Win32", "Linux x86_64"])("a real Ctrl+Alt chord still matches on %s", (platform) => {
+    expect(owners(altGr("t", "T"), platform)).toEqual(["block.insertBefore"]);
+    expect(owners(altGr("y", "Y"), platform)).toEqual(["block.insertAfter"]);
+    // Shift+Alt (Gutenberg's access chords) is not AltGr.
+    const access = { ...key("Z", { shiftKey: true, altKey: true }), code: "KeyZ", keyCode: 90 };
+    expect(owners(access, platform)).toEqual(["block.remove"]);
+  });
+
+  it("keeps the macOS letter fallback, where Option types another character", () => {
+    const option = { ...key("†", { metaKey: true, altKey: true }), code: "KeyT", keyCode: 84 };
+    expect(matchesShortcut(option, "Mod-Alt-t", "MacIntel")).toBe(true);
+    expect(owners(option, "MacIntel")).toEqual(["block.insertBefore"]);
+  });
+
+  it("writes chords with Ctrl, Shift and Alt outside Apple devices", () => {
+    for (const platform of ["Win32", "Linux x86_64"]) {
+      expect(formatShortcut("Mod-Alt-t", platform)).toBe("Ctrl+Alt+T");
+      expect(formatShortcut(actionShortcuts({ shortcut: "Access-z" }, platform)[0] ?? "", platform)).toBe(
+        "Shift+Alt+Z",
+      );
+    }
+  });
+});
