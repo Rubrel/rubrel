@@ -1,0 +1,47 @@
+import type { Editor } from "@tiptap/core";
+import { lazy, Suspense, useId, useRef, useState } from "react";
+import { t } from "../i18n";
+import type { BlockActions } from "./block-actions";
+import type { BlockRegistry } from "./registry";
+
+// Lot A: the "Options" menu button at the end of the rail (WAI-ARIA menu button). The menu itself
+// is a lazy chunk, fetched as soon as the pointer or the focus reaches the button.
+const loadMenu = () => import("./BlockMenuList");
+const BlockMenuList = lazy(loadMenu);
+
+export function BlockMenu(props: { editor: Editor; registry: BlockRegistry; actions: BlockActions }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const close = (focusButton: boolean) => {
+    setOpen(false);
+    if (focusButton) button.current?.focus();
+  };
+  return (
+    <div className="relative">
+      <button
+        ref={button}
+        type="button"
+        id={`${id}-button`}
+        className="flex size-8 items-center justify-center rounded-sm text-foreground hover:bg-accent"
+        aria-label={t("editor.menu.options")}
+        title={t("editor.menu.options")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? `${id}-menu` : undefined}
+        onPointerEnter={loadMenu}
+        onFocus={loadMenu}
+        onMouseDown={(event) => event.preventDefault()}
+        // The arrow keys stay the rail's: the menu opens with Enter, Space or a click.
+        onClick={() => (open ? close(true) : setOpen(true))}
+      >
+        <span aria-hidden="true">⋮</span>
+      </button>
+      {open && (
+        <Suspense fallback={null}>
+          <BlockMenuList {...props} id={id} button={button} close={close} />
+        </Suspense>
+      )}
+    </div>
+  );
+}

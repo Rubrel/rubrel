@@ -13,8 +13,10 @@ import {
   type BlockActions,
 } from "./block-actions";
 import { startBlockDrag } from "./drag-block";
+import { BlockMenu } from "./BlockMenu";
 import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
+import { itemFor, rememberFocus, toolbarItems, useRovingTabStops } from "./roving";
 
 const buttonClass =
   "flex size-8 items-center justify-center rounded-sm text-foreground hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent";
@@ -148,17 +150,17 @@ function ToolButton(props: {
   );
 }
 
-// Arrow keys move between a toolbar's buttons (WAI-ARIA toolbar pattern); Escape returns to the text.
+// Arrow keys, Home and End move between a toolbar's buttons (WAI-ARIA toolbar pattern, one tab
+// stop: roving.ts); Escape returns to the text.
 function toolbarKeys(editor: Editor, previous: string, next: string) {
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
       editor.commands.focus();
       return;
     }
-    if (event.key !== previous && event.key !== next) return;
-    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    const buttons = toolbarItems(event.currentTarget);
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const target = buttons[index + (event.key === next ? 1 : -1)];
+    const target = itemFor(buttons, index, event.key, previous, next);
     if (target) {
       event.preventDefault();
       target.focus();
@@ -175,7 +177,8 @@ function useEnabledActions(editor: Editor, registry: BlockRegistry, actions: Blo
       return context
         ? actions
             .list()
-            .filter((action) => action.enabled(context))
+            // The menu's actions are checked when it opens, not on every keystroke.
+            .filter((action) => action.group === "rail" && action.enabled(context))
             .map((action) => action.id)
         : [];
     },
@@ -193,12 +196,13 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
   const block = useCurrentBlock(editor, registry);
   const enabled = useEnabledActions(editor, registry, actions);
   useRailPosition(editor, rail, block?.start ?? null);
+  useRovingTabStops(rail);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.altKey && event.key === "F10") {
         event.preventDefault();
-        rail?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+        rail?.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus();
       }
     };
     const dom = editor.view.dom;
@@ -218,6 +222,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
       aria-label={t("editor.toolbar.label", { block: label })}
       className="rubrel-rail flex flex-col gap-0.5 rounded-sm border border-border bg-card p-0.5 shadow-sm"
       onKeyDown={toolbarKeys(editor, "ArrowUp", "ArrowDown")}
+      onFocus={rememberFocus}
     >
       <button
         type="button"
@@ -246,6 +251,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
             <span aria-hidden="true">{action.icon}</span>
           </ToolButton>
         ))}
+      {block && <BlockMenu editor={editor} registry={registry} actions={actions} />}
     </div>,
     host,
   );
@@ -256,13 +262,17 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
 export function BlockPath({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
   const host = useEditorHost(editor, "rubrel-path-host");
   const block = useCurrentBlock(editor, registry);
+  const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  useRovingTabStops(bar);
   if (!host) return null;
   return createPortal(
     <div
+      ref={setBar}
       role="toolbar"
       aria-label={t("editor.path.label")}
       className="flex min-h-9 flex-wrap items-center gap-0.5 border-t border-border bg-card px-2 py-1 text-sm"
       onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
+      onFocus={rememberFocus}
     >
       {block ? (
         block.path.map((step, index) => (

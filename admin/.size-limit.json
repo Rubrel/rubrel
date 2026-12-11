@@ -25,6 +25,16 @@
     "limit": "3 kB"
   },
   {
+    "name": "Block options menu chunk (lazy, brotli)",
+    "path": "dist/assets/BlockMenuList-*.js",
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "Keyboard shortcuts help chunk (lazy, brotli)",
+    "path": "dist/assets/ShortcutsDialog-*.js",
+    "limit": "1.5 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

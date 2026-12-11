@@ -372,3 +372,8 @@
 .rubrel-editor [data-align="right"] {
   text-align: right;
 }
+
+/* Lot A: an open options menu goes over the block path stuck to the bottom of the editor. */
+.rubrel-rail-host:has([role="menu"]) {
+  z-index: 20;
+}

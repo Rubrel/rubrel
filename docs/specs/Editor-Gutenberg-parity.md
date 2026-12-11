@@ -67,10 +67,10 @@ Notes on inline formatting (lot B):
 | Block toolbar next to the block                            | Done    | Rail in the gutter, follows the selection               |
 | Move up and down, drag and drop                            | Done    | Ids kept                                                |
 | Select parent, breadcrumb                                  | Done    | Rail button and block path                              |
-| Options menu: duplicate, insert before/after, copy, remove | Now (A) | From the block action registry                          |
-| Group, ungroup                                             | Now (A) | Into a section                                          |
-| Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Now (A) |                                                         |
-| Gutenberg keyboard shortcuts and their help dialog         | Now (A) | `Mod-Shift-d`, `Mod-Alt-t`, `Mod-Alt-y`, `Shift-Alt-z`… |
+| Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept |
+| Group, ungroup                                             | Done    | Into a section; ungroup a section or a group            |
+| Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Done    | Headings 1 to 3; text kept, id kept when one-to-one     |
+| Gutenberg keyboard shortcuts and their help dialog         | Done    | `Shift-Alt-h` or `Mod-/`; help generated, lazy          |
 | Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`        |
 | Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
 | Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
