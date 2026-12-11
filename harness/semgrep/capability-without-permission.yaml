@@ -1,0 +1,20 @@
+rules:
+  - id: capability-without-permission
+    languages: [go]
+    severity: ERROR
+    message: >-
+      Capability declared without a permission. Every capability states the permission its caller must
+      hold (ADR 0013, deny by default); the registry also refuses it when it is registered.
+    metadata:
+      category: security
+      cwe: "CWE-862: Missing Authorization"
+    patterns:
+      # Semgrep cannot parse generic instantiation in a Go pattern: the callee is bound to a metavariable,
+      # whose value Semgrep keeps without the type arguments.
+      - pattern: $NEW($ID, "$PERMISSION")
+      - metavariable-regex:
+          metavariable: $NEW
+          regex: ^capability\.New$
+      - metavariable-regex:
+          metavariable: $PERMISSION
+          regex: ^\s*$

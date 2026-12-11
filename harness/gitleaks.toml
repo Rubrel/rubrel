@@ -4,3 +4,10 @@ title = "Rubrel"
 
 [extend]
 useDefault = true
+
+# Rubrel API tokens (ADR 0013): rbl_<kind>_ then 32 random bytes in lower-case base32 (52 characters).
+[[rules]]
+id = "rubrel-api-token"
+description = "Rubrel API token"
+regex = '''\brbl_(?:pat|agt|pub)_[a-z2-7]{52}\b'''
+keywords = ["rbl_"]

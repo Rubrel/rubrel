@@ -18,6 +18,23 @@ jobs:
   go:
     name: Go (build, test -race, golangci-lint, govulncheck, licenses)
     runs-on: ubuntu-latest
+    # PostgreSQL + pgvector (ADR 0002) for the integration tests. Without RUBREL_TEST_DATABASE_URL they
+    # skip locally, but fail in CI (CI=true), so this gate can never pass without running them.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+        env:
+          POSTGRES_DB: rubrel_test
+          POSTGRES_HOST_AUTH_METHOD: trust # throwaway database, reachable only from this job
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rubrel_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RUBREL_TEST_DATABASE_URL: postgres://postgres@localhost:5432/rubrel_test?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
