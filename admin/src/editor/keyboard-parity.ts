@@ -80,6 +80,9 @@ export const SELECT_ALL = "Mod-a";
 export function keyboardParityExtension(registry: BlockRegistry) {
   return Extension.create({
     name: "keyboardParity",
+    // Ahead of the keymaps: ProseMirror's keymap retries Mod-Shift-k without Shift, as Mod-k (the
+    // link field), when nothing bound the exact chord before it.
+    priority: 1000,
     addProseMirrorPlugins() {
       const editor = this.editor;
       return [

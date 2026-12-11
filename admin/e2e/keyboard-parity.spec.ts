@@ -135,3 +135,20 @@ test("the shortcuts help lists the new chords", async ({ page }) => {
   await expect(keys("Select the block's text, then all blocks")).toHaveCount(1);
   await expect(keys("List view: collapse the other branches")).toHaveCount(1);
 });
+
+// ProseMirror's keymap retries Ctrl+Shift+K as Ctrl+K: the exact chord must win on every
+// platform, so the non-Apple notation is checked whatever machine runs the tests.
+test("Ctrl+Shift+K removes a link with non-Apple chords too", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "Linux x86_64" }));
+  await page.goto("/?demo=empty");
+  await editor(page).click();
+  await page.keyboard.type("See this");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("example.com");
+  await page.keyboard.press("Enter");
+  await expect(editor(page).locator("a")).toHaveText("this");
+  await page.keyboard.press("Control+Shift+k");
+  await expect(editor(page).locator("a")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Link" })).toHaveCount(0);
+});
