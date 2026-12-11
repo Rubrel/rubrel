@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { t } from "../i18n";
+import { plural, t } from "../i18n";
 import { blockLabel } from "./block-label";
 import {
   actionContext,
@@ -62,7 +62,7 @@ function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
 
 // Several blocks selected: the toolbar says how many, and offers what applies to all of them.
 function toolbarLabel(block: Current | null, registry: BlockRegistry): string {
-  if (block?.count) return t("editor.range.count", { count: block.count });
+  if (block?.count) return plural("editor.range.count", block.count);
   return block ? blockLabel(block.type, registry) : t("editor.toolbar.none");
 }
 
@@ -336,7 +336,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         ref={setBar}
         role="toolbar"
         aria-orientation="horizontal"
-        aria-label={t("editor.toolbar.label", { block: label })}
+        aria-label={range ? plural("editor.range.tools", range) : t("editor.toolbar.label", { block: label })}
         className="rubrel-block-toolbar flex items-center gap-0.5 rounded-sm border border-border bg-card p-0.5 shadow-sm"
         onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
         onFocus={rememberFocus}

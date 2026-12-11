@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
-import { t } from "../i18n";
+import { plural, t } from "../i18n";
 import { blockLabel } from "./block-label";
 import { editingStarted } from "./current-block";
 import { LayoutControls } from "./LayoutControls";
@@ -174,7 +174,7 @@ export function Inspector({ id, editor, registry }: { id: string; editor: Editor
   if (!selected || range) {
     body = (
       <p className="mt-3 text-muted-foreground">
-        {range ? t("editor.inspector.range", { count: range }) : t("editor.inspector.empty")}
+        {range ? plural("editor.inspector.range", range) : t("editor.inspector.empty")}
       </p>
     );
   } else {

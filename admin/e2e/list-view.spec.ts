@@ -152,7 +152,8 @@ test("several selected blocks get a toolbar for all of them and no single-block 
   await page.keyboard.press("Shift+ArrowDown");
   await page.keyboard.press("Shift+ArrowDown");
   await page.mouse.move(5, 5);
-  const toolbar = page.getByRole("toolbar", { name: /block tools$/ });
+  // Named for the selection, not "3 blocks block tools".
+  const toolbar = page.getByRole("toolbar", { name: "Tools for 3 blocks", exact: true });
   const switcher = toolbar.getByRole("button", { name: "3 blocks: change block type" });
   await expect(switcher).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Options" })).toHaveCount(0);
@@ -160,6 +161,11 @@ test("several selected blocks get a toolbar for all of them and no single-block 
   await expect(page.getByRole("complementary", { name: "Block settings" })).toContainText(
     "3 blocks are selected.",
   );
+  const results = await new AxeBuilder({ page })
+    .include(".rubrel-block-toolbar")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   // A single-block action does not touch the first block only.
   await page.keyboard.press("ControlOrMeta+Shift+d");
   await expect(blocks).toHaveText(["One", "Two", "Three", "Four"]);
