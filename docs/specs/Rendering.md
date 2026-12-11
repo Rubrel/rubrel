@@ -6,7 +6,7 @@ Status: plan, for review. ADR 0007 is accepted: a site renders with React SSR (t
 | --- | --- |
 | [0038](../adr/0038-rendering-interface-pure-engines-over-a-resolved-view.md) | Engines are pure functions of a view resolved by Go; the theme declares its engine; one error and failure model |
 | [0039](../adr/0039-react-ssr-in-a-supervised-node-process-over-stdio.md) | React SSR runs in a pool of Node processes supervised by the binary, over stdio, under the Node permission model |
-| [0040](../adr/0040-inline-block-props-and-editable-regions.md) | `x-rubrel-inline` marks string props typed in the canvas; `EditableText` marks where they appear |
+| [0040](../adr/0040-inline-block-props-and-editable-regions.md) | `x-rubrel-inline: "text" \| "rich"` marks props typed in the canvas, rich ones stored as ProseMirror inline JSON; `EditableText` marks where they appear |
 | [0041](../adr/0041-theme-blocks-in-the-canvas-device-preview-in-a-sandboxed-iframe.md) | Theme blocks render in the canvas with scoped styles; the device preview is a sandboxed iframe of the real page |
 
 Requirements covered: F-EDIT-02 (page mode with theme blocks), F-EDIT-06 (preview faithful to the theme, at three screen sizes), the "React SSR rendering and headless mode" (MVP) and "Second rendering engine templ" (v1.0) rows of `Vision-and-functional.md`, and the cross-rendering gate of `Harness.md`. Trigger: the editor parity review (PR #32), entry C3 and the two "Later" rows that wait on ADR 0007.
@@ -101,16 +101,31 @@ The canvas and the inserter render in the browser. They do not need the Node ren
 
 ### Which props are edited in place
 
-A string prop marked `"x-rubrel-inline": true` is typed in the canvas, inside the block's rendering, and leaves the inspector. Everything else stays in the inspector: URLs, choices, numbers, booleans. For the demo hero:
+A prop marked `x-rubrel-inline` is typed in the canvas, inside the block's rendering, and leaves the inspector. The keyword takes one of two values:
+
+- `"text"`: a string, plain text on one line;
+- `"rich"`: text with bold, italic, code and links, stored as ProseMirror inline content (an array of text nodes with marks) and validated by the core schema `urn:rubrel:schema:inline-rich`.
+
+Everything else stays in the inspector: URLs, choices, numbers, booleans. For the demo hero:
 
 | Prop | Today | After |
 | --- | --- | --- |
-| `headline` | Inspector | In place (`h2`) |
-| `intro` | Inspector | In place (`p`) |
-| `ctaLabel` | Inspector | In place (button text) |
+| `headline` | Inspector | In place, `"text"` (`h2`) |
+| `intro` | Inspector | In place, `"rich"` (`p`) |
+| `ctaLabel` | Inspector | In place, `"text"` (button text) |
 | `ctaUrl`, `tone`, `fullWidth` | Inspector | Inspector |
 
-Inline text is plain: no marks, no line breaks. `maxLength`, `minLength` and `required` apply as the editor types. Rich text in theme blocks would mean storing the text as ProseMirror content, and is left to a later decision (open question 4).
+Neither kind allows line breaks or blocks. `maxLength`, `minLength` and `required` apply as the editor types, and in Go. For a rich prop, they count the plain text.
+
+How the rest of the system handles rich props (details in ADR 0040):
+
+- **Validation in Go.** `core/validation` resolves the `inline-rich` schema locally. It checks lengths and link URLs (the `safeUrl` rules, ported to Go) through a custom `x-rubrel-inline` keyword.
+- **API and MCP.** Rich values are read and written as the stored JSON, and described by reference in OpenAPI and in the MCP tool schemas.
+- **Markdown export.** Inline Markdown, with special characters escaped.
+- **Plain text** (search, summaries): the text with the marks dropped.
+- **Rendering.** React elements in both engines; never an HTML string.
+
+The decision was taken before anything was in production, so no migration will be needed.
 
 ### How a component exposes editable regions
 
@@ -130,14 +145,14 @@ export function Hero({ attrs }: BlockProps) {
 }
 ```
 
-- `@rubrel/theme` (the theme kit; in the MVP a folder of the admin package, published later) holds a block context, `EditableText` and the types. Its static `EditableText` renders the element with escaped text. That is all the server and the public site ever load.
-- The editor provides an editing context in its node view. There, `EditableText` renders the same element as a plain-text editable region (role `textbox`, accessible name from the prop's `title`, placeholder when empty).
+- `@rubrel/theme` (the theme kit; in the MVP a folder of the admin package, published later) holds a block context, `EditableText` and the types. Its static `EditableText` renders the element with escaped text, or with `strong`, `em`, `code` and `a` elements for a rich value. That is all the server and the public site ever load.
+- The editor provides an editing context in its node view. There, `EditableText` renders the same element as an editable region: plain text for `"text"`, a small nested ProseMirror view limited to the four marks for `"rich"`, with the editor's mark shortcuts and selection toolbar. Each region has role `textbox`, an accessible name from the prop's `title`, and a placeholder when empty.
   - The region stops its events from reaching ProseMirror.
   - Every change is a ProseMirror transaction on the node's props, so undo, redo, collaboration and AI provenance (ADR 0024) see an ordinary edit.
   - Enter moves to the next inline prop, then out of the block.
 - The editing code sits in the lazy editor chunk (about 138 kB of 150 kB at the ADR 0037 spike, more since). Its size is measured, and the latency gate runs with inline regions in the 200-block page.
 - Probing tests render each block and check that every inline prop has exactly one region.
-- If the component is missing or throws (an error boundary), the block falls back to today's summary, and its inline props return to the inspector.
+- If the component is missing or throws (an error boundary), the block falls back to today's summary, and its inline props return to the inspector (a rich field for `"rich"`).
 
 ### Theme styles in the canvas
 
@@ -162,14 +177,14 @@ A theme with `"engine": "headless"`:
 
 ## 5. The templ engine
 
-- **Walker.** A Go walker turns the block tree into templ components: one `templ.Component` per block type, looked up in the theme's registry, with children rendered recursively. Text is escaped by templ; links go through the same `safeUrl` rules, ported to Go and tested on the same cases as the TypeScript version.
+- **Walker.** A Go walker turns the block tree into templ components: one `templ.Component` per block type, looked up in the theme's registry, with children rendered recursively. Text is escaped by templ. Rich props use the inline walker that paragraph text uses. Links go through the same `safeUrl` rules, ported to Go and tested on the same cases as the TypeScript version.
 - **Typed props.** For each block schema, `go generate` writes a Go struct (`HeroProps`) and a decoder. Templ components receive typed props: code generation, not reflection (Technical.md).
 - **Core blocks.** Section, group, columns, table, buttons and the rest get templ versions first, written with agents and accepted only once the cross-rendering tests pass.
 - **Editing.** A templ theme still edits in a React canvas: its blocks have a React component too, kept identical to the templ one by the same tests. ADR 0007 already says "one rendering per engine"; see open question 1.
 
 ## 6. Cross-rendering tests
 
-- **Corpus.** `testdata/render/`: one JSON `View` per case. Every core block and every theme block appears with representative props and the edge cases: empty optional props, the longest allowed text, non-Latin text, markup in text, unsafe URLs, nesting at the maximum depth.
+- **Corpus.** `testdata/render/`: one JSON `View` per case. Every core block and every theme block appears with representative props and the edge cases: empty optional props, the longest allowed text, non-Latin text, markup in text, rich props with every mark and with unsafe links, nesting at the maximum depth.
 - **Goldens.** The React engine renders the corpus to normalized HTML goldens, committed. `make generate` regenerates them, and the `generate-check` gate fails when they are stale. Go tests then render the corpus with templ and compare it to the goldens, so the Go job does not need Node.
 - **Normalization.** Applied by a Go function, used on both sides:
   - parse with `golang.org/x/net/html`;
@@ -194,7 +209,8 @@ Starting values, to confirm with measurements. Harness gates need Olivier's appr
 | React render of the 200-block page | p95 < 50 ms, gate on regressions > 10 % | Spike: p95 2 ms locally with the real renderer. Go benchmark through the real supervisor, in CI |
 | Stdio round trip | p95 < 1 ms for a 200 kB view | Spike: 0.03 ms for a small payload; to remeasure with large views |
 | Hard render deadline | 1 s, then `SIGKILL` | ADR 0039 |
-| Node process memory | To set after measuring a server-only bundle (spike: 39 MB React alone, 145 MB with the whole editor bundled) | Build check |
+| Go binary, idle memory | < 150 MB, unchanged, for the binary alone | Existing NFR (footprint) |
+| Node renderer, idle memory | ≤ 64 MB per process, so ≤ 128 MB for the default pool of two | The render benchmark gate (milestone 10). The spike measured about 39 MB with React alone, and 145 MB with the whole editor bundled. The server-only bundle (theme components and the static renderer, no editor code) is what makes the budget reachable |
 | Theme kit on the public site | < 1 kB brotli | size-limit |
 | Editor chunk | Stays under its 150 kB brotli budget with in-place editing | size-limit (existing) |
 | Editor input latency | p95 < 50 ms with inline regions on the 200-block page | Existing Playwright gate |
@@ -202,43 +218,49 @@ Starting values, to confirm with measurements. Harness gates need Olivier's appr
 
 Security:
 
-- Theme code is deployed code: it is reviewed with the project and never installed or changed from the admin.
+- Theme code is trusted code, installed by the site operator with the project, reviewed with it and never installed or changed from the admin. Untrusted or marketplace themes are ruled out for v1 (decided on 2026-12-11).
 - The Node process has no network, no writes, no child processes and no secrets. Its permissions are tested: a test theme that tries each one fails to render.
 - React escapes text. The theme kit's lint configuration forbids `dangerouslySetInnerHTML`, and URLs go through `safeUrl` in both engines.
 - The device preview runs in an opaque-origin sandbox, with a token scoped to one revision.
-- What stays exposed: theme code in the canvas runs in the admin origin (ADR 0041). This is acceptable for deployed themes, and a blocker for untrusted ones (open question 6).
+- What stays exposed: theme code in the canvas runs in the admin origin (ADR 0041). This is acceptable because themes are trusted. Opening Rubrel to untrusted themes would need the canvas in a sandboxed frame and a stronger runtime, and a new decision.
 
 ## 8. Milestones
 
-One pull request each, in order. Milestones 1 to 4 are editor work: they need no server rendering and can start as soon as the editor PRs are merged. Milestones 5 to 9 are the MVP rendering path; 10 to 13 are v1.0, as are the preview (the "Side-by-side live preview" row of `Vision-and-functional.md`) and the templ engine.
+One pull request each, in order. Milestones 1 to 5 are editor work: they need no server rendering and can start as soon as the editor PRs are merged. Milestones 6 to 10 are the MVP rendering path; 11 to 14 are v1.0, as are the preview (the "Side-by-side live preview" row of `Vision-and-functional.md`) and the templ engine.
 
 | # | Pull request | What the user sees | Depends on |
 | --- | --- | --- | --- |
 | 1 | Theme kit: block context, static `EditableText`, `BlockProps`; the demo hero rewritten with it; size budget for the kit | Nothing changes for editors; `renderDocument` output is identical (test) | Editor PRs merged |
 | 2 | Theme blocks previewed in the canvas: node view renders the theme component with the scoped theme CSS, error boundary falls back to the summary | The hero looks like the hero in the editor instead of a dashed summary | 1 |
-| 3 | `x-rubrel-inline` in the block schema (parser, inspector, probing test, Go validator accepts it) and editable regions; hero props marked | Headline, introduction and button label are typed in place (C3 fixed) | 2, ADR 0040 |
-| 4 | Pattern previews in the inserter, with the same components | The inserter shows what each pattern looks like | 2 |
-| 5 | `core/render`: `Engine`, `View`, `Page`, errors; theme manifest; view builder with tags; routing from `URLPattern`; a `debug` engine that prints the view as HTML for developers | A published entry answers at its URL in development, showing its resolved data | ADR 0038 |
-| 6 | Markdown rendered in Go for `Accept: text/markdown`, cross-checked against `toMarkdown` | `curl -H 'Accept: text/markdown'` returns the page as Markdown, without Node | 5 |
-| 7 | React engine: renderer program, theme kit `server` build, supervisor, NDJSON protocol, permissions, clean environment, deadline and kill, `/ready` | The demo theme's pages are served as real HTML by React SSR | 5, ADR 0039 |
-| 8 | Degraded mode and full-page cache: stale copy, 503 page, metrics, restart backoff | With Node stopped, cached pages stay up and others show a clear 503 | 7, page cache (ADR 0012) |
-| 9 | Render benchmark and budgets in the harness | Nothing for editors; regressions are caught in CI | 7 |
-| 10 | Device preview: preview token, preview endpoint, sandboxed iframe at three widths; headless preview URL template | A Preview panel shows the draft at phone, tablet and desktop sizes (F-EDIT-06) | 7, ADR 0041 |
-| 11 | Cross-rendering corpus, Go normalizer, React goldens in `generate-check` | Nothing for editors; developers get a diff when an engine drifts | 7 |
-| 12 | templ engine: walker, props generated from block schemas, core blocks in templ passing the goldens | A site can switch the demo content to a templ theme and get the same HTML | 11 |
-| 13 | Demo theme in templ (hero included) and the cross-rendering gate on theme blocks | The demo theme renders without Node, identical to React | 12 |
+| 3 | `x-rubrel-inline: "text"` in the block schema (TypeScript parser, inspector, probing test, Go validator) and plain editable regions; hero headline and button label marked | Headline and button label are typed in place (C3 fixed for plain text) | 2, ADR 0040 |
+| 4 | `x-rubrel-inline: "rich"`: the `inline-rich` schema, Go validation keyword, nested ProseMirror region, rich rendering in `EditableText`, Markdown and plain-text export; hero introduction marked | The hero introduction takes bold, italic, code and links, typed in place | 3 |
+| 5 | Pattern previews in the inserter, with the same components | The inserter shows what each pattern looks like | 2 |
+| 6 | `core/render`: `Engine`, `View`, `Page`, errors; theme manifest; view builder with tags; routing from `URLPattern`; a `debug` engine that prints the view as HTML for developers | A published entry answers at its URL in development, showing its resolved data | ADR 0038 |
+| 7 | Markdown rendered in Go for `Accept: text/markdown`, cross-checked against `toMarkdown` | `curl -H 'Accept: text/markdown'` returns the page as Markdown, without Node | 6 |
+| 8 | React engine: renderer program, theme kit `server` build, supervisor, NDJSON protocol, permissions, clean environment, deadline and kill, `/ready` | The demo theme's pages are served as real HTML by React SSR | 6, ADR 0039 |
+| 9 | Degraded mode and full-page cache: stale copy, 503 page, metrics, restart backoff | With Node stopped, cached pages stay up and others show a clear 503 | 8, page cache (ADR 0012) |
+| 10 | Render benchmark and budgets in the harness | Nothing for editors; regressions are caught in CI | 8 |
+| 11 | Device preview: preview token, preview endpoint, sandboxed iframe at three widths; headless preview URL template | A Preview panel shows the draft at phone, tablet and desktop sizes (F-EDIT-06) | 8, ADR 0041 |
+| 12 | Cross-rendering corpus, Go normalizer, React goldens in `generate-check` | Nothing for editors; developers get a diff when an engine drifts | 8 |
+| 13 | templ engine: walker, props generated from block schemas, core blocks in templ passing the goldens | A site can switch the demo content to a templ theme and get the same HTML | 12 |
+| 14 | Demo theme in templ (hero included) and the cross-rendering gate on theme blocks | The demo theme renders without Node, identical to React | 13 |
 
 Each milestone ships with its tests and cites ADR 0007 and the ADR it implements.
 
-## 9. Open questions for Olivier
+## 9. Decisions and open questions
+
+### Decided on 2026-12-11
+
+- **Hosting Node** (was question 2): deferred, out of scope for now. The plan keeps the supervised child process (ADR 0039). Nothing in the `Engine` interface or the protocol prevents running the renderer as a separate service later.
+- **Footprint** (was question 3): the "idle memory < 150 MB" target stays, unchanged, for the Go binary alone. The Node renderer has its own budget: idle ≤ 64 MB per process, so ≤ 128 MB for the default pool of two. The render benchmark gate (milestone 10) measures it. The server-only bundle makes it reachable: about 39 MB with React alone in the spike.
+- **Rich text in theme blocks** (was question 4): wanted from the start. `x-rubrel-inline` takes `"text"` or `"rich"`, and rich values are stored as ProseMirror inline JSON (ADR 0040), so no migration is needed later.
+- **Untrusted themes** (was question 6): ruled out for v1. Themes are trusted code, installed by the site operator (ADR 0041).
+- **Node or Deno** (was question 7): Node. Deno stays among the rejected alternatives of ADR 0039.
+
+### Still open
 
 1. **Blocks in templ themes.** Do their blocks also need a React component for the editor? The plan says yes: the React component is the editing component of every theme, kept equal to templ by the tests. The alternative is to preview templ blocks as server-rendered HTML in the canvas, which gives no in-place editing.
-2. **Hosting Node.** Is one Docker image with Node acceptable on Clever Cloud, or must the renderer be a separate application? A separate service needs `--allow-net` and its own isolation (ADR 0039, alternatives).
-3. **Footprint.** Does "idle memory < 150 MB" include the Node pool? The proposal keeps it for the binary and gives the renderer its own budget, set after measuring a server-only bundle.
-4. **Rich text in theme blocks.** Plain inline text first. Should a hero introduction accept bold and links later? That means text slots stored as ProseMirror content, and a migration.
-5. **Theme packaging.** The plan builds theme JavaScript with the project (compile-time, consistent with immutable production). Is runtime loading of theme bundles ever wanted?
-6. **Untrusted themes.** Theme code is trusted like Go modules. A marketplace of third-party themes would need the canvas in a sandboxed frame and a stronger runtime (Deno, or a JavaScript engine on wazero). Should this be ruled out for v1?
-7. **Node or Deno.** ADR 0007 names Node. Deno's permission system is firmer. Keep Node (the plan's choice), or spike Deno before milestone 7?
-8. **Inertia.** `Technical.md` labels the engine "React SSR (Inertia)". ADR 0039 does not use Inertia's SSR server (see its alternatives). If 0039 is accepted, that label changes to "React SSR".
-9. **Keyword name.** The parity review sketched `x-rubrel.inline`. The plan proposes `x-rubrel-inline`, to follow the per-prop convention of `x-rubrel-widget` and `x-rubrel-markdown`.
-10. **Harness changes.** Node in the `generated` job, the render benchmark and the budgets above all touch the harness (protected zone) and need explicit approval.
+2. **Theme packaging.** The plan builds theme JavaScript with the project (compile-time, consistent with immutable production). Is runtime loading of theme bundles ever wanted?
+3. **Inertia.** `Technical.md` labels the engine "React SSR (Inertia)". ADR 0039 does not use Inertia's SSR server (see its alternatives). If 0039 is accepted, that label changes to "React SSR".
+4. **Keyword name.** The parity review sketched `x-rubrel.inline`. The plan proposes `x-rubrel-inline`, to follow the per-prop convention of `x-rubrel-widget` and `x-rubrel-markdown`.
+5. **Harness changes.** Node in the `generated` job, the render benchmark and the budgets above all touch the harness (protected zone) and need explicit approval.

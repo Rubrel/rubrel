@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-12-11
 - Target version: MVP (canvas) / v1.0 (device preview, F-EDIT-06)
-- Source: `docs/specs/Rendering.md`; editor parity review (PR #32: entry C3, "Later" rows for pattern previews and device sizes)
+- Source: `docs/specs/Rendering.md`; editor parity review (PR #32: entry C3, "Later" rows for pattern previews and device sizes); owner decision of 2026-12-11 (no untrusted themes in v1)
 
 ## Context
 
@@ -11,7 +11,7 @@ The parity review leaves two rows waiting on ADR 0007: pattern previews and prev
 
 - **In the canvas and the inserter**, the admin already runs React. It can render the theme's block components in the browser, with the same components the server uses. Two problems remain: theme CSS can leak into the admin, and admin CSS into the blocks.
 - **At device sizes**, media queries respond to the viewport, not to the width of a box. Narrowing the canvas does not reproduce a phone. A faithful preview (F-EDIT-06) needs a real viewport, so an iframe, and the full page around the content: header, menus, template.
-- Theme JavaScript running in the admin page runs with the editor's session. Themes are deployed code, trusted as Go modules are (ADR 0009), but the less of it runs in the admin origin, the better.
+- Theme JavaScript running in the admin page runs with the editor's session. Themes are trusted code, installed by the site operator, as Go modules are (ADR 0009). Untrusted or marketplace themes are ruled out for v1 (owner decision, 2026-12-11). Even so, the less theme code runs in the admin origin, the better.
 
 The editor canvas (Tiptap, toolbars and popovers positioned against the page, drag and drop, the latency gate) was built in the admin document.
 
@@ -32,7 +32,7 @@ The editor canvas (Tiptap, toolbars and popovers positioned against the page, dr
 - C3 and pattern previews do not wait for the Node renderer. They ship as soon as the theme's components load in the admin.
 - The device preview needs a running engine. It comes after the React SSR milestone, and is the only feature in this list that does.
 - Themes are built twice for CSS (site and editor). The theme kit provides the build step, so theme authors write their styles once.
-- A theme with untrusted code would still run in the admin page through the canvas. Opening Rubrel to untrusted themes would need the canvas itself in a sandboxed frame. That is a separate decision, out of scope while themes are deployed code.
+- Theme code runs in the admin page through the canvas. This is acceptable because untrusted themes are ruled out for v1: themes are trusted code, installed by the site operator, never from the admin. Opening Rubrel to untrusted themes later would need the canvas itself in a sandboxed frame and a stronger runtime than Node's permission model, under a new decision.
 
 ## Alternatives considered
 

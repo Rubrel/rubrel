@@ -45,7 +45,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0037 | [One block editor for all content](0037-one-block-editor-for-all-content.md) | Accepted |
 | 0038 | [Rendering interface: pure engines over a resolved view](0038-rendering-interface-pure-engines-over-a-resolved-view.md) | Proposed |
 | 0039 | [React SSR in a supervised Node process, over stdio](0039-react-ssr-in-a-supervised-node-process-over-stdio.md) | Proposed |
-| 0040 | [Inline block props and editable regions](0040-inline-block-props-and-editable-regions.md) | Proposed |
+| 0040 | [Inline block props, plain or rich, and editable regions](0040-inline-block-props-and-editable-regions.md) | Proposed |
 | 0041 | [Theme blocks in the canvas, device preview in a sandboxed iframe](0041-theme-blocks-in-the-canvas-device-preview-in-a-sandboxed-iframe.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`

@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-12-11
 - Target version: MVP
-- Source: `docs/specs/Rendering.md`; implements ADR 0007 ("React SSR requires a Node runtime")
+- Source: `docs/specs/Rendering.md`; implements ADR 0007 ("React SSR requires a Node runtime"); owner decisions of 2026-12-11 (Node, memory budget, hosting deferred)
 
 ## Context
 
@@ -32,8 +32,8 @@ The Rubrel binary starts and supervises a small pool of Node processes. It talks
 ## Consequences
 
 - A React theme site needs Node on the host. The reference Docker image for React themes includes it; the binary does not embed it (Node adds tens of megabytes that the 100 MB binary budget does not cover).
-- The renderer cannot be deployed as a separate network service in this design: that would need `--allow-net`. If hosting requires it (see the open question in `Rendering.md`), it becomes a later option with its own isolation story, through the same protocol over a socket.
-- The footprint target has to say whether it counts the Node pool. Each process costs about 40 MB with React alone, and more with a large theme. The server bundle must contain only server code, and its memory is measured.
+- **Hosting is deferred** (decided on 2026-12-11): which images run where on the reference hosting is out of scope for now. In this design the renderer is a child process, not a network service, which would need `--allow-net`. Nothing in the `Engine` interface (ADR 0038) or the protocol prevents running it as a separate service later, with its own isolation story, through the same messages over a socket.
+- **Memory budget** (decided on 2026-12-11): the "idle memory < 150 MB" target stays, unchanged, for the Go binary alone. The Node renderer has its own budget: idle ≤ 64 MB per process, so ≤ 128 MB for the default pool of two, measured by the render benchmark gate. The spike measured about 39 MB with React alone, and 145 MB with the whole editor in the bundle. The server-only bundle (theme components and the static renderer, no editor code) is what makes the budget reachable.
 - The theme's server bundle is built with the project, so a theme change means a new deployment, consistent with immutable production.
 - The Node permission model is a guard rail. The Node documentation does not present it as a defence against malicious code. Rubrel does not claim more than that.
 
@@ -48,4 +48,4 @@ The Rubrel binary starts and supervises a small pool of Node processes. It talks
 | Unix socket between Go and Node | Refused by the permission model without `--allow-net` (spike) |
 | Worker threads inside one Node process | Less memory, but needs `--allow-worker`, which Node warns can invalidate the permission model; a crash takes down every render |
 | gRPC | Adds a code generator and a dependency on both sides for one message type |
-| Deno or Bun instead of Node | Deno's permission system is firmer and both are MIT, but ADR 0007 names Node and the admin toolchain is Node. This is an open question, not a decision |
+| Deno or Bun instead of Node | Deno's permission system is firmer and both are MIT. Node was kept (owner decision, 2026-12-11): ADR 0007 names Node, the admin toolchain and CI already run Node, and themes are trusted code (ADR 0041), so a firmer boundary does not justify a second JavaScript runtime |
