@@ -92,8 +92,11 @@ If the spike fails on a blocking criterion, this decision is reopened before the
 
 Outcome (December 2026): all seven criteria pass, so the decision stands. Findings for the POC:
 
-- The editor loads as a lazy chunk of 172 kB brotli. The drag-handle extension bundles Yjs (about 30 kB) for collaborative editing, which is planned on Yjs anyway.
-- Near the edge of a nested block, the drag handle grabs the container instead of the block. That matches Gutenberg's behavior, but the block toolbar should make the target explicit.
+- The editor loads as a lazy chunk of about 138 kB brotli (budget 150 kB).
+- Block controls follow the selection, never the pointer. A first version showed Tiptap's drag handle on hover: tested in the browser, it vanished or jumped to the parent container while the pointer travelled to it, and it bundled Yjs (about 30 kB). A second version docked a toolbar at the top of the editor: it was always reachable, but far from the block on a long page. The kept design is a rail of block tools (drag, move up, move down, select parent) in the editor's left gutter, level with the current block, so it never covers text. On a block taller than the screen it slides down with the page until the block's end. The current block is outlined in the document, and Alt+F10 reaches the rail from the keyboard.
+- Containers (section, columns, column) are selected by clicking their frame or label, by the parent button, or by the block path (Section › Columns › Column › Paragraph) stuck to the bottom of the editor. A selected container ignores typing, so a keystroke cannot replace a whole column; Enter puts the cursor inside it.
+- A container's number of children and its ready-made layouts (`x-rubrel.layouts`: 50 / 50, 33 / 67, 25 / 50 / 25…) are inspector controls derived from its schema. Removing columns moves their content into the last column kept; each choice is one undo step. Column widths render as `data-width` for the front.
+- The inspector edits the same block the toolbar shows. For a block without settings, it offers the settings of the registered block around it.
 - Block links are filtered by `safeUrl` (web, mail and relative URLs only) in both React rendering and Markdown export.
 
 ## Sources

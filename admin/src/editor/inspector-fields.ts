@@ -1,5 +1,6 @@
 import type { EditorState } from "@tiptap/pm/state";
-import { NodeSelection } from "@tiptap/pm/state";
+import { childBounds } from "./container-layout";
+import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema, PropertySchema } from "./schema";
 
@@ -47,21 +48,37 @@ export function valueFrom(property: PropertySchema, raw: string | boolean): unkn
   return String(raw);
 }
 
-export type SelectedBlock = { pos: number; schema: BlockSchema; attrs: Record<string, unknown> };
+export type SelectedBlock = {
+  pos: number;
+  type: string;
+  // Null for core blocks, which have no settings.
+  schema: BlockSchema | null;
+  attrs: Record<string, unknown>;
+  // The registered block around it, offered when the block itself has no settings.
+  parent: { pos: number; schema: BlockSchema } | null;
+  // Number and props of the children of a container with layouts, so the inspector redraws
+  // when they change.
+  children: string;
+};
 
-// The block the inspector edits: the selected block itself, or the innermost registered block
-// around the cursor (typing in a column edits that column's settings).
+// The block the inspector edits is the block the toolbar shows: the selected node, or the block
+// around the cursor. Both always agree, so editors never wonder which block a setting applies to.
 export function selectedBlock(state: EditorState, registry: BlockRegistry): SelectedBlock | null {
-  const { selection } = state;
-  if (selection instanceof NodeSelection) {
-    const schema = registry.get(selection.node.type.name);
-    if (schema) return { pos: selection.from, schema, attrs: selection.node.attrs };
-  }
-  const { $from } = selection;
-  for (let depth = $from.depth; depth > 0; depth--) {
-    const node = $from.node(depth);
-    const schema = registry.get(node.type.name);
-    if (schema) return { pos: $from.before(depth), schema, attrs: node.attrs };
-  }
-  return null;
+  const block = locateBlock(state, registry);
+  const node = block ? state.doc.nodeAt(block.start) : null;
+  if (!block || !node) return null;
+  const $start = state.doc.resolve(block.start);
+  const container = block.parentDepth > 0 ? $start.node(block.parentDepth) : null;
+  const parentSchema = container ? registry.get(container.type.name) : undefined;
+  const schema = registry.get(node.type.name);
+  const children: unknown[] = [];
+  if (schema && childBounds(schema)) node.forEach((child) => children.push(child.attrs));
+  return {
+    pos: block.start,
+    type: node.type.name,
+    schema: schema ?? null,
+    attrs: node.attrs,
+    parent: parentSchema ? { pos: $start.before(block.parentDepth), schema: parentSchema } : null,
+    children: children.length ? JSON.stringify(children) : "",
+  };
 }

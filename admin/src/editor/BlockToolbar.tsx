@@ -1,0 +1,264 @@
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { t } from "../i18n";
+import { blockLabel } from "./block-label";
+import { startBlockDrag } from "./drag-block";
+import { locateBlock } from "./move-block";
+import type { BlockRegistry } from "./registry";
+
+const buttonClass =
+  "flex size-8 items-center justify-center rounded-sm text-foreground hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent";
+
+type Current = {
+  start: number;
+  type: string;
+  canUp: boolean;
+  canDown: boolean;
+  // Blocks around the current one, outermost first: the path editors climb to select a container.
+  path: { pos: number; type: string }[];
+};
+
+function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
+  const block = locateBlock(editor.state, registry);
+  if (!block) return null;
+  const $start = editor.state.doc.resolve(block.start);
+  const node = $start.nodeAfter;
+  if (!node) return null;
+  const path = [];
+  for (let depth = 1; depth <= $start.depth; depth++) {
+    path.push({ pos: $start.before(depth), type: $start.node(depth).type.name });
+  }
+  path.push({ pos: block.start, type: node.type.name });
+  return {
+    start: block.start,
+    type: node.type.name,
+    canUp: block.index > 0,
+    canDown: block.index < $start.node(block.parentDepth).childCount - 1,
+    path,
+  };
+}
+
+function useCurrentBlock(editor: Editor, registry: BlockRegistry): Current | null {
+  return useEditorState({
+    editor,
+    selector: ({ editor: current }) => currentBlock(current, registry),
+    equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+}
+
+// The controls need a host inside the editor's own container: the unique-id extension treats drags
+// that start there as moves (ids kept) and any other drag as a paste (new ids). A dedicated host
+// keeps React away from the nodes Tiptap manages.
+function useEditorHost(editor: Editor, className: string): HTMLElement | null {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const element = document.createElement("div");
+    element.className = className;
+    const attach = () => {
+      const parent = editor.isDestroyed ? null : editor.view.dom.parentElement;
+      if (parent && element.parentElement !== parent) {
+        parent.appendChild(element);
+        setHost(element);
+      }
+    };
+    attach();
+    editor.on("create", attach);
+    return () => {
+      editor.off("create", attach);
+      element.remove();
+    };
+  }, [editor, className]);
+  return host;
+}
+
+// Keeps the rail level with the top of the current block, inside the editor's left gutter so it
+// never covers text. On a block taller than the screen it slides down with the page until the
+// block's end, so it stays within reach. Positions are read in an animation frame, never while a
+// key is handled, to keep typing fast.
+function useRailPosition(editor: Editor, rail: HTMLElement | null, start: number | null) {
+  useEffect(() => {
+    if (!rail) return;
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const host = rail.parentElement?.parentElement;
+      const dom = start === null || editor.isDestroyed ? null : editor.view.nodeDOM(start);
+      if (!host || !(dom instanceof HTMLElement)) {
+        rail.style.visibility = "hidden";
+        return;
+      }
+      const box = host.getBoundingClientRect();
+      const block = dom.getBoundingClientRect();
+      const height = rail.offsetHeight;
+      const top = block.top - box.top;
+      const reachable = Math.min(-box.top + 8, block.bottom - box.top - height);
+      // Never below the text area, nor under the block path stuck to the bottom of the screen.
+      const path = host.querySelector(".rubrel-path-host")?.getBoundingClientRect();
+      const floor = Math.min(editor.view.dom.getBoundingClientRect().bottom, path ? path.top : Infinity);
+      rail.style.transform = `translateY(${Math.min(Math.max(top, reachable), floor - box.top - height)}px)`;
+      rail.style.visibility = "visible";
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    schedule();
+    editor.on("transaction", schedule);
+    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(editor.view.dom);
+    return () => {
+      cancelAnimationFrame(frame);
+      editor.off("transaction", schedule);
+      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+      observer.disconnect();
+    };
+  }, [editor, rail, start]);
+}
+
+function ToolButton(props: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className={buttonClass}
+      aria-label={props.label}
+      title={props.label}
+      disabled={props.disabled}
+      // Keep the editor's selection: a mouse press on a control must not blur the editor.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+// Arrow keys move between a toolbar's buttons (WAI-ARIA toolbar pattern); Escape returns to the text.
+function toolbarKeys(editor: Editor, previous: string, next: string) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      editor.commands.focus();
+      return;
+    }
+    if (event.key !== previous && event.key !== next) return;
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const target = buttons[index + (event.key === next ? 1 : -1)];
+    if (target) {
+      event.preventDefault();
+      target.focus();
+    }
+  };
+}
+
+// Tools of the current block, next to it in the editor's gutter. It follows the selection (a click
+// or the keyboard), never the pointer, so moving the mouse to it cannot make it move or vanish.
+// Alt+F10 moves focus to it.
+export function BlockToolbar({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
+  const host = useEditorHost(editor, "rubrel-rail-host");
+  const [rail, setRail] = useState<HTMLDivElement | null>(null);
+  const block = useCurrentBlock(editor, registry);
+  useRailPosition(editor, rail, block?.start ?? null);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.altKey && event.key === "F10") {
+        event.preventDefault();
+        rail?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+      }
+    };
+    const dom = editor.view.dom;
+    dom.addEventListener("keydown", onKey);
+    return () => dom.removeEventListener("keydown", onKey);
+  }, [editor, rail]);
+
+  if (!host) return null;
+  const parent = block?.path.at(-2);
+  const move = (direction: "up" | "down") => editor.chain().focus().moveBlock(direction).run();
+  const label = block ? blockLabel(block.type, registry) : t("editor.toolbar.none");
+
+  return createPortal(
+    <div
+      ref={setRail}
+      role="toolbar"
+      aria-orientation="vertical"
+      aria-label={t("editor.toolbar.label", { block: label })}
+      className="rubrel-rail flex flex-col gap-0.5 rounded-sm border border-border bg-card p-0.5 shadow-sm"
+      onKeyDown={toolbarKeys(editor, "ArrowUp", "ArrowDown")}
+    >
+      <button
+        type="button"
+        draggable={block !== null}
+        disabled={!block}
+        className={`${buttonClass} cursor-grab`}
+        aria-label={t("editor.toolbar.drag")}
+        title={t("editor.toolbar.drag")}
+        onDragStart={(event) => block && startBlockDrag(editor, block.start, event.dataTransfer)}
+      >
+        <span aria-hidden="true">⠿</span>
+      </button>
+      <ToolButton label={t("editor.toolbar.up")} onClick={() => move("up")} disabled={!block?.canUp}>
+        <span aria-hidden="true">↑</span>
+      </ToolButton>
+      <ToolButton label={t("editor.toolbar.down")} onClick={() => move("down")} disabled={!block?.canDown}>
+        <span aria-hidden="true">↓</span>
+      </ToolButton>
+      <ToolButton
+        label={
+          parent
+            ? t("editor.toolbar.parent", { block: blockLabel(parent.type, registry) })
+            : t("editor.toolbar.noParent")
+        }
+        onClick={() => parent && editor.chain().focus().setNodeSelection(parent.pos).run()}
+        disabled={!parent}
+      >
+        <span aria-hidden="true">⤒</span>
+      </ToolButton>
+    </div>,
+    host,
+  );
+}
+
+// Path from the page to the current block, at the bottom of the editor and always visible: each
+// step selects that block, which is how editors reach a column or a section from the text inside.
+export function BlockPath({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
+  const host = useEditorHost(editor, "rubrel-path-host");
+  const block = useCurrentBlock(editor, registry);
+  if (!host) return null;
+  return createPortal(
+    <div
+      role="toolbar"
+      aria-label={t("editor.path.label")}
+      className="flex min-h-9 flex-wrap items-center gap-0.5 border-t border-border bg-card px-2 py-1 text-sm"
+      onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
+    >
+      {block ? (
+        block.path.map((step, index) => (
+          <span key={step.pos} className="flex items-center gap-0.5">
+            {index > 0 && (
+              <span aria-hidden="true" className="text-muted-foreground">
+                ›
+              </span>
+            )}
+            <button
+              type="button"
+              className="rounded-sm px-1.5 py-0.5 hover:bg-accent aria-[current=true]:font-medium"
+              aria-current={index === block.path.length - 1 ? "true" : undefined}
+              aria-label={t("editor.path.select", { block: blockLabel(step.type, registry) })}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => editor.chain().focus().setNodeSelection(step.pos).run()}
+            >
+              {blockLabel(step.type, registry)}
+            </button>
+          </span>
+        ))
+      ) : (
+        <span className="px-1.5 text-muted-foreground">{t("editor.toolbar.none")}</span>
+      )}
+    </div>,
+    host,
+  );
+}

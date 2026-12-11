@@ -37,8 +37,13 @@ export type BlockSchema = {
     parent?: string;
     // Hidden from the insertion menu (inserted by its parent).
     hidden?: boolean;
+    // Ready-made arrangements of a container's children (50 / 50, 33 / 67…): each gives the
+    // props of every child, so applying one sets the number of children and their props at once.
+    layouts?: BlockLayout[];
   };
 };
+
+export type BlockLayout = { title: string; children: Record<string, string | number | boolean>[] };
 
 const NAME = /^[a-z][a-zA-Z0-9]*$/;
 const PROPERTY_TYPES = new Set(["string", "number", "integer", "boolean"]);
@@ -77,6 +82,22 @@ function checkHeader(id: string, schema: BlockSchema): void {
   const meta = schema["x-rubrel"];
   if (!meta || !NAME.test(meta.name)) fail(id, "x-rubrel.name must be camelCase");
   if (schema.additionalProperties !== false) fail(id, "additionalProperties must be false");
+  if (meta.layouts !== undefined) checkLayouts(id, meta);
+}
+
+function checkLayouts(id: string, meta: BlockSchema["x-rubrel"]): void {
+  const content = meta.content;
+  if (typeof content !== "object" || content.only.length !== 1) {
+    fail(id, "layouts need a container of a single child type");
+  }
+  if (!Array.isArray(meta.layouts)) fail(id, "layouts must be an array");
+  for (const layout of meta.layouts) {
+    if (typeof layout.title !== "string" || layout.title === "") fail(id, "every layout needs a title");
+    const count = Array.isArray(layout.children) ? layout.children.length : -1;
+    if (count < (content.min ?? 1) || count > (content.max ?? Infinity)) {
+      fail(id, `layout "${layout.title}" has a number of children outside the content bounds`);
+    }
+  }
 }
 
 export function parseBlockSchema(raw: unknown): BlockSchema {

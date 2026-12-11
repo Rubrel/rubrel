@@ -32,8 +32,8 @@ const page: BlockDocument = {
         {
           type: "columns",
           content: [
-            { type: "column", content: [p("Left")] },
-            { type: "column", content: [p("Right")] },
+            { type: "column", attrs: { width: "1/3" }, content: [p("Left")] },
+            { type: "column", attrs: { width: "2/3" }, content: [p("Right")] },
           ],
         },
       ],
@@ -47,6 +47,8 @@ describe("renderDocument", () => {
     expect(html).toContain("<h1");
     expect(html).toMatch(/<div[^>]*data-block="section"[^>]*>/);
     expect(html).toMatch(/data-block="columns".*Left.*Right/s);
+    // The front gets the widths chosen in the editor.
+    expect(html).toMatch(/data-width="1\/3".*Left.*data-width="2\/3".*Right/s);
     expect(html).toContain('<section class="hero" data-tone="ink"');
     expect(html).toContain('<a href="https://example.test/visit">Visit</a>');
   });

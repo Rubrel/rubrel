@@ -24,7 +24,8 @@ export function coreExtensions(registry: BlockRegistry): Extensions {
   assertResolvable(registry);
   const blocks = registry.list();
   return [
-    StarterKit.configure({ link: { openOnClick: false } }),
+    // The drop indicator uses the focus ring color, so drop targets are easy to see.
+    StarterKit.configure({ link: { openOnClick: false }, dropcursor: { color: "var(--ring)", width: 2 } }),
     Markdown,
     ...blocks.map(nodeFromBlock),
     UniqueID.configure({ types: [...IDENTIFIED_BLOCKS, ...blocks.map((schema) => schema["x-rubrel"].name)] }),

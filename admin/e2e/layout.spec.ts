@@ -48,41 +48,39 @@ test("Alt+Shift+Arrow moves a block among its siblings", async ({ page }) => {
   await expect(editor(page).locator("p").first()).toHaveText("Second!");
 });
 
-test("the handle buttons move the hovered block without dragging", async ({ page }) => {
-  await page.keyboard.type("First");
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("Second");
-  await editor(page).locator("p", { hasText: "First" }).hover();
-  await page.getByRole("button", { name: "Move block down" }).click();
-  await expect(editor(page).locator("p")).toHaveText(["Second", "First"]);
-});
-
-test("a paragraph can be dragged into a column and back out", async ({ page }) => {
+test("a paragraph can be dragged into a column and back out with the toolbar grip", async ({ page }) => {
   await page.keyboard.type("Loose paragraph");
   await page.keyboard.press("Enter");
   await insert(page, "columns");
   const loose = () => editor(page).locator("p", { hasText: "Loose paragraph" });
   const column = editor(page).locator('[data-block="column"]').nth(1);
+  const id = await loose().getAttribute("data-id");
 
   const drag = async (target: { x: number; y: number }) => {
-    const box = await boxOf(loose());
-    // Hover the middle of the text: near a nested block's edge, the handle grabs the container.
-    await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
-    const grip = page.getByRole("button", { name: "Drag to move block" });
-    const handle = await boxOf(grip);
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await loose().click();
+    const gripButton = page.getByRole("button", { name: "Drag to move block" });
+    // The rail moves next to the clicked block on the next frame (level with it, or raised a
+    // little near the end of the editor so it stays whole).
+    const text = await boxOf(loose());
+    await expect(async () => {
+      const rail = await boxOf(page.getByRole("toolbar", { name: /block tools$/ }));
+      expect(rail.y).toBeLessThanOrEqual(text.y + text.height);
+      expect(rail.y + rail.height).toBeGreaterThanOrEqual(text.y);
+    }).toPass();
+    const grip = await boxOf(gripButton);
+    // Travel like a hand would: the toolbar follows the selection, so it stays put.
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2, { steps: 20 });
     await page.mouse.down();
-    await page.mouse.move(target.x, target.y, { steps: 12 });
+    await page.mouse.move(target.x, target.y, { steps: 20 });
     await page.mouse.up();
   };
 
-  const id = await loose().getAttribute("data-id");
   const columnBox = await boxOf(column);
   await drag({ x: columnBox.x + columnBox.width / 2, y: columnBox.y + columnBox.height - 6 });
   await expect(column.locator("p", { hasText: "Loose paragraph" })).toHaveCount(1);
 
   const columns = await boxOf(editor(page).locator('[data-block="columns"]'));
-  await drag({ x: columns.x + columns.width / 2, y: columns.y - 2 });
+  await drag({ x: columns.x + columns.width / 2, y: columns.y + columns.height + 4 });
   await expect(editor(page).locator('[data-block="column"] p', { hasText: "Loose paragraph" })).toHaveCount(
     0,
   );

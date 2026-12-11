@@ -87,13 +87,15 @@ describe("selectedBlock", () => {
     expect(selectedBlock(state, registry)).toMatchObject({ pos: 7, attrs: { headline: "Hi" } });
   });
 
-  it("returns the innermost registered block around the cursor", () => {
+  it("returns the block around the cursor, with its registered parent", () => {
     const state = EditorState.create({ doc, selection: TextSelection.create(doc, 10) });
-    expect(selectedBlock(state, registry)?.schema["x-rubrel"].name).toBe("group");
+    const selected = selectedBlock(state, registry);
+    expect(selected).toMatchObject({ type: "paragraph", schema: null });
+    expect(selected?.parent?.schema["x-rubrel"].name).toBe("group");
   });
 
-  it("returns null outside registered blocks", () => {
+  it("returns a top-level core block without parent", () => {
     const state = EditorState.create({ doc, selection: TextSelection.create(doc, 2) });
-    expect(selectedBlock(state, registry)).toBeNull();
+    expect(selectedBlock(state, registry)).toMatchObject({ type: "paragraph", schema: null, parent: null });
   });
 });
