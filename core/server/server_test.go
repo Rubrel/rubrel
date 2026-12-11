@@ -1,0 +1,99 @@
+package server
+
+import (
+	"context"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/rubrel/rubrel/core/api"
+)
+
+// The server's middleware (ADR 0011, ADR 0012, ADR 0013): headers, request IDs, unknown routes, panics and the
+// authentication seam.
+// The API itself is tested end to end in core/api.
+
+func serve(h http.Handler, method, target string, header ...string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, target, nil)
+	if len(header) == 2 {
+		req.Header.Set(header[0], header[1])
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestUnknownRoutesAreProblems(t *testing.T) {
+	h := Handler(Config{})
+	for _, target := range []string{"/", "/api/v1/nowhere"} {
+		rec := serve(h, http.MethodGet, target)
+		if rec.Code != http.StatusNotFound || rec.Header().Get("Content-Type") != "application/problem+json" ||
+			!strings.Contains(rec.Body.String(), `"code":"not_found"`) || rec.Header().Get(api.RequestIDHeader) == "" {
+			t.Fatalf("GET %s = %d %v %s, want a 404 problem with a request ID", target, rec.Code, rec.Header(), rec.Body)
+		}
+	}
+	if rec := serve(h, http.MethodPost, "/api/v1/collections/x"); rec.Code != http.StatusNotFound {
+		t.Fatalf("wrong method = %d, want 404 (ADR 0011 has no 405)", rec.Code)
+	}
+	if rec := serve(h, http.MethodGet, "/api/v1/collections"); rec.Header().Get("Cache-Control") != "private, no-store" ||
+		rec.Header().Get("X-Content-Type-Options") != "nosniff" || rec.Code != http.StatusUnauthorized {
+		t.Fatalf("headers %v (%d), want no shared caching, nosniff, and a 401 without an authorizer", rec.Header(), rec.Code)
+	}
+}
+
+// The authentication seam runs before every route, and a panic is a 500 problem that says nothing
+// about its cause.
+func TestAuthenticationSeamAndPanics(t *testing.T) {
+	var seen []string
+	authenticate := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			seen = append(seen, r.URL.Path)
+			if r.Header.Get("X-Panic") != "" {
+				panic("boom: secret detail")
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	h := Handler(Config{Authenticate: authenticate})
+	serve(h, http.MethodGet, "/api/v1/collections")
+	rec := serve(h, http.MethodGet, "/api/v1/collections", "X-Panic", "1")
+	if len(seen) != 2 || rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "secret") ||
+		!strings.Contains(rec.Body.String(), `"code":"internal_error"`) {
+		t.Fatalf("seen %v; panic response %d %s, want a 500 problem without the panic value", seen, rec.Code, rec.Body)
+	}
+	defer func() {
+		if recover() != http.ErrAbortHandler {
+			t.Fatal("http.ErrAbortHandler was swallowed")
+		}
+	}()
+	recovering(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) })).
+		ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+}
+
+func TestServeShutsDownWhenTheContextEnds(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- Serve(ctx, listener, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok") }))
+	}()
+	client := &http.Client{} // the test's own server on a loopback address
+	res, err := client.Get("http://" + listener.Addr().String() + "/")
+	if err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("GET = %v, %v", res, err)
+	}
+	_ = res.Body.Close()
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("Serve() = %v, want nil after a graceful shutdown", err)
+	}
+	if err := Serve(t.Context(), listener, http.NotFoundHandler()); err == nil {
+		t.Fatal("Serve() on a closed listener = nil, want an error")
+	}
+}
