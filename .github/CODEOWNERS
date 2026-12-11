@@ -12,6 +12,9 @@
 /admin/.prettierignore    @ogorzalka
 /admin/eslint.config.js   @ogorzalka
 
+# Sensitive zones (AGENTS.md)
+**/migrations/  @ogorzalka
+
 # Dependencies (licence and supply-chain review)
 /go.mod                  @ogorzalka
 /go.sum                  @ogorzalka
