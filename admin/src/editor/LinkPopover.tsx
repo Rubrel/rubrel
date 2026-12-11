@@ -11,8 +11,13 @@ const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-fo
 
 // What a click in a link shows, as in Gutenberg: the address, which opens in a new tab, then edit
 // and remove. It keeps the caret in the text; Mod-k reaches the same actions from the keyboard.
-export function LinkPreview(props: { editor: Editor; registry: BlockRegistry; edit: () => void }) {
-  const href = safeUrl(props.editor.getAttributes("link").href);
+export function LinkPreview(props: {
+  editor: Editor;
+  registry: BlockRegistry;
+  href: string;
+  edit: () => void;
+}) {
+  const href = safeUrl(props.href);
   if (!href) return null;
   return (
     <div

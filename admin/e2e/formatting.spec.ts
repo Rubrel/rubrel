@@ -313,7 +313,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.keyboard.press("ControlOrMeta+k");
     await expect(linkDialog(page)).toBeVisible();
     await audit();
-    // The preview of the link under the caret.
+    // The preview of the link under the caret (inside it; at its end, typing goes on after the link).
     await page.keyboard.press("Escape");
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowRight");

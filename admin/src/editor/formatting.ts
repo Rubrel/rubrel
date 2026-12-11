@@ -98,18 +98,15 @@ export function onToolbarKey(editor: Editor, event: ToolbarKey) {
 // popover (React) share it without a store of their own.
 const linkEditing = new PluginKey<boolean>("linkEditing");
 
-// A caret inside a link: the character after it is linked. At the link's end the caret is where
-// typing goes on after the link, so the preview stays away (the link mark is inclusive there, so
-// isActive alone would depend on which transaction came last).
-export function caretInLink(state: EditorState): boolean {
+// The address of the link a caret is inside: the character after the caret is linked. At the link's
+// end the caret is where typing goes on after the link, so there is none (the link mark is
+// inclusive there, so isActive alone would depend on which transaction came last).
+export function linkAtCaret(state: EditorState): string | null {
   const { selection } = state;
   const link = state.schema.marks.link;
-  return (
-    selection.empty &&
-    !!link &&
-    !!selection.$from.nodeAfter &&
-    link.isInSet(selection.$from.nodeAfter.marks) !== undefined
-  );
+  const after = selection.empty ? selection.$from.nodeAfter : null;
+  const mark = link && after ? link.isInSet(after.marks) : undefined;
+  return mark ? String(mark.attrs.href ?? "") : null;
 }
 
 export const isEditingLink = (state: EditorState) => linkEditing.getState(state) ?? false;
