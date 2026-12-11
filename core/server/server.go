@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/api"
@@ -26,6 +27,9 @@ type Config struct {
 	Authenticate func(http.Handler) http.Handler
 	// Authorizer checks the actor's permissions; nil denies every request (ADR 0013).
 	Authorizer capability.Authorizer
+	// Site serves the theme's pages on every path outside the API; nil serves no pages (no theme, or
+	// a headless one). It sits outside authentication: pages carry no API token.
+	Site http.Handler
 }
 
 // Handler returns the HTTP handler of the whole server. Every request gets, in order: a request ID,
@@ -37,7 +41,21 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Authenticate != nil {
 		routes = cfg.Authenticate(routes)
 	}
+	if cfg.Site != nil {
+		routes = withSite(routes, cfg.Site)
+	}
 	return api.WithRequestID(recovering(withHeaders(routes)))
+}
+
+// withSite sends every path outside the API prefix to the site.
+func withSite(apiRoutes, site http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == humaapi.Prefix || strings.HasPrefix(r.URL.Path, humaapi.Prefix+"/") {
+			apiRoutes.ServeHTTP(w, r)
+			return
+		}
+		site.ServeHTTP(w, r)
+	})
 }
 
 // withHeaders sets the headers every response carries. Nothing is cached in a shared layer until the
