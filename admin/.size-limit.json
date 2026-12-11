@@ -35,6 +35,11 @@
     "limit": "1.5 kB"
   },
   {
+    "name": "Editor controls: inspector form, text controls, toolbar menus, link popover (lazy, brotli)",
+    "path": "dist/assets/controls-*.js",
+    "limit": "4.2 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

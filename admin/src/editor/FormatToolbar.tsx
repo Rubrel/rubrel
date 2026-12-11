@@ -3,7 +3,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useState } from "react";
 import { isEditingLink, setLinkEditing } from "./formatting";
-import { LinkPopover, LinkPreview } from "./LinkPopover";
+import { CONTROLS } from "./controls-module";
 import type { BlockRegistry } from "./registry";
 
 const GAP = 8;
@@ -74,8 +74,10 @@ export function FormatToolbar({ editor, registry }: { editor: Editor; registry: 
   const preview = useLinkPreview(editor);
   const closeLink = useCallback(() => setLinkEditing(editor, false), [editor]);
   const [floating, setFloating] = useState<HTMLDivElement | null>(null);
+  const controls = CONTROLS.use();
   useFollowSelection(editor, editingLink || preview ? floating : null);
-  if (!editingLink && !preview) return null;
+  if ((!editingLink && !preview) || !controls) return null;
+  const { LinkPopover, LinkPreview } = controls;
   return (
     <div ref={setFloating} className="rubrel-format fixed top-0 left-0 z-40 opacity-0">
       {editingLink ? (

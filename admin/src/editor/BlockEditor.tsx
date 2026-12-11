@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -13,11 +13,13 @@ import { blockRangeExtension, RANGE_BLOCK_ACTIONS } from "./block-range";
 import { Appender } from "./BlockAppender";
 import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
+import { CONTROLS } from "./controls-module";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
 import { FormatToolbar } from "./FormatToolbar";
 import { Formatting } from "./formatting";
+import { preloadWhenIdle } from "./lazy-module";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
 import { PANELS } from "./panels";
@@ -117,6 +119,9 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     },
     [extensions],
   );
+
+  // The controls that show after a selection load while editors read the page.
+  useEffect(() => (editor ? preloadWhenIdle(CONTROLS) : undefined), [editor]);
 
   const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
   const close = () => {

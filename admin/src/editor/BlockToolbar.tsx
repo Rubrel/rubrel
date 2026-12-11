@@ -16,7 +16,7 @@ import { startBlockDrag } from "./drag-block";
 import { APPENDER_EVENT } from "./block-appender";
 import { BlockMenu } from "./BlockMenu";
 import { TRANSFORM_TARGETS } from "./block-transform";
-import { TextControls } from "./TextControls";
+import { CONTROLS } from "./controls-module";
 import { ToolbarMenu } from "./ToolbarMenu";
 import { locateBlock } from "./move-block";
 import { editingStarted } from "./current-block";
@@ -273,6 +273,8 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
   const [plus, setPlus] = useState<HTMLButtonElement | null>(null);
   const block = useCurrentBlock(editor, registry);
   const enabled = useEnabledActions(editor, registry, actions);
+  // Read here, not in a child, so the roving tab stops are set again when the controls arrive.
+  const controls = CONTROLS.use();
   const [typing, setTyping] = useTypingMode(editor);
   useToolbarPosition(editor, bar, plus, block?.start ?? null, typing);
   useRovingTabStops(bar);
@@ -370,7 +372,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         {railAction("block.moveUp")}
         {railAction("block.moveDown")}
         {others}
-        <TextControls editor={editor} registry={registry} />
+        {controls && <controls.TextControls editor={editor} registry={registry} />}
         <Divider />
         {single && <BlockMenu editor={editor} registry={registry} actions={actions} />}
       </div>
