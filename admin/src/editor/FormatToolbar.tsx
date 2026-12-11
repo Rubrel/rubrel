@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useState } from "react";
-import { isEditingLink, setLinkEditing } from "./formatting";
+import { caretInLink, isEditingLink, setLinkEditing } from "./formatting";
 import { CONTROLS } from "./controls-module";
 import type { BlockRegistry } from "./registry";
 
@@ -51,7 +51,7 @@ function useLinkPreview(editor: Editor): boolean {
   useEffect(() => {
     const onTransaction = ({ transaction }: { transaction: Transaction }) => {
       if (transaction.docChanged) setPreview(false);
-      else if (transaction.selectionSet) setPreview(editor.state.selection.empty && editor.isActive("link"));
+      else if (transaction.selectionSet) setPreview(caretInLink(editor.state));
     };
     const onBlur = () => setPreview(false);
     editor.on("transaction", onTransaction);
