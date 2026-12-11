@@ -44,8 +44,8 @@ func TestForbiddenToTokens(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := p.forbiddenToTokens(); got != want {
-			t.Errorf("%s: forbiddenToTokens() = %v, want %v", s, got, want)
+		if got := p.ForbiddenToTokens(); got != want {
+			t.Errorf("%s: ForbiddenToTokens() = %v, want %v", s, got, want)
 		}
 	}
 }

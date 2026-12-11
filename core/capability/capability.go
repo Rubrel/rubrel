@@ -191,7 +191,7 @@ func (b *Builder[In, Out]) checkSurfaces(p Permission) ([]Surface, error) {
 		if !surfaces[s] {
 			return nil, fmt.Errorf("unknown surface %q", s)
 		}
-		if (s == MCP || s == Agents) && p.forbiddenToTokens() {
+		if (s == MCP || s == Agents) && p.ForbiddenToTokens() {
 			return nil, fmt.Errorf("permission %s can never be held by %s tokens (ADR 0013)", p, s)
 		}
 	}

@@ -22,7 +22,7 @@ type Repository struct {
 
 var _ content.Repository = (*Repository)(nil)
 
-// NewRepository returns a repository using db. Run Migrate first.
+// NewRepository returns a repository using db. Run database.Migrate first.
 func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
