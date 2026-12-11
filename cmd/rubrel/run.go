@@ -1,0 +1,126 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+
+	"github.com/rubrel/rubrel/core/api"
+	"github.com/rubrel/rubrel/core/api/humaapi"
+	"github.com/rubrel/rubrel/core/auth"
+	authpg "github.com/rubrel/rubrel/core/auth/postgres"
+	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/content/postgres"
+	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/server"
+)
+
+// Configuration, from the environment only (Technical.md, "Secrets").
+const (
+	databaseURLEnv = "RUBREL_DATABASE_URL"
+	addrEnv        = "RUBREL_HTTP_ADDR"
+	cursorKeyEnv   = "RUBREL_CURSOR_KEY"
+	// unauthenticatedEnv set to "allow" lets every request through without a token, for local
+	// development. It is refused unless the server listens on a loopback address.
+	unauthenticatedEnv = "RUBREL_API_UNAUTHENTICATED"
+	defaultAddr        = "127.0.0.1:8080"
+)
+
+func run(ctx context.Context, args []string, getenv func(string) string, stdout io.Writer) error {
+	command := "serve"
+	if len(args) > 0 {
+		command = args[0]
+	}
+	switch command {
+	case "serve":
+		return serve(ctx, getenv)
+	case "admin":
+		return createAdmin(ctx, args[1:], getenv, stdout)
+	case "openapi":
+		doc, err := humaapi.OpenAPI()
+		if err == nil {
+			_, err = stdout.Write(doc)
+		}
+		return err
+	}
+	return fmt.Errorf("unknown command %q: want serve, admin or openapi", command)
+}
+
+func serve(ctx context.Context, getenv func(string) string) error {
+	addr := getenv(addrEnv)
+	if addr == "" {
+		addr = defaultAddr
+	}
+	open, err := openAccess(getenv(unauthenticatedEnv), addr)
+	if err != nil {
+		return err
+	}
+	db, err := openDatabase(ctx, getenv)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	cursorKey := getenv(cursorKeyEnv)
+	if cursorKey == "" {
+		slog.Warn(cursorKeyEnv + " is not set: pagination cursors stop working when the server restarts")
+	}
+	cfg := serverConfig(db, cursorKey, open)
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
+	if err != nil {
+		return err
+	}
+	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix)
+	return server.Serve(ctx, listener, server.Handler(cfg))
+}
+
+// serverConfig wires the services on the database: API tokens (ADR 0013), or no check at all when the
+// API is explicitly open for local development.
+func serverConfig(db *database.Pool, cursorKey string, open bool) server.Config {
+	cfg := server.Config{
+		Content: content.NewService(postgres.NewRepository(db), content.WithCursorKey([]byte(cursorKey))),
+	}
+	if open {
+		cfg.Authorizer = api.AllowAll{}
+		return cfg
+	}
+	store := authpg.NewStore(db)
+	cfg.Authenticate = server.Authentication(auth.NewService(store, permission.NewService(store)))
+	cfg.Authorizer = server.Authorizer()
+	return cfg
+}
+
+// openDatabase connects to PostgreSQL and brings its schema up to date.
+func openDatabase(ctx context.Context, getenv func(string) string) (*database.Pool, error) {
+	if getenv(databaseURLEnv) == "" {
+		return nil, fmt.Errorf("%s is not set", databaseURLEnv)
+	}
+	db, err := postgres.Open(ctx, getenv(databaseURLEnv))
+	if err != nil {
+		return nil, err
+	}
+	if err := database.Migrate(ctx, db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
+}
+
+// openAccess tells whether the API is open to every request without a token: only when explicitly
+// asked for, and only on a loopback address.
+func openAccess(unauthenticated, addr string) (bool, error) {
+	switch unauthenticated {
+	case "":
+		return false, nil
+	case "allow":
+		host, _, err := net.SplitHostPort(addr)
+		if ip := net.ParseIP(host); err != nil || (host != "localhost" && (ip == nil || !ip.IsLoopback())) {
+			return false, fmt.Errorf("%s=allow is only accepted on a loopback address, not %q", unauthenticatedEnv, addr)
+		}
+		slog.Warn("the API is open to every request without authentication (" + unauthenticatedEnv + "=allow)")
+		return true, nil
+	}
+	return false, fmt.Errorf("%s must be empty or allow, not %q", unauthenticatedEnv, unauthenticated)
+}

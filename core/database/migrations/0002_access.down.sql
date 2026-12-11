@@ -1,0 +1,9 @@
+DROP TABLE audit_log;
+DROP FUNCTION audit_log_is_append_only();
+DROP TABLE api_token_addresses;
+DROP TABLE api_tokens;
+DROP TABLE user_roles;
+DROP TABLE field_rules;
+DROP TABLE permissions;
+DROP TABLE roles;
+DROP TABLE users;
