@@ -18,14 +18,28 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | -------------------------------------------------- | ------- | --------------------------------------------------- |
 | Markdown shortcuts (`#`, `-`, `>`, `1.`, ` ``` `)  | Done    | StarterKit input rules                              |
 | Markdown paste                                     | Done    | `markdown-paste.ts`                                 |
-| Bold, italic, strikethrough, inline code           | Now (B) | Selection toolbar; shortcuts `Mod-b`, `Mod-i`…      |
-| Links with a link popover (edit, open, remove)     | Now (B) | URLs through `safeUrl`; `rel` and target rules in B |
-| Text alignment (paragraph, heading)                | Now (B) |                                                     |
+| Bold, italic, strikethrough, inline code           | Done    | Selection toolbar and shortcuts (note 1)            |
+| Links with a link popover (edit, open, remove)     | Done    | `Mod-k`; URLs through `safeUrl` (note 2)            |
+| Text alignment (paragraph, heading)                | Done    | `data-align`, dropped from Markdown (note 3)        |
 | Highlight, subscript, superscript, keyboard input  | Later   | After B, if editors ask                             |
 | Text and background color, font size, font family  | Later   | Theme tokens only (ADR 0030), with the design tools |
 | Drop cap                                           | Later   | Theme setting                                       |
 | Placeholder "Type / to choose a block"             | Done    | Current empty paragraph only (`block-appender.ts`)  |
 | Word count, character count, reading time, outline | Done    | Outline tab of the document overview, `Alt-Shift-o` |
+
+Notes on inline formatting (lot B):
+
+1. The formatting toolbar shows for a non-empty text selection, above it (below it when there is no
+   room), so it never covers the selected text. It follows the selection, never the pointer, and
+   waits for the end of a mouse drag. Alt+F10 reaches it when text is selected, and the block rail
+   otherwise. Shortcuts are StarterKit's: `Mod-b`, `Mod-i`, `Mod-Shift-s`, `Mod-e`. Underline
+   (`Mod-u`) has no button, as in Gutenberg; it renders as `<u>` and exports as `<u>` in Markdown.
+2. Every link goes through `safeUrl`: typed, pasted (HTML, plain text, Markdown), rendered and
+   exported. An unsafe link keeps its text and loses the link. Only `href` is stored: absolute
+   http(s) links render with `rel="noopener noreferrer"`, and links never open in a new tab. The
+   popover turns `example.com` into `https://example.com` and an email address into `mailto:`.
+3. Alignment is presentation: a `data-align` attribute for the theme's CSS (no inline style, so a
+   CSP with nonces keeps it), not exported to Markdown. No shortcut: `Ctrl+Shift+R` reloads the page.
 
 ## Blocks
 

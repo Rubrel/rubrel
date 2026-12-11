@@ -340,3 +340,35 @@
 .rubrel-editor .rubrel-appender:hover {
   background: var(--accent);
 }
+
+/* Inline formatting (lot B): links stay visible after the preflight reset, alignment is data-align. */
+.rubrel-editor a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rubrel-editor code {
+  border-radius: var(--radius-xs);
+  background: var(--muted);
+  padding-inline: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+}
+
+.rubrel-editor pre code {
+  background: none;
+  padding: 0;
+}
+
+.rubrel-editor [data-align="left"] {
+  text-align: left;
+}
+
+.rubrel-editor [data-align="center"] {
+  text-align: center;
+}
+
+.rubrel-editor [data-align="right"] {
+  text-align: right;
+}

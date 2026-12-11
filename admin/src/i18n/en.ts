@@ -85,6 +85,23 @@ export const en = {
   "editor.category.layout": "Layout",
   "editor.category.media": "Media",
   "editor.category.theme": "Theme",
+  "editor.format.label": "Text formatting",
+  "editor.format.bold": "Bold",
+  "editor.format.italic": "Italic",
+  "editor.format.strike": "Strikethrough",
+  "editor.format.code": "Inline code",
+  "editor.format.link": "Link",
+  "editor.format.alignLeft": "Align text left",
+  "editor.format.alignCenter": "Align text center",
+  "editor.format.alignRight": "Align text right",
+  "editor.link.label": "Link",
+  "editor.link.url": "Link address",
+  "editor.link.invalid":
+    "Enter a web address (https://…), an email address, a path starting with / or an anchor (#…).",
+  "editor.link.apply": "Apply",
+  "editor.link.open": "Open link in a new tab",
+  "editor.link.remove": "Remove link",
+  "editor.link.cancel": "Cancel",
 } as const;
 
 export type MessageKey = keyof typeof en;
