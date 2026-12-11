@@ -151,7 +151,7 @@ function SchemaForm(props: {
 }
 
 // Settings sidebar of the selected block, like Gutenberg's: one control per schema property.
-export function Inspector({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
+export function Inspector({ id, editor, registry }: { id: string; editor: Editor; registry: BlockRegistry }) {
   const selected = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -190,7 +190,7 @@ export function Inspector({ editor, registry }: { editor: Editor; registry: Bloc
   }
 
   return (
-    <aside aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
+    <aside id={id} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
       <h2 id="rubrel-inspector-title" className="font-semibold">
         {title}
       </h2>

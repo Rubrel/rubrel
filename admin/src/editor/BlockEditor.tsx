@@ -48,6 +48,8 @@ const HISTORY: [string, (editor: Editor) => boolean][] = [
   ["Mod-Shift-z", (editor) => editor.commands.redo()],
 ];
 
+const WIDE = "(min-width: 48rem)";
+
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
 // top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
@@ -58,6 +60,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   const [open, setOpen] = useState<string | null>(null);
   const panelId = useId();
   const [help, setHelp] = useState(false); // Lot A
+  // The inspector starts open where it fits beside the page, closed on small screens, where it opens
+  // over the canvas (editor.css).
+  const [settings, setSettings] = useState(() => globalThis.matchMedia?.(WIDE).matches ?? true);
+  const inspectorId = useId();
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry),
@@ -129,6 +135,14 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
           >
             <span aria-hidden="true">?</span>
           </BarButton>
+          <BarButton
+            label={t("editor.topBar.settings")}
+            pressed={settings}
+            controls={settings ? inspectorId : undefined}
+            onClick={() => setSettings(!settings)}
+          >
+            <span aria-hidden="true">◨</span>
+          </BarButton>
         </TopBar>
       )}
       <div className="rubrel-workspace-body">
@@ -154,7 +168,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
             {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
-        {editor && <Inspector editor={editor} registry={registry} />}
+        {editor && settings && <Inspector id={inspectorId} editor={editor} registry={registry} />}
       </div>
       <ShortcutsHelp open={help} actions={actions} onClose={() => setHelp(false)} />
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />

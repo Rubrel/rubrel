@@ -87,7 +87,7 @@ Notes on inline formatting (lot B):
 | Gutenberg feature                                              | Status | Notes                               |
 | -------------------------------------------------------------- | ------ | ----------------------------------- |
 | Undo and redo buttons                                          | Done   | Top bar; keys work everywhere (C22) |
-| Settings sidebar (inspector)                                   | Done   | Generated from the block schema     |
+| Settings sidebar (inspector)                                   | Done   | From the schema; closable (C4)      |
 | Top toolbar mode, spotlight mode, distraction free, fullscreen | Later  | After A to D                        |
 | Preview in device sizes                                        | Later  | React SSR rendering (ADR 0007)      |
 | Revisions, autosave, publishing panel                          | Later  | Content storage (#20) and workflows |

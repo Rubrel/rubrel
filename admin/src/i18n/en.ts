@@ -15,6 +15,7 @@ export const en = {
   "editor.topBar.label": "Editor tools",
   "editor.topBar.undo": "Undo",
   "editor.topBar.redo": "Redo",
+  "editor.topBar.settings": "Settings",
   "editor.path.select": "Select {block}",
   "editor.toolbar.up": "Move block up",
   "editor.toolbar.down": "Move block down",

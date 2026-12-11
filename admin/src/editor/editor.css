@@ -96,6 +96,7 @@
 }
 
 .rubrel-workspace-body {
+  position: relative;
   display: flex;
   flex: 1;
   min-block-size: 0;
@@ -116,6 +117,40 @@
 
 .rubrel-inspector {
   border-inline-start: 1px solid var(--border);
+}
+
+/* The page keeps its width when a panel opens: where the page (42rem plus the canvas padding) and
+   the open sidebars do not fit side by side, a panel opens over the canvas instead of squeezing it.
+   Small screens get the inspector over the canvas too. */
+@media (width < 80rem) {
+  .rubrel-workspace-body:has(> .rubrel-inspector) > .rubrel-side-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-overlay);
+  }
+}
+
+@media (width < 62rem) {
+  .rubrel-side-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-overlay);
+  }
+}
+
+@media (width < 48rem) {
+  .rubrel-inspector {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 30;
+    max-inline-size: 100%;
+    box-shadow: var(--shadow-overlay);
+  }
 }
 
 /* The canvas scrolls the page; the page keeps one width, centred, whatever panel is open (it only
