@@ -182,7 +182,9 @@ export function matchesShortcut(
   const apple = APPLE.test(platform);
   const wants = new Set(parts.map((part) => (part === "Mod" ? (apple ? "Meta" : "Ctrl") : part)));
   // With Alt, macOS types another character (Alt-o gives "ø"): the physical key decides then.
-  const sameKey = event.key.toLowerCase() === key.toLowerCase() || event.code === `Key${key.toUpperCase()}`;
+  const sameKey =
+    event.key.toLowerCase() === key.toLowerCase() ||
+    (event.altKey && event.code === `Key${key.toUpperCase()}`);
   return (
     sameKey &&
     event.metaKey === wants.has("Meta") &&
