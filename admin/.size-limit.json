@@ -10,6 +10,11 @@
     "limit": "150 kB"
   },
   {
+    "name": "Demo editor setup: block registry, theme blocks and patterns (lazy, brotli)",
+    "path": "dist/assets/DemoEditor-*.js",
+    "limit": "6 kB"
+  },
+  {
     "name": "Document overview panel (lazy, brotli)",
     "path": "dist/assets/DocumentOverview-*.js",
     "limit": "5 kB"

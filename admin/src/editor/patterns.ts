@@ -42,9 +42,11 @@ function validValue(property: PropertySchema, value: unknown): boolean {
   return property.type === "string" ? validString(property, value) : validNumber(property, value);
 }
 
-// Whether a block's children match its schema's content: none, any blocks, or the listed types
-// within bounds.
+// Whether a block's children match its schema's content: none, any blocks, the listed types
+// within bounds, or inline text and table rows.
 function validChildren(content: BlockContent, children: readonly BlockDocument[]): boolean {
+  // Text and table content: the editor schema checks it when the pattern is inserted.
+  if (content === "text" || content === "table") return true;
   if (content === "none" || children.length === 0) return content === "none" && children.length === 0;
   return (
     content === "blocks" ||

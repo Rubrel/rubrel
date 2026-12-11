@@ -31,8 +31,12 @@ export type BlockRange = {
 };
 
 // A container blocks can be moved in: the page, or a registered block with content.
+// A node whose children are blocks: the page, or a registered block whose content is "blocks" or
+// a list of block types. Tables (rows and cells) and buttons (inline label) hold no blocks.
 export function isBlockContainer(node: PMNode, registry: BlockRegistry): boolean {
-  return node.type.name === "doc" || (registry.get(node.type.name) !== undefined && !node.isAtom);
+  if (node.type.name === "doc") return true;
+  const content = registry.get(node.type.name)?.["x-rubrel"].content;
+  return content === "blocks" || typeof content === "object";
 }
 
 function rangeBetween($from: ResolvedPos, $to: ResolvedPos, registry: BlockRegistry): BlockRange | null {

@@ -72,7 +72,8 @@ describe("deriveBlockTree", () => {
 
   it("counts every block, containers included", () => {
     expect(countBlocks(doc, registry)).toBe(9);
-    expect(countBlocks(schema.nodeFromJSON(largeDocument(20)), registry)).toBe(220);
+    // 15 blocks a section: tables and buttons count once, their rows, cells and labels do not.
+    expect(countBlocks(schema.nodeFromJSON(largeDocument(20)), registry)).toBe(300);
   });
 
   it("lists the rows of open containers only", () => {
