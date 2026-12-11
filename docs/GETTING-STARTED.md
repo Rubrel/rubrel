@@ -4,18 +4,25 @@ Recommended order. Each step ends with a verifiable criterion; do not move to th
 
 ## Week 0 — prepare
 
-- [x] Create the repository in RuBee's name, MIT license, `AGENTS.md` at the root: [github.com/Rubrel/rubrel](https://github.com/Rubrel/rubrel), with `main` protected (pull request and CI gates required).
+- [x] Create the repository in RuBee's name, MIT license, `AGENTS.md` at the root: [github.com/Rubrel/rubrel](https://github.com/Rubrel/rubrel).
+  - Not enforced: `main` protection (pull request and CI gates required). Since the repository became private on the GitHub Free plan, branch protection and rulesets are unavailable (the API returns 403), so nothing stops a direct push or a merge with red checks. See Step 1.
 - [ ] Export the project dossier and the study as Markdown into `docs/specs/`.
-- [ ] Convert `docs/DECISIONS.md` into numbered ADRs in `docs/adr/`.
+  - Done: the four tabs of the project dossier (`Vision-and-functional.md`, `Technical.md`, `Agent-driven-development.md`, `Harness.md`).
+  - Remains: the preliminary study is only linked from the `README.md`, not exported into `docs/specs/`.
+- [x] Convert `docs/DECISIONS.md` into numbered ADRs in `docs/adr/`: ADRs 0001 to 0037, every row mapped in [`docs/adr/README.md`](adr/README.md).
 - [ ] Check trademark, domain, licenses of Laravel Go and Extism.
+  - Done: licenses of Laravel Go (MIT, [ADR 0001](adr/0001-laravel-go-as-application-foundation.md)) and Extism (BSD-3-Clause, [ADR 0009](adr/0009-extensions-go-modules-then-webassembly-plugins.md)).
+  - Remains, for the maintainer: trademark and domain.
 
 ## Step 1 — harness before code
 
 Criterion: an empty PR passes every gate, a PR that breaks a test is blocked.
 
-- [ ] CI: Go build, `go test`, `golangci-lint` (including gocognit), `govulncheck`, `dupl`, dependency license check, generated code up to date (`go generate` then empty `git diff`).
-- [ ] Front end: Vite build, tests (Vitest), lint, `jscpd`, accessibility check (axe) on the screens.
-- [ ] PR template with mandatory spec reference.
+Status: half met. Every gate runs on each PR and on `main`, and documentation-only PRs pass them all (for example PR #10). But a red gate is not blocking server-side: the repository is private on the GitHub Free plan, where branch protection and required status checks are unavailable. A PR that breaks a test shows red checks yet can still be merged; today the rule relies on AGENTS.md ("Nothing is merged without a green harness"). Options to enforce it: move the organization to the GitHub Team plan, or make the repository public. Not decided.
+
+- [x] CI: Go build, `go test`, `golangci-lint` (including gocognit), `govulncheck`, `dupl`, dependency license check, generated code up to date (`go generate` then empty `git diff`). See `.github/workflows/ci.yml` and the `go-check` and `generate-check` targets of the `Makefile`; gocognit and dupl are enabled in `harness/golangci.yml`; coverage threshold added in PR #6.
+- [x] Front end: Vite build, tests (Vitest), lint, `jscpd`, accessibility check (axe) on the screens. See the `front-check` target of the `Makefile`; screens are listed in `admin/e2e/a11y.spec.ts`; Prettier and size budgets added in PR #7.
+- [x] PR template with mandatory spec reference: `.github/pull_request_template.md`, enforced by `.github/workflows/pr-spec.yml` (`make pr-check`).
 
 ## Step 2 — POC (validate the technical choices)
 
