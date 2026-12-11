@@ -20,7 +20,7 @@ import { TRANSFORM_TARGETS } from "./block-transform";
 import { CONTROLS } from "./controls-module";
 import { ToolbarMenu } from "./ToolbarMenu";
 import { locateBlock } from "./move-block";
-import { editingStarted } from "./current-block";
+import { clearCurrentBlock, editingStarted } from "./current-block";
 import type { BlockRegistry } from "./registry";
 import { itemFor, rememberFocus, toolbarItems, useRovingTabStops } from "./roving";
 
@@ -100,12 +100,36 @@ function useEditorHost(editor: Editor, className: string): HTMLElement | null {
   return host;
 }
 
+// The "+" disc's size (editor.css); its target is 24 px around it.
+const PLUS_DISC = 16;
+
+// The middle of the gap under a block, up to the next block. Under the last block of its parent
+// (a column's last paragraph) the disc goes just below it, into the container's padding.
+function gapUnder(dom: HTMLElement): number {
+  const bottom = dom.getBoundingClientRect().bottom;
+  const next = dom.nextElementSibling;
+  const gap =
+    next instanceof HTMLElement && next.matches("[data-id]")
+      ? next.getBoundingClientRect().top - bottom
+      : NaN;
+  return bottom + (gap >= 0 ? gap : PLUS_DISC) / 2;
+}
+
+function placePlus(plus: HTMLElement, dom: HTMLElement, box: DOMRect) {
+  const block = dom.getBoundingClientRect();
+  const px = block.left - box.left + block.width / 2 - plus.offsetWidth / 2;
+  const py = gapUnder(dom) - box.top - plus.offsetHeight / 2;
+  plus.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
+  plus.style.visibility = "visible";
+}
+
 // Puts the toolbar just above the current block, like Gutenberg's. When the block's top scrolls out
 // of the screen, the toolbar sticks to the top of the screen until the block's end, so it stays
-// within reach on long blocks. It never goes below the text area nor under the block path. It
+// within reach on long blocks. It never goes below the text area. It
 // follows the selection, never the pointer. Positions are read in an animation frame, never while a
 // key is handled, to keep typing fast.
-// The "+" under the block is placed in the same frame, centred on the block's bottom edge.
+// The "+" under the block is placed in the same frame, in the gap between the block and the next
+// one (K7), so it does not cover their text.
 function useToolbarPosition(
   editor: Editor,
   bar: HTMLElement | null,
@@ -127,19 +151,13 @@ function useToolbarPosition(
       }
       const box = host.getBoundingClientRect();
       const block = dom.getBoundingClientRect();
-      if (plus) {
-        const px = block.left - box.left + block.width / 2 - plus.offsetWidth / 2;
-        const py = block.bottom - box.top - plus.offsetHeight / 2;
-        plus.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
-        plus.style.visibility = "visible";
-      }
+      if (plus) placePlus(plus, dom, box);
       const height = bar.offsetHeight;
       const above = block.top - box.top - height - GAP;
       // The top of the visible area: the canvas when the editor scrolls in one, else the screen.
       const top = host.closest(".rubrel-canvas")?.getBoundingClientRect().top ?? 0;
       const onScreen = Math.min(Math.max(above, top - box.top + GAP), block.bottom - box.top - height);
-      const path = host.querySelector(".rubrel-path-host")?.getBoundingClientRect();
-      const floor = Math.min(editor.view.dom.getBoundingClientRect().bottom, path ? path.top : Infinity);
+      const floor = editor.view.dom.getBoundingClientRect().bottom;
       const y = Math.min(Math.max(above, onScreen), floor - box.top - height);
       const x = Math.max(0, Math.min(block.left - box.left, box.width - bar.offsetWidth));
       bar.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
@@ -446,9 +464,13 @@ function DragHandle(props: { editor: Editor; registry: BlockRegistry; enabled: b
       onDragStart={(event) => {
         const located = locateBlock(editor.state, registry);
         if (!located) return;
-        if (!located.count) return startBlockDrag(editor, located.start, event.dataTransfer);
-        const { to } = blockSpan(editor.state, located);
-        startBlocksDrag(editor, located.start, to, event.dataTransfer);
+        if (!located.count) {
+          const node = editor.state.doc.nodeAt(located.start);
+          const name = node ? blockLabel(node.type.name, registry) : "";
+          return startBlockDrag(editor, located.start, event.dataTransfer, name);
+        }
+        const { to, count } = blockSpan(editor.state, located);
+        startBlocksDrag(editor, located.start, to, event.dataTransfer, plural("editor.range.count", count));
       }}
     >
       <span aria-hidden="true">⠿</span>
@@ -521,49 +543,48 @@ const headingLabel = (level: number | null) => {
   return target ? t(target.label) : t("editor.block.heading");
 };
 
-// Path from the page to the current block, at the bottom of the editor and always visible: each
-// step selects that block, which is how editors reach a column or a section from the text inside.
+// The block path, in the footer under the canvas as Gutenberg's: Document first (no block current:
+// clearCurrentBlock), then the current block's ancestors and the block itself; each item selects
+// its block. One tab stop; the arrow keys move along it.
 export function BlockPath({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
-  const host = useEditorHost(editor, "rubrel-path-host");
   const block = useCurrentBlock(editor, registry);
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
   useRovingTabStops(bar);
-  if (!host) return null;
-  return createPortal(
+  const steps = block?.path ?? [];
+  return (
     <div
       ref={setBar}
       role="toolbar"
       aria-label={t("editor.path.label")}
-      className="flex min-h-9 flex-wrap items-center gap-0.5 border-t border-border bg-card px-2 py-1 text-sm"
+      className="rubrel-block-path"
       onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
       onFocus={rememberFocus}
     >
-      {block ? (
-        block.path.map((step, index) => (
-          <span key={step.pos} className="flex items-center gap-0.5">
-            {index > 0 && (
-              <span aria-hidden="true" className="text-muted-foreground">
-                ›
-              </span>
-            )}
-            <button
-              type="button"
-              className="rounded-sm px-1.5 py-0.5 hover:bg-accent aria-[current=true]:font-medium"
-              aria-current={index === block.path.length - 1 ? "true" : undefined}
-              aria-label={t("editor.path.select", {
-                block: blockLabel(step.type, registry),
-              })}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => editor.chain().focus().setNodeSelection(step.pos).run()}
-            >
-              {blockLabel(step.type, registry)}
-            </button>
+      <button
+        type="button"
+        className="rubrel-path-item"
+        aria-current={steps.length === 0 ? "true" : undefined}
+        onClick={() => clearCurrentBlock(editor)}
+      >
+        {t("editor.path.document")}
+      </button>
+      {steps.map((step, index) => (
+        <span key={step.pos} className="flex items-center">
+          <span aria-hidden="true" className="rubrel-path-separator">
+            ›
           </span>
-        ))
-      ) : (
-        <span className="px-1.5 text-muted-foreground">{t("editor.toolbar.none")}</span>
-      )}
-    </div>,
-    host,
+          <button
+            type="button"
+            className="rubrel-path-item"
+            aria-current={index === steps.length - 1 ? "true" : undefined}
+            aria-label={t("editor.path.select", { block: blockLabel(step.type, registry) })}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => editor.chain().focus().setNodeSelection(step.pos).run()}
+          >
+            {blockLabel(step.type, registry)}
+          </button>
+        </span>
+      ))}
+    </div>
   );
 }

@@ -159,7 +159,7 @@
   flex: 1;
   min-inline-size: 0;
   overflow-y: auto;
-  background: var(--background);
+  background: var(--card);
   padding: var(--space-6) var(--space-4) 0;
 }
 
@@ -169,21 +169,14 @@
   margin-inline: auto;
 }
 
-/* Editor frame: the block toolbar floats above the current block, the block path sticks to the
-   bottom of the canvas. */
+/* Editor frame: the block toolbar floats above the current block. The page is the canvas itself,
+   paper without a card or a ring around it, as Gutenberg's (K7); the current block's outline shows
+   where the focus is. */
 .rubrel-editor-frame {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-block-size: calc(100% - var(--space-6));
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-}
-
-.rubrel-editor-frame:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  min-block-size: 100%;
 }
 
 /* Room above the first block for its toolbar, which sits above the current block. */
@@ -210,23 +203,78 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
+  /* A 24 px target (WCAG 2.5.8) around a 16 px disc: the disc fits the gap between two blocks and
+     the leading of their lines, so it never covers their text (K7). */
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  border-radius: 9999px;
+  visibility: hidden;
+}
+
+.rubrel-add-below > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
   border-radius: 9999px;
   background: var(--primary);
   color: var(--primary-foreground);
-  visibility: hidden;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1;
 }
 
-.rubrel-add-below:disabled {
+.rubrel-add-below:hover > span {
+  background: var(--cinabre-strong);
+}
+
+.rubrel-add-below:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0;
+}
+
+.rubrel-add-below:disabled > span {
   opacity: 0.4;
 }
 
-.rubrel-path-host {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 10;
+/* The footer under the canvas (K7): the block path, Document first. */
+.rubrel-block-path {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border-block-start: var(--rule-width) solid var(--border);
+  background: var(--card);
+  font-size: var(--text-label);
+}
+
+.rubrel-path-item {
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted-foreground);
+}
+
+.rubrel-path-item:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.rubrel-path-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-path-item[aria-current="true"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.rubrel-path-separator {
+  color: var(--muted-foreground);
 }
 
 /* The block the toolbar and the inspector act on. */
@@ -669,4 +717,21 @@
   .rubrel-bar-button {
     transition: none;
   }
+}
+
+/* Drag feedback (K7): the dragged blocks dim in place; a chip with their name follows the pointer. */
+.rubrel-editor .rubrel-drag-source {
+  opacity: 0.4;
+}
+
+.rubrel-drag-chip {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--card);
+  font-size: var(--text-label);
+  white-space: nowrap;
 }

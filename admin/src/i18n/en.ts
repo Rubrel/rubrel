@@ -13,6 +13,7 @@ export const en = {
   "editor.toolbar.noParent": "No parent block",
   "editor.toolbar.selectParent": "Select parent block",
   "editor.path.label": "Block path",
+  "editor.path.document": "Document",
   "editor.topBar.label": "Editor tools",
   "editor.topBar.undo": "Undo",
   "editor.topBar.redo": "Redo",

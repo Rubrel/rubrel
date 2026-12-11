@@ -185,3 +185,22 @@ for (const theme of ["light", "dark"] as const) {
     await noAxeViolation(page);
   });
 }
+
+test("outside Apple devices the tooltips and the help write chords with Ctrl, Shift and Alt", async ({
+  page,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "Win32" }));
+  await page.goto("/");
+  await button(page, "Block inserter").focus();
+  await page.keyboard.press("Tab");
+  await expect(tipOf(page, "Undo")).toHaveText("UndoCtrl+Z");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(tipOf(page, "Document overview")).toHaveText("Document overviewShift+Alt+O");
+  await button(page, "Editor options").click();
+  await page.getByRole("menuitem", { name: "Keyboard shortcuts" }).click();
+  const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(help).toContainText("Ctrl+Alt+T");
+  await expect(help).not.toContainText("⌘");
+  await expect(help).not.toContainText("⌥");
+});

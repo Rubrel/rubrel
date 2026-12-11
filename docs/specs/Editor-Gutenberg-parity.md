@@ -67,8 +67,8 @@ Notes on inline formatting (lot B):
 | Gutenberg feature                                          | Status  | Notes                                                   |
 | ---------------------------------------------------------- | ------- | ------------------------------------------------------- |
 | Block toolbar next to the block                            | Done    | Horizontal, above the block; follows the selection      |
-| Move up and down, drag and drop                            | Done    | Ids kept                                                |
-| Select parent, breadcrumb                                  | Done    | Rail button and block path                              |
+| Move up and down, drag and drop                            | Done    | Ids kept; the source dims, a chip follows the pointer (K7) |
+| Select parent, breadcrumb                                  | Done    | Rail button; block path in a footer, Document first (K7) |
 | Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept; cut (K3) |
 | Group, ungroup                                             | Done    | Into a section; ungroup a section or a group            |
 | Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Done    | Headings 1 to 3; text kept, id kept when one-to-one     |
@@ -111,6 +111,12 @@ one block copies as text.
 | Revisions, autosave, publishing panel                                | Later  | Content storage (#20) and workflows                              |
 | Collaborative editing                                                | Later  | Not in the MVP                                                   |
 | Welcome guide                                                        | Later  | Guided tours (ADR 0029)                                          |
+
+Note 7 (K7): the Document item of the block path leaves no block current (no outline, toolbar or
+block settings) until the text takes focus again or a block is chosen, as Gutenberg's "clear
+selection". The "+" under the current block sits in the gap before the next block: a 16 px disc in
+a 24 px target, since blocks are 8 px apart in the editor. The page has no card or ring; the canvas
+is the page. Container frames and their labels are unchanged.
 
 Note 6 (K2): the top bar shows only what works today. The back link shows when the host gives one
 (`back`), the title when it gives one (`title`). Undo and redo stay focusable when there is nothing

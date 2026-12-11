@@ -221,13 +221,14 @@ export function ariaShortcut(shortcut: string, platform = globalThis.navigator?.
     .join("+");
 }
 
-function sameKey(event: Parameters<typeof matchesShortcut>[0], key: string): boolean {
-  // With Alt, macOS types another character (Alt-o gives "ø"): the key's letter in the current
-  // layout (keyCode, as ProseMirror reads it) decides then, so Z stays Z on AZERTY and QWERTZ.
+function sameKey(event: Parameters<typeof matchesShortcut>[0], key: string, apple: boolean): boolean {
+  // With Option, macOS types another character (Option-o gives "ø"): the key's letter in the
+  // current layout (keyCode, as ProseMirror reads it) decides then, so Z stays Z on AZERTY and
+  // QWERTZ. Only there: elsewhere Alt does not change the character, and AltGr's is a character.
   const letter = event.keyCode ? String.fromCharCode(event.keyCode) : event.code?.slice(3);
   return (
     event.key.toLowerCase() === key.toLowerCase() ||
-    (event.altKey && key.length === 1 && letter?.toLowerCase() === key.toLowerCase()) ||
+    (apple && event.altKey && key.length === 1 && letter?.toLowerCase() === key.toLowerCase()) ||
     (KEY_CODES[key] !== undefined && event.code === KEY_CODES[key])
   );
 }
@@ -244,9 +245,18 @@ export function matchesShortcut(
   const parts = shortcut.split("-");
   const key = parts.pop() ?? "";
   const apple = APPLE.test(platform);
+  // Outside Apple devices AltGr is reported as Ctrl+Alt: a character it typed (AltGr+C gives "ć" in
+  // Polish) is text, never a Ctrl+Alt chord. ProseMirror's keymap makes the same exception.
+  const altGr =
+    !apple &&
+    event.ctrlKey &&
+    event.altKey &&
+    event.key.length === 1 &&
+    event.key.toLowerCase() !== key.toLowerCase();
+  if (altGr) return false;
   const wants = new Set(parts.map((part) => (part === "Mod" ? (apple ? "Meta" : "Ctrl") : part)));
   return (
-    sameKey(event, key) &&
+    sameKey(event, key, apple) &&
     event.metaKey === wants.has("Meta") &&
     event.ctrlKey === wants.has("Ctrl") &&
     event.altKey === wants.has("Alt") &&
