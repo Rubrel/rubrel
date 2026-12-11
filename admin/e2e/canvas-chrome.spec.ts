@@ -58,7 +58,7 @@ test("Document clears the selection until a block is chosen again", async ({ pag
 
   // So does a block chosen in the list view.
   await path(page).getByRole("button", { name: "Document" }).click();
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   await page.getByRole("treeitem", { name: /^Hero/ }).click();
   await expect(rail(page)).toHaveAccessibleName("Hero block tools");
 });

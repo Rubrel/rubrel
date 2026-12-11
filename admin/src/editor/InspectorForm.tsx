@@ -12,7 +12,7 @@ import type { BlockSchema } from "./schema";
 // The form of the inspector, one control per schema property (lazy, in the controls chunk: the
 // inspector's frame is in the editor chunk and shows it once loaded).
 
-const inputClass = "mt-1 w-full rounded-sm border border-input bg-background px-2 py-1.5";
+const inputClass = "rubrel-input mt-1";
 
 // A link that safeUrl refuses is kept as typed, but editors are told it will not be published.
 function linkCheck(field: Field, value: unknown, id: string, helpId: string | undefined) {

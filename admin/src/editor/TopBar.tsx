@@ -95,6 +95,24 @@ function BarButton({ ref, ...props }: BarButtonProps) {
   );
 }
 
+// The header of a side panel or of the settings sidebar (K11): its title and a close button, sticky
+// at the top of the panel. It lives here, with the Lucide icons, to keep them out of the editor chunk.
+export function PanelHeader(props: {
+  title: string;
+  titleId?: string;
+  closeLabel: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="rubrel-panel-header">
+      <h2 id={props.titleId} className="rubrel-panel-title">
+        {props.title}
+      </h2>
+      <BarButton label={props.closeLabel} icon={X} align="end" onClick={props.onClose} />
+    </div>
+  );
+}
+
 const OptionsMenu = lazy(() => import("./EditorOptionsMenu"));
 
 function Options(props: { editor: Editor; registry: BlockRegistry; onHelp: () => void }) {

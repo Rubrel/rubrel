@@ -11,11 +11,12 @@ const RENDERERS = new Map<string, (props: PanelProps) => ReactNode>(
 );
 
 // The left side of the editor: the open panel, loaded on first opening.
-export function SidePanel(props: { id: string; panel: PanelDefinition } & PanelProps) {
-  const { id, panel, ...panelProps } = props;
+export function SidePanel(props: { id: string; panel: PanelDefinition; header: ReactNode } & PanelProps) {
+  const { id, panel, header, ...panelProps } = props;
   return (
     <section id={id} aria-label={t(panel.label)} className="rubrel-side-panel">
-      <Suspense fallback={<p className="text-muted-foreground">{t("editor.loading")}</p>}>
+      {header}
+      <Suspense fallback={<p className="rubrel-panel-body text-muted-foreground">{t("editor.loading")}</p>}>
         {RENDERERS.get(panel.id)?.(panelProps)}
       </Suspense>
     </section>

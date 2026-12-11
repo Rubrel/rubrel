@@ -59,7 +59,7 @@ test("typing with the document overview open stays under the latency budget", as
   await expect(page.getByRole("textbox", { name: "Content" }).locator('[data-block="section"]')).toHaveCount(
     20,
   );
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   await expect(page.getByRole("tree", { name: "Document blocks" }).getByRole("treeitem")).toHaveCount(301);
   await typingLatency(page, "editor input latency, document overview open");
 });
