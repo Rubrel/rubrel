@@ -80,15 +80,24 @@ How the two passing finalists compare on Rubrel's other criteria:
 
 A two-to-three-day spike on Tiptap 3.x validates the approach before the POC editor screen. Pass criteria:
 
-- [ ] Typing, Markdown shortcuts, the `/` menu and Enter work inside a column inside a section.
-- [ ] A paragraph can be dragged into and out of a column; selection spans blocks across columns.
-- [ ] The inspector form and the node spec are generated from a block's JSON Schema, with no hand-written form.
-- [ ] One theme block (for example a hero) is registered from outside the editor package.
-- [ ] The same JSON renders server-side in React and exports to Markdown, layout blocks included.
-- [ ] Each block keeps a stable id through edits, copy and paste, and drag and drop.
-- [ ] A 200-block page with nested columns stays fluid (input latency measured in the harness).
+- [x] Typing, Markdown shortcuts, the `/` menu and Enter work inside a column inside a section (`admin/e2e/layout.spec.ts`).
+- [x] A paragraph can be dragged into and out of a column; selection spans blocks across columns (`admin/e2e/layout.spec.ts`).
+- [x] The inspector form and the node spec are generated from a block's JSON Schema, with no hand-written form (`admin/src/editor/nodes.ts`, `inspector-fields.ts`, `admin/e2e/inspector.spec.ts`).
+- [x] One theme block (for example a hero) is registered from outside the editor package (`themes/demo/blocks/hero.schema.json`, `admin/src/demo-theme/`).
+- [x] The same JSON renders server-side in React and exports to Markdown, layout blocks included (`admin/src/editor/server.test.tsx`).
+- [x] Each block keeps a stable id through edits, copy and paste, and drag and drop (`admin/e2e/editor.spec.ts`, `layout.spec.ts`).
+- [x] A 200-block page with nested columns stays fluid: input latency p95 16 ms locally, gate at 50 ms (`admin/e2e/latency.spec.ts`).
 
 If the spike fails on a blocking criterion, this decision is reopened before the POC goes further, with Plate, extended, as the fallback.
+
+Outcome (December 2026): all seven criteria pass, so the decision stands. Findings for the POC:
+
+- The editor loads as a lazy chunk of about 138 kB brotli (budget 150 kB).
+- Block controls follow the selection, never the pointer. A first version showed Tiptap's drag handle on hover: tested in the browser, it vanished or jumped to the parent container while the pointer travelled to it, and it bundled Yjs (about 30 kB). A second version docked a toolbar at the top of the editor: it was always reachable, but far from the block on a long page. The kept design is a rail of block tools (drag, move up, move down, select parent) in the editor's left gutter, level with the current block, so it never covers text. On a block taller than the screen it slides down with the page until the block's end. The current block is outlined in the document, and Alt+F10 reaches the rail from the keyboard.
+- Containers (section, columns, column) are selected by clicking their frame or label, by the parent button, or by the block path (Section › Columns › Column › Paragraph) stuck to the bottom of the editor. A selected container ignores typing, so a keystroke cannot replace a whole column; Enter puts the cursor inside it.
+- A container's number of children and its ready-made layouts (`x-rubrel.layouts`: 50 / 50, 33 / 67, 25 / 50 / 25…) are inspector controls derived from its schema. Removing columns moves their content into the last column kept; each choice is one undo step. Column widths render as `data-width` for the front.
+- The inspector edits the same block the toolbar shows. For a block without settings, it offers the settings of the registered block around it.
+- Block links are filtered by `safeUrl` (web, mail and relative URLs only) in both React rendering and Markdown export.
 
 ## Sources
 

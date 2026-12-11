@@ -50,6 +50,7 @@ Timing: **PR** = on every pull request (and locally through `make check`); **Nig
 | Performance | Load | k6 on a dataset of 100,000 entries | Targets from the non-functional requirements | Nightly and Release | Yes |
 | Performance | Public front end | Lighthouse CI | Core Web Vitals "good", performance score ≥ 90 | PR | Yes |
 | Performance | Admin and binary size | size-limit, build check | Versioned budgets | PR | Yes |
+| Performance | Block editor input latency | Playwright, measured in the page from each input event to the next frame, on a 200-block page with nested columns (`admin/e2e/latency.spec.ts`) | p95 < 50 ms (provisional, pending Olivier's approval; measured 16 ms locally) | PR | Yes |
 | Reliability | Migrations | Up and down on a populated database | Reversible, lossless | PR | Yes |
 | Reliability | Upgrade from the previous version | Automated upgrade scenario | Data and API intact | Release | Yes |
 | Reliability | Simulated failures | Outage of database, Valkey, AI provider, storage | Controlled degradation, no data loss | Nightly | Yes |
