@@ -22,7 +22,7 @@ async function insertColumns(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("First");
   await page.keyboard.press("Enter");

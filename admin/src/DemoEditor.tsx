@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { registerDemoTheme } from "./demo-theme";
 import { largeDocument } from "./demo-theme/large-document";
+import { welcomeDocument } from "./demo-theme/welcome-document";
 import { createBlockRegistry, LazyBlockEditor, type BlockDocument } from "./editor";
 import { t } from "./i18n";
 
@@ -14,11 +15,15 @@ const initialDocument: BlockDocument = {
   content: [{ type: "paragraph" }],
 };
 
-// `?demo=large` loads a 200-block page, used by the editor latency gate.
-const startDocument = () =>
-  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "large"
-    ? largeDocument()
-    : initialDocument;
+// The demo opens on a tour of the editor written as content, as Gutenberg's demo post does.
+// `?demo=large` loads a 200-block page (the editor latency gate), `?demo=empty` an empty page (most
+// end-to-end tests).
+const startDocument = (): BlockDocument => {
+  const demo = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("demo");
+  if (demo === "large") return largeDocument();
+  if (demo === "empty") return initialDocument;
+  return welcomeDocument();
+};
 
 export default function DemoEditor() {
   const [document, setDocument] = useState(startDocument);

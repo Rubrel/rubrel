@@ -28,6 +28,8 @@ const buttonClass =
 type Current = {
   start: number;
   type: string;
+  // A heading's level, shown by the block type switcher ("Heading 2").
+  level: number | null;
   // Blocks around the current one, outermost first: the path editors climb to select a container.
   path: { pos: number; type: string }[];
 };
@@ -49,6 +51,7 @@ function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
   return {
     start: block.start,
     type: node.type.name,
+    level: typeof node.attrs.level === "number" ? node.attrs.level : null,
     path,
   };
 }
@@ -337,6 +340,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
             registry={registry}
             actions={actions}
             type={block.type}
+            level={block.level}
             label={label}
           />
         )}
@@ -433,6 +437,7 @@ function BlockSwitcher(props: {
   registry: BlockRegistry;
   actions: BlockActions;
   type: string;
+  level: number | null;
   label: string;
 }) {
   const { editor, registry, actions } = props;
@@ -466,15 +471,13 @@ function BlockSwitcher(props: {
         ];
       });
   };
-  const text = (
-    <span className="max-w-32 truncate px-1 text-sm font-medium">
-      {props.type === "heading" ? headingLabel(editor) : props.label}
-    </span>
-  );
+  // The visible name starts the accessible name (WCAG 2.5.3, label in name): "Heading 2: change…".
+  const name = props.type === "heading" ? headingLabel(props.level) : props.label;
+  const text = <span className="max-w-32 truncate px-1 text-sm font-medium">{name}</span>;
   // Every block has the switcher, as in Gutenberg: a section offers Ungroup, a column nothing yet.
   return (
     <ToolbarMenu
-      label={t("editor.toolbar.transform", { block: props.label })}
+      label={t("editor.toolbar.transform", { block: name })}
       items={transforms}
       empty={t("editor.toolbar.noTransforms")}
       kind="radio"
@@ -484,8 +487,7 @@ function BlockSwitcher(props: {
   );
 }
 
-const headingLabel = (editor: Editor) => {
-  const level = editor.state.selection.$from.parent.attrs.level as number | undefined;
+const headingLabel = (level: number | null) => {
   const target = TRANSFORM_TARGETS.find(
     (candidate) => candidate.type === "heading" && candidate.level === level,
   );

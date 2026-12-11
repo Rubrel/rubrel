@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
 });
 
