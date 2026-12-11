@@ -4,7 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 // Spec: ADR-0037 (inserter panel, block appender, placeholder and theme patterns; parity lot C).
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 const toggle = (page: Page) =>
-  page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: "Block inserter" });
+  page
+    .getByRole("toolbar", { name: "Editor tools" })
+    .getByRole("button", { name: "Block inserter", exact: true });
 const panel = (page: Page) => page.getByRole("region", { name: "Block inserter" });
 const search = (page: Page) => panel(page).getByRole("combobox", { name: "Search" });
 const quick = (page: Page) => page.getByRole("dialog", { name: "Add block" });

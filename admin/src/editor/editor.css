@@ -102,27 +102,197 @@
   min-block-size: 0;
 }
 
+/* Side panels and the settings sidebar (K11): one width (the inspector's token), a sticky header
+   with the title and a close button, then the panel's content. */
 .rubrel-side-panel,
 .rubrel-inspector {
   flex: none;
-  inline-size: 18rem;
+  inline-size: var(--inspector-width);
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--card);
-  padding: var(--space-4);
 }
 
 .rubrel-side-panel {
-  border-inline-end: 1px solid var(--border);
+  border-inline-end: var(--rule-width) solid var(--border);
 }
 
 .rubrel-inspector {
-  border-inline-start: 1px solid var(--border);
+  border-inline-start: var(--rule-width) solid var(--border);
+}
+
+.rubrel-side-panel > :not(.rubrel-panel-header),
+.rubrel-inspector > :not(.rubrel-panel-header) {
+  padding: var(--space-4);
+}
+
+.rubrel-panel-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--topbar-height);
+  margin: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4) var(--space-2);
+  border-block-end: var(--rule-width) solid var(--border);
+  background: var(--card);
+}
+
+.rubrel-panel-title {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabs (the inserter, the document overview): text tabs over a rule, the selected one marked in
+   cinnabar underneath. */
+.rubrel-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.rubrel-tab {
+  flex: 1;
+  min-block-size: var(--control-height);
+  margin-block-end: calc(-1 * var(--rule-width));
+  padding-inline: var(--space-3);
+  border-block-end: 2px solid transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.rubrel-tab:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.rubrel-tab[aria-selected="true"] {
+  border-block-end-color: var(--primary);
+  color: var(--foreground);
+}
+
+.rubrel-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Fields: shadcn's input and select, on the theme's tokens. */
+.rubrel-input {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--text-body);
+}
+
+.rubrel-input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.rubrel-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+select.rubrel-input {
+  cursor: pointer;
+}
+
+textarea.rubrel-input {
+  padding-block: var(--space-2);
+}
+
+.rubrel-button-secondary {
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: var(--text-body);
+}
+
+.rubrel-button-secondary:hover {
+  background: var(--muted);
+}
+
+.rubrel-button-secondary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Collapsible sections (the settings, the outline), opened by default: the chevron turns. */
+.rubrel-section + .rubrel-section {
+  border-block-start: var(--rule-width) solid var(--border);
+  padding-block-start: var(--space-3);
+}
+
+.rubrel-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--control-height);
+  margin-block-end: var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: var(--text-body);
+  font-weight: 600;
+  list-style: none;
+}
+
+.rubrel-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rubrel-section > summary::after {
+  content: "";
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  margin-inline-end: var(--space-2);
+  border-block-end: 1.5px solid currentcolor;
+  border-inline-end: 1.5px solid currentcolor;
+  rotate: 45deg;
+  transition: rotate 120ms ease-out;
+}
+
+.rubrel-section:not([open]) > summary::after {
+  rotate: -45deg;
+}
+
+.rubrel-section > summary:hover {
+  color: var(--primary);
+}
+
+.rubrel-section > summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubrel-section > summary::after {
+    transition: none;
+  }
 }
 
 /* The page keeps its width when a panel opens: where the page (42rem plus the canvas padding) and
-   the open sidebars do not fit side by side, a panel opens over the canvas instead of squeezing it.
-   Small screens get the inspector over the canvas too. */
-@media (width < 80rem) {
+   the open sidebars (20rem each) do not fit side by side, a panel opens over the canvas instead of
+   squeezing it. Small screens get the inspector over the canvas too. */
+@media (width < 84rem) {
   .rubrel-workspace-body:has(> .rubrel-inspector) > .rubrel-side-panel {
     position: absolute;
     inset-block: 0;
@@ -132,7 +302,7 @@
   }
 }
 
-@media (width < 62rem) {
+@media (width < 64rem) {
   .rubrel-side-panel {
     position: absolute;
     inset-block: 0;
@@ -734,4 +904,13 @@
   color: var(--card);
   font-size: var(--text-label);
   white-space: nowrap;
+}
+
+/* On a phone a panel takes the whole width over the canvas, as Gutenberg's, rather than leaving a
+   sliver of the page beside it. */
+@media (width < 30rem) {
+  .rubrel-side-panel,
+  .rubrel-inspector {
+    inline-size: 100%;
+  }
 }

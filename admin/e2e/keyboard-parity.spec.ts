@@ -48,7 +48,7 @@ test("Mod+G groups the selected blocks", async ({ page }) => {
 });
 
 test("Mod+Shift+, shows and hides the settings sidebar from the text", async ({ page }) => {
-  const settings = page.getByRole("button", { name: "Settings" });
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
   await expect(settings).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("ControlOrMeta+Shift+Comma");
   await expect(settings).toHaveAttribute("aria-pressed", "false");
@@ -104,7 +104,7 @@ test("Alt+L in the list view collapses every branch but the focused block's", as
   await page.keyboard.type("/columns");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Inside");
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   const tree = page.getByRole("tree", { name: "Document blocks" });
   const columns = tree.getByRole("treeitem", { name: /^Columns/ });
   const column = tree.getByRole("treeitem", { name: /^Column$/ });

@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 // the side panels open over the canvas instead of squeezing the page.
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 const settings = (page: Page) =>
-  page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: "Settings" });
+  page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: "Settings", exact: true });
 const inspector = (page: Page) => page.locator(".rubrel-inspector");
 const pageWidth = async (page: Page) => (await page.locator(".rubrel-page").boundingBox())?.width ?? 0;
 
@@ -49,7 +49,7 @@ test("on a small screen the inspector starts closed and panels open over the pag
   expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
   await settings(page).click();
 
-  await page.getByRole("button", { name: "Block inserter" }).click();
+  await page.getByRole("button", { name: "Block inserter", exact: true }).click();
   await expect(page.locator(".rubrel-side-panel")).toBeVisible();
   expect(await pageWidth(page)).toBe(width);
 });

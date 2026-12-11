@@ -53,6 +53,10 @@ export const en = {
   "editor.overview.listView": "List view",
   "editor.overview.outline": "Outline",
   "editor.overview.close": "Close document overview",
+  "editor.inserter.close": "Close block inserter",
+  "editor.inspector.close": "Close settings",
+  "editor.inspector.section": "Settings",
+  "editor.stats.title": "Statistics",
   "editor.listView.label": "Document blocks",
   "editor.listView.help":
     "Arrows browse, Enter edits a block, Shift selects several, Alt+Shift+arrows move, Shift+F10 opens the block menu.",

@@ -71,7 +71,8 @@ function SearchList(props: {
         aria-activedescendant={current >= 0 ? optionId(current) : undefined}
         // The inserter opens to search: focus goes to the box, as in Gutenberg.
         autoFocus
-        className="w-full rounded-sm border border-input bg-background px-2 py-1.5"
+        className="rubrel-input"
+        placeholder={t("editor.inserter.search")}
         value={props.query}
         onChange={(event) => {
           props.onQuery(event.target.value);
@@ -112,8 +113,7 @@ function SearchList(props: {
 const TABS = ["blocks", "patterns"] as const;
 type Tab = (typeof TABS)[number];
 
-const tabClass =
-  "flex-1 rounded-sm border border-input px-2 py-1 text-sm hover:bg-accent aria-selected:border-ring aria-selected:bg-accent aria-selected:font-medium";
+const tabClass = "rubrel-tab";
 
 // The inserter panel, like Gutenberg's: blocks by category and the theme's patterns, with a search.
 // A choice is inserted next to the current block and the panel stays open for the next one.
@@ -145,7 +145,12 @@ export default function InserterPanel({ editor, registry, close }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="tablist" aria-label={t("editor.inserter.label")} className="flex gap-1" onKeyDown={onTabKey}>
+      <div
+        role="tablist"
+        aria-label={t("editor.inserter.label")}
+        className="rubrel-tabs"
+        onKeyDown={onTabKey}
+      >
         {TABS.map((name) => (
           <button
             key={name}

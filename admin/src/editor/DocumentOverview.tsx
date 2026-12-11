@@ -117,38 +117,45 @@ function Outline({
   ];
   return (
     <div className="flex flex-col gap-3">
-      <dl aria-label={t("editor.stats.label")} className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-        {figures.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-end tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <h3 className="text-sm font-medium">{t("editor.outline.headings")}</h3>
-      {headings.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("editor.outline.empty")}</p>
-      ) : (
-        <ol className="flex flex-col text-sm">
-          {headings.map((heading, index) => (
-            <li key={index} style={{ paddingInlineStart: `${(heading.level - 1) * 0.75}rem` }}>
-              <button
-                type="button"
-                className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-start hover:bg-accent"
-                onClick={() => select(index)}
-              >
-                <span className="text-muted-foreground">
-                  {t("editor.outline.level", { level: heading.level })}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {heading.text || t("editor.outline.emptyHeading")}
-                </span>
-              </button>
-              {heading.skipped && <p className="px-1 text-sm text-warning">{t("editor.outline.skipped")}</p>}
-            </li>
+      <details open className="rubrel-section">
+        <summary>{t("editor.stats.title")}</summary>
+        <dl aria-label={t("editor.stats.label")} className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+          {figures.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-end tabular-nums">{value}</dd>
+            </div>
           ))}
-        </ol>
-      )}
+        </dl>
+      </details>
+      <details open className="rubrel-section">
+        <summary>{t("editor.outline.headings")}</summary>
+        {headings.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("editor.outline.empty")}</p>
+        ) : (
+          <ol className="flex flex-col text-sm">
+            {headings.map((heading, index) => (
+              <li key={index} style={{ paddingInlineStart: `${(heading.level - 1) * 0.75}rem` }}>
+                <button
+                  type="button"
+                  className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-start hover:bg-accent"
+                  onClick={() => select(index)}
+                >
+                  <span className="text-muted-foreground">
+                    {t("editor.outline.level", { level: heading.level })}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {heading.text || t("editor.outline.emptyHeading")}
+                  </span>
+                </button>
+                {heading.skipped && (
+                  <p className="px-1 text-sm text-warning">{t("editor.outline.skipped")}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
     </div>
   );
 }
@@ -160,7 +167,7 @@ const TABS = [
 
 // Gutenberg's document overview: the list view (block tree) and the outline (headings, counts),
 // in WAI-ARIA tabs. A lazy chunk, loaded when the panel first opens.
-export default function DocumentOverview({ editor, registry, close, openBlockMenu }: PanelProps) {
+export default function DocumentOverview({ editor, registry, openBlockMenu }: PanelProps) {
   const overview = useOverview(editor, registry);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("list");
   const base = useId();
@@ -194,19 +201,12 @@ export default function DocumentOverview({ editor, registry, close, openBlockMen
   };
   return (
     <div ref={root} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">{t("editor.overview.panel")}</h2>
-        <button
-          type="button"
-          className="flex size-8 items-center justify-center rounded-sm hover:bg-accent"
-          aria-label={t("editor.overview.close")}
-          title={t("editor.overview.close")}
-          onClick={close}
-        >
-          <span aria-hidden="true">×</span>
-        </button>
-      </div>
-      <div role="tablist" aria-label={t("editor.overview.panel")} className="flex gap-1" onKeyDown={onTabKey}>
+      <div
+        role="tablist"
+        aria-label={t("editor.overview.panel")}
+        className="rubrel-tabs"
+        onKeyDown={onTabKey}
+      >
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -216,7 +216,7 @@ export default function DocumentOverview({ editor, registry, close, openBlockMen
             aria-selected={tab === item.id}
             aria-controls={`${base}-panel-${item.id}`}
             tabIndex={tab === item.id ? 0 : -1}
-            className="rounded-sm px-2 py-1 text-sm hover:bg-accent aria-selected:bg-accent aria-selected:font-medium"
+            className="rubrel-tab"
             onClick={() => setTab(item.id)}
           >
             {t(item.label)}

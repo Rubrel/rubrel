@@ -19,7 +19,7 @@ test("the list view shows the blocks, follows the editor and selects blocks with
   page,
 }) => {
   await write(page, "One", "Two", "Three");
-  const toggle = page.getByRole("button", { name: "Document overview" });
+  const toggle = page.getByRole("button", { name: "Document overview", exact: true });
   await expect(toggle).toHaveAttribute("aria-keyshortcuts", "Shift+Alt+O");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
@@ -79,7 +79,7 @@ test("containers expand and collapse with the arrow keys", async ({ page }) => {
   await page.keyboard.type("/columns");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Inside");
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   const columns = tree(page).getByRole("treeitem", { name: /^Columns/ });
   await expect(columns).toHaveAttribute("aria-expanded", "true");
   await expect(columns).toHaveAttribute("aria-level", "1");
@@ -103,7 +103,7 @@ test("containers expand and collapse with the arrow keys", async ({ page }) => {
 
 test("drag and drop in the list view moves a block and keeps its id", async ({ page }) => {
   await write(page, "One", "Two", "Three");
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   const id = await editor(page).locator("p", { hasText: "One" }).getAttribute("data-id");
   const target = await row(page, "Paragraph Three").boundingBox();
   if (!target) throw new Error("no row");
@@ -196,7 +196,7 @@ test("the remove chord removes every selected block", async ({ page }) => {
 test("Gutenberg's overview chord toggles the document overview, listed in the help", async ({ page }) => {
   await write(page, "One");
   const apple = await page.evaluate(() => /Mac/.test(navigator.platform));
-  const toggle = page.getByRole("button", { name: "Document overview" });
+  const toggle = page.getByRole("button", { name: "Document overview", exact: true });
   await page.keyboard.press(apple ? "Control+Alt+o" : "Shift+Alt+o");
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press(apple ? "Control+Alt+o" : "Shift+Alt+o");
@@ -238,7 +238,7 @@ test("the outline lists headings, flags skipped levels and counts the text", asy
 
 test("the open document overview has no serious or critical axe violation", async ({ page }) => {
   await write(page, "One", "Two");
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   await expect(tree(page)).toBeVisible();
   for (const tab of ["List view", "Outline"]) {
     await page.getByRole("tab", { name: tab }).click();
@@ -272,7 +272,7 @@ test("Shift+arrows extend from the current block; closing the panel gives focus 
 
 test("selecting a far block from the list view scrolls the editor to it", async ({ page }) => {
   await page.goto("/?demo=large");
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   await row(page, "Heading Section 20").click();
   await expect(page.getByRole("heading", { name: "Section 20" })).toBeInViewport();
   await page.keyboard.press("Home");

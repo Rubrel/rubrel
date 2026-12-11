@@ -36,6 +36,7 @@ import { SlashMenu } from "./SlashMenu";
 import { TOP_BAR } from "./top-bar-module";
 import type { BlockDocument, BlockEditorProps } from "./types";
 // Lot A: block actions menu, transforms and the keyboard shortcuts help.
+import { t } from "../i18n";
 import { EDIT_BLOCK_ACTIONS } from "./block-edit";
 import { GROUP_BLOCK_ACTIONS } from "./block-group";
 import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
@@ -61,6 +62,18 @@ const HISTORY: [string, (editor: Editor) => boolean][] = [
 // it (use() suspends under LazyBlockEditor's fallback), so the bar never pops in late. Should it
 // fail to load, the editor shows without it and the next render tries again.
 const topBarLoading = TOP_BAR.load().catch(() => undefined);
+
+// A panel's header with its close button, from the top bar's chunk (none while it is missing).
+function panelHeader(
+  topBar: ReturnType<typeof TOP_BAR.use>,
+  title: string,
+  closeLabel: string,
+  onClose: () => void,
+  titleId?: string,
+) {
+  if (!topBar) return null;
+  return <topBar.PanelHeader title={title} titleId={titleId} closeLabel={closeLabel} onClose={onClose} />;
+}
 
 const WIDE = "(min-width: 48rem)";
 const INSPECTOR_KEY = "rubrel.editor.inspector";
@@ -144,6 +157,10 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
     setSettings(!settings);
     rememberInspector(!settings);
   };
+  const closeSettings = () => {
+    toggleSettings();
+    editor?.commands.focus();
+  };
   const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
   const close = () => {
     setOpen(null);
@@ -193,7 +210,7 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
           back={back}
         />
       ) : (
-        // Holds the bar's place while it loads (it normally comes with the editor: lazy.tsx).
+        // Holds the bar's place should its chunk fail to load (it normally comes with the editor).
         <div className="rubrel-top-bar" />
       )}
       <div className="rubrel-workspace-body">
@@ -206,6 +223,7 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
             actions={actions}
             close={close}
             openBlockMenu={setMenuRequest}
+            header={panelHeader(topBar, t(panel.label), t(panel.closeLabel), close)}
           />
         )}
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
@@ -219,7 +237,16 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
             {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
-        {editor && settings && <Inspector id={inspectorId} editor={editor} registry={registry} />}
+        {editor && settings && (
+          <Inspector
+            id={inspectorId}
+            editor={editor}
+            registry={registry}
+            header={(title, titleId) =>
+              panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
+            }
+          />
+        )}
       </div>
       {/* The footer: the block path under the canvas, as Gutenberg's. */}
       {editor && <BlockPath editor={editor} registry={registry} />}

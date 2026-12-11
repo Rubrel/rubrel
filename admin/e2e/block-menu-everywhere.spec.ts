@@ -100,7 +100,7 @@ test("Shift+F10 opens the block menu at the caret; Escape gives the text its foc
 });
 
 test("list view rows open the block menu: right-click, the row button and Shift+F10", async ({ page }) => {
-  await page.getByRole("button", { name: "Document overview" }).click();
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
   const tree = page.getByRole("tree", { name: "Document blocks" });
   const row = (text: string) => tree.getByRole("treeitem", { name: `Paragraph ${text}` });
   await row("One").click({ button: "right" });

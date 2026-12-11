@@ -20,6 +20,8 @@ export type PanelProps = {
 export type PanelDefinition = {
   id: string;
   label: MessageKey;
+  // Name of the close button in the panel's header.
+  closeLabel: MessageKey;
   // Tiptap key notation, toggles the panel from the text.
   shortcut?: string;
   // More chords, as for block actions (block-actions.ts): Gutenberg's where ours differ.
@@ -33,6 +35,7 @@ export const PANELS: readonly PanelDefinition[] = [
   {
     id: "inserter",
     label: "editor.inserter.label",
+    closeLabel: "editor.inserter.close",
     shortcut: "Mod-Shift-Enter",
     load: () => import("./Inserter"),
   },
@@ -41,6 +44,7 @@ export const PANELS: readonly PanelDefinition[] = [
   {
     id: "overview",
     label: "editor.overview.panel",
+    closeLabel: "editor.overview.close",
     shortcut: "Shift-Alt-o",
     aliases: ["Access-o"],
     load: () => import("./DocumentOverview"),
