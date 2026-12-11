@@ -1,27 +1,13 @@
 import type { Editor } from "@tiptap/core";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { t } from "../i18n";
-import { blockLink, inText } from "./formatting";
+import { blockLink, inText, removeLink, setBlockLink } from "./formatting";
 import type { BlockRegistry } from "./registry";
 import { linkFromInput, linkRel } from "./link";
 import { safeUrl } from "./safe-url";
 
-const setBlockLink = (
-  chain: ReturnType<typeof inText>,
-  target: NonNullable<ReturnType<typeof blockLink>>,
-  href: string,
-) => chain.command(({ tr }) => !!tr.setNodeAttribute(target.pos, target.key, href));
-
 const actionClass = "rounded-sm px-2 py-1 text-sm hover:bg-accent";
 const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-sm";
-
-function removeLink(editor: Editor, registry: BlockRegistry) {
-  const target = blockLink(editor.state, registry);
-  const chain = inText(editor);
-  if (target) setBlockLink(chain, target, "");
-  else chain.extendMarkRange("link").unsetLink();
-  chain.run();
-}
 
 // What a click in a link shows, as in Gutenberg: the address, which opens in a new tab, then edit
 // and remove. It keeps the caret in the text; Mod-k reaches the same actions from the keyboard.

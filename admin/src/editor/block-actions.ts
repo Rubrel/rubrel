@@ -171,6 +171,10 @@ export function actionShortcuts(
   );
   return [...new Set(all)];
 }
+// Punctuation keys read from their place on the keyboard when Shift changes the character
+// (Shift+, types "<" on a US layout).
+const KEY_CODES: Record<string, string> = { ",": "Comma" };
+
 const KEY_NAMES: Record<string, string> = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
 
 // "Mod-Shift-d" → "⌘⇧D" on Apple devices, "Ctrl+Shift+D" elsewhere: for menus and the help dialog.
@@ -214,6 +218,17 @@ export function ariaShortcut(shortcut: string, platform = globalThis.navigator?.
     .join("+");
 }
 
+function sameKey(event: Parameters<typeof matchesShortcut>[0], key: string): boolean {
+  // With Alt, macOS types another character (Alt-o gives "ø"): the key's letter in the current
+  // layout (keyCode, as ProseMirror reads it) decides then, so Z stays Z on AZERTY and QWERTZ.
+  const letter = event.keyCode ? String.fromCharCode(event.keyCode) : event.code?.slice(3);
+  return (
+    event.key.toLowerCase() === key.toLowerCase() ||
+    (event.altKey && key.length === 1 && letter?.toLowerCase() === key.toLowerCase()) ||
+    (KEY_CODES[key] !== undefined && event.code === KEY_CODES[key])
+  );
+}
+
 // Whether a key event is the given shortcut, for shortcuts handled outside ProseMirror (panels).
 export function matchesShortcut(
   event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> & {
@@ -227,14 +242,8 @@ export function matchesShortcut(
   const key = parts.pop() ?? "";
   const apple = APPLE.test(platform);
   const wants = new Set(parts.map((part) => (part === "Mod" ? (apple ? "Meta" : "Ctrl") : part)));
-  // With Alt, macOS types another character (Alt-o gives "ø"): the key's letter in the current
-  // layout (keyCode, as ProseMirror reads it) decides then, so Z stays Z on AZERTY and QWERTZ.
-  const letter = event.keyCode ? String.fromCharCode(event.keyCode) : event.code?.slice(3);
-  const sameKey =
-    event.key.toLowerCase() === key.toLowerCase() ||
-    (event.altKey && key.length === 1 && letter?.toLowerCase() === key.toLowerCase());
   return (
-    sameKey &&
+    sameKey(event, key) &&
     event.metaKey === wants.has("Meta") &&
     event.ctrlKey === wants.has("Ctrl") &&
     event.altKey === wants.has("Alt") &&

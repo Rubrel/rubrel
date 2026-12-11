@@ -147,8 +147,12 @@ export function slashMenu(registry: BlockRegistry, store: MenuStore) {
           editor: this.editor,
           pluginKey: new PluginKey("slashMenu"),
           char: "/",
-          // Blocks are inserted between blocks, never inside a table cell or a button label.
-          allow: ({ state, range }) => state.doc.resolve(range.from).parent.type.isInGroup("block"),
+          // Blocks are inserted between blocks, never inside a table cell or a button label. As in
+          // Gutenberg, "/" opens the menu at the start of a block only: "and/or" mid-sentence does not.
+          allow: ({ state, range }) => {
+            const $from = state.doc.resolve(range.from);
+            return $from.parent.type.isInGroup("block") && range.from === $from.start();
+          },
           items: ({ query }) => filterItems(items, query),
           command: ({ editor, range, props }) => insert(editor, range, props),
           render: () => ({

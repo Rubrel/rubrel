@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { largeDocument } from "../demo-theme/large-document";
 import { registerDemoTheme } from "../demo-theme";
 import {
+  collapseOthers,
   blockExcerpt,
   blockExcerpts,
   changesTextOnly,
@@ -154,5 +155,14 @@ describe("moveBlockToTransaction", () => {
     expect(moveBlockToTransaction(state, [1], [1, 0, 0], "after")).toBeNull();
     expect(moveBlockToTransaction(state, [0], [1], "before")).toBeNull();
     expect(moveBlockToTransaction(state, [1, 1, 0], [0], "after")).toBeNull();
+  });
+});
+
+// Spec: ADR-0037, K1 (G27): Alt+L in the list view keeps only the focused block's branch open.
+describe("collapseOthers", () => {
+  const tree = deriveBlockTree(doc, registry);
+  it("collapses every container but the ancestors of the block", () => {
+    expect([...collapseOthers(tree, "r1")]).toEqual(["c1"]);
+    expect([...collapseOthers(tree, "a")].sort()).toEqual(["c1", "c2", "cols"]);
   });
 });

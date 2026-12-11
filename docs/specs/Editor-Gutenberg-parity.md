@@ -72,8 +72,8 @@ Notes on inline formatting (lot B):
 | Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept |
 | Group, ungroup                                             | Done    | Into a section; ungroup a section or a group            |
 | Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Done    | Headings 1 to 3; text kept, id kept when one-to-one     |
-| Gutenberg keyboard shortcuts and their help dialog         | Done    | Exact chords, Gutenberg's too (C1, C9); help lazy       |
-| Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`        |
+| Gutenberg keyboard shortcuts and their help dialog         | Done    | Exact chords, Gutenberg's too (C1, C9, K1, note 4); help lazy |
+| Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`; `/` at a block start only (K1) |
 | Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
 | Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
@@ -83,6 +83,13 @@ Notes on inline formatting (lot B):
 | Block styles and variations                                | Later   | Schema extension                                        |
 | Copy styles, paste styles                                  | Later   |                                                         |
 | Rename blocks in the list view                             | Later   | After D                                                 |
+
+Note 4 (K1): Gutenberg's chords added in K1. `Mod-g` groups the selected blocks. Access+0 to Access+6
+(`⌃⌥` on macOS, `⇧⌥` elsewhere) turn a paragraph or heading into a heading of that level, or back
+to a paragraph; StarterKit's `Mod-Alt-0`…`6` stay. `Mod-Shift-,` toggles the settings sidebar.
+`Mod-Shift-k` removes a link. Access+X toggles inline code (Gutenberg's chord is the access one, not
+`⌘⌥X` as the comparison said); `Mod-e` stays. `Alt-l` in the list view collapses the other branches.
+`Mod-a` selects the block's text first, then all blocks. All of them are listed in the help.
 
 ## Editor chrome
 

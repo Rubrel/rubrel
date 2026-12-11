@@ -12,17 +12,20 @@ import {
   type KeyboardEvent,
 } from "react";
 import { t } from "../i18n";
+import { matchesShortcut } from "./block-actions";
 import { blockLabel } from "./block-label";
 import { selectBlocks } from "./block-range";
 import type { Overview } from "./DocumentOverview";
 import {
   blockExcerpts,
+  collapseOthers,
   moveBlockToTransaction,
   posAtPath,
   visibleRows,
   type TreeNode,
   type TreeRow,
 } from "./document-tree";
+import { COLLAPSE_OTHERS } from "./editor-chords";
 import type { BlockRegistry } from "./registry";
 
 type Side = "before" | "after";
@@ -353,6 +356,11 @@ export function ListView({
     if (event.altKey && event.shiftKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
       move(row, event.key === "ArrowUp" ? "up" : "down");
+      return;
+    }
+    if (matchesShortcut(event, COLLAPSE_OTHERS)) {
+      event.preventDefault();
+      setCollapsed(collapseOthers(tree, row.node.key));
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
