@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { LazyBlockEditor, type BlockDocument } from "./editor";
+import { registerDemoTheme } from "./demo-theme";
+import { createBlockRegistry, LazyBlockEditor, type BlockDocument } from "./editor";
 import { t } from "./i18n";
+
+const registry = createBlockRegistry();
+registerDemoTheme(registry);
 
 const initialDocument: BlockDocument = {
   type: "doc",
@@ -16,7 +20,12 @@ export function App() {
       <h1 className="font-display text-title-1">{t("app.title")}</h1>
       <p className="mt-4 text-muted-foreground">{t("app.harnessNotice")}</p>
       <div className="mt-6">
-        <LazyBlockEditor value={document} onChange={setDocument} label={t("editor.label")} />
+        <LazyBlockEditor
+          value={document}
+          onChange={setDocument}
+          label={t("editor.label")}
+          registry={registry}
+        />
       </div>
     </main>
   );

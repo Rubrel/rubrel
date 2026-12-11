@@ -2,3 +2,5 @@
 // so the editor library can change without touching the rest of the admin (ADR 0037).
 export { LazyBlockEditor } from "./lazy";
 export type { BlockDocument, BlockEditorProps } from "./types";
+export { createBlockRegistry, type BlockRegistry } from "./registry";
+export type { BlockSchema, PropertySchema } from "./schema";

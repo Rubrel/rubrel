@@ -3,6 +3,8 @@ import UniqueID from "@tiptap/extension-unique-id";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import { MarkdownPaste } from "./markdown-paste";
+import { nodeFromBlock } from "./nodes";
+import { assertResolvable, type BlockRegistry } from "./registry";
 
 // Block-level node types that carry a stable id (ADR 0037, ADR 0024): AI provenance and
 // comments are attached to these ids, so they must survive edits, drag and drop and undo.
@@ -18,14 +20,17 @@ export const IDENTIFIED_BLOCKS = [
 
 // Extensions shared by the interactive editor, the static renderer and the Markdown export,
 // so the three never disagree on the document schema.
-export function coreExtensions(): Extensions {
+export function coreExtensions(registry: BlockRegistry): Extensions {
+  assertResolvable(registry);
+  const blocks = registry.list();
   return [
     StarterKit.configure({ link: { openOnClick: false } }),
     Markdown,
-    UniqueID.configure({ types: IDENTIFIED_BLOCKS }),
+    ...blocks.map(nodeFromBlock),
+    UniqueID.configure({ types: [...IDENTIFIED_BLOCKS, ...blocks.map((schema) => schema["x-rubrel"].name)] }),
   ];
 }
 
-export function editingExtensions(): Extensions {
-  return [...coreExtensions(), MarkdownPaste];
+export function editingExtensions(registry: BlockRegistry): Extensions {
+  return [...coreExtensions(registry), MarkdownPaste];
 }
