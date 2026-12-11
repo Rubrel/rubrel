@@ -1,4 +1,5 @@
 import { Extension, type Editor } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { t, type MessageKey } from "../i18n";
 import { blockLabel } from "./block-label";
 import { locateBlock } from "./move-block";
@@ -24,6 +25,9 @@ export type BlockAction = {
   group: BlockActionGroup;
   // Tiptap key notation ("Mod-Shift-d", "Alt-Shift-ArrowUp"); Mod is ⌘ on Apple, Ctrl elsewhere.
   shortcut?: string;
+  // More chords for the same action, Gutenberg's where ours differ. "Access" is Gutenberg's access
+  // modifier: ⌃⌥ on Apple, Shift+Alt elsewhere.
+  aliases?: readonly string[];
   // Shown on the block toolbar only where it applies (actions on a range of blocks), instead of disabled.
   contextual?: boolean;
   enabled: (context: BlockActionContext) => boolean;
@@ -41,12 +45,16 @@ export function createBlockActions(initial: readonly BlockAction[] = []): BlockA
   const shortcuts = new Map<string, string>();
   const registerOne = (action: BlockAction) => {
     if (actions.has(action.id)) throw new Error(`block action "${action.id}" is already registered`);
-    const owner = action.shortcut ? shortcuts.get(action.shortcut) : undefined;
-    if (action.shortcut && owner) {
-      throw new Error(`block action "${action.id}": shortcut ${action.shortcut} is taken by "${owner}"`);
+    // Both platforms are checked: an alias may only collide once its access modifier is resolved.
+    const keys = [...actionShortcuts(action, "MacIntel"), ...actionShortcuts(action, "")];
+    for (const key of keys) {
+      const owner = shortcuts.get(key);
+      if (owner && owner !== action.id) {
+        throw new Error(`block action "${action.id}": shortcut ${key} is taken by "${owner}"`);
+      }
     }
     actions.set(action.id, action);
-    if (action.shortcut) shortcuts.set(action.shortcut, action.id);
+    keys.forEach((key) => shortcuts.set(key, action.id));
   };
   initial.forEach(registerOne);
   return { register: registerOne, list: () => [...actions.values()], get: (id) => actions.get(id) };
@@ -77,6 +85,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
     icon: "↑",
     group: "toolbar",
     shortcut: "Alt-Shift-ArrowUp",
+    aliases: ["Mod-Shift-Alt-t"],
     enabled: ({ block }) => block.index > 0,
     run: ({ editor }) => editor.chain().focus().moveBlock("up").run(),
   },
@@ -86,6 +95,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
     icon: "↓",
     group: "toolbar",
     shortcut: "Alt-Shift-ArrowDown",
+    aliases: ["Mod-Shift-Alt-y"],
     // A range of blocks (block-range.ts) moves as one: its last block must have a next sibling.
     enabled: (context) => context.block.index + (context.block.count ?? 1) < siblings(context),
     run: ({ editor }) => editor.chain().focus().moveBlock("down").run(),
@@ -111,23 +121,47 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
 ];
 
 // Binds every action that has a shortcut. A shortcut does nothing (and lets the key through)
-// when its action does not apply to the current block.
+// when its action does not apply to the current block. Chords are matched exactly: ProseMirror's
+// keymap would also run Mod-Alt-t for Mod-Shift-Alt-t (it retries a letter without Shift), which
+// inserted a block where Gutenberg's habit is to move it.
 export function blockActionsExtension(actions: BlockActions, registry: BlockRegistry) {
   return Extension.create({
     name: "blockActions",
-    addKeyboardShortcuts() {
+    addProseMirrorPlugins() {
       const editor = this.editor;
-      return Object.fromEntries(
-        actions
-          .list()
-          .filter((action) => action.shortcut)
-          .map((action) => [action.shortcut, () => runBlockAction(action, editor, registry)]),
-      );
+      return [
+        new Plugin({
+          key: new PluginKey("blockActions"),
+          props: {
+            handleKeyDown: (_view, event) => {
+              const action = actions
+                .list()
+                .find((candidate) =>
+                  actionShortcuts(candidate).some((shortcut) => matchesShortcut(event, shortcut)),
+                );
+              return action !== undefined && runBlockAction(action, editor, registry);
+            },
+          },
+        }),
+      ];
     },
   });
 }
 
 const APPLE = /Mac|iPhone|iPad/;
+
+// Every chord of an action on this platform, its own shortcut first, without repeats ("Access-z"
+// is "Shift-Alt-z" outside Apple devices).
+export function actionShortcuts(
+  action: Pick<BlockAction, "shortcut" | "aliases">,
+  platform = globalThis.navigator?.platform ?? "",
+): string[] {
+  const access = APPLE.test(platform) ? "Ctrl-Alt" : "Shift-Alt";
+  const all = [action.shortcut, ...(action.aliases ?? [])].flatMap((shortcut) =>
+    shortcut ? [shortcut.replace("Access", access)] : [],
+  );
+  return [...new Set(all)];
+}
 const KEY_NAMES: Record<string, string> = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
 
 // "Mod-Shift-d" → "⌘⇧D" on Apple devices, "Ctrl+Shift+D" elsewhere: for menus and the help dialog.
@@ -173,7 +207,10 @@ export function ariaShortcut(shortcut: string, platform = globalThis.navigator?.
 
 // Whether a key event is the given shortcut, for shortcuts handled outside ProseMirror (panels).
 export function matchesShortcut(
-  event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> & { code?: string },
+  event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> & {
+    code?: string;
+    keyCode?: number;
+  },
   shortcut: string,
   platform = globalThis.navigator?.platform ?? "",
 ): boolean {
@@ -181,10 +218,12 @@ export function matchesShortcut(
   const key = parts.pop() ?? "";
   const apple = APPLE.test(platform);
   const wants = new Set(parts.map((part) => (part === "Mod" ? (apple ? "Meta" : "Ctrl") : part)));
-  // With Alt, macOS types another character (Alt-o gives "ø"): the physical key decides then.
+  // With Alt, macOS types another character (Alt-o gives "ø"): the key's letter in the current
+  // layout (keyCode, as ProseMirror reads it) decides then, so Z stays Z on AZERTY and QWERTZ.
+  const letter = event.keyCode ? String.fromCharCode(event.keyCode) : event.code?.slice(3);
   const sameKey =
     event.key.toLowerCase() === key.toLowerCase() ||
-    (event.altKey && event.code === `Key${key.toUpperCase()}`);
+    (event.altKey && key.length === 1 && letter?.toLowerCase() === key.toLowerCase());
   return (
     sameKey &&
     event.metaKey === wants.has("Meta") &&

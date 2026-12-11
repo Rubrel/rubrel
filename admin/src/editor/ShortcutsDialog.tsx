@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from "react";
 import { t, type MessageKey } from "../i18n";
-import { actionLabel, formatShortcut, type BlockActions } from "./block-actions";
+import { actionLabel, actionShortcuts, formatShortcut, type BlockActions } from "./block-actions";
 import { PANELS } from "./panels";
 import { HELP_SHORTCUTS } from "./shortcuts-help";
 
@@ -58,7 +58,7 @@ function sections(actions: BlockActions): { title: MessageKey; rows: Row[] }[] {
   const blocks = actions
     .list()
     .filter((action) => action.shortcut)
-    .map((action) => ({ label: actionLabel(action, null), keys: [action.shortcut ?? ""] }));
+    .map((action) => ({ label: actionLabel(action, null), keys: actionShortcuts(action) }));
   return [
     { title: "editor.shortcuts.global", rows: editor },
     { title: "editor.shortcuts.blocks", rows: blocks },

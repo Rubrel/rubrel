@@ -175,6 +175,7 @@ export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
       icon: "⌫",
       group: "remove",
       shortcut: "Shift-Alt-z",
+      aliases: ["Access-z"],
     },
     removeTransaction,
   ),

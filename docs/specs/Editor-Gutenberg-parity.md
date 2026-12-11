@@ -70,7 +70,7 @@ Notes on inline formatting (lot B):
 | Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept |
 | Group, ungroup                                             | Done    | Into a section; ungroup a section or a group            |
 | Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Done    | Headings 1 to 3; text kept, id kept when one-to-one     |
-| Gutenberg keyboard shortcuts and their help dialog         | Done    | `Shift-Alt-h` or `Mod-/`; help generated, lazy          |
+| Gutenberg keyboard shortcuts and their help dialog         | Done    | Exact chords, Gutenberg's too (C1, C9); help lazy       |
 | Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`        |
 | Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
 | Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
