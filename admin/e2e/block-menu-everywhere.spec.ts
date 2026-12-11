@@ -145,3 +145,32 @@ test("the help lists the clipboard chords of the block menu", async ({ page }) =
     .locator("+ dd kbd");
   await expect(keys).toHaveCount(1);
 });
+
+test("a list view row's options button is reachable with Tab, named, and goes back to its row", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Document overview", exact: true }).click();
+  const tree = page.getByRole("tree", { name: "Document blocks" });
+  const row = tree.getByRole("treeitem", { name: "Paragraph Two", exact: true });
+  await row.click();
+  await expect(row).toBeFocused();
+  // The tree stays one tab stop: Tab from the row goes into it, to its button.
+  await expect(tree.locator('button[tabindex="0"]')).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  const options = row.getByRole("button", { name: "Options for Paragraph" });
+  await expect(options).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(item(page, "Copy block")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowLeft");
+  await expect(row).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(row).toBeFocused();
+  // Enter on the button does not edit the block: the tree's keys stay on the rows.
+  await expect(editor(page)).not.toBeFocused();
+  const results = await new AxeBuilder({ page }).include(".rubrel-tree").analyze();
+  expect(results.violations).toEqual([]);
+});

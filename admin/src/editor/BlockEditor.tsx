@@ -27,6 +27,7 @@ import { Formatting } from "./formatting";
 import { SETTINGS_SHORTCUT } from "./editor-chords";
 import { keyboardParityExtension } from "./keyboard-parity";
 import { preloadWhenIdle } from "./lazy-module";
+import { MARKDOWN } from "./markdown-module";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
 import { PANELS } from "./panels";
@@ -150,8 +151,9 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
   const [menuRequest, setMenuRequest] = useBlockContextMenu(editor);
   const topBar = TOP_BAR.use() ?? use(topBarLoading);
 
-  // The controls that show after a selection load while editors read the page.
-  useEffect(() => (editor ? preloadWhenIdle(CONTROLS) : undefined), [editor]);
+  // The controls that show after a selection, and Markdown for copy and paste, load while editors
+  // read the page.
+  useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
   const toggleSettings = () => {
     setSettings(!settings);

@@ -10,3 +10,8 @@ shown in), an optional `description` and its `content`, an array of blocks in th
 format. Leave out block ids: inserting a pattern gives its blocks new ones. Patterns are checked when
 they are registered, after the theme's blocks: an unknown block type, a block outside its parent, or
 props and children the block's schema rejects stop the registration with the reason.
+
+`styles.json` is the theme's style file (ADR 0043): breakpoints, token scales, palette, layout
+widths, block style defaults and block styles. `go generate ./tools/stylesgen` checks it against the
+registered blocks and writes `generated/styles.css`, the preset stylesheet served under a
+content-hashed name. Never edit the generated file by hand.

@@ -26,6 +26,13 @@ is an error, never silently ignored.
   not blocks: no id, no inspector, no rail. A table block may declare a boolean `headerRow` prop:
   the first row then renders as `<thead>` with `<th scope="col">`.
 
+`x-rubrel.supports` lists the style features a block takes (ADR 0042): `spacing`, `dimensions`,
+`typography`, `textAlign`, `color`, `border`, `shadow`, `align`, `anchor` and `className`. A key is
+`true`, `false`, a list of its sub-keys (`"margin": ["top", "bottom"]`) or an object of them. Every
+block takes additional CSS classes unless it says `"className": false`; every other feature is off
+unless declared. Go reads it in `core/styles` (an unknown feature is an error) and a theme's
+`styles.json` may only narrow it. The editor reads it from milestone 3 of `docs/specs/Block-styles.md`.
+
 `x-rubrel-markdown` gives a prop a role in the block's Markdown export; unmarked props are not
 exported, and a leaf block with no marked prop is left out of the Markdown entirely (spacer):
 

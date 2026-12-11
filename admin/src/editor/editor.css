@@ -714,6 +714,7 @@ textarea.rubrel-input {
 
 .rubrel-tree-row:hover .rubrel-tree-options,
 .rubrel-tree-row:focus-visible .rubrel-tree-options,
+.rubrel-tree-row:focus-within .rubrel-tree-options,
 .rubrel-tree-row[aria-selected="true"] .rubrel-tree-options {
   visibility: visible;
 }

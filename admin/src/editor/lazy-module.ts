@@ -10,6 +10,8 @@ export type LazyModule<T> = {
   // The module, or undefined while it loads: the caller renders without it, and renders again
   // when it arrives. Starts loading if nothing did.
   use: () => T | undefined;
+  // The module if it is already loaded, outside React (an event handler that cannot wait).
+  get: () => T | undefined;
 };
 
 export function lazyModule<T>(importer: () => Promise<T>): LazyModule<T> {
@@ -36,6 +38,7 @@ export function lazyModule<T>(importer: () => Promise<T>): LazyModule<T> {
   const snapshot = () => loaded;
   return {
     load,
+    get: snapshot,
     use() {
       const module = useSyncExternalStore(subscribe, snapshot, snapshot);
       useEffect(() => {

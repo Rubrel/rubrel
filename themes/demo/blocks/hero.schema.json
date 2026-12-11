@@ -55,6 +55,7 @@
   ],
   "additionalProperties": false,
   "x-rubrel": {
+    "supports": { "spacing": { "margin": ["top", "bottom"] }, "align": ["wide", "full"] },
     "name": "hero",
     "category": "theme",
     "content": "none"

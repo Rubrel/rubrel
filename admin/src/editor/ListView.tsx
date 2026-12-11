@@ -88,9 +88,12 @@ const Row = memo(function Row({
   events,
 }: RowProps) {
   const { node } = row;
+  // The row is named by its label and excerpt only, not by its options button ("Paragraph Two").
+  const id = `rubrel-tree-${node.key}`;
   return (
     <li
       role="treeitem"
+      aria-labelledby={excerpt ? `${id}-label ${id}-excerpt` : `${id}-label`}
       data-key={node.key}
       aria-level={node.level}
       aria-setsize={row.setSize}
@@ -123,16 +126,38 @@ const Row = memo(function Row({
       >
         {node.container ? (expanded ? "▾" : "▸") : ""}
       </span>
-      <span className="shrink-0 font-medium">{label}</span>
-      {excerpt && <span className="min-w-0 truncate text-muted-foreground">{excerpt}</span>}
-      {/* For the pointer; from the keyboard, Shift+F10 on the row opens the same menu. Hidden from
-          assistive technologies, so the row keeps its name ("Paragraph Two"). */}
+      <span id={`${id}-label`} className="shrink-0 font-medium">
+        {label}
+      </span>
+      {/* A space between the words for the checks that read the visible text (axe). */}
+      {excerpt && " "}
+      {excerpt && (
+        <span id={`${id}-excerpt`} className="min-w-0 truncate text-muted-foreground">
+          {excerpt}
+        </span>
+      )}
+      {/* The row's action: Tab from the row reaches it (the tree stays one tab stop, so Shift+Tab
+          from the text still lands on the row), Enter or Space opens the block menu, ArrowLeft or
+          Escape goes back to the row. Shift+F10 on the row opens the same menu. */}
       <button
         type="button"
         tabIndex={-1}
-        aria-hidden="true"
-        className="rubrel-tree-options ms-auto flex size-6 shrink-0 items-center justify-center rounded-sm hover:bg-background"
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            (event.currentTarget.closest("[role=treeitem]") as HTMLElement | null)?.focus();
+            return;
+          }
+          // The tree's keys (Enter edits the block, arrows browse) belong to the row, not to its
+          // button; Shift+F10 and the context menu key open the menu from either.
+          if (!isMenuKey(event)) {
+            event.stopPropagation();
+          }
+        }}
         aria-label={t("editor.listView.options", { block: label })}
+        className="rubrel-tree-options ms-auto flex size-6 shrink-0 items-center justify-center rounded-sm hover:bg-background"
+
         onClick={(event) => {
           event.stopPropagation();
           const box = event.currentTarget.getBoundingClientRect();
@@ -144,6 +169,21 @@ const Row = memo(function Row({
     </li>
   );
 }, sameProps);
+
+// Shift+F10 and the context menu key open the block menu.
+const isMenuKey = (event: KeyboardEvent) =>
+  (event.key === "F10" && event.shiftKey) || event.key === "ContextMenu";
+
+// Tab from a row goes to its options button, the row's one action; from there, Tab leaves the tree.
+function tabIntoRow(event: KeyboardEvent<HTMLUListElement>): boolean {
+  const target = event.target as HTMLElement;
+  if (event.key !== "Tab" || event.shiftKey || target.role !== "treeitem") return false;
+  const options = target.querySelector<HTMLElement>(".rubrel-tree-options");
+  if (!options) return false;
+  event.preventDefault();
+  options.focus();
+  return true;
+}
 
 const parentPath = (path: readonly number[]) => path.slice(0, -1).join(".");
 
@@ -384,13 +424,13 @@ export function ListView({
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const index = rows.findIndex((row) => row.node.key === focusable);
     const row = rows[index];
-    if (!row) return;
+    if (!row || tabIntoRow(event)) return;
     if (event.altKey && event.shiftKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
       move(row, event.key === "ArrowUp" ? "up" : "down");
       return;
     }
-    if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
+    if (isMenuKey(event)) {
       event.preventDefault();
       const box = (event.target as HTMLElement).getBoundingClientRect();
       events.current.menu(row.node.key, { x: box.left + 24, y: box.bottom });
