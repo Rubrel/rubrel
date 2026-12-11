@@ -75,7 +75,7 @@ export function blocksOfRange(range: BlockRange): { pos: number; node: PMNode }[
 // Selects the sibling blocks from the one at `first` to the one at `last` (list view, Shift+click),
 // as a text selection from the start of the first to the end of the last. Text positions only:
 // a block without text at either end (a theme block) is left out of the range at that end.
-export function selectBlocks(state: EditorState, first: number, last: number): Selection | null {
+export function selectBlocks(state: Pick<EditorState, "doc">, first: number, last: number): Selection | null {
   const [a, b] = first <= last ? [first, last] : [last, first];
   const end = b + (state.doc.nodeAt(b)?.nodeSize ?? 0);
   const start = Selection.findFrom(state.doc.resolve(a), 1, true);

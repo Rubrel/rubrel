@@ -26,6 +26,7 @@ import {
   type TreeRow,
 } from "./document-tree";
 import { COLLAPSE_OTHERS } from "./editor-chords";
+import type { PanelProps } from "./panels";
 import type { BlockRegistry } from "./registry";
 
 type Side = "before" | "after";
@@ -50,6 +51,8 @@ type RowEvents = {
   dragOver: (key: string, event: DragEvent) => void;
   drop: (key: string, event: DragEvent) => void;
   dragEnd: () => void;
+  // Opens the block menu for this row's block at a point of the screen.
+  menu: (key: string, at: { x: number; y: number }) => void;
 };
 
 // What a row shows of its tree node; its path is not shown, so a structure change elsewhere in
@@ -103,6 +106,11 @@ const Row = memo(function Row({
       onDragOver={(event) => events.current.dragOver(node.key, event)}
       onDrop={(event) => events.current.drop(node.key, event)}
       onDragEnd={() => events.current.dragEnd()}
+      onContextMenu={(event) => {
+        if (event.shiftKey) return;
+        event.preventDefault();
+        events.current.menu(node.key, { x: event.clientX, y: event.clientY });
+      }}
     >
       <span
         aria-hidden="true"
@@ -117,6 +125,22 @@ const Row = memo(function Row({
       </span>
       <span className="shrink-0 font-medium">{label}</span>
       {excerpt && <span className="min-w-0 truncate text-muted-foreground">{excerpt}</span>}
+      {/* For the pointer; from the keyboard, Shift+F10 on the row opens the same menu. Hidden from
+          assistive technologies, so the row keeps its name ("Paragraph Two"). */}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="rubrel-tree-options ms-auto flex size-6 shrink-0 items-center justify-center rounded-sm hover:bg-background"
+        aria-label={t("editor.listView.options", { block: label })}
+        onClick={(event) => {
+          event.stopPropagation();
+          const box = event.currentTarget.getBoundingClientRect();
+          events.current.menu(node.key, { x: box.left, y: box.bottom });
+        }}
+      >
+        <span aria-hidden="true">⋮</span>
+      </button>
     </li>
   );
 }, sameProps);
@@ -150,10 +174,12 @@ export function ListView({
   editor,
   registry,
   overview,
+  openBlockMenu,
 }: {
   editor: Editor;
   registry: BlockRegistry;
   overview: Overview;
+  openBlockMenu: PanelProps["openBlockMenu"];
 }) {
   const { tree, textVersion, selected } = overview;
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -321,6 +347,12 @@ export function ListView({
         dragging.current = null;
         setDrop(null);
       }),
+      menu: withRow((row, at: { x: number; y: number }) => {
+        if (!selectedSet.has(row.node.key)) selectRow(row, false);
+        setFocusKey(row.node.key);
+        const key = row.node.key;
+        openBlockMenu({ ...at, returnFocus: () => focusRow(key) });
+      }),
       dragEnd: () => {
         dragging.current = null;
         setDrop(null);
@@ -356,6 +388,12 @@ export function ListView({
     if (event.altKey && event.shiftKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
       move(row, event.key === "ArrowUp" ? "up" : "down");
+      return;
+    }
+    if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
+      event.preventDefault();
+      const box = (event.target as HTMLElement).getBoundingClientRect();
+      events.current.menu(row.node.key, { x: box.left + 24, y: box.bottom });
       return;
     }
     if (matchesShortcut(event, COLLAPSE_OTHERS)) {

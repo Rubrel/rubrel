@@ -160,7 +160,7 @@ const TABS = [
 
 // Gutenberg's document overview: the list view (block tree) and the outline (headings, counts),
 // in WAI-ARIA tabs. A lazy chunk, loaded when the panel first opens.
-export default function DocumentOverview({ editor, registry, close }: PanelProps) {
+export default function DocumentOverview({ editor, registry, close, openBlockMenu }: PanelProps) {
   const overview = useOverview(editor, registry);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("list");
   const base = useId();
@@ -234,7 +234,12 @@ export default function DocumentOverview({ editor, registry, close }: PanelProps
         >
           {tab === item.id &&
             (item.id === "list" ? (
-              <ListView editor={editor} registry={registry} overview={overview} />
+              <ListView
+                editor={editor}
+                registry={registry}
+                overview={overview}
+                openBlockMenu={openBlockMenu}
+              />
             ) : (
               <Outline editor={editor} registry={registry} textVersion={overview.textVersion} />
             ))}

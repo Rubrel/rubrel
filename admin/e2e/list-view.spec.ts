@@ -156,8 +156,9 @@ test("several selected blocks get a toolbar for all of them and no single-block 
   const toolbar = page.getByRole("toolbar", { name: "Tools for 3 blocks", exact: true });
   const switcher = toolbar.getByRole("button", { name: "3 blocks: change block type" });
   await expect(switcher).toBeVisible();
-  await expect(toolbar.getByRole("button", { name: "Options" })).toHaveCount(0);
-  await expect(toolbar.getByRole("button", { name: "Drag to move block" })).toBeDisabled();
+  // K3 (G39, G40): the block menu and the drag handle act on all of them.
+  await expect(toolbar.getByRole("button", { name: "Options" })).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "Drag to move 3 blocks" })).toBeEnabled();
   await expect(page.getByRole("complementary", { name: "Block settings" })).toContainText(
     "3 blocks are selected.",
   );
@@ -167,7 +168,7 @@ test("several selected blocks get a toolbar for all of them and no single-block 
     .analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   // A single-block action does not touch the first block only.
-  await page.keyboard.press("ControlOrMeta+Shift+d");
+  await page.keyboard.press("ControlOrMeta+Alt+t");
   await expect(blocks).toHaveText(["One", "Two", "Three", "Four"]);
 
   await switcher.click();

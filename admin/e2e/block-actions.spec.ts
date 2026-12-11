@@ -71,6 +71,8 @@ test("the menu is driven from the keyboard, and Escape returns to its button", a
   await page.keyboard.press("Enter");
   await expect(item(page, "Copy block")).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(item(page, "Cut block")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(item(page, "Duplicate")).toBeFocused();
   await page.keyboard.press("End");
   await expect(item(page, "Delete block")).toBeFocused();

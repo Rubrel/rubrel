@@ -12,7 +12,8 @@ import {
   runBlockAction,
   type BlockActions,
 } from "./block-actions";
-import { startBlockDrag } from "./drag-block";
+import { startBlockDrag, startBlocksDrag } from "./drag-block";
+import { blockSpan } from "./block-clipboard";
 import { APPENDER_EVENT } from "./block-appender";
 import { BlockMenu } from "./BlockMenu";
 import { TRANSFORM_TARGETS } from "./block-transform";
@@ -303,7 +304,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
 
   if (!host) return null;
   const range = block?.count;
-  // Drag, the parent and the options menu are for one block.
+  // The parent is for one block; drag and the options menu take a multi-selection too.
   const single = range ? null : block;
   const label = toolbarLabel(block, registry);
   const context = actionContext(editor, registry);
@@ -358,23 +359,13 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
             name={block.type === "heading" && !range ? headingLabel(block.level) : label}
           />
         )}
-        <button
-          type="button"
-          draggable={single !== null}
-          disabled={!single}
-          className={`${buttonClass} cursor-grab`}
-          aria-label={t("editor.toolbar.drag")}
-          title={t("editor.toolbar.drag")}
-          onDragStart={(event) => single && startBlockDrag(editor, single.start, event.dataTransfer)}
-        >
-          <span aria-hidden="true">⠿</span>
-        </button>
+        <DragHandle editor={editor} registry={registry} enabled={block !== null} range={range} />
         {railAction("block.moveUp")}
         {railAction("block.moveDown")}
         {others}
         {controls && <controls.TextControls editor={editor} registry={registry} />}
         <Divider />
-        {single && <BlockMenu editor={editor} registry={registry} actions={actions} />}
+        {block && <BlockMenu editor={editor} registry={registry} actions={actions} />}
       </div>
       {block && (
         <AddBelow setButton={setPlus} editor={editor} registry={registry} actions={actions} label={label} />
@@ -436,6 +427,31 @@ function AddBelow(props: {
       }}
     >
       <span aria-hidden="true">+</span>
+    </button>
+  );
+}
+
+// Drags the current block, or every block of a multi-selection (drag-block.ts).
+function DragHandle(props: { editor: Editor; registry: BlockRegistry; enabled: boolean; range?: number }) {
+  const { editor, registry, enabled, range } = props;
+  const label = range ? plural("editor.range.drag", range) : t("editor.toolbar.drag");
+  return (
+    <button
+      type="button"
+      draggable={enabled}
+      disabled={!enabled}
+      className={`${buttonClass} cursor-grab`}
+      aria-label={label}
+      title={label}
+      onDragStart={(event) => {
+        const located = locateBlock(editor.state, registry);
+        if (!located) return;
+        if (!located.count) return startBlockDrag(editor, located.start, event.dataTransfer);
+        const { to } = blockSpan(editor.state, located);
+        startBlocksDrag(editor, located.start, to, event.dataTransfer);
+      }}
+    >
+      <span aria-hidden="true">⠿</span>
     </button>
   );
 }

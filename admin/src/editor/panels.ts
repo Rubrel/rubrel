@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/core";
 import type { ComponentType } from "react";
 import type { MessageKey } from "../i18n";
 import type { BlockActions } from "./block-actions";
+import type { BlockMenuRequest } from "./BlockMenu";
 import type { BlockRegistry } from "./registry";
 
 export type PanelProps = {
@@ -10,6 +11,8 @@ export type PanelProps = {
   actions: BlockActions;
   // Closes the panel and returns focus to the text.
   close: () => void;
+  // Opens the block menu at a point for the editor's current selection (list view rows).
+  openBlockMenu: (request: BlockMenuRequest) => void;
 };
 
 // A panel of the editor's left side (block inserter, list view…), opened from the top bar. Each

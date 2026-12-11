@@ -28,6 +28,9 @@ export type BlockAction = {
   // More chords for the same action, Gutenberg's where ours differ. "Access" is Gutenberg's access
   // modifier: ⌃⌥ on Apple, Shift+Alt elsewhere.
   aliases?: readonly string[];
+  // A chord shown in menus and the help, but handled elsewhere: Mod-c and Mod-x copy whole blocks
+  // through the clipboard events (block-clipboard.ts), and copy text otherwise.
+  hint?: string;
   // Shown on the block toolbar only where it applies (actions on a range of blocks), instead of disabled.
   contextual?: boolean;
   // Acts on every block of a multi-selection (block-range.ts). Other actions are disabled there:

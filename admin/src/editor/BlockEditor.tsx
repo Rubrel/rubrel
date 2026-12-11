@@ -8,11 +8,16 @@ import {
   createBlockActions,
   matchesShortcut,
 } from "./block-actions";
+import { blockClipboardExtension, CLIPBOARD_BLOCK_ACTIONS } from "./block-clipboard";
+import { useBlockContextMenu } from "./block-context-menu";
+import { StatusLine } from "./StatusLine";
+import { BlockContextMenu } from "./BlockMenu";
 import { BlockPath, BlockToolbar } from "./BlockToolbar";
 import { blockRangeExtension, RANGE_BLOCK_ACTIONS } from "./block-range";
 import { Appender } from "./BlockAppender";
 import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
+import { blockDragExtension } from "./drag-block";
 import { CONTROLS } from "./controls-module";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
@@ -43,6 +48,7 @@ import { BarButton } from "./TopBar";
 const ACTIONS = [
   ...CORE_BLOCK_ACTIONS,
   ...RANGE_BLOCK_ACTIONS,
+  ...CLIPBOARD_BLOCK_ACTIONS,
   ...EDIT_BLOCK_ACTIONS,
   ...GROUP_BLOCK_ACTIONS,
   ...TRANSFORM_BLOCK_ACTIONS,
@@ -100,6 +106,8 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       blockRangeExtension(registry),
       appenderExtension(registry),
       keyboardParityExtension(registry),
+      blockClipboardExtension(registry),
+      blockDragExtension,
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
@@ -122,6 +130,8 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     },
     [extensions],
   );
+
+  const [menuRequest, setMenuRequest] = useBlockContextMenu(editor);
 
   // The controls that show after a selection load while editors read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS) : undefined), [editor]);
@@ -192,6 +202,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
             registry={registry}
             actions={actions}
             close={close}
+            openBlockMenu={setMenuRequest}
           />
         )}
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
@@ -208,6 +219,16 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
         </div>
         {editor && settings && <Inspector id={inspectorId} editor={editor} registry={registry} />}
       </div>
+      {editor && (
+        <BlockContextMenu
+          editor={editor}
+          registry={registry}
+          actions={actions}
+          request={menuRequest}
+          onClose={() => setMenuRequest(null)}
+        />
+      )}
+      <StatusLine editor={editor} />
       <ShortcutsHelp open={help} actions={actions} onClose={() => setHelp(false)} />
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />
     </div>
