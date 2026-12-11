@@ -1,0 +1,129 @@
+// Package server assembles the HTTP server: the API routes and the middleware every request goes
+// through. It uses net/http only; the seams below are where authentication (ADR 0013) and, later,
+// Laravel Go routing (ADR 0001) plug in.
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"time"
+
+	"github.com/rubrel/rubrel/core/api"
+	"github.com/rubrel/rubrel/core/api/humaapi"
+	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/problem"
+)
+
+// Config is what the server needs.
+type Config struct {
+	Content *content.Service
+	// Authenticate puts the actor of a request in its context; nil means no authentication yet.
+	Authenticate func(http.Handler) http.Handler
+	// Authorizer checks the actor's permissions; nil denies every request (ADR 0013).
+	Authorizer capability.Authorizer
+}
+
+// Handler returns the HTTP handler of the whole server. Every request gets, in order: a request ID,
+// panic recovery, security and cache headers, then authentication, then its route.
+func Handler(cfg Config) http.Handler {
+	mux := http.NewServeMux()
+	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer))
+	routes := problemsForUnknownRoutes(mux)
+	if cfg.Authenticate != nil {
+		routes = cfg.Authenticate(routes)
+	}
+	return api.WithRequestID(recovering(withHeaders(routes)))
+}
+
+// withHeaders sets the headers every response carries. Nothing is cached in a shared layer until the
+// cache lot (ADR 0012) can tell public responses from private ones.
+func withHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Cache-Control", "private, no-store")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// problemsForUnknownRoutes answers an unknown path or method with a 404 problem rather than the plain
+// text of net/http: ADR 0011 has one error format and no 405.
+func problemsForUnknownRoutes(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, pattern := mux.Handler(r); pattern == "" {
+			writeProblem(w, r, problem.New(problem.NotFound, "No such route."))
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+// recovering turns a panic into a 500 problem; the panic is logged, never sent.
+func recovering(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				if v == http.ErrAbortHandler {
+					panic(v) // the client went away: let net/http abort the response
+				}
+				writeProblem(w, r, panicError{v})
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+type panicError struct{ value any }
+
+func (p panicError) Error() string { return fmt.Sprint("panic: ", p.value) }
+
+// writeProblem writes err as a problem; api.Problem logs internal errors with their cause.
+func writeProblem(w http.ResponseWriter, r *http.Request, err error) {
+	p := api.Problem(r.Context(), err)
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(p.Status)
+	_ = json.NewEncoder(w).Encode(p)
+}
+
+// Timeouts of the HTTP server: slow clients cannot hold connections open.
+const (
+	readHeaderTimeout = 10 * time.Second
+	readTimeout       = 30 * time.Second
+	writeTimeout      = 60 * time.Second
+	idleTimeout       = 120 * time.Second
+	shutdownTimeout   = 15 * time.Second
+)
+
+// Serve serves h on the listener until ctx is done, then shuts down gracefully.
+func Serve(ctx context.Context, listener net.Listener, h http.Handler) error {
+	srv := &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
+		BaseContext:       func(net.Listener) context.Context { return context.WithoutCancel(ctx) },
+	}
+	served := make(chan error, 1)
+	go func() { served <- srv.Serve(listener) }()
+	select {
+	case err := <-served:
+		return err
+	case <-ctx.Done():
+	}
+	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutdown); err != nil {
+		return err
+	}
+	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}

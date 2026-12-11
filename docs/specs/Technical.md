@@ -91,8 +91,8 @@ The content schema is versioned data, not a table structure: adding a field neve
 | Table | Content | Key points |
 | --- | --- | --- |
 | `schema_definitions` | Collections, blueprints, field sets, classifications, globals, menus, media libraries | JSON definition, version, origin (admin or module), lock if declared by a module |
-| `schema_revisions` | Schema history | Diff, author, date; enables undo |
-| `entries` | All entries | `collection`, `blueprint`, `slug`, `status`, `locale`, `author_id`, dates, `data` (JSONB), `search` (tsvector), `deleted_at` |
+| `schema_revisions` | Schema history | Full schema snapshot per version (diffs are derived), author, date; enables undo by republishing an older version |
+| `entries` | All entries | `collection`, `blueprint`, `schema_version` (the schema version `data` was validated against), `slug`, `status`, `locale`, `author_id`, dates, `data` (JSONB), `search` (tsvector), `deleted_at` |
 | `entry_revisions` | Entry revisions | `data` snapshot, human or agent author, reason |
 | `entry_relations` | References between entries, terms and media | Source, field, target, order; feeds reverse links |
 | `terms` | Classification terms | Tree (parent, path), `data` JSONB |

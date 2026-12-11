@@ -1,0 +1,54 @@
+[
+  {
+    "id": "entries.createDraft",
+    "titleKey": "capabilities.entries.createDraft.title",
+    "title": "Create a draft",
+    "descriptionKey": "capabilities.entries.createDraft.description",
+    "description": "Create a draft entry in a collection.",
+    "permission": "entries:articles.create",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "collection",
+        "title"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "entries.publish",
+    "titleKey": "capabilities.entries.publish.title",
+    "title": "Publish an article",
+    "descriptionKey": "capabilities.entries.publish.description",
+    "description": "Publish the latest draft of an article.",
+    "permission": "entries:articles.publish",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "collection",
+        "title"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
