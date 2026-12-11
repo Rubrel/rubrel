@@ -110,6 +110,9 @@ func TestForCachesPerRoleVersion(t *testing.T) {
 	if next, _ := s.For(ctx, "u1"); !next.Allows(perm(t, "entries:articles.publish")) {
 		t.Fatal("role change not applied on the next request")
 	}
+	if roles, err := s.RolesOf(ctx, "u1"); err != nil || len(roles) != 1 || roles[0].Handle != "editor" {
+		t.Fatalf("RolesOf() = %+v, %v", roles, err)
+	}
 	if none, err := s.For(ctx, "nobody"); err != nil || none.Allows(perm(t, "entries:articles.read")) {
 		t.Fatalf("user without roles: %v, %v; want an empty set", none, err)
 	}
@@ -124,6 +127,9 @@ func TestForReportsStoreFailures(t *testing.T) {
 	store.fail = errors.New("down")
 	if _, err := s.For(t.Context(), "u1"); err == nil {
 		t.Fatal("For() with a failing store = nil")
+	}
+	if _, err := s.RolesOf(t.Context(), "u1"); err == nil {
+		t.Fatal("RolesOf() with a failing store = nil")
 	}
 }
 

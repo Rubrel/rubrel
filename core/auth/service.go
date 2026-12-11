@@ -34,9 +34,10 @@ type TokenStore interface {
 	UseToken(ctx context.Context, id string, at time.Time, from netip.Addr, e audit.Event) error
 }
 
-// Permissions returns a user's current permissions; permission.Service implements it.
+// Permissions returns a user's current permissions and roles; permission.Service implements it.
 type Permissions interface {
 	For(ctx context.Context, userID string) (*permission.Set, error)
+	RolesOf(ctx context.Context, userID string) ([]permission.Role, error)
 }
 
 // Service creates, revokes and authenticates tokens.
@@ -72,7 +73,7 @@ var (
 // tokens settings.manage; MCP and agent tokens never hold publish, delete, users, settings, schema or
 // extensions, whatever their owner holds.
 func (s *Service) CreateToken(ctx context.Context, by *Principal, req NewToken) (Token, Secret, error) {
-	if err := s.mayCreate(by, &req); err != nil {
+	if err := s.mayCreate(ctx, by, &req); err != nil {
 		return Token{}, Secret{}, err
 	}
 	if err := s.check(req); err != nil {
@@ -90,7 +91,7 @@ func (s *Service) CreateToken(ctx context.Context, by *Principal, req NewToken) 
 	return t, secret, nil
 }
 
-func (s *Service) mayCreate(by *Principal, req *NewToken) error {
+func (s *Service) mayCreate(ctx context.Context, by *Principal, req *NewToken) error {
 	if by == nil || by.token != nil {
 		return fmt.Errorf("only a signed-in user creates tokens: %w", ErrForbidden)
 	}
@@ -99,16 +100,37 @@ func (s *Service) mayCreate(by *Principal, req *NewToken) error {
 		if !by.Allows(manageAgents) {
 			return fmt.Errorf("agent tokens need %s: %w", manageAgents, ErrForbidden)
 		}
-		if req.OwnerID == "" {
-			return fmt.Errorf("%w: an agent token names the agent's account", ErrInvalid)
-		}
-		return nil
+		return s.mayActAsAgent(ctx, by, req.OwnerID)
 	case PublicRead:
 		if !by.Allows(manageSettings) {
 			return fmt.Errorf("public read tokens need %s: %w", manageSettings, ErrForbidden)
 		}
 	}
 	req.OwnerID = by.userID
+	return nil
+}
+
+// mayActAsAgent checks the account an agent token is bound to: it holds agent roles only (ADR 0016),
+// each of which by could give itself, so that an agent token never borrows another user's permissions.
+func (s *Service) mayActAsAgent(ctx context.Context, by *Principal, account string) error {
+	if account == "" {
+		return fmt.Errorf("%w: an agent token names the agent's account", ErrInvalid)
+	}
+	roles, err := s.permissions.RolesOf(ctx, account)
+	if err != nil {
+		return err
+	}
+	if len(roles) == 0 {
+		return fmt.Errorf("%w: the agent's account has no agent role", ErrInvalid)
+	}
+	for _, r := range roles {
+		if !r.ForAgents {
+			return fmt.Errorf("agent token for an account with the non-agent role %q: %w", r.Handle, ErrForbidden)
+		}
+		if err := permission.Covers(by, r); err != nil {
+			return fmt.Errorf("%w: %w", ErrForbidden, err)
+		}
+	}
 	return nil
 }
 
@@ -154,12 +176,18 @@ func (req NewToken) checkRestrictions() error {
 
 // Tokens lists the tokens of the caller; their secrets are never available again.
 func (s *Service) Tokens(ctx context.Context, by *Principal) ([]Token, error) {
+	if by == nil {
+		return nil, ErrUnauthenticated
+	}
 	return s.store.Tokens(ctx, by.userID)
 }
 
 // RevokeToken revokes a token at once. Its owner may revoke it, as may a holder of users.manage, or of
 // agents.manage for an agent token.
 func (s *Service) RevokeToken(ctx context.Context, by *Principal, id string) error {
+	if by == nil {
+		return ErrUnauthenticated
+	}
 	t, err := s.store.Token(ctx, id)
 	if err != nil {
 		return err

@@ -102,15 +102,22 @@ func (m *memoryTokens) UseToken(_ context.Context, _ string, _ time.Time, from n
 	return nil
 }
 
-// staticPermissions gives each user a fixed set.
-type staticPermissions map[string]*permission.Set
+// staticPermissions gives each user fixed roles.
+type staticPermissions map[string][]permission.Role
 
-func (s staticPermissions) For(_ context.Context, userID string) (*permission.Set, error) {
-	if set, ok := s[userID]; ok {
-		return set, nil
-	}
-	return nil, errors.New("unknown user")
+func (s staticPermissions) For(ctx context.Context, userID string) (*permission.Set, error) {
+	roles, err := s.RolesOf(ctx, userID)
+	return permission.Compile(roles...), err
 }
+
+func (s staticPermissions) RolesOf(_ context.Context, userID string) ([]permission.Role, error) {
+	if roles, ok := s[userID]; ok {
+		return roles, nil
+	}
+	return nil, errUnknownUser
+}
+
+var errUnknownUser = errors.New("unknown user")
 
 func perm(t *testing.T, s string) capability.Permission {
 	t.Helper()
@@ -141,17 +148,27 @@ type fixture struct {
 
 func newFixture(t *testing.T) fixture {
 	t.Helper()
-	adminSet := permission.Compile(role(t, "entries:articles.read", "entries:articles.update", "entries:articles.publish",
-		"entries:pages.read", "assets.read", "users.manage", "settings.manage", "agents.manage"))
+	admin := role(t, "entries:articles.read", "entries:articles.update", "entries:articles.publish",
+		"entries:pages.read", "assets.read", "users.manage", "settings.manage", "agents.manage")
+	// The agent role holds publish and users.manage, which validation forbids, to show that agent
+	// tokens drop them anyway.
+	agent := role(t, "entries:articles.read", "entries:articles.update", "entries:articles.publish", "users.manage")
+	agent.ForAgents = true
 	f := fixture{store: newMemoryTokens(), perms: staticPermissions{
-		"admin": adminSet,
-		"agent": permission.Compile(role(t, "entries:articles.read", "entries:articles.update")),
-		"bob":   permission.Compile(role(t, "entries:articles.read")),
+		"admin": {admin},
+		"agent": {agent},
+		"bob":   {role(t, "entries:articles.read", "agents.manage")},
+		"empty": nil,
 	}}
 	f.svc = NewService(f.store, f.perms)
 	f.svc.now = func() time.Time { return now }
-	f.admin = UserPrincipal("admin", adminSet)
+	f.admin = f.principal("admin")
 	return f
+}
+
+func (f fixture) principal(userID string) *Principal {
+	set, _ := f.perms.For(context.Background(), userID)
+	return UserPrincipal(userID, set)
 }
 
 func (f fixture) create(t *testing.T, req NewToken) (Token, Secret) {
@@ -315,9 +332,9 @@ func TestTokenScope(t *testing.T) {
 		{"collection allowed", NewToken{Kind: Personal, Restrictions: Restrictions{Collections: []string{"pages"}}}, "entries:pages.read", true},
 		{"collections do not restrict assets", NewToken{Kind: Personal, Restrictions: Restrictions{Collections: []string{"pages"}}}, "assets.read", true},
 		{"action restriction", NewToken{Kind: Personal, Restrictions: Restrictions{Actions: []capability.Action{capability.Read}}}, "entries:articles.update", false},
-		{"agent never publishes", NewToken{Kind: Agent, OwnerID: "admin"}, "entries:articles.publish", false},
-		{"agent never manages users", NewToken{Kind: Agent, OwnerID: "admin"}, "users.manage", false},
-		{"agent updates", NewToken{Kind: Agent, OwnerID: "admin"}, "entries:articles.update", true},
+		{"agent never publishes", NewToken{Kind: Agent, OwnerID: "agent"}, "entries:articles.publish", false},
+		{"agent never manages users", NewToken{Kind: Agent, OwnerID: "agent"}, "users.manage", false},
+		{"agent updates", NewToken{Kind: Agent, OwnerID: "agent"}, "entries:articles.update", true},
 		{"public reads content", NewToken{Kind: PublicRead}, "entries:articles.read", true},
 		{"public never writes", NewToken{Kind: PublicRead}, "entries:articles.update", false},
 		{"public never reads settings", NewToken{Kind: PublicRead}, "settings.manage", false},
@@ -339,7 +356,7 @@ func TestTokenScope(t *testing.T) {
 
 	// Removing a permission from the owner removes it from the token on the next request.
 	_, s := f.create(t, NewToken{Kind: Personal})
-	f.perms["admin"] = permission.Compile()
+	f.perms["admin"] = nil
 	p, _ := f.svc.Authenticate(t.Context(), s.Reveal(), office)
 	if p.Allows(perm(t, "entries:articles.read")) {
 		t.Fatal("token kept a permission its owner lost")
@@ -379,7 +396,7 @@ func TestPrincipal(t *testing.T) {
 // Who may create tokens, and which requests are valid (ADR 0013).
 func TestCreateTokenRules(t *testing.T) {
 	f := newFixture(t)
-	bob := UserPrincipal("bob", f.perms["bob"])
+	bob := f.principal("bob")
 	_, s := f.create(t, NewToken{Kind: Personal})
 	viaToken, _ := f.svc.Authenticate(t.Context(), s.Reveal(), office)
 	day := now.Add(24 * time.Hour)
@@ -391,7 +408,11 @@ func TestCreateTokenRules(t *testing.T) {
 	}{
 		{"no principal", nil, NewToken{Kind: Personal, Name: "x", ExpiresAt: day}, ErrForbidden},
 		{"token mints token", viaToken, NewToken{Kind: Personal, Name: "x", ExpiresAt: day}, ErrForbidden},
-		{"agent needs agents.manage", bob, NewToken{Kind: Agent, Name: "x", OwnerID: "agent", ExpiresAt: day}, ErrForbidden},
+		{"agent needs agents.manage", f.principal("agent"), NewToken{Kind: Agent, Name: "x", OwnerID: "agent", ExpiresAt: day}, ErrForbidden},
+		{"agent token cannot borrow a user's permissions", f.admin, NewToken{Kind: Agent, Name: "x", OwnerID: "admin", ExpiresAt: day}, ErrForbidden},
+		{"agent role wider than the creator", bob, NewToken{Kind: Agent, Name: "x", OwnerID: "agent", ExpiresAt: day}, ErrForbidden},
+		{"agent account without role", f.admin, NewToken{Kind: Agent, Name: "x", OwnerID: "empty", ExpiresAt: day}, ErrInvalid},
+		{"unknown agent account", f.admin, NewToken{Kind: Agent, Name: "x", OwnerID: "ghost", ExpiresAt: day}, errUnknownUser},
 		{"public needs settings.manage", bob, NewToken{Kind: PublicRead, Name: "x"}, ErrForbidden},
 		{"agent names its account", f.admin, NewToken{Kind: Agent, Name: "x", ExpiresAt: day}, ErrInvalid},
 		{"unknown kind", f.admin, NewToken{Kind: "xyz", Name: "x", ExpiresAt: day}, ErrInvalid},
@@ -428,9 +449,15 @@ func TestCreateTokenRules(t *testing.T) {
 func TestRevokeAndListTokens(t *testing.T) {
 	f := newFixture(t)
 	tok, _ := f.create(t, NewToken{Kind: Personal})
-	bob := UserPrincipal("bob", f.perms["bob"])
+	bob := f.principal("bob")
 	if err := f.svc.RevokeToken(t.Context(), bob, tok.ID); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("RevokeToken() by another user = %v, want ErrForbidden", err)
+	}
+	if err := f.svc.RevokeToken(t.Context(), nil, tok.ID); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatalf("anonymous RevokeToken() = %v, want ErrUnauthenticated", err)
+	}
+	if _, err := f.svc.Tokens(t.Context(), nil); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatalf("anonymous Tokens() = %v, want ErrUnauthenticated", err)
 	}
 	if err := f.svc.RevokeToken(t.Context(), bob, "missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("RevokeToken() of a missing token = %v, want ErrNotFound", err)

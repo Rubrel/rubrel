@@ -290,3 +290,30 @@ func perm(t *testing.T, s string) capability.Permission {
 	}
 	return p
 }
+
+// ADR 0016: an agent token is bound to an account holding agent roles only, and never publishes.
+func TestAgentTokensOnPostgres(t *testing.T) {
+	f := newTokenFixture(t)
+	ctx := t.Context()
+	agentRole, err := f.store.RoleByHandle(ctx, "ai_agent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	account := newUser(t, f.store, "agent@example.test")
+	if err := f.store.SetUserRoles(ctx, account, []int64{agentRole.ID}, audit.New(ctx, by, "roles.assign", account)); err != nil {
+		t.Fatal(err)
+	}
+	day := time.Now().Add(24 * time.Hour)
+	_, secret, err := f.tokens.CreateToken(ctx, f.user, auth.NewToken{Kind: auth.Agent, Name: "Agent", OwnerID: account, ExpiresAt: day})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := f.tokens.Authenticate(ctx, secret.Reveal(), office)
+	if err != nil || !p.Allows(perm(t, "assets.read")) || p.Allows(perm(t, "assets.delete")) {
+		t.Fatalf("agent principal = %+v, %v", p, err)
+	}
+	_, _, err = f.tokens.CreateToken(ctx, f.user, auth.NewToken{Kind: auth.Agent, Name: "Borrow", OwnerID: f.owner, ExpiresAt: day})
+	if !errors.Is(err, auth.ErrForbidden) {
+		t.Fatalf("agent token for a technical administrator = %v, want ErrForbidden", err)
+	}
+}

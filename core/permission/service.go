@@ -75,13 +75,9 @@ func (s *Service) For(ctx context.Context, userID string) (*Set, error) {
 	if ok {
 		return set, nil
 	}
-	roles := make([]Role, 0, len(refs))
-	for _, ref := range refs {
-		r, err := s.role(ctx, ref)
-		if err != nil {
-			return nil, err
-		}
-		roles = append(roles, r)
+	roles, err := s.load(ctx, refs)
+	if err != nil {
+		return nil, err
 	}
 	set = Compile(roles...)
 	s.mu.Lock()
@@ -91,6 +87,27 @@ func (s *Service) For(ctx context.Context, userID string) (*Set, error) {
 	}
 	s.sets[key] = set
 	return set, nil
+}
+
+// RolesOf returns the roles of a user, from the cache when their versions are known.
+func (s *Service) RolesOf(ctx context.Context, userID string) ([]Role, error) {
+	refs, err := s.store.RolesOf(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return s.load(ctx, refs)
+}
+
+func (s *Service) load(ctx context.Context, refs []RoleRef) ([]Role, error) {
+	roles := make([]Role, 0, len(refs))
+	for _, ref := range refs {
+		r, err := s.role(ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		roles = append(roles, r)
+	}
+	return roles, nil
 }
 
 func (s *Service) role(ctx context.Context, ref RoleRef) (Role, error) {
