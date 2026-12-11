@@ -193,3 +193,18 @@ test("Alt+F10 moves focus to the block toolbar, arrows move in it, Escape return
   await page.keyboard.press("Escape");
   await expect(editor(page)).toBeFocused();
 });
+
+// Spec: ADR-0037, parity review C7: nothing is selected before editors start editing.
+test("on first load no block is current until the text takes focus", async ({ page }) => {
+  await page.goto("/");
+  const content = page.getByRole("textbox", { name: "Content" });
+  await expect(content.locator("h1, h2").first()).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Block settings" })).toContainText(
+    "Select a block to edit its settings.",
+  );
+  await expect(content.locator(".rubrel-current-block")).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: /block tools$/ })).toBeHidden();
+  await content.locator("h1, h2").first().click();
+  await expect(content.locator(".rubrel-current-block")).toHaveCount(1);
+  await expect(page.getByRole("toolbar", { name: /block tools$/ })).toBeVisible();
+});

@@ -4,6 +4,7 @@ import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
 import { t } from "../i18n";
 import { blockLabel } from "./block-label";
+import { editingStarted } from "./current-block";
 import { LayoutControls } from "./LayoutControls";
 import { safeUrl } from "./safe-url";
 import { TableControls } from "./TableControls";
@@ -153,7 +154,8 @@ function SchemaForm(props: {
 export function Inspector({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
   const selected = useEditorState({
     editor,
-    selector: ({ editor: current }) => selectedBlock(current.state, registry),
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? selectedBlock(current.state, registry) : null,
     equalityFn: sameBlock,
   });
 

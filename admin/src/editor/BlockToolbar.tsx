@@ -19,6 +19,7 @@ import { TRANSFORM_TARGETS } from "./block-transform";
 import { TextControls } from "./TextControls";
 import { ToolbarMenu } from "./ToolbarMenu";
 import { locateBlock } from "./move-block";
+import { editingStarted } from "./current-block";
 import type { BlockRegistry } from "./registry";
 import { itemFor, rememberFocus, toolbarItems, useRovingTabStops } from "./roving";
 
@@ -35,7 +36,7 @@ type Current = {
 };
 
 function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
-  const block = locateBlock(editor.state, registry);
+  const block = editingStarted(editor.state) && locateBlock(editor.state, registry);
   if (!block) return null;
   const $start = editor.state.doc.resolve(block.start);
   const node = $start.nodeAfter;
