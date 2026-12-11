@@ -24,6 +24,7 @@
   },
   "additionalProperties": false,
   "x-rubrel": {
+    "supports": { "spacing": { "padding": true }, "dimensions": { "width": true }, "typography": { "fontSize": true, "letterCase": true }, "color": { "text": true, "background": true }, "border": true, "shadow": true },
     "name": "button",
     "category": "layout",
     "content": "text",
