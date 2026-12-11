@@ -39,14 +39,35 @@ type RowProps = {
   events: { current: RowEvents };
 };
 
+// Row handlers take the row's key: rows skipped by the memo may hold an outdated path.
 type RowEvents = {
-  click: (row: TreeRow, shift: boolean) => void;
-  toggle: (row: TreeRow) => void;
-  dragStart: (row: TreeRow, event: DragEvent) => void;
-  dragOver: (row: TreeRow, event: DragEvent) => void;
-  drop: (row: TreeRow, event: DragEvent) => void;
+  click: (key: string, shift: boolean) => void;
+  toggle: (key: string) => void;
+  dragStart: (key: string, event: DragEvent) => void;
+  dragOver: (key: string, event: DragEvent) => void;
+  drop: (key: string, event: DragEvent) => void;
   dragEnd: () => void;
 };
+
+// What a row shows of its tree node; its path is not shown, so a structure change elsewhere in
+// the document (a new paragraph above it) does not render it again.
+const sameRow = (a: TreeRow, b: TreeRow) =>
+  a.node.key === b.node.key &&
+  a.node.type === b.node.type &&
+  a.node.level === b.node.level &&
+  a.node.container === b.node.container &&
+  a.setSize === b.setSize &&
+  a.posInSet === b.posInSet;
+
+const sameProps = (a: RowProps, b: RowProps) =>
+  sameRow(a.row, b.row) &&
+  a.label === b.label &&
+  a.excerpt === b.excerpt &&
+  a.selected === b.selected &&
+  a.focusable === b.focusable &&
+  a.expanded === b.expanded &&
+  a.drop === b.drop &&
+  a.events === b.events;
 
 // One row of the tree. Memoized: while typing, only rows whose excerpt or selection changed
 // render again. Handlers go through a ref so they never break the memo.
@@ -74,10 +95,10 @@ const Row = memo(function Row({
       draggable
       className={`rubrel-tree-row flex cursor-default items-center gap-1 rounded-sm py-0.5 pe-1 text-sm hover:bg-accent aria-selected:bg-accent ${drop ? `rubrel-tree-drop-${drop}` : ""}`}
       style={{ paddingInlineStart: `${(node.level - 1) * 0.75}rem` }}
-      onClick={(event) => events.current.click(row, event.shiftKey)}
-      onDragStart={(event) => events.current.dragStart(row, event)}
-      onDragOver={(event) => events.current.dragOver(row, event)}
-      onDrop={(event) => events.current.drop(row, event)}
+      onClick={(event) => events.current.click(node.key, event.shiftKey)}
+      onDragStart={(event) => events.current.dragStart(node.key, event)}
+      onDragOver={(event) => events.current.dragOver(node.key, event)}
+      onDrop={(event) => events.current.drop(node.key, event)}
       onDragEnd={() => events.current.dragEnd()}
     >
       <span
@@ -86,7 +107,7 @@ const Row = memo(function Row({
         onClick={(event) => {
           if (!node.container) return;
           event.stopPropagation();
-          events.current.toggle(row);
+          events.current.toggle(node.key);
         }}
       >
         {node.container ? (expanded ? "▾" : "▸") : ""}
@@ -95,7 +116,7 @@ const Row = memo(function Row({
       {excerpt && <span className="min-w-0 truncate text-muted-foreground">{excerpt}</span>}
     </li>
   );
-});
+}, sameProps);
 
 const parentPath = (path: readonly number[]) => path.slice(0, -1).join(".");
 
@@ -235,19 +256,26 @@ export function ListView({
   const events = useRef<RowEvents>(null as unknown as RowEvents);
   // No dependency list: the handlers read this render's state.
   useLayoutEffect(() => {
+    const byKey = new Map(rows.map((row) => [row.node.key, row]));
+    const withRow =
+      <A extends unknown[]>(handler: (row: TreeRow, ...args: A) => void) =>
+      (key: string, ...args: A) => {
+        const row = byKey.get(key);
+        if (row) handler(row, ...args);
+      };
     events.current = {
-      click: (row, shift) => {
+      click: withRow((row, shift: boolean) => {
         setFocusKey(row.node.key);
         if (shift) extendTo(row);
         else selectRow(row, false);
-      },
-      toggle,
-      dragStart: (row, event) => {
+      }),
+      toggle: withRow(toggle),
+      dragStart: withRow((row, event: DragEvent) => {
         dragging.current = row;
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("application/x-rubrel-block", row.node.key);
-      },
-      dragOver: (row, event) => {
+      }),
+      dragOver: withRow((row, event: DragEvent) => {
         const source = dragging.current;
         if (!source) return;
         const side = sideOf(event);
@@ -258,8 +286,8 @@ export function ListView({
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
         if (drop?.key !== row.node.key || drop.side !== side) setDrop({ key: row.node.key, side });
-      },
-      drop: (row, event) => {
+      }),
+      drop: withRow((row, event: DragEvent) => {
         const source = dragging.current;
         if (!source) return;
         event.preventDefault();
@@ -270,7 +298,7 @@ export function ListView({
         }
         dragging.current = null;
         setDrop(null);
-      },
+      }),
       dragEnd: () => {
         dragging.current = null;
         setDrop(null);

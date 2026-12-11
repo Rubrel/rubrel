@@ -8,6 +8,10 @@ import { locateBlock, moveBlockTransaction } from "./move-block";
 import { createBlockRegistry } from "./registry";
 
 // Spec: ADR-0037 (block selection and actions on several blocks at once).
+const must = <T>(value: T | null | undefined): T => {
+  if (value === null || value === undefined) throw new Error("expected a value");
+  return value;
+};
 const registry = createBlockRegistry();
 const schema = getSchema(coreExtensions(registry));
 const p = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
@@ -85,7 +89,7 @@ describe("selectedBlockRange", () => {
 
   it("covers the whole page for select all", () => {
     const state = EditorState.create({ doc, selection: new AllSelection(doc) });
-    expect(blocksOfRange(selectedBlockRange(state, registry)!)).toHaveLength(5);
+    expect(blocksOfRange(must(selectedBlockRange(state, registry)))).toHaveLength(5);
   });
 
   it("makes the range's first block the located block, with the range's size as count", () => {
@@ -98,9 +102,9 @@ describe("selectBlocks", () => {
     const state = EditorState.create({ doc });
     const b = textPos(doc, "B") - 1;
     const c = textPos(doc, "C") - 1;
-    const forward = selectBlocks(state, b, c)!;
+    const forward = must(selectBlocks(state, b, c));
     expect(types(state.apply(state.tr.setSelection(forward)))).toEqual(["B", "C"]);
-    const backward = selectBlocks(state, c, b)!;
+    const backward = must(selectBlocks(state, c, b));
     expect(backward.head).toBeLessThan(backward.anchor);
   });
 });
@@ -108,7 +112,7 @@ describe("selectBlocks", () => {
 describe("moving a range", () => {
   it("moves all its blocks and keeps them selected", () => {
     const state = select("B", "C");
-    const tr = moveBlockTransaction(state, registry, "up")!;
+    const tr = must(moveBlockTransaction(state, registry, "up"));
     const moved = state.apply(tr);
     expect(texts(moved).slice(0, 3)).toEqual(["B", "C", "A"]);
     expect(types(moved)).toEqual(["B", "C"]);
@@ -117,7 +121,7 @@ describe("moving a range", () => {
   it("stops when the last block of the range has no next sibling", () => {
     expect(moveBlockTransaction(select("C1", "C2"), registry, "down")).toBeNull();
     const state = select("A", "B");
-    expect(texts(state.apply(moveBlockTransaction(state, registry, "down")!)).slice(0, 3)).toEqual([
+    expect(texts(state.apply(must(moveBlockTransaction(state, registry, "down")))).slice(0, 3)).toEqual([
       "C",
       "A",
       "B",
@@ -128,7 +132,7 @@ describe("moving a range", () => {
 describe("removeBlockRangeTransaction", () => {
   it("removes the blocks of the range", () => {
     const state = select("A", "B");
-    expect(texts(state.apply(removeBlockRangeTransaction(state, registry)!)).slice(0, 2)).toEqual([
+    expect(texts(state.apply(must(removeBlockRangeTransaction(state, registry)))).slice(0, 2)).toEqual([
       "C",
       "C1",
     ]);
@@ -136,7 +140,7 @@ describe("removeBlockRangeTransaction", () => {
 
   it("leaves the smallest valid content when a container would be empty", () => {
     const state = select("C1", "C2");
-    const removed = state.apply(removeBlockRangeTransaction(state, registry)!);
+    const removed = state.apply(must(removeBlockRangeTransaction(state, registry)));
     expect(texts(removed)).toEqual(["A", "B", "C", "", "D", "L1", "L2"]);
   });
 
@@ -154,7 +158,7 @@ describe("removeBlockRangeTransaction", () => {
       ],
     });
     const state = select("X", "Y", columns);
-    const refilled = state.apply(removeBlockRangeTransaction(state, registry)!);
+    const refilled = state.apply(must(removeBlockRangeTransaction(state, registry)));
     expect(refilled.doc.firstChild?.childCount).toBe(2);
     expect(texts(refilled)).toEqual(["", ""]);
     expect(removeBlockRangeTransaction(EditorState.create({ doc: columns }), registry)).toBeNull();

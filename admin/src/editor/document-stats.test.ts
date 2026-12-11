@@ -5,6 +5,10 @@ import { coreExtensions } from "./extensions";
 import { createBlockRegistry } from "./registry";
 
 // Spec: ADR-0037 (document overview: outline, word and character counts, reading time).
+const must = <T>(value: T | null | undefined): T => {
+  if (value === null || value === undefined) throw new Error("expected a value");
+  return value;
+};
 const schema = getSchema(coreExtensions(createBlockRegistry()));
 const h = (level: number, text: string) => ({
   type: "heading",
@@ -40,7 +44,7 @@ describe("headingOutline", () => {
   });
 
   it("finds the position of the n-th heading", () => {
-    expect(doc.nodeAt(headingPos(doc, 1)!)?.textContent).toBe("Deep");
+    expect(doc.nodeAt(must(headingPos(doc, 1)))?.textContent).toBe("Deep");
     expect(headingPos(doc, 9)).toBeNull();
   });
 });

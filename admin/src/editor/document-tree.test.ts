@@ -18,6 +18,10 @@ import { coreExtensions } from "./extensions";
 import { createBlockRegistry } from "./registry";
 
 // Spec: ADR-0037 (list view: the document tree).
+const must = <T>(value: T | null | undefined): T => {
+  if (value === null || value === undefined) throw new Error("expected a value");
+  return value;
+};
 const registry = createBlockRegistry();
 registerDemoTheme(registry);
 const schema = getSchema(coreExtensions(registry));
@@ -51,18 +55,18 @@ describe("deriveBlockTree", () => {
   it("nests the blocks of containers and keys rows by block id", () => {
     const tree = deriveBlockTree(doc, registry);
     expect(tree.map((node) => node.key)).toEqual(["a", "cols", "list", "hero"]);
-    const columns = tree[1]!;
+    const columns = must(tree[1]);
     expect(columns.container).toBe(true);
     expect(columns.children.map((node) => node.key)).toEqual(["c1", "c2"]);
-    expect(columns.children[0]!.children.map((node) => [node.key, node.level, node.path])).toEqual([
+    expect(must(columns.children[0]).children.map((node) => [node.key, node.level, node.path])).toEqual([
       ["l1", 3, [1, 0, 0]],
       ["l2", 3, [1, 0, 1]],
     ]);
-    expect(tree[2]!.container).toBe(false);
+    expect(must(tree[2]).container).toBe(false);
   });
 
   it("locates blocks by path", () => {
-    expect(doc.nodeAt(posAtPath(doc, [1, 0, 1])!)?.textContent).toBe("More");
+    expect(doc.nodeAt(must(posAtPath(doc, [1, 0, 1])))?.textContent).toBe("More");
     expect(posAtPath(doc, [9])).toBeNull();
   });
 
@@ -116,7 +120,7 @@ describe("structure changes", () => {
   it("typing and marks change text only; the structure key stays the same", () => {
     const typed = state.tr.insertText("xyz");
     expect(changesTextOnly(typed)).toBe(true);
-    expect(changesTextOnly(state.tr.addMark(1, 4, schema.marks.bold!.create()))).toBe(true);
+    expect(changesTextOnly(state.tr.addMark(1, 4, must(schema.marks.bold).create()))).toBe(true);
     expect(changesTextOnly(state.tr.delete(2, 4))).toBe(true);
     expect(structureKey(typed.doc, registry)).toBe(structureKey(doc, registry));
   });
@@ -134,13 +138,13 @@ describe("moveBlockToTransaction", () => {
   const keys = (next: EditorState) => deriveBlockTree(next.doc, registry);
 
   it("moves a block before or after another one, in another container too, ids kept", () => {
-    const intoColumn = state.apply(moveBlockToTransaction(state, [0], [1, 1, 0], "after")!);
+    const intoColumn = state.apply(must(moveBlockToTransaction(state, [0], [1, 1, 0], "after")));
     const tree = keys(intoColumn);
     expect(tree.map((node) => node.key)).toEqual(["cols", "list", "hero"]);
-    expect(tree[0]!.children[1]!.children.map((node) => node.key)).toEqual(["r1", "a"]);
+    expect(must(must(tree[0]).children[1]).children.map((node) => node.key)).toEqual(["r1", "a"]);
     expect(intoColumn.selection).toBeInstanceOf(NodeSelection);
 
-    const down = state.apply(moveBlockToTransaction(state, [0], [3], "after")!);
+    const down = state.apply(must(moveBlockToTransaction(state, [0], [3], "after")));
     expect(keys(down).map((node) => node.key)).toEqual(["cols", "list", "hero", "a"]);
   });
 
