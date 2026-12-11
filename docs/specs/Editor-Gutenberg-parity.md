@@ -22,7 +22,7 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Links with a link popover (edit, open, remove)     | Done    | `Mod-k` or a click; URLs through `safeUrl` (note 2)  |
 | Text alignment (paragraph, heading)                | Done    | `data-align`, dropped from Markdown (note 3)        |
 | Highlight, subscript, superscript, keyboard input  | Later   | After B, if editors ask                             |
-| Text and background color, font size, font family  | Later   | Theme tokens only (ADR 0030), with the design tools |
+| Text and background color, font size, font family  | Later   | Styles tab, theme presets (ADR 0042, 0043; note 4)  |
 | Drop cap                                           | Later   | Theme setting                                       |
 | Placeholder "Type / to choose a block"             | Done    | Current empty paragraph only (`block-appender.ts`)  |
 | Word count, character count, reading time, outline | Done    | Outline tab of the document overview, `Alt-Shift-o` |
@@ -42,6 +42,9 @@ Notes on inline formatting (lot B):
    in a link (a click, the arrows) shows the address with edit and remove (C5).
 3. Alignment is presentation: a `data-align` attribute for the theme's CSS (no inline style, so a
    CSP with nonces keeps it), not exported to Markdown. No shortcut: `Ctrl+Shift+R` reloads the page.
+4. Colour, typography, spacing and border settings come in the inspector's Styles tab, from the
+   theme's presets, with custom values only where the theme allows them ([plan](Block-styles.md)).
+   This replaces the earlier stance that theme tokens and the schema form were enough.
 
 ## Blocks
 
@@ -80,8 +83,11 @@ Notes on inline formatting (lot B):
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
 | Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; count, move, group, remove (C2)  |
 | Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
-| Block styles and variations                                | Later   | Schema extension                                        |
-| Copy styles, paste styles                                  | Later   |                                                         |
+| Block styles and variations                                | Later   | Theme styles (ADR 0042, 0043); variations are patterns  |
+| Copy styles, paste styles                                  | Later   | Block options menu (ADR 0042)                           |
+| Spacing, dimensions, border, radius and shadow panels      | Later   | Styles tab, theme presets (ADR 0042, 0043)              |
+| HTML anchor, additional CSS classes                        | Later   | Advanced section, validated (ADR 0042)                  |
+| Per-breakpoint block styles (not in Gutenberg)             | Later   | Breakpoints from `styles.json` (ADR 0042, 0043)         |
 | Rename blocks in the list view                             | Later   | After D                                                 |
 
 ## Editor chrome
