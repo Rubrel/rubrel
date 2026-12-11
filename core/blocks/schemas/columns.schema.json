@@ -10,6 +10,7 @@
   },
   "additionalProperties": false,
   "x-rubrel": {
+    "supports": { "spacing": true, "dimensions": { "minHeight": true }, "color": { "text": true, "background": true }, "align": ["wide", "full"], "anchor": true },
     "name": "columns",
     "category": "layout",
     "content": { "only": ["column"], "min": 2, "max": 4 },
