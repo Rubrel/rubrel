@@ -40,6 +40,16 @@
     "limit": "4.2 kB"
   },
   {
+    "name": "Editor top bar, with its Lucide icons (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/TopBar-*.js",
+    "limit": "3.5 kB"
+  },
+  {
+    "name": "Editor options menu chunk (lazy, brotli)",
+    "path": "dist/assets/EditorOptionsMenu-*.js",
+    "limit": "1 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

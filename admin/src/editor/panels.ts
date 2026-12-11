@@ -20,8 +20,6 @@ export type PanelProps = {
 export type PanelDefinition = {
   id: string;
   label: MessageKey;
-  // Glyph of the top bar toggle (aria-hidden).
-  icon: string;
   // Tiptap key notation, toggles the panel from the text.
   shortcut?: string;
   // More chords, as for block actions (block-actions.ts): Gutenberg's where ours differ.
@@ -35,7 +33,6 @@ export const PANELS: readonly PanelDefinition[] = [
   {
     id: "inserter",
     label: "editor.inserter.label",
-    icon: "+",
     shortcut: "Mod-Shift-Enter",
     load: () => import("./Inserter"),
   },
@@ -44,7 +41,6 @@ export const PANELS: readonly PanelDefinition[] = [
   {
     id: "overview",
     label: "editor.overview.panel",
-    icon: "☰",
     shortcut: "Shift-Alt-o",
     aliases: ["Access-o"],
     load: () => import("./DocumentOverview"),

@@ -4,6 +4,7 @@ export const en = {
   "app.title": "Rubrel",
   "app.harnessNotice":
     "Harness demo page: it is used for the accessibility check until the admin screens are ready.",
+  "app.demoTitle": "Editor tour",
   "editor.label": "Content",
   "editor.loading": "Loading the editor…",
   "editor.toolbar.label": "{block} block tools",
@@ -16,6 +17,10 @@ export const en = {
   "editor.topBar.undo": "Undo",
   "editor.topBar.redo": "Redo",
   "editor.topBar.settings": "Settings",
+  "editor.topBar.options": "Editor options",
+  "editor.topBar.tools": "Tools",
+  "editor.topBar.copyAll": "Copy all blocks as Markdown",
+  "editor.status.copiedAll": "Copied all blocks as Markdown",
   "editor.path.select": "Select {block}",
   "editor.toolbar.up": "Move block up",
   "editor.toolbar.down": "Move block down",

@@ -5,8 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 // one tab stop per toolbar).
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 const paragraphs = (page: Page) => editor(page).locator("p");
-const options = (page: Page) => page.getByRole("button", { name: "Options" });
-const menu = (page: Page) => page.getByRole("menu", { name: "Options" });
+const options = (page: Page) => page.getByRole("button", { name: "Options", exact: true });
+const menu = (page: Page) => page.getByRole("menu", { name: "Options", exact: true });
 const item = (page: Page, name: string) => menu(page).getByRole("menuitem", { name, exact: true });
 const help = (page: Page) => page.getByRole("dialog", { name: "Keyboard shortcuts" });
 const ids = (page: Page) =>
@@ -217,7 +217,7 @@ test("group and ungroup a block, and a full row of columns cannot grow", async (
   await expect(options(page)).toBeFocused();
 });
 
-test("the shortcuts help opens from the keyboard and the top bar, and gives the focus back", async ({
+test("the shortcuts help opens from the keyboard and the top bar options, and gives the focus back", async ({
   page,
 }) => {
   await page.keyboard.press("Shift+Alt+h");
@@ -238,13 +238,15 @@ test("the shortcuts help opens from the keyboard and the top bar, and gives the 
   await help(page).getByRole("button", { name: "Close" }).click();
   await expect(help(page)).toBeHidden();
 
+  // From the top bar's options menu (K2).
   await page
     .getByRole("toolbar", { name: "Editor tools" })
-    .getByRole("button", { name: "Keyboard shortcuts" })
+    .getByRole("button", { name: "Editor options" })
     .click();
+  await page.getByRole("menuitem", { name: "Keyboard shortcuts" }).click();
   await expect(help(page)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(editor(page)).toBeFocused();
+  await expect(page.getByRole("button", { name: "Editor options" })).toBeFocused();
 });
 
 test("the block toolbar and the block path are one tab stop each", async ({ page }) => {

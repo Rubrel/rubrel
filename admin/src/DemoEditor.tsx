@@ -28,6 +28,12 @@ const startDocument = (): BlockDocument => {
 export default function DemoEditor() {
   const [document, setDocument] = useState(startDocument);
   return (
-    <LazyBlockEditor value={document} onChange={setDocument} label={t("editor.label")} registry={registry} />
+    <LazyBlockEditor
+      value={document}
+      onChange={setDocument}
+      label={t("editor.label")}
+      registry={registry}
+      title={t("app.demoTitle")}
+    />
   );
 }

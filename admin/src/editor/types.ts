@@ -16,4 +16,8 @@ export type BlockEditorProps = {
   label: string;
   // Blocks available in this editor, core layout blocks and theme blocks included.
   registry: BlockRegistry;
+  // The entry's title, shown in the middle of the top bar.
+  title?: string;
+  // Where "back" goes (the list of entries) and its accessible name; no back button without it.
+  back?: { href: string; label: string };
 };

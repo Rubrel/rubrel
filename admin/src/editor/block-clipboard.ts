@@ -1,6 +1,6 @@
 import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
-import { plural } from "../i18n";
+import { plural, t } from "../i18n";
 import { isSilent, withoutSilentBlocks } from "./block-markdown";
 import { locateBlock } from "./move-block";
 import type { BlockAction, BlockActionContext } from "./block-actions";
@@ -71,6 +71,18 @@ function writeBlocks(editor: Editor, registry: BlockRegistry, blocks: SelectedBl
 export function copyBlocks(editor: Editor, registry: BlockRegistry, blocks: SelectedBlocks) {
   writeBlocks(editor, registry, blocks);
   announce(editor, plural("editor.status.copied", blocks.count));
+}
+
+// Every block of the entry, top-level blocks counted (containers bring their content).
+export function allBlocks(state: Pick<EditorState, "doc">): SelectedBlocks {
+  return { from: 0, to: state.doc.content.size, count: state.doc.childCount };
+}
+
+// Every block of the entry (K2, the top bar's options menu), as for a selection of them all: blocks
+// for a paste in an editor, Markdown for any other application.
+export function copyAllBlocks(editor: Editor, registry: BlockRegistry) {
+  writeBlocks(editor, registry, allBlocks(editor.state));
+  announce(editor, t("editor.status.copiedAll"));
 }
 
 const current = ({ editor, block }: BlockActionContext): SelectedBlocks => ({
