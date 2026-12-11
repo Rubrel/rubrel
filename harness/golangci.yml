@@ -55,6 +55,11 @@ linters:
           deny:
             - pkg: github.com/danielgtaylor/huma
               desc: only core/api/humaapi wraps Huma; handlers and types stay in core/api (ADR 0005)
+        upload-adapter:
+          files: ["$all", "!**/core/media/tus/*.go"]
+          deny:
+            - pkg: github.com/tus/tusd
+              desc: only core/media/tus wraps tusd; go through media.Service (ADR 0026)
 
 issues:
   # Zero issues: no reporting cap that could hide problems.
