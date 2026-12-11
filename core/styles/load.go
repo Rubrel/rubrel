@@ -179,6 +179,10 @@ func (c *Config) checkTokens() []Problem {
 		seen := map[string]bool{}
 		for _, t := range *s.scale {
 			path := "/tokens/" + s.key + "/" + t.Name
+			// Names are checked here rather than with propertyNames, whose errors do not point at the name.
+			if !namePattern.MatchString(t.Name) {
+				problems = append(problems, Problem{path, fmt.Sprintf("%q is not a token name (lowercase letters, digits and hyphens)", t.Name)})
+			}
 			if seen[t.Name] {
 				problems = append(problems, Problem{path, "declared twice"})
 			}
@@ -207,9 +211,16 @@ func (c *Config) checkLayout() []Problem {
 	return problems
 }
 
+// panelNames are the inspector panels whose default controls a theme may choose.
+var panelNames = []string{"spacing", "dimensions", "typography", "color", "border"}
+
 func (c *Config) checkPanels() []Problem {
 	var problems []Problem
 	for _, panel := range sortedKeys(c.Panels) {
+		if !slices.Contains(panelNames, panel) {
+			problems = append(problems, Problem{"/panels/" + panel, fmt.Sprintf("unknown panel %q", panel)})
+			continue
+		}
 		for i, control := range c.Panels[panel] {
 			if _, ok := groups[join(panel, control)]; !ok {
 				problems = append(problems, Problem{fmt.Sprintf("/panels/%s/%d", panel, i), fmt.Sprintf("unknown control %q", control)})
@@ -289,6 +300,8 @@ func checkRenameMap(path string, renames map[string]string, exists func(string) 
 	for _, old := range sortedKeys(renames) {
 		target := renames[old]
 		switch {
+		case !namePattern.MatchString(old) || !namePattern.MatchString(target):
+			problems = append(problems, Problem{path + "/" + old, "renames map names to names (lowercase letters, digits and hyphens)"})
 		case exists(old):
 			problems = append(problems, Problem{path + "/" + old, fmt.Sprintf("%q still exists; only removed names can be renamed", old)})
 		case !exists(target):

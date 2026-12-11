@@ -63,12 +63,10 @@
     },
     "panels": {
       "type": "object",
-      "propertyNames": { "enum": ["spacing", "dimensions", "typography", "color", "border"] },
       "additionalProperties": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
     },
     "blocks": {
       "type": "object",
-      "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" },
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -107,7 +105,6 @@
     "scale": {
       "type": "object",
       "maxProperties": 24,
-      "propertyNames": { "$ref": "#/$defs/name" },
       "additionalProperties": {
         "oneOf": [
           { "type": "string", "minLength": 1, "maxLength": 200 },
@@ -125,7 +122,6 @@
     },
     "renames": {
       "type": "object",
-      "propertyNames": { "$ref": "#/$defs/name" },
       "additionalProperties": { "$ref": "#/$defs/name" }
     }
   }

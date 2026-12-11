@@ -139,6 +139,8 @@ func TestCrossChecksNameTheirPath(t *testing.T) {
 		"two defaults":        {`"blocks": {"button": {"styles": [{"name":"a","title":"A","default":true},{"name":"b","title":"B","default":true}]}}`, "/blocks/button/styles"},
 		"variant twice":       {`"blocks": {"button": {"styles": [{"name":"a","title":"A"},{"name":"a","title":"A"}]}}`, "/blocks/button/styles/1/name"},
 		"unknown control":     {`"panels": {"spacing": ["padding", "gutter"]}`, "/panels/spacing/1"},
+		"unknown panel":       {`"panels": {"glow": []}`, "/panels/glow"},
+		"bad rename name":     {`"renamed": {"tokens": {"Old_Name": "space-4"}}`, "/renamed/tokens/Old_Name"},
 		"rename to nothing":   {`"renamed": {"tokens": {"space-10": "space-99"}}`, "/renamed/tokens/space-10"},
 		"rename existing":     {`"renamed": {"breakpoints": {"md": "lg"}}`, "/renamed/breakpoints/md"},
 		"bad max length":      {`"custom": {"maxLength": "huge"}`, "/custom/maxLength"},
@@ -154,11 +156,11 @@ func TestCrossChecksNameTheirPath(t *testing.T) {
 
 func TestTokenValuesFollowTheirScaleGrammar(t *testing.T) {
 	doc := `{"version": 1, "layout": {"content": "40rem;", "wide": "70rem"},
-		"tokens": {"spacing": {"s": "1rem}", "c": "calc(1rem/*2)"}, "color": {"ink": "black"}, "fontFamily": {"x": "Arial; color: red"},
+		"tokens": {"spacing": {"s": "1rem}", "c": "calc(1rem/*2)", "Bad_Name": "1rem"}, "color": {"ink": "black"}, "fontFamily": {"x": "Arial; color: red"},
 		"shadow": {"x": "0 1px"}, "lineHeight": {"x": "1.5"}}}`
 	_, err := Parse("styles.json", []byte(doc), nil)
 	problems := problemsOf(t, err)
-	for _, path := range []string{"/layout/content", "/tokens/spacing/s", "/tokens/spacing/c", "/tokens/color/ink", "/tokens/fontFamily/x"} {
+	for _, path := range []string{"/layout/content", "/tokens/spacing/s", "/tokens/spacing/c", "/tokens/spacing/Bad_Name", "/tokens/color/ink", "/tokens/fontFamily/x"} {
 		if !hasPath(problems, path) {
 			t.Errorf("no problem at %s in %v", path, problems)
 		}
