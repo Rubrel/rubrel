@@ -75,8 +75,11 @@ function sections(actions: BlockActions): { title: MessageKey; rows: Row[] }[] {
   ];
   const blocks = actions
     .list()
-    .filter((action) => action.shortcut)
-    .map((action) => ({ label: actionLabel(action, null), keys: actionShortcuts(action) }));
+    .filter((action) => action.shortcut ?? action.hint)
+    .map((action) => ({
+      label: actionLabel(action, null),
+      keys: action.shortcut ? actionShortcuts(action) : [action.hint ?? ""],
+    }));
   return [
     { title: "editor.shortcuts.global", rows: editor },
     { title: "editor.shortcuts.blocks", rows: blocks },

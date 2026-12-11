@@ -69,7 +69,7 @@ Notes on inline formatting (lot B):
 | Block toolbar next to the block                            | Done    | Horizontal, above the block; follows the selection      |
 | Move up and down, drag and drop                            | Done    | Ids kept                                                |
 | Select parent, breadcrumb                                  | Done    | Rail button and block path                              |
-| Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept |
+| Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept; cut (K3) |
 | Group, ungroup                                             | Done    | Into a section; ungroup a section or a group            |
 | Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Done    | Headings 1 to 3; text kept, id kept when one-to-one     |
 | Gutenberg keyboard shortcuts and their help dialog         | Done    | Exact chords, Gutenberg's too (C1, C9, K1, note 4); help lazy |
@@ -78,11 +78,13 @@ Notes on inline formatting (lot B):
 | Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
-| Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; count, move, group, remove (C2)  |
+| Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; move, group, remove (C2); menu, duplicate, copy, cut, drag (K3) |
 | Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
 | Block styles and variations                                | Later   | Schema extension                                        |
 | Copy styles, paste styles                                  | Later   |                                                         |
 | Rename blocks in the list view                             | Later   | After D                                                 |
+| Block menu from a right-click, list view rows, Shift+F10   | Done    | One lazy menu, at the pointer or the caret (K3, note 5) |
+| Copy, cut, paste whole blocks (`Mod-c`, `Mod-x`, `Mod-v`)  | Done    | HTML for the editor, Markdown as plain text (K3)        |
 
 Note 4 (K1): Gutenberg's chords added in K1. `Mod-g` groups the selected blocks. Access+0 to Access+6
 (`⌃⌥` on macOS, `⇧⌥` elsewhere) turn a paragraph or heading into a heading of that level, or back
@@ -90,6 +92,10 @@ to a paragraph; StarterKit's `Mod-Alt-0`…`6` stay. `Mod-Shift-,` toggles the s
 `Mod-Shift-k` removes a link. Access+X toggles inline code (Gutenberg's chord is the access one, not
 `⌘⌥X` as the comparison said); `Mod-e` stays. `Alt-l` in the list view collapses the other branches.
 `Mod-a` selects the block's text first, then all blocks. All of them are listed in the help.
+
+Note 5 (K3): Shift+right-click keeps the browser's own menu (spelling, the browser's copy and paste).
+Copying or cutting blocks announces "Copied 2 blocks" in a polite status line. Text selected inside
+one block copies as text.
 
 ## Editor chrome
 

@@ -2,7 +2,8 @@ import { MarkdownManager } from "@tiptap/markdown";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { coreExtensions } from "./extensions";
-import { blockLink } from "./formatting";
+import { TextSelection } from "@tiptap/pm/state";
+import { blockLink, linkAtCaret } from "./formatting";
 import { linkFromInput, linkRel } from "./link";
 import { createBlockRegistry } from "./registry";
 import { renderDocument, toMarkdown } from "./server";
@@ -155,5 +156,28 @@ describe("blockLink", () => {
     const state = cursorIn(docOf(node("buttons", [button]), p("Text")), "Go");
     expect(blockLink(state, registry)).toEqual({ pos: 1, key: "url", href: "/go" });
     expect(blockLink(cursorIn(state.doc, "Text"), registry)).toBeNull();
+  });
+});
+
+// Spec: ADR-0037, parity review C5: the link preview shows for a caret inside a link, not at its end,
+// where typing goes on after the link.
+describe("linkAtCaret", () => {
+  const linked = docOf({
+    type: "paragraph",
+    content: [
+      { type: "text", text: "See " },
+      { type: "text", text: "this", marks: [{ type: "link", attrs: { href: "https://example.com" } }] },
+    ],
+  });
+  const at = (pos: number) => {
+    const state = cursorIn(linked, "See this");
+    return state.apply(state.tr.setSelection(TextSelection.create(linked, pos)));
+  };
+  it("is the address inside the link and at its start, none at its end or before it", () => {
+    expect(linkAtCaret(at(5))).toBe("https://example.com");
+    expect(linkAtCaret(at(7))).toBe("https://example.com");
+    expect(linkAtCaret(at(9))).toBeNull();
+    expect(linkAtCaret(at(3))).toBeNull();
+    expect(linkAtCaret(at(7).apply(at(7).tr.setSelection(TextSelection.create(linked, 6, 8))))).toBeNull();
   });
 });

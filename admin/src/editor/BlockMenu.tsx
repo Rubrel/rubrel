@@ -39,9 +39,39 @@ export function BlockMenu(props: { editor: Editor; registry: BlockRegistry; acti
       </button>
       {open && (
         <Suspense fallback={null}>
-          <BlockMenuList {...props} id={id} button={button} close={close} />
+          <BlockMenuList {...props} id={id} anchor={{ button }} close={close} />
         </Suspense>
       )}
     </div>
+  );
+}
+
+// Where a block menu opened from outside the toolbar shows, and where the focus goes back.
+export type BlockMenuRequest = { x: number; y: number; returnFocus: () => void };
+
+// The block menu at a point: a right-click on a block or a list view row, or Shift+F10 (K3, G32,
+// G47). It acts on the editor's selection, which the caller sets to the block first.
+export function BlockContextMenu(props: {
+  editor: Editor;
+  registry: BlockRegistry;
+  actions: BlockActions;
+  request: BlockMenuRequest | null;
+  onClose: () => void;
+}) {
+  const { request, onClose, ...menuProps } = props;
+  const id = useId();
+  if (!request) return null;
+  return (
+    <Suspense fallback={null}>
+      <BlockMenuList
+        {...menuProps}
+        id={id}
+        anchor={{ x: request.x, y: request.y }}
+        close={(focusBack) => {
+          onClose();
+          if (focusBack) request.returnFocus();
+        }}
+      />
+    </Suspense>
   );
 }

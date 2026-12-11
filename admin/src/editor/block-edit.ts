@@ -8,6 +8,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import type { BlockAction, BlockTarget } from "./block-actions";
+import { selectBlocks } from "./block-range";
 
 // Lot A: duplicate, insert before and after, copy and remove, modelled on the WordPress block editor.
 // Every transaction checks the change against the schema (ProseMirror content expressions, derived
@@ -38,12 +39,24 @@ function follow(tr: Transaction, state: EditorState, offset: number): Transactio
 }
 
 // The duplicate goes right after the block, with new ids, and takes the selection, as in Gutenberg.
+// Several selected blocks are duplicated together, after the last one, and the copies are selected.
 export function duplicateTransaction(state: EditorState, block: BlockTarget): Transaction | null {
-  const node = blockNode(state, block);
-  const copy = node && withoutIds(node);
-  if (!copy || !parentOf(state, block).canReplaceWith(block.index + 1, block.index + 1, copy.type))
-    return null;
-  return follow(state.tr.insert(block.start + block.size, copy), state, block.size);
+  const parent = parentOf(state, block);
+  const count = block.count ?? 1;
+  const copies: PMNode[] = [];
+  let end = block.start;
+  for (let index = block.index; index < block.index + count; index++) {
+    const node = parent.child(index);
+    copies.push(withoutIds(node));
+    end += node.nodeSize;
+  }
+  const after = block.index + count;
+  if (!parent.canReplace(after, after, Fragment.from(copies))) return null;
+  const tr = state.tr.insert(end, copies);
+  if (!block.count) return follow(tr, state, block.size);
+  const last = end + copies.slice(0, -1).reduce((size, node) => size + node.nodeSize, 0);
+  const selection = selectBlocks(tr, end, last);
+  return selection ? tr.setSelection(selection) : tr;
 }
 
 // The block a container takes by default at that place: a paragraph where text is allowed, a new
@@ -91,24 +104,6 @@ export function removeTransaction(state: EditorState, block: BlockTarget): Trans
   return tr.setSelection(Selection.near(tr.doc.resolve(block.start), block.index > 0 ? -1 : 1));
 }
 
-// Puts the block on the clipboard as ProseMirror writes a copy: pasting it creates the same block,
-// and the unique-id extension gives the pasted nodes new ids.
-export function copyBlock(editor: Editor, block: BlockTarget): boolean {
-  const slice = editor.state.doc.slice(block.start, block.start + block.size);
-  const { dom, text } = editor.view.serializeForClipboard(slice);
-  const blob = (type: string, data: string) => new Blob([data], { type });
-  void navigator.clipboard
-    ?.write([
-      new ClipboardItem({
-        "text/html": blob("text/html", dom.innerHTML),
-        "text/plain": blob("text/plain", text),
-      }),
-    ])
-    .catch(() => undefined);
-  editor.commands.focus();
-  return true;
-}
-
 // Runs a transaction made from the current state, then gives the text its focus back.
 export function dispatch(editor: Editor, tr: Transaction | null): boolean {
   if (!tr) return false;
@@ -133,14 +128,6 @@ export function transactionAction(action: Omit<BlockAction, "enabled" | "run">, 
 }
 
 export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
-  {
-    id: "block.copy",
-    label: "editor.action.copy",
-    icon: "⧉",
-    group: "edit",
-    enabled: () => true,
-    run: ({ editor, block }) => copyBlock(editor, block),
-  },
   transactionAction(
     {
       id: "block.duplicate",
@@ -148,6 +135,7 @@ export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
       icon: "⿻",
       group: "edit",
       shortcut: "Mod-Shift-d",
+      range: true,
     },
     duplicateTransaction,
   ),

@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useState } from "react";
-import { isEditingLink, setLinkEditing } from "./formatting";
+import { isEditingLink, linkAtCaret, setLinkEditing } from "./formatting";
 import { CONTROLS } from "./controls-module";
 import type { BlockRegistry } from "./registry";
 
@@ -46,14 +46,15 @@ function useFollowSelection(editor: Editor, element: HTMLElement | null) {
 }
 
 // A caret placed in a link (a click, the arrow keys), not typed there, shows the link's preview.
-function useLinkPreview(editor: Editor): boolean {
-  const [preview, setPreview] = useState(false);
+// Its address, or null: a new address (the caret moved to another link) shows that link.
+function useLinkPreview(editor: Editor): string | null {
+  const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
     const onTransaction = ({ transaction }: { transaction: Transaction }) => {
-      if (transaction.docChanged) setPreview(false);
-      else if (transaction.selectionSet) setPreview(editor.state.selection.empty && editor.isActive("link"));
+      if (transaction.docChanged) setPreview(null);
+      else if (transaction.selectionSet) setPreview(linkAtCaret(editor.state));
     };
-    const onBlur = () => setPreview(false);
+    const onBlur = () => setPreview(null);
     editor.on("transaction", onTransaction);
     editor.on("blur", onBlur);
     return () => {
@@ -75,15 +76,20 @@ export function FormatToolbar({ editor, registry }: { editor: Editor; registry: 
   const closeLink = useCallback(() => setLinkEditing(editor, false), [editor]);
   const [floating, setFloating] = useState<HTMLDivElement | null>(null);
   const controls = CONTROLS.use();
-  useFollowSelection(editor, editingLink || preview ? floating : null);
-  if ((!editingLink && !preview) || !controls) return null;
+  useFollowSelection(editor, editingLink || preview !== null ? floating : null);
+  if ((!editingLink && preview === null) || !controls) return null;
   const { LinkPopover, LinkPreview } = controls;
   return (
     <div ref={setFloating} className="rubrel-format fixed top-0 left-0 z-40 opacity-0">
       {editingLink ? (
         <LinkPopover editor={editor} registry={registry} close={closeLink} />
       ) : (
-        <LinkPreview editor={editor} registry={registry} edit={() => setLinkEditing(editor, true)} />
+        <LinkPreview
+          editor={editor}
+          registry={registry}
+          href={preview ?? ""}
+          edit={() => setLinkEditing(editor, true)}
+        />
       )}
     </div>
   );

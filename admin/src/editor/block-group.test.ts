@@ -1,7 +1,7 @@
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
 import { createBlockActions } from "./block-actions";
-import { EDIT_BLOCK_ACTIONS, removeTransaction } from "./block-edit";
+import { duplicateTransaction, EDIT_BLOCK_ACTIONS, removeTransaction } from "./block-edit";
 import { describe, expect, it } from "vitest";
 import { GROUP_BLOCK_ACTIONS, groupTransaction, ungroupTransaction } from "./block-group";
 import { TextSelection } from "@tiptap/pm/state";
@@ -78,8 +78,22 @@ describe("actions on a multi-selection", () => {
         .list()
         .filter((action) => action.enabled(context(current)))
         .map((action) => action.id);
-    expect(enabled(range)).toEqual(["block.remove", "block.group"]);
+    // K3: duplicate acts on every selected block too.
+    expect(enabled(range)).toEqual(["block.duplicate", "block.remove", "block.group"]);
     expect(enabled(state)).toContain("block.duplicate");
+  });
+
+  // Spec: ADR-0037, K3 (E4): duplicating a multi-selection copies every block, with new ids.
+  it("duplicates every selected block after the last one and selects the copies", () => {
+    const next = apply(range, duplicateTransaction(range, target(range)));
+    expect(outline(next.doc)).toEqual([
+      "paragraph:A",
+      "paragraph:B",
+      "paragraph:A",
+      "paragraph:B",
+      "paragraph:C",
+    ]);
+    expect(target(next)).toMatchObject({ index: 2, count: 2 });
   });
 
   it("removes every selected block", () => {
