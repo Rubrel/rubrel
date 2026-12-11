@@ -22,5 +22,8 @@
     }
   },
   "additionalProperties": false,
-  "x-rubrel": { "name": "section", "category": "layout", "content": "blocks" }
+  "x-rubrel": {
+    "name": "section", "category": "layout", "content": "blocks",
+    "supports": { "spacing": { "padding": true, "margin": ["top", "bottom"], "blockGap": true }, "dimensions": { "minHeight": true }, "color": true, "border": true, "shadow": true, "align": ["wide", "full"], "anchor": true }
+  }
 }

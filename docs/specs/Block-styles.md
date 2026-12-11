@@ -79,7 +79,7 @@ A theme offers named styles per block in `styles.json` (section 3). Each has a n
 
 ## 3. Theme style file: `styles.json`
 
-One file per theme, referenced from the manifest of ADR 0038 (`"styles": "styles.json"`). Its JSON Schema, `urn:rubrel:schema:theme-styles`, ships in `core/blocks/schemas/`.
+One file per theme, referenced from the manifest of ADR 0038 (`"styles": "styles.json"`). Its JSON Schema, `urn:rubrel:schema:theme-styles`, ships in `core/styles/` with the core style value schema; `go run ./tools/stylesgen -theme <dir>` checks a theme and writes its stylesheet.
 
 ```json
 {
@@ -200,7 +200,7 @@ Nothing renders as a `style` attribute: a nonce CSP blocks them (ADR 0042).
 
 | Value | HTML | CSS |
 | --- | --- | --- |
-| Token, `base` | `class="rubrel-padding-top-space-4"` | `styles.<hash>.css`: `.rubrel-padding-top-space-4{padding-block-start:var(--rubrel-space-4)}` |
+| Token, `base` | `class="rubrel-padding-top-space-4"` | `styles.<hash>.css`: `.rubrel-padding-top-space-4{padding-block-start:var(--rubrel-spacing-space-4)}` |
 | Token, breakpoint | `rubrel-md-padding-top-space-8` | Same file, inside `@media (min-width:48rem)` |
 | Block style | `rubrel-style-outline` | Theme CSS and generated variant rules |
 | Alignment | `rubrel-align-wide` | Generated from `layout` |

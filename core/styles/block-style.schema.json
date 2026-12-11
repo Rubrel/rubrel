@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:block-style",
+  "title": "Block style",
+  "description": "Shape of a block's stored style, independent of the theme (ADR 0042). Whether a token, a breakpoint or a feature exists for the active theme is checked in Go, only for changed values.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "spacing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "padding": { "$ref": "#/$defs/sides" },
+        "margin": { "$ref": "#/$defs/sides" },
+        "blockGap": { "$ref": "#/$defs/value" }
+      }
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "minHeight": { "$ref": "#/$defs/value" }, "width": { "$ref": "#/$defs/value" } }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fontSize": { "$ref": "#/$defs/value" },
+        "lineHeight": { "$ref": "#/$defs/value" },
+        "fontFamily": { "$ref": "#/$defs/value" },
+        "letterCase": { "$ref": "#/$defs/value" }
+      }
+    },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": { "$ref": "#/$defs/value" },
+        "background": { "$ref": "#/$defs/value" },
+        "link": { "$ref": "#/$defs/value" }
+      }
+    },
+    "border": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": { "$ref": "#/$defs/value" },
+        "style": { "$ref": "#/$defs/value" },
+        "color": { "$ref": "#/$defs/value" },
+        "radius": { "$ref": "#/$defs/value" }
+      }
+    },
+    "shadow": { "$ref": "#/$defs/value" }
+  },
+  "$defs": {
+    "sides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "top": { "$ref": "#/$defs/value" },
+        "right": { "$ref": "#/$defs/value" },
+        "bottom": { "$ref": "#/$defs/value" },
+        "left": { "$ref": "#/$defs/value" }
+      }
+    },
+    "single": {
+      "type": "string",
+      "pattern": "^(?:[a-z][a-z0-9-]{0,39}|-?(?:0|[0-9]{1,4}(?:\\.[0-9]{1,3})?(?:px|rem|em|%|vh|vw|svh|ch))|#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))$"
+    },
+    "value": {
+      "oneOf": [
+        { "$ref": "#/$defs/single" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 5,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+          "additionalProperties": { "$ref": "#/$defs/single" }
+        }
+      ]
+    }
+  }
+}

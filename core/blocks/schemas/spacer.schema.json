@@ -14,5 +14,8 @@
     }
   },
   "additionalProperties": false,
-  "x-rubrel": { "name": "spacer", "category": "layout", "content": "none" }
+  "x-rubrel": {
+    "name": "spacer", "category": "layout", "content": "none",
+    "supports": { "spacing": { "margin": ["top", "bottom"] }, "align": ["wide", "full"] }
+  }
 }
