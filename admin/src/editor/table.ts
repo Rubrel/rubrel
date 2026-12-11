@@ -25,7 +25,12 @@ export const TableCell = Node.create({
   content: "inline*",
   // Backspace or Delete at the edge of a cell never merges it with its neighbour.
   isolating: true,
-  parseHTML: () => [{ tag: "td" }, { tag: "th" }],
+  // Spreadsheets paste cells holding paragraphs: their text joins the cell.
+  parseHTML: () => [
+    { tag: "td" },
+    { tag: "th" },
+    { tag: "p", context: `${TABLE_CELL}/`, skip: true, priority: 60 },
+  ],
   renderHTML: () => ["td", 0],
 });
 

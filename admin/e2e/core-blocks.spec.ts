@@ -100,6 +100,39 @@ test("table: rows, columns, header and caption from the inspector with the mouse
   await expect(page.getByRole("toolbar", { name: "Table block tools" })).toBeAttached();
 });
 
+test("table: rows, columns and header row from the inspector with the keyboard alone", async ({ page }) => {
+  await insert(page, "table");
+  const table = editor(page).locator('[data-block="table"]');
+  // From the cell to the rail (Alt+F10), then on with Tab to the table's settings.
+  await page.keyboard.press("Alt+F10");
+  const settings = inspector(page, "Table");
+  await tabTo(page, settings.getByRole("button", { name: "Add column after" }));
+  await page.keyboard.press("Enter");
+  await expect(table.locator("tr").first().locator("td")).toHaveCount(3);
+  await tabTo(page, settings.getByLabel("Header row"));
+  await page.keyboard.press("Space");
+  await expect(table).toHaveAttribute("data-header-row", "false");
+});
+
+test("table: a table pasted from a spreadsheet keeps its cells", async ({ page }) => {
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData(
+      "text/html",
+      "<table><tr><td><p>a</p></td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>",
+    );
+    document
+      .querySelector('[role="textbox"]')
+      ?.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  const table = editor(page).locator('[data-block="table"]');
+  await expect(table).toHaveCount(1);
+  expect(await cells(table)).toEqual([
+    ["a", "b"],
+    ["c", "d"],
+  ]);
+});
+
 test("buttons: labels typed in place, Enter adds a button, links checked by safeUrl", async ({ page }) => {
   await insert(page, "buttons");
   const buttons = editor(page).locator('[data-block="buttons"]');
@@ -171,24 +204,45 @@ test("spacer: a theme spacing step, chosen with the mouse or the keyboard", asyn
   await expect(spacer).toHaveAttribute("data-height", "space-9");
   expect((await spacer.boundingBox())?.height ?? 0).toBeGreaterThan(before);
 
-  // Keyboard: type-ahead in the focused list.
-  await settings.getByLabel("Height").focus();
+  // Keyboard: from the text after it, ArrowUp selects the spacer; Tab reaches its height.
+  await editor(page).locator("p").last().click();
+  await page.keyboard.press("ArrowUp");
+  await expect(spacer).toHaveClass(/ProseMirror-selectednode/);
+  await tabTo(page, settings.getByLabel("Height"));
   await page.keyboard.type("space-4");
   await expect(spacer).toHaveAttribute("data-height", "space-4");
 });
 
-test("the new blocks have no serious or critical axe violation", async ({ page }) => {
+test("the new blocks and their settings have no serious or critical axe violation", async ({ page }) => {
   for (const block of ["table", "buttons", "details", "spacer"]) {
     await insert(page, block);
     await page.keyboard.type(block === "spacer" ? "" : "Text");
-    await editor(page).press("ControlOrMeta+End");
+    // On to the empty paragraph after the new block.
+    await editor(page).locator(":scope > p").last().click();
   }
-  for (const theme of ["light", "dark"]) {
-    await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
+  for (const block of ["table", "buttons", "button", "details", "spacer"]) {
+    await expect(editor(page).locator(`[data-block="${block}"]`)).toHaveCount(1);
   }
+  const audit = async () => {
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(
+        (dark) => document.documentElement.classList.toggle("dark", dark),
+        theme === "dark",
+      );
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
+    }
+  };
+  // The table's row and column controls on screen.
+  await editor(page).locator('[data-block="table"] td').first().click();
+  await expect(inspector(page, "Table").getByRole("button", { name: "Add row below" })).toBeVisible();
+  await audit();
+  // The warning of a link that will not be published on screen.
+  await editor(page).locator('[data-block="button"]').click();
+  await inspector(page, "Button").getByLabel("Link").fill("javascript:alert(1)");
+  await expect(inspector(page, "Button")).toContainText("this one will be left out");
+  await audit();
 });

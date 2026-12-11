@@ -9,15 +9,7 @@ import details from "../../../core/blocks/schemas/details.schema.json";
 import spacer from "../../../core/blocks/schemas/spacer.schema.json";
 import table from "../../../core/blocks/schemas/table.schema.json";
 
-// Blocks shipped with the core, in menu order.
-export const CORE_BLOCKS: unknown[] = [
-  section,
-  group,
-  columns,
-  column,
-  table,
-  buttons,
-  button,
-  details,
-  spacer,
-];
+// Layout blocks shipped with the core, in menu order.
+export const CORE_BLOCKS: unknown[] = [section, group, columns, column];
+// Content blocks (lot E of the Gutenberg parity matrix), after the layout blocks.
+CORE_BLOCKS.push(table, buttons, button, details, spacer);
