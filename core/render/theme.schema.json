@@ -16,6 +16,11 @@
     "engine": { "enum": ["react", "templ", "headless"] },
     "blocks": { "$ref": "#/$defs/path" },
     "styles": { "$ref": "#/$defs/path", "pattern": "\\.json$" },
+    "server": {
+      "description": "React themes: the server bundle, built by the theme's toolchain (default server/renderer.cjs).",
+      "$ref": "#/$defs/path",
+      "pattern": "\\.cjs$"
+    },
     "preview": {
       "description": "Headless themes: the front end's preview URL, with {token} and {path}.",
       "type": "string",

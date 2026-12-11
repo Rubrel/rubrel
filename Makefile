@@ -20,7 +20,7 @@ NPM := npm --prefix $(ADMIN)
 LICENSES := $(shell grep -vE '^\s*(\#|$$)' harness/licenses-allowlist.txt | paste -sd, -)
 PLAYWRIGHT_INSTALL_FLAGS ?=
 
-.PHONY: check go-check front-check sec-check generate generate-check ci-lint pr-check \
+.PHONY: check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
         sec-secrets sec-deps sec-sast \
         go-build go-test go-lint go-vuln go-licenses \
         front-node front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y \
@@ -61,7 +61,7 @@ tools: $(BIN)/.golangci-lint-$(GOLANGCI_LINT_VERSION) $(BIN)/.govulncheck-$(GOVU
 
 # --- Go ---
 
-go-check: go-build go-test go-lint go-vuln go-licenses
+go-check: go-build theme-server go-test go-lint go-vuln go-licenses
 
 go-build:
 	go build ./...
@@ -80,6 +80,10 @@ go-vuln: $(BIN)/.govulncheck-$(GOVULNCHECK_VERSION)
 go-licenses: $(BIN)/.go-licenses-$(GO_LICENSES_VERSION)
 	$(BIN)/go-licenses check ./... --allowed_licenses=$(LICENSES)
 
+# The demo theme's server bundle for the React renderer (ADR 0039); the Go tests run it under Node.
+theme-server: $(ADMIN)/node_modules/.package-lock.json
+	$(NPM) run build:server
+
 # --- Front (admin) ---
 
 front-check: front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y
@@ -94,6 +98,7 @@ $(ADMIN)/node_modules/.package-lock.json: $(ADMIN)/package-lock.json | front-nod
 
 front-build: $(ADMIN)/node_modules/.package-lock.json
 	$(NPM) run build
+	$(NPM) run build:server
 
 front-test: $(ADMIN)/node_modules/.package-lock.json
 	$(NPM) run test

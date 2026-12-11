@@ -1,0 +1,351 @@
+package react
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/rubrel/rubrel/core/render"
+)
+
+// Spec: ADR-0039 (supervised Node pool over stdio), ADR-0038 (error mapping). The fixture renderers
+// in testdata run under the same permission flags as the real bundle.
+
+func nodeBinary(t testing.TB) string {
+	t.Helper()
+	node, err := FindNode(os.Getenv("RUBREL_NODE"))
+	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatalf("Node is required in CI: %v", err)
+		}
+		t.Skipf("no usable Node: %v", err)
+	}
+	return node
+}
+
+var fixtureTheme = render.ThemeRef{Name: "fixture", Version: "1.0.0"}
+
+func startEngine(t *testing.T, mutate func(*Config)) *Engine {
+	t.Helper()
+	cfg := Config{Node: nodeBinary(t), Bundle: "testdata/renderer.cjs", Theme: fixtureTheme, Processes: 1, Deadline: 2 * time.Second, Logger: slog.New(slog.DiscardHandler)}
+	if mutate != nil {
+		mutate(&cfg)
+	}
+	e, err := Start(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = e.Close() })
+	return e
+}
+
+func view(template string) render.View {
+	return render.View{Template: template, Locale: "en", Entry: &render.EntryView{Slug: "hello"}}
+}
+
+// lockedBuffer collects log lines written from the process goroutines.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+func TestRendersAPage(t *testing.T) {
+	logs := &lockedBuffer{}
+	e := startEngine(t, func(c *Config) { c.Logger = slog.New(slog.NewTextHandler(logs, nil)) })
+	page, err := e.Render(t.Context(), view("entry"))
+	if err != nil || string(page.Body) != "<p>1</p>" || page.Head.Title != "hello" || len(page.Head.Meta) != 1 || page.Head.Meta[0].Content != "d" || page.Status != 0 {
+		t.Fatalf("%+v, %v", page, err)
+	}
+	if page, err := e.Render(t.Context(), render.View{Template: "entry", Locale: "gone"}); err != nil || page.Status != 410 || string(page.Body) != "<p>2</p>" {
+		t.Errorf("the page sets its status: %+v, %v", page, err)
+	}
+	if _, err := e.Render(t.Context(), view("log")); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() bool { return strings.Contains(logs.String(), "a log line from the renderer") }) // standard error goes to the logger
+	if s := e.Status(); s.Healthy != 1 || s.Total != 1 || e.Ready(t.Context()) != "ok" {
+		t.Errorf("status %+v", s)
+	}
+}
+
+func TestTheRendererGetsAnExplicitEnvironmentAndNoPrivileges(t *testing.T) {
+	t.Setenv("RUBREL_CANARY_SECRET", "must-not-reach-node")
+	e := startEngine(t, nil)
+	page, err := e.Render(t.Context(), view("env"))
+	// macOS's libc adds __CF_USER_TEXT_ENCODING to every process; nothing of ours comes through.
+	if err != nil || strings.ReplaceAll(string(page.Body), ",__CF_USER_TEXT_ENCODING", "") != "LANG,NODE_ENV,TZ" {
+		t.Fatalf("environment %q, %v", page.Body, err)
+	}
+	page, err = e.Render(t.Context(), view("fs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tried map[string]string
+	if err := json.Unmarshal(page.Body, &tried); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"read", "write", "spawn", "net"} {
+		if tried[name] != "ERR_ACCESS_DENIED" {
+			t.Errorf("%s: %q, want ERR_ACCESS_DENIED (%v)", name, tried[name], tried)
+		}
+	}
+	if tried["eval"] != "EvalError" {
+		t.Errorf("code generation from strings: %q", tried["eval"])
+	}
+	if _, err := os.Stat("rubrel-should-not-exist"); err == nil {
+		t.Error("the renderer wrote a file")
+	}
+}
+
+func TestAStuckRenderIsKilledAndTheEngineRecovers(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.Deadline = 300 * time.Millisecond })
+	began := time.Now()
+	_, err := e.Render(t.Context(), view("loop"))
+	if !errors.Is(err, render.ErrTimeout) || time.Since(began) > 2*time.Second {
+		t.Fatalf("stuck render: %v after %s", err, time.Since(began))
+	}
+	eventually(t, func() bool {
+		page, err := e.Render(t.Context(), view("entry"))
+		return err == nil && string(page.Body) == "<p>1</p>" // a fresh process
+	})
+	if e.Status().Restarts != 0 {
+		t.Error("a kill on deadline is not a crash")
+	}
+}
+
+func TestACrashingWorkerCostsOneRenderAndRestarts(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.RestartBackoff = 400 * time.Millisecond })
+	_, err := e.Render(t.Context(), view("exit"))
+	if !errors.Is(err, render.ErrUnavailable) {
+		t.Fatalf("crash: %v", err)
+	}
+	eventually(t, func() bool { return e.Status().Restarts == 1 })
+	// While the pool is empty the engine says so, at once.
+	if _, err := e.Render(t.Context(), view("entry")); !errors.Is(err, render.ErrUnavailable) || e.Ready(t.Context()) != "degraded" {
+		t.Errorf("degraded: %v, %s", err, e.Ready(t.Context()))
+	}
+	eventually(t, func() bool { _, err := e.Render(t.Context(), view("entry")); return err == nil })
+	if e.Ready(t.Context()) != "ok" {
+		t.Error("ready again")
+	}
+}
+
+func TestBadLinesKillTheProcess(t *testing.T) {
+	e := startEngine(t, nil)
+	for _, template := range []string{"garbage", "huge"} {
+		if _, err := e.Render(t.Context(), view(template)); !errors.Is(err, render.ErrUnavailable) {
+			t.Errorf("%s: %v", template, err)
+		}
+		eventually(t, func() bool { _, err := e.Render(t.Context(), view("entry")); return err == nil })
+	}
+}
+
+func TestEngineErrorsMapToTheRenderErrors(t *testing.T) {
+	e := startEngine(t, nil)
+	if _, err := e.Render(t.Context(), view("missing")); !errors.Is(err, render.ErrNoTemplate) {
+		t.Errorf("missing: %v", err)
+	}
+	var block *render.BlockError
+	if _, err := e.Render(t.Context(), view("block")); !errors.As(err, &block) || block.BlockID != "b1" || block.BlockType != "hero" {
+		t.Errorf("block: %v", err)
+	}
+	for _, template := range []string{"bug", "nothing"} {
+		_, err := e.Render(t.Context(), view(template))
+		if err == nil || errors.Is(err, render.ErrUnavailable) || errors.Is(err, render.ErrTimeout) {
+			t.Errorf("%s: %v", template, err)
+		}
+	}
+	// None of these ended the process.
+	if page, err := e.Render(t.Context(), view("stale")); err != nil || string(page.Body) != "fresh" {
+		t.Errorf("a late answer with another id is dropped: %+v %v", page, err)
+	}
+}
+
+func TestTheQueueIsBounded(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.Queue = 1; c.Deadline = time.Second })
+	var wg sync.WaitGroup
+	results := make(chan error, 2)
+	for range 2 { // one holds the process, one waits behind it
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := e.Render(t.Context(), view("silent"))
+			results <- err
+		}()
+	}
+	eventually(t, func() bool { return len(e.slots) == 2 })
+	began := time.Now()
+	if _, err := e.Render(t.Context(), view("entry")); !errors.Is(err, render.ErrUnavailable) || time.Since(began) > 200*time.Millisecond {
+		t.Errorf("a full queue answers at once: %v after %s", err, time.Since(began))
+	}
+	wg.Wait()
+	close(results)
+	for err := range results {
+		if !errors.Is(err, render.ErrTimeout) {
+			t.Errorf("both waiters time out: %v", err)
+		}
+	}
+}
+
+func TestACancelledRequestStopsWaiting(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.Queue = 2; c.Deadline = 5 * time.Second })
+	go func() { _, _ = e.Render(t.Context(), view("silent")) }()
+	eventually(t, func() bool { return len(e.slots) == 1 })
+	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+	defer cancel()
+	if _, err := e.Render(ctx, view("entry")); !errors.Is(err, render.ErrTimeout) {
+		t.Errorf("%v", err)
+	}
+}
+
+func TestProcessesAreRecycled(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.MaxRenders = 2 })
+	var bodies []string
+	for range 5 {
+		eventually(t, func() bool {
+			page, err := e.Render(t.Context(), view("entry"))
+			if err == nil {
+				bodies = append(bodies, string(page.Body))
+			}
+			return err == nil
+		})
+	}
+	if strings.Join(bodies, "") != "<p>1</p><p>2</p><p>1</p><p>2</p><p>1</p>" || e.Status().Restarts != 0 {
+		t.Errorf("%v, restarts %d", bodies, e.Status().Restarts)
+	}
+}
+
+func TestAnIdleProcessThatStopsAnsweringIsReplaced(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.Bundle = "testdata/deaf.cjs"; c.PingEvery = 50 * time.Millisecond })
+	eventually(t, func() bool { return e.spawns.Load() >= 2 })
+}
+
+func TestPoolsOfSeveralProcesses(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.Processes = 3; c.PingEvery = 20 * time.Millisecond })
+	var wg sync.WaitGroup
+	for range 12 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := e.Render(t.Context(), view("entry")); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	time.Sleep(100 * time.Millisecond) // pings take processes in turn
+	if s := e.Status(); s.Healthy != 3 {
+		t.Errorf("%+v", s)
+	}
+}
+
+func TestStartRefusesWhatCannotRun(t *testing.T) {
+	node := nodeBinary(t)
+	cases := map[string]Config{
+		"wrong theme":       {Node: node, Bundle: "testdata/wrong-theme.cjs", Theme: fixtureTheme},
+		"crash at start":    {Node: node, Bundle: "testdata/crash-at-start.cjs", Theme: fixtureTheme},
+		"silent":            {Node: node, Bundle: "testdata/mute.cjs", Theme: fixtureTheme, HandshakeTimeout: 200 * time.Millisecond},
+		"missing bundle":    {Node: node, Bundle: "testdata/nothing.cjs", Theme: fixtureTheme},
+		"bundle is a dir":   {Node: node, Bundle: "testdata", Theme: fixtureTheme},
+		"relative node":     {Node: "node", Bundle: "testdata/renderer.cjs", Theme: fixtureTheme},
+		"node is not node":  {Node: "/bin/echo", Bundle: "testdata/renderer.cjs", Theme: fixtureTheme},
+		"node is not there": {Node: "/nonexistent/node", Bundle: "testdata/renderer.cjs", Theme: fixtureTheme},
+	}
+	for name, cfg := range cases {
+		cfg.Logger = slog.New(slog.DiscardHandler)
+		if e, err := Start(t.Context(), cfg); err == nil {
+			_ = e.Close()
+			t.Errorf("%s: started", name)
+		}
+	}
+}
+
+func TestCloseStopsEverything(t *testing.T) {
+	e := startEngine(t, nil)
+	dir := e.dir
+	if err := e.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Errorf("private folder left behind: %v", err)
+	}
+	if _, err := e.Render(t.Context(), view("entry")); !errors.Is(err, render.ErrUnavailable) {
+		t.Errorf("after close: %v", err)
+	}
+	if err := e.Close(); err != nil {
+		t.Errorf("closing twice: %v", err)
+	}
+}
+
+func TestPrivateFolderIsPrivate(t *testing.T) {
+	e := startEngine(t, nil)
+	info, err := os.Stat(e.dir)
+	if err != nil || info.Mode().Perm() != 0o700 {
+		t.Errorf("folder: %v %v", info, err)
+	}
+	if info, err := os.Stat(e.script); err != nil || info.Mode().Perm() != 0o400 {
+		t.Errorf("script: %v %v", info, err)
+	}
+}
+
+func TestFindNode(t *testing.T) {
+	good := nodeBinary(t)
+	if got, err := FindNode(good); err != nil || got != good {
+		t.Errorf("%q, %v", got, err)
+	}
+	old := filepath.Join(t.TempDir(), "node")
+	if err := os.WriteFile(old, []byte("#!/bin/sh\necho v1.2.3\n"), 0o700); err != nil { //nolint:gosec // G306: a fake node that must be executable
+		t.Fatal(err)
+	}
+	if _, err := FindNode(old); err == nil || !strings.Contains(err.Error(), "needs Node 26") {
+		t.Errorf("old node: %v", err)
+	}
+	if _, err := FindNode(filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Error("missing node")
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, err := FindNode(""); err == nil || !strings.Contains(err.Error(), "RUBREL_NODE") {
+		t.Errorf("no node on PATH: %v", err)
+	}
+}
+
+func TestNodeMajorMatchesNvmrc(t *testing.T) {
+	raw, err := os.ReadFile("../../../.nvmrc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(string(raw)); got != "26" {
+		t.Errorf(".nvmrc is %q but NodeMajor is %d", got, NodeMajor)
+	}
+}
+
+func eventually(t *testing.T, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !ok() {
+		if time.Now().After(deadline) {
+			t.Fatal("condition not reached in 10 s")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}

@@ -128,3 +128,32 @@ func TestSiteServesPathsOutsideTheAPI(t *testing.T) {
 		t.Errorf("only API requests are authenticated: %v", authenticated)
 	}
 }
+
+// /ready answers outside authentication and ahead of the site, and tells degraded from down.
+func TestReadyReportsTheChecks(t *testing.T) {
+	result := "ok"
+	site := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	auth := func(http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) })
+	}
+	h := Handler(Config{Site: site, Authenticate: auth, Checks: map[string]func(context.Context) string{
+		"renderer": func(context.Context) string { return result },
+		"always":   func(context.Context) string { return "ok" },
+	}})
+	for r, want := range map[string]struct {
+		code   int
+		status string
+	}{"ok": {200, "ok"}, "degraded": {200, "degraded"}, "down": {503, "down"}, "weird": {503, "down"}} {
+		result = r
+		rec := serve(h, http.MethodGet, "/ready")
+		if rec.Code != want.code || !strings.Contains(rec.Body.String(), `"status":"`+want.status+`"`) || !strings.Contains(rec.Body.String(), `"renderer":"`+r+`"`) {
+			t.Errorf("%s: %d %s", r, rec.Code, rec.Body)
+		}
+	}
+	if rec := serve(Handler(Config{}), http.MethodGet, "/ready"); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"status":"ok"`) {
+		t.Errorf("no checks: %d %s", rec.Code, rec.Body)
+	}
+	if rec := serve(h, http.MethodPost, "/ready"); rec.Code != http.StatusTeapot {
+		t.Errorf("only GET and HEAD: %d", rec.Code)
+	}
+}

@@ -35,6 +35,9 @@ func TestManifestProblemsNameTheirPath(t *testing.T) {
 		{`{"name": "x", "version": "1.0.0", "engine": "react", "styles": "../other/styles.json"}`, "theme.json: /styles"},
 		{`{"name": "x", "version": "1.0.0", "engine": "react", "styles": "a/../../styles.json"}`, "theme.json: /styles: must stay inside the theme folder"},
 		{`{"name": "x", "version": "1.0.0", "engine": "react", "blocks": "/etc"}`, "theme.json: /blocks"},
+		{`{"name": "x", "version": "1.0.0", "engine": "react", "server": "server/renderer.js"}`, "theme.json: /server"},
+		{`{"name": "x", "version": "1.0.0", "engine": "react", "server": "../r.cjs"}`, "theme.json: /server"},
+		{`{"name": "x", "version": "1.0.0", "engine": "headless", "server": "server/renderer.cjs"}`, "only a react theme has a server bundle"},
 		{`{"name": "x", "version": "1.0.0", "engine": "react", "templates": {"page/x": {}}}`, "theme.json: /templates/page~1x: unknown template"},
 		{`{"name": "x", "version": "1.0.0", "engine": "react", "preview": "https://x/p?t={token}"}`, "only a headless theme declares a preview URL"},
 		{`{"name": "x", "version": "1.0.0", "engine": "headless", "preview": "https://x/p"}`, "the preview URL must carry {token}"},
@@ -65,5 +68,16 @@ func TestLoadManifestNeedsTheFile(t *testing.T) {
 	}
 	if _, err := ParseManifest("theme.json", []byte("{")); err == nil {
 		t.Error("malformed JSON is an error")
+	}
+}
+
+func TestServerBundlePath(t *testing.T) {
+	m, err := ParseManifest("theme.json", []byte(`{"name": "x", "version": "1.0.0", "engine": "react"}`))
+	if err != nil || m.ServerBundle() != DefaultServer {
+		t.Fatalf("%+v %v", m, err)
+	}
+	m, err = ParseManifest("theme.json", []byte(`{"name": "x", "version": "1.0.0", "engine": "react", "server": "dist/r.cjs"}`))
+	if err != nil || m.ServerBundle() != "dist/r.cjs" {
+		t.Fatalf("%+v %v", m, err)
 	}
 }

@@ -34,6 +34,17 @@ var manifestSchema = func() *validation.Schema {
 	return s
 }()
 
+// DefaultServer is where a React theme's server bundle is, relative to the theme folder.
+const DefaultServer = "server/renderer.cjs"
+
+// ServerBundle is the path of the server bundle, relative to the theme folder.
+func (m *Manifest) ServerBundle() string {
+	if m.Server == "" {
+		return DefaultServer
+	}
+	return m.Server
+}
+
 // Manifest is a theme's theme.json: its engine, its blocks, its style file and its templates.
 type Manifest struct {
 	Name    string `json:"name"`
@@ -44,6 +55,8 @@ type Manifest struct {
 	// Styles is the theme's style file (ADR 0043). Only its shape is checked here; core/styles loads
 	// it once the two branch lines meet.
 	Styles string `json:"styles,omitempty"`
+	// Server is the React theme's server bundle (ADR 0039); empty means DefaultServer.
+	Server string `json:"server,omitempty"`
 	// Preview is the preview URL of a headless front end, with {token} and {path}.
 	Preview   string              `json:"preview,omitempty"`
 	Templates map[string]Template `json:"templates,omitempty"`
@@ -107,10 +120,22 @@ func (m *Manifest) check() []validation.FieldError {
 	add := func(at, code, message string) {
 		problems = append(problems, validation.FieldError{Path: at, Code: code, Message: message})
 	}
-	for _, p := range []struct{ at, value string }{{"/blocks", m.Blocks}, {"/styles", m.Styles}} {
+	m.checkFiles(add)
+	m.checkTemplates(add)
+	return problems
+}
+
+// adder records one problem at a JSON Pointer.
+type adder func(at, code, message string)
+
+func (m *Manifest) checkFiles(add adder) {
+	for _, p := range []struct{ at, value string }{{"/blocks", m.Blocks}, {"/styles", m.Styles}, {"/server", m.Server}} {
 		if p.value != "" && !insideTheme(p.value) {
 			add(p.at, "path", "must stay inside the theme folder")
 		}
+	}
+	if m.Server != "" && m.Engine != EngineReact {
+		add("/server", "server", "only a react theme has a server bundle")
 	}
 	switch {
 	case m.Preview != "" && m.Engine != EngineHeadless:
@@ -118,6 +143,9 @@ func (m *Manifest) check() []validation.FieldError {
 	case m.Preview != "" && !strings.Contains(m.Preview, "{token}"):
 		add("/preview", "preview", "the preview URL must carry {token}")
 	}
+}
+
+func (m *Manifest) checkTemplates(add adder) {
 	for _, name := range sortedKeys(m.Templates) {
 		t := m.Templates[name]
 		if !templateName.MatchString(name) {
@@ -134,7 +162,6 @@ func (m *Manifest) check() []validation.FieldError {
 			}
 		}
 	}
-	return problems
 }
 
 // insideTheme reports whether a relative path stays inside the theme folder.
