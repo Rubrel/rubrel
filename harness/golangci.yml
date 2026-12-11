@@ -40,10 +40,15 @@ linters:
             - pkg: github.com/santhosh-tekuri/jsonschema
               desc: only core/validation wraps the JSON Schema library (ADR 0004)
         database-adapter:
-          files: ["$all", "!**/core/content/postgres/*.go"]
+          # The shared migrator and its test helper (core/database) and the PostgreSQL adapters.
+          files:
+            - "$all"
+            - "!**/core/database/*.go"
+            - "!**/core/database/databasetest/*.go"
+            - "!**/core/content/postgres/*.go"
           deny:
             - pkg: github.com/jackc/pgx
-              desc: only the PostgreSQL adapter talks to the driver; go through content.Service (ADR 0002)
+              desc: only the PostgreSQL adapters talk to the driver; go through the services (ADR 0002)
 
 issues:
   # Zero issues: no reporting cap that could hide problems.
