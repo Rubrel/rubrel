@@ -169,6 +169,22 @@ test("links from the keyboard: add with Mod-k, edit, open and remove", async ({ 
   await expect(editor(page)).toBeFocused();
 });
 
+test("a selection that starts inside a link is linked as selected", async ({ page }) => {
+  await selectBack(page, 11);
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("/old");
+  await page.keyboard.press("Enter");
+  // From inside "brave" to the end of the line.
+  await page.keyboard.press("End");
+  await selectBack(page, 8);
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("/new");
+  await page.keyboard.press("Enter");
+  await expect(editor(page).locator('a[href="/new"]')).toHaveText("ve world");
+  await expect(editor(page).locator('a[href="/old"]')).toHaveText("bra");
+});
+
 test("an unsafe address is refused, and Escape returns to the text", async ({ page }) => {
   await selectBack(page, 5);
   await page.keyboard.press("ControlOrMeta+k");
@@ -193,25 +209,39 @@ test("Mod-k with no selection inserts the address as a link", async ({ page }) =
   await expect(editor(page).locator("a")).toHaveText("mailto:someone@example.com");
 });
 
-test("pasted links are kept only when safe", async ({ page }) => {
-  await page.keyboard.press("Enter");
-  await page.evaluate(() => {
-    const data = new DataTransfer();
-    data.setData(
-      "text/html",
-      '<p><a href="javascript:alert(1)">bad</a> and <a href="https://ok.test" target="_blank" rel="opener">good</a></p>',
+for (const [kind, clipboard] of [
+  [
+    "text/html",
+    '<p><a href="javascript:alert(1)">bad</a> and <a href="https://ok.test" target="_blank" rel="opener">good</a></p>',
+  ],
+  [
+    "text/plain",
+    '**x** <a href="javascript:alert(1)">bad</a> and [good](https://ok.test) [](javascript:alert(2))',
+  ],
+] as const) {
+  test(`pasted links are kept only when safe (${kind})`, async ({ page }) => {
+    await page.keyboard.press("Enter");
+    await page.evaluate(
+      ([type, value]) => {
+        const data = new DataTransfer();
+        data.setData(type, value);
+        document
+          .querySelector('[role="textbox"]')
+          ?.dispatchEvent(
+            new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+          );
+      },
+      [kind, clipboard] as const,
     );
-    document
-      .querySelector('[role="textbox"]')
-      ?.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    await expect(editor(page)).toContainText("bad and good");
+    const links = editor(page).locator("a");
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveAttribute("href", "https://ok.test");
+    await expect(links).not.toHaveAttribute("target");
+    await expect(links).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(editor(page)).not.toContainText("javascript");
   });
-  await expect(editor(page)).toContainText("bad and good");
-  const links = editor(page).locator("a");
-  await expect(links).toHaveCount(1);
-  await expect(links).toHaveAttribute("href", "https://ok.test");
-  await expect(links).not.toHaveAttribute("target");
-  await expect(links).toHaveAttribute("rel", "noopener noreferrer");
-});
+}
 
 for (const theme of ["light", "dark"] as const) {
   test(`the toolbar, a link and the link popover pass axe (${theme})`, async ({ page }) => {

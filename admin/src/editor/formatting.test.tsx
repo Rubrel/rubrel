@@ -86,6 +86,13 @@ describe("unsafe links", () => {
     expect(manager.serialize(parsed).trim()).toBe("click and [ok](https://ok.test)");
   });
 
+  it("never come from inline HTML in Markdown", () => {
+    // Without a DOM the HTML stays text; in the browser, the link's HTML rule refuses it (e2e).
+    const manager = new MarkdownManager({ extensions: coreExtensions(registry) });
+    const parsed = manager.parse('x <a href="javascript:alert(1)">y</a> **b**');
+    expect(JSON.stringify(parsed)).not.toContain('"link"');
+  });
+
   it("ignore a stored target, rel or class", () => {
     const stored = { type: "link", attrs: { href: "/x", target: "_blank", rel: "opener", class: "evil" } };
     expect(html(doc(paragraph(text("x", stored))))).toContain('<a href="/x">x</a>');

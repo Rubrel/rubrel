@@ -44,7 +44,9 @@ export function LinkPopover({ editor, close }: { editor: Editor; close: () => vo
       // No text selected: the address itself becomes the linked text, as in Gutenberg.
       chain.insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] });
     } else {
-      chain.extendMarkRange("link").setLink({ href });
+      // A caret inside a link edits that whole link; a selection is linked exactly as selected.
+      if (editor.state.selection.empty) chain.extendMarkRange("link");
+      chain.setLink({ href });
     }
     chain.run();
     close();
