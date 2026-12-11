@@ -7,9 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/rubrel/rubrel/core/render/markdown"
 )
 
 // DefaultDeadline caps a render (ADR 0039): past it the engine's answer no longer matters.
@@ -19,7 +22,12 @@ const DefaultDeadline = time.Second
 // the only place that decides what a visitor sees when rendering fails (ADR 0038).
 type Site struct {
 	Builder *Builder
-	Engine  Engine
+	// Engine renders HTML pages. A headless theme has none: Rubrel then answers Markdown requests only,
+	// and its front end serves the pages.
+	Engine Engine
+	// Markdown answers Accept: text/markdown from the same view (ADR 0022), whatever the engine. Nil
+	// serves HTML only.
+	Markdown *markdown.Writer
 	// Mode is Public on a live site. Preview shows drafts and explains failures; it is for
 	// development until signed preview links exist (rendering plan, milestone 11).
 	Mode     Mode
@@ -32,6 +40,8 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
 		"'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+	// The same URL answers HTML or Markdown: shared caches must key on Accept.
+	h.Add("Vary", "Accept")
 	if s.Mode == Preview {
 		h.Set("X-Robots-Tag", "noindex")
 	}
@@ -48,6 +58,14 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if s.Markdown != nil && built.View.Entry != nil && status == http.StatusOK && PrefersMarkdown(r.Header.Values("Accept")) {
+		s.writeMarkdown(w, r, built.View)
+		return
+	}
+	if s.Engine == nil {
+		s.writeError(w, r, http.StatusNotFound, errHeadless)
+		return
+	}
 	page, err := s.render(r.Context(), built.View)
 	if err != nil {
 		s.fail(w, r, err)
@@ -60,7 +78,26 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(document(built.View.Locale, page, s.Mode == Preview))
 }
 
-var errNotGet = errors.New("only GET and HEAD reach pages")
+var (
+	errNotGet   = errors.New("only GET and HEAD reach pages")
+	errHeadless = errors.New("the theme is headless: its front end serves the pages, Rubrel only their Markdown")
+)
+
+// writeMarkdown answers with the entry's Markdown. It needs no engine, so it keeps working when the
+// renderer is down.
+func (s *Site) writeMarkdown(w http.ResponseWriter, r *http.Request, v View) {
+	text, err := s.Markdown.Fields(v.Entry.Fields)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if text != "" {
+		text += "\n"
+	}
+	_, _ = io.WriteString(w, text)
+}
 
 // render calls the engine under the deadline; an engine that overruns it is a timeout, whatever it
 // returns.

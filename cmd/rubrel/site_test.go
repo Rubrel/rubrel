@@ -45,7 +45,7 @@ func TestSiteHandlerFromTheEnvironment(t *testing.T) {
 	}{
 		"no theme":                {map[string]string{}, false, false, ""},
 		"engine without theme":    {map[string]string{engineEnv: "debug"}, true, false, "needs " + themeDirEnv},
-		"headless":                {map[string]string{themeDirEnv: headless}, false, false, ""},
+		"headless":                {map[string]string{themeDirEnv: headless}, false, true, ""},
 		"react not available yet": {map[string]string{themeDirEnv: react}, false, false, "the react engine is not available yet"},
 		"debug in development":    {map[string]string{themeDirEnv: react, engineEnv: "debug"}, true, true, ""},
 		"debug in production":     {map[string]string{themeDirEnv: react, engineEnv: "debug"}, false, false, "debug in local development"},
@@ -80,5 +80,22 @@ func TestServeRefusesAnUnavailableEngine(t *testing.T) {
 	vars := map[string]string{databaseURLEnv: testDatabaseURL(t), addrEnv: "127.0.0.1:0", themeDirEnv: themeDir(t, reactTheme)}
 	if err := run(ctx, nil, env(vars), nil); err == nil || !strings.Contains(err.Error(), "not available yet") {
 		t.Fatalf("serve = %v", err)
+	}
+}
+
+// The theme's block schemas are read at startup: a broken one stops the server before it listens.
+func TestSiteHandlerReadsTheThemeBlocks(t *testing.T) {
+	dir := themeDir(t, `{"name": "front", "version": "1.0.0", "engine": "headless", "blocks": "blocks"}`)
+	if err := os.Mkdir(filepath.Join(dir, "blocks"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := siteHandler(env(map[string]string{themeDirEnv: dir}), false, noContent{}); err != nil {
+		t.Fatalf("empty blocks folder: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "blocks", "x.schema.json"), []byte(`{"x-rubrel": {}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := siteHandler(env(map[string]string{themeDirEnv: dir}), false, noContent{}); err == nil || !strings.Contains(err.Error(), "theme front: blocks/x.schema.json") {
+		t.Fatalf("broken schema: %v", err)
 	}
 }
