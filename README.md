@@ -64,6 +64,16 @@ make sec-check    # security: gitleaks (history + working tree), osv-scanner (al
 make generate     # regenerates generated code (go generate, CSS theme); generate-check verifies it is up to date
 ```
 
+The PostgreSQL integration tests run when `RUBREL_TEST_DATABASE_URL` points to a **throwaway** database (they drop and
+recreate the content tables). Without it they are skipped and `make go-test` fails the coverage gate (the
+PostgreSQL adapter counts as uncovered), so set it before `make check`. CI always sets it.
+
+```bash
+docker run -d --name rubrel-test-pg -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=rubrel_test \
+  -p 127.0.0.1:55432:5432 pgvector/pgvector:pg18
+export RUBREL_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:55432/rubrel_test?sslmode=disable"
+```
+
 | Location | Role |
 | --- | --- |
 | `harness/` | Harness thresholds and allowlists (protected zone: tighten yes, loosen never without Olivier) |
