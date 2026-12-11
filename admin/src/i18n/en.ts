@@ -72,6 +72,19 @@ export const en = {
   "editor.table.columnBefore": "Add column before",
   "editor.table.columnAfter": "Add column after",
   "editor.table.columnRemove": "Remove column",
+  // Inserter panel, block appender and patterns (lot C).
+  "editor.inserter.label": "Block inserter",
+  "editor.inserter.search": "Search",
+  "editor.inserter.blocks": "Blocks",
+  "editor.inserter.patterns": "Patterns",
+  "editor.inserter.noPatterns": "No matching pattern",
+  "editor.inserter.add": "Add block",
+  "editor.inserter.browseAll": "Browse all",
+  "editor.inserter.placeholder": "Type / to choose a block",
+  "editor.category.text": "Text",
+  "editor.category.layout": "Layout",
+  "editor.category.media": "Media",
+  "editor.category.theme": "Theme",
 } as const;
 
 export type MessageKey = keyof typeof en;

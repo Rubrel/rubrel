@@ -26,6 +26,14 @@ export type PanelDefinition = {
 
 // One line per panel. Nothing else needs to change to add one.
 export const PANELS: readonly PanelDefinition[] = [
+  // Block inserter (lot C). Mod-Shift-Enter: free in Gutenberg, the browsers and Tiptap.
+  {
+    id: "inserter",
+    label: "editor.inserter.label",
+    icon: "+",
+    shortcut: "Mod-Shift-Enter",
+    load: () => import("./Inserter"),
+  },
   // Gutenberg uses Ctrl+Alt+O on macOS and Shift+Alt+O elsewhere; Alt+Shift+O works on both (the
   // physical key is matched, so macOS typing "Ø" does not get in the way).
   {

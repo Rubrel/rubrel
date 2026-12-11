@@ -50,6 +50,8 @@ export type BlockSchema = {
   };
 };
 
+export type BlockCategory = BlockSchema["x-rubrel"]["category"];
+
 export type BlockLayout = { title: string; children: Record<string, string | number | boolean>[] };
 
 const NAME = /^[a-z][a-zA-Z0-9]*$/;

@@ -15,6 +15,11 @@
     "limit": "5 kB"
   },
   {
+    "name": "Block inserter chunk (lazy, brotli)",
+    "path": "dist/assets/Inserter-*.js",
+    "limit": "3 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

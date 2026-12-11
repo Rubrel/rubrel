@@ -1,4 +1,5 @@
 import { CORE_BLOCKS } from "./core-blocks";
+import { parsePattern, type Pattern } from "./patterns";
 import { defaultProps, parseBlockSchema, type BlockSchema } from "./schema";
 import { emptyRows } from "./table-content";
 import type { BlockDocument } from "./types";
@@ -24,11 +25,15 @@ export type BlockRegistry = {
   register(raw: unknown): BlockSchema;
   get(name: string): BlockSchema | undefined;
   list(): readonly BlockSchema[];
+  // Patterns supplied by themes, checked against the blocks registered before them (patterns.ts).
+  registerPattern(raw: unknown): Pattern;
+  patterns(): readonly Pattern[];
 };
 
 // An empty registry, for tests and tools; editors use createBlockRegistry.
 export function createEmptyBlockRegistry(): BlockRegistry {
   const blocks = new Map<string, BlockSchema>();
+  const patterns = new Map<string, Pattern>();
   return {
     register(raw) {
       const schema = parseBlockSchema(raw);
@@ -41,6 +46,13 @@ export function createEmptyBlockRegistry(): BlockRegistry {
     },
     get: (name) => blocks.get(name),
     list: () => [...blocks.values()],
+    registerPattern(raw) {
+      const pattern = parsePattern(raw, (type) => blocks.get(type), RESERVED);
+      if (patterns.has(pattern.name)) throw new Error(`pattern ${pattern.name}: name is already taken`);
+      patterns.set(pattern.name, pattern);
+      return pattern;
+    },
+    patterns: () => [...patterns.values()],
   };
 }
 

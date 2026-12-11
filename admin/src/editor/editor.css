@@ -311,3 +311,32 @@
 .rubrel-editor .rubrel-block-spacer[data-height="space-9"] {
   --spacer: var(--space-9);
 }
+
+/* Inserter (lot C): placeholder of the current empty paragraph, "+" of empty containers. */
+.rubrel-editor .rubrel-placeholder::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  block-size: 0;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.rubrel-editor .rubrel-appender {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-block-start: var(--space-2);
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rubrel-editor .rubrel-appender::before {
+  content: "+";
+}
+
+.rubrel-editor .rubrel-appender:hover {
+  background: var(--accent);
+}
