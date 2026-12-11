@@ -6,7 +6,7 @@ total 80
 
 # Ratchet: total coverage never decreases. Raise it when coverage goes up (covercheck prints the
 # measured value); lowering it needs Olivier's approval in the pull request.
-baseline 95.8
+baseline 96.5
 
-# Packages on the critical paths: services, permissions and validation.
-package 90 /(services?|permissions?|authz|validation)(/|$)
+# Packages on the critical paths: services, permissions, authentication and validation.
+package 90 /(services?|permissions?|authz?|validation)(/|$)

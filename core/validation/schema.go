@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 )
 
 // Draft2020 is the only dialect accepted: a schema without "$schema" is read as this draft.
@@ -18,6 +19,9 @@ const Draft2020 = "https://json-schema.org/draft/2020-12/schema"
 
 // resourceURL names the schema being compiled; it never leaves this package.
 const resourceURL = "urn:rubrel:schema"
+
+// CodeMalformedJSON is the code of a document that is not JSON at all.
+const CodeMalformedJSON = "malformed_json"
 
 // ErrInvalidSchema reports a schema that is not valid JSON Schema 2020-12.
 var ErrInvalidSchema = errors.New("invalid JSON Schema")
@@ -29,8 +33,12 @@ type Schema struct {
 
 // FieldError is one rule a document breaks.
 type FieldError struct {
-	// Path is the JSON Pointer of the offending value ("" for the document itself).
-	Path    string `json:"path"`
+	// Path is the JSON Pointer of the offending value ("" for the document itself). A missing required
+	// property or a property that is not allowed points at the property itself, not at its parent.
+	Path string `json:"path"`
+	// Code is the JSON Schema keyword that failed, such as "required", "type" or "minLength": a stable
+	// identifier that API clients can rely on, unlike the message (ADR 0011).
+	Code    string `json:"code"`
 	Message string `json:"message"`
 }
 
@@ -90,7 +98,7 @@ func declaredDialect(doc any) (any, bool) {
 func (s *Schema) Validate(doc []byte) error {
 	value, err := jsonschema.UnmarshalJSON(bytes.NewReader(doc))
 	if err != nil {
-		return &Error{Fields: []FieldError{{Path: "", Message: "not valid JSON: " + err.Error()}}}
+		return &Error{Fields: []FieldError{{Path: "", Code: CodeMalformedJSON, Message: "not valid JSON: " + err.Error()}}}
 	}
 	err = s.compiled.Validate(value)
 	var invalid *jsonschema.ValidationError
@@ -106,8 +114,42 @@ func fieldErrors(unit *jsonschema.OutputUnit) []FieldError {
 	var fields []FieldError
 	for _, u := range units {
 		if u.Error != nil {
-			fields = append(fields, FieldError{Path: u.InstanceLocation, Message: u.Error.String()})
+			fields = append(fields, unitErrors(u)...)
 		}
 	}
 	return fields
+}
+
+// unitErrors turns one failed unit into field errors. Rules about named properties are split per
+// property, so that a form can show "Title is required" next to the title field.
+func unitErrors(u jsonschema.OutputUnit) []FieldError {
+	switch k := u.Error.Kind.(type) {
+	case *kind.Required:
+		return perProperty(u.InstanceLocation, "required", k.Missing, "%s is required")
+	case *kind.AdditionalProperties:
+		return perProperty(u.InstanceLocation, "additionalProperties", k.Properties, "%s is not allowed")
+	}
+	return []FieldError{{Path: u.InstanceLocation, Code: keyword(u.Error.Kind), Message: u.Error.String()}}
+}
+
+func perProperty(parent, code string, names []string, message string) []FieldError {
+	fields := make([]FieldError, len(names))
+	for i, name := range names {
+		fields[i] = FieldError{Path: parent + "/" + escapePointer(name), Code: code, Message: fmt.Sprintf(message, name)}
+	}
+	return fields
+}
+
+// keyword returns the last keyword of the failed rule ("minLength" for "/properties/title/minLength").
+func keyword(k jsonschema.ErrorKind) string {
+	path := k.KeywordPath()
+	if len(path) == 0 {
+		return "schema"
+	}
+	return path[len(path)-1]
+}
+
+// escapePointer escapes a property name as a JSON Pointer reference token (RFC 6901).
+func escapePointer(name string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(name, "~", "~0"), "/", "~1")
 }

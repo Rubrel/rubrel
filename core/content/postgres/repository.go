@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -22,7 +23,7 @@ type Repository struct {
 
 var _ content.Repository = (*Repository)(nil)
 
-// NewRepository returns a repository using db. Run Migrate first.
+// NewRepository returns a repository using db. Run database.Migrate first.
 func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
@@ -71,6 +72,38 @@ func (r *Repository) Collections(ctx context.Context) ([]content.Collection, err
 	rows, _ := r.db.Query(ctx, selectAllCollections)
 	all, err := pgx.CollectRows(rows, scanCollection)
 	return all, translate(err)
+}
+
+// UpdateCollection implements content.Repository.
+func (r *Repository) UpdateCollection(ctx context.Context, c content.Collection) (content.Collection, error) {
+	settings := collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort}
+	rows, _ := r.db.Query(ctx, `UPDATE schema_definitions SET name = $2, settings = $3, updated_at = now()
+		WHERE kind = 'collection' AND handle = $1
+		RETURNING handle, name, settings, current_version, created_at, updated_at`, c.Handle, c.Name, settings)
+	updated, err := pgx.CollectExactlyOneRow(rows, scanCollection)
+	return updated, translate(err)
+}
+
+// DeleteCollection implements content.Repository. Entries in the trash go with the collection: their
+// schema history is deleted, so they could never be restored.
+func (r *Repository) DeleteCollection(ctx context.Context, handle string) error {
+	return translate(pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		var id int64
+		var live bool
+		err := tx.QueryRow(ctx, `SELECT d.id, EXISTS (SELECT 1 FROM entries e WHERE e.collection_id = d.id AND e.deleted_at IS NULL)
+			FROM schema_definitions d WHERE d.kind = 'collection' AND d.handle = $1 FOR UPDATE`, handle).Scan(&id, &live)
+		if err != nil {
+			return err
+		}
+		if live {
+			return fmt.Errorf("%w: the collection still has entries", content.ErrConflict)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM entries WHERE collection_id = $1`, id); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM schema_definitions WHERE id = $1`, id)
+		return err
+	}))
 }
 
 func scanCollection(row pgx.CollectableRow) (content.Collection, error) {
@@ -167,11 +200,7 @@ const selectEntries = `SELECT e.id::text, d.handle, e.schema_version, e.slug, e.
 	FROM entries e JOIN schema_definitions d ON d.id = e.collection_id
 	WHERE e.deleted_at IS NULL`
 
-const (
-	selectEntry             = selectEntries + ` AND e.id = $1`
-	selectCollectionEntries = selectEntries + ` AND d.kind = 'collection' AND d.handle = $1
-	ORDER BY e.created_at DESC, e.id`
-)
+const selectEntry = selectEntries + ` AND e.id = $1`
 
 // Entry implements content.Repository.
 func (r *Repository) Entry(ctx context.Context, id string) (content.Entry, error) {
@@ -180,13 +209,11 @@ func (r *Repository) Entry(ctx context.Context, id string) (content.Entry, error
 	return e, translate(err)
 }
 
-// Entries implements content.Repository.
-func (r *Repository) Entries(ctx context.Context, collection string) ([]content.Entry, error) {
-	rows, _ := r.db.Query(ctx, selectCollectionEntries, collection)
+// FindEntries implements content.Repository.
+func (r *Repository) FindEntries(ctx context.Context, q content.EntryQuery) ([]content.Entry, error) {
+	sql, args := findEntries(q)
+	rows, _ := r.db.Query(ctx, sql, args...)
 	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[content.Entry])
-	if err == nil && len(all) == 0 {
-		_, err = r.Collection(ctx, collection) // an empty collection, or none at all?
-	}
 	return all, translate(err)
 }
 
@@ -206,6 +233,8 @@ func translate(err error) error {
 	case errors.Is(err, pgx.ErrNoRows):
 		return content.ErrNotFound
 	case errors.As(err, &pgErr) && pgErr.Code == "23505": // unique_violation: handle or slug taken
+		return content.ErrConflict
+	case errors.As(err, &pgErr) && pgErr.Code == "23503": // foreign_key_violation: an entry was written meanwhile
 		return content.ErrConflict
 	case errors.As(err, &pgErr) && pgErr.Code == "22P02": // invalid_text_representation: not a UUID
 		return content.ErrNotFound

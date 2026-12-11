@@ -29,7 +29,7 @@ Status: half met. Every gate runs on each PR and on `main`, and documentation-on
 Criterion: a collection is created from the admin, an article is entered in it with the block editor (Tiptap), and it is read through the API and through MCP.
 
 - [ ] Laravel Go + PostgreSQL: collections and entries in JSONB, versioned JSON Schema (F-CONT-01, F-CONT-09).
-- [ ] Huma: reading and writing entries, generated OpenAPI.
+- [x] Huma: reading and writing entries, generated OpenAPI.
 - [ ] React + Inertia admin with `admin/theme/rubrel.css`: "Entry list" and "Article editor" screens based on the mockups.
 - [ ] Block editor spike (ADR 0037): pass criteria met before the editor screen.
 - [ ] Block editor (Tiptap): Markdown shortcuts, Markdown paste, `/` menu, drag handle, columns, inspector generated from a block's JSON Schema; performance measured on a 200-block page with nested columns.

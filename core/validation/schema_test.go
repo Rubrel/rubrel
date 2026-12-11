@@ -74,8 +74,38 @@ func TestValidateListsEveryBrokenRule(t *testing.T) {
 func TestValidateRejectsMissingRequiredField(t *testing.T) {
 	err := mustCompile(t, articleSchema).Validate([]byte(`{}`))
 	var invalid *Error
-	if !errors.As(err, &invalid) || len(invalid.Fields) != 1 || invalid.Fields[0].Path != "" {
-		t.Fatalf("Validate({}) = %v, want one error on the document root", err)
+	want := FieldError{Path: "/title", Code: "required", Message: "title is required"}
+	if !errors.As(err, &invalid) || len(invalid.Fields) != 1 || invalid.Fields[0] != want {
+		t.Fatalf("Validate({}) = %v, want %+v", err, want)
+	}
+}
+
+// Every field error carries the failed keyword as a stable code, and rules about named properties point
+// at each property, escaped as a JSON Pointer (ADR 0011).
+func TestValidateGivesEachErrorACodeAndAPointer(t *testing.T) {
+	schema := mustCompile(t, `{"type": "object", "required": ["a/b"], "additionalProperties": false,
+		"properties": {"a/b": {"type": "string"}, "views": {"type": "integer"}, "meta": {}}}`)
+	err := schema.Validate([]byte(`{"views": "many", "x~y": 1}`))
+	var invalid *Error
+	if !errors.As(err, &invalid) {
+		t.Fatalf("Validate() = %v, want *Error", err)
+	}
+	got := map[string]string{}
+	for _, f := range invalid.Fields {
+		got[f.Path] = f.Code
+	}
+	want := map[string]string{"/a~1b": "required", "/views": "type", "/x~0y": "additionalProperties"}
+	if len(got) != len(want) {
+		t.Fatalf("Fields = %+v, want codes %v", invalid.Fields, want)
+	}
+	for path, code := range want {
+		if got[path] != code {
+			t.Errorf("code at %q = %q, want %q (fields %+v)", path, got[path], code, invalid.Fields)
+		}
+	}
+	malformed := schema.Validate([]byte(`{`))
+	if !errors.As(malformed, &invalid) || invalid.Fields[0].Code != CodeMalformedJSON {
+		t.Fatalf("Validate(malformed) = %v, want code %q", malformed, CodeMalformedJSON)
 	}
 }
 
