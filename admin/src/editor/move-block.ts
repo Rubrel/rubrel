@@ -80,11 +80,5 @@ export function moveBlockExtension(registry: BlockRegistry) {
           },
       };
     },
-    addKeyboardShortcuts() {
-      return {
-        "Alt-Shift-ArrowUp": () => this.editor.commands.moveBlock("up"),
-        "Alt-Shift-ArrowDown": () => this.editor.commands.moveBlock("down"),
-      };
-    },
   });
 }

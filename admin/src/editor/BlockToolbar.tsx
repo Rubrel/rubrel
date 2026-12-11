@@ -4,6 +4,14 @@ import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../i18n";
 import { blockLabel } from "./block-label";
+import {
+  actionContext,
+  actionLabel,
+  actionTitle,
+  ariaShortcut,
+  runBlockAction,
+  type BlockActions,
+} from "./block-actions";
 import { startBlockDrag } from "./drag-block";
 import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
@@ -14,8 +22,6 @@ const buttonClass =
 type Current = {
   start: number;
   type: string;
-  canUp: boolean;
-  canDown: boolean;
   // Blocks around the current one, outermost first: the path editors climb to select a container.
   path: { pos: number; type: string }[];
 };
@@ -34,8 +40,6 @@ function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
   return {
     start: block.start,
     type: node.type.name,
-    canUp: block.index > 0,
-    canDown: block.index < $start.node(block.parentDepth).childCount - 1,
     path,
   };
 }
@@ -119,13 +123,21 @@ function useRailPosition(editor: Editor, rail: HTMLElement | null, start: number
   }, [editor, rail, start]);
 }
 
-function ToolButton(props: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+function ToolButton(props: {
+  label: string;
+  title?: string;
+  shortcut?: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
       className={buttonClass}
       aria-label={props.label}
-      title={props.label}
+      aria-keyshortcuts={props.shortcut ? ariaShortcut(props.shortcut) : undefined}
+      title={props.title ?? props.label}
       disabled={props.disabled}
       // Keep the editor's selection: a mouse press on a control must not blur the editor.
       onMouseDown={(event) => event.preventDefault()}
@@ -154,13 +166,32 @@ function toolbarKeys(editor: Editor, previous: string, next: string) {
   };
 }
 
+// Ids of the actions that apply to the current block, so the rail redraws when that changes.
+function useEnabledActions(editor: Editor, registry: BlockRegistry, actions: BlockActions): string[] {
+  return useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      const context = actionContext(current, registry);
+      return context
+        ? actions
+            .list()
+            .filter((action) => action.enabled(context))
+            .map((action) => action.id)
+        : [];
+    },
+    equalityFn: (a, b) => b !== null && a.join() === b.join(),
+  });
+}
+
 // Tools of the current block, next to it in the editor's gutter. It follows the selection (a click
 // or the keyboard), never the pointer, so moving the mouse to it cannot make it move or vanish.
-// Alt+F10 moves focus to it.
-export function BlockToolbar({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
+// Its buttons are the "rail" block actions; Alt+F10 moves focus to it.
+export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; actions: BlockActions }) {
+  const { editor, registry, actions } = props;
   const host = useEditorHost(editor, "rubrel-rail-host");
   const [rail, setRail] = useState<HTMLDivElement | null>(null);
   const block = useCurrentBlock(editor, registry);
+  const enabled = useEnabledActions(editor, registry, actions);
   useRailPosition(editor, rail, block?.start ?? null);
 
   useEffect(() => {
@@ -176,9 +207,8 @@ export function BlockToolbar({ editor, registry }: { editor: Editor; registry: B
   }, [editor, rail]);
 
   if (!host) return null;
-  const parent = block?.path.at(-2);
-  const move = (direction: "up" | "down") => editor.chain().focus().moveBlock(direction).run();
   const label = block ? blockLabel(block.type, registry) : t("editor.toolbar.none");
+  const context = actionContext(editor, registry);
 
   return createPortal(
     <div
@@ -200,23 +230,21 @@ export function BlockToolbar({ editor, registry }: { editor: Editor; registry: B
       >
         <span aria-hidden="true">⠿</span>
       </button>
-      <ToolButton label={t("editor.toolbar.up")} onClick={() => move("up")} disabled={!block?.canUp}>
-        <span aria-hidden="true">↑</span>
-      </ToolButton>
-      <ToolButton label={t("editor.toolbar.down")} onClick={() => move("down")} disabled={!block?.canDown}>
-        <span aria-hidden="true">↓</span>
-      </ToolButton>
-      <ToolButton
-        label={
-          parent
-            ? t("editor.toolbar.parent", { block: blockLabel(parent.type, registry) })
-            : t("editor.toolbar.noParent")
-        }
-        onClick={() => parent && editor.chain().focus().setNodeSelection(parent.pos).run()}
-        disabled={!parent}
-      >
-        <span aria-hidden="true">⤒</span>
-      </ToolButton>
+      {actions
+        .list()
+        .filter((action) => action.group === "rail")
+        .map((action) => (
+          <ToolButton
+            key={action.id}
+            label={actionLabel(action, context)}
+            title={actionTitle(action, context)}
+            shortcut={action.shortcut}
+            onClick={() => runBlockAction(action, editor, registry)}
+            disabled={!enabled.includes(action.id)}
+          >
+            <span aria-hidden="true">{action.icon}</span>
+          </ToolButton>
+        ))}
     </div>,
     host,
   );
