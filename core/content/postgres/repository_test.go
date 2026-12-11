@@ -204,8 +204,6 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 	e := content.Entry{ID: "00000000-0000-0000-0000-000000000000", Collection: "a", SchemaVersion: 1, Slug: "a", Locale: "en", Data: emptySchema}
 
 	calls := map[string]func() error{
-		"Migrate":     func() error { return Migrate(ctx, db) },
-		"MigrateDown": func() error { return MigrateDown(ctx, db) },
 		"CreateCollection": func() error {
 			_, err := repo.CreateCollection(ctx, content.Collection{Handle: "a"}, emptySchema)
 			return err

@@ -13,17 +13,30 @@ import (
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+
 	"github.com/rubrel/rubrel/core/content/postgres"
+	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/database/databasetest"
 	"github.com/rubrel/rubrel/core/problem"
 	"github.com/rubrel/rubrel/core/server"
 )
 
 // End-to-end tests of the public API (ADR 0005, ADR 0011, F-CONT-01, F-CONT-09): HTTP requests through
-// the whole server, on PostgreSQL. They need RUBREL_TEST_DATABASE_URL (see postgres.OpenTestDatabase).
+// the whole server, on PostgreSQL. They need RUBREL_TEST_DATABASE_URL (see databasetest).
+
+// testDB returns a migrated schema of the test's own.
+func testDB(t *testing.T) *database.Pool {
+	t.Helper()
+	db := databasetest.Open(t)
+	if err := database.Migrate(t.Context(), db); err != nil {
+		t.Fatalf("Migrate() = %v", err)
+	}
+	return db
+}
 
 func newServer(t *testing.T, cfg server.Config) http.Handler {
 	t.Helper()
-	cfg.Content = content.NewService(postgres.NewRepository(postgres.OpenTestDatabase(t)))
+	cfg.Content = content.NewService(postgres.NewRepository(testDB(t)))
 	return server.Handler(cfg)
 }
 
@@ -248,7 +261,7 @@ func TestRequestIDIsInTheContext(t *testing.T) {
 
 // A database failure is a 500 problem carrying only the request ID: no SQL, no driver message.
 func TestDatabaseFailuresAreInternalErrors(t *testing.T) {
-	db := postgres.OpenTestDatabase(t)
+	db := testDB(t)
 	h := server.Handler(server.Config{Content: content.NewService(postgres.NewRepository(db)), Authorizer: api.AllowAll{}})
 	db.Close()
 	id := "/00000000-0000-0000-0000-000000000000"

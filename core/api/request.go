@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/problem"
 )
 
@@ -33,7 +34,9 @@ func WithRequestID(next http.Handler) http.Handler {
 		_, _ = rand.Read(raw) // crypto/rand.Read never fails (Go 1.24+)
 		info := requestInfo{id: requestIDs.EncodeToString(raw), path: r.URL.Path}
 		w.Header().Set(RequestIDHeader, info.id)
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), requestKey{}, info)))
+		// The audit log repeats the request ID in every event recorded during the request (ADR 0013).
+		ctx := audit.WithRequestID(context.WithValue(r.Context(), requestKey{}, info), info.id)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

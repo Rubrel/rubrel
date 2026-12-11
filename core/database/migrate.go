@@ -1,4 +1,8 @@
-package postgres
+// Package database owns the PostgreSQL schema of every component: one embedded migration set, applied
+// in name order and recorded in one rubrel_migrations table, so the operator reads a single history.
+// Component adapters (core/content/postgres, core/auth/postgres...) add their migrations here, numbered
+// after the last one; two changes taking the same number then collide in review, not in production.
+package database
 
 import (
 	"context"
@@ -28,9 +32,17 @@ type migration struct {
 	name, up, down string
 }
 
+// Pool is a PostgreSQL connection pool. Code outside the adapters names it through this alias, so the
+// driver stays an import of core/database and the adapters only (depguard, ADR 0002).
+type Pool = pgxpool.Pool
+
 // Migrate applies every pending migration in one transaction: either all of them land, or none.
 func Migrate(ctx context.Context, db *pgxpool.Pool) error {
-	return inMigrationTx(ctx, db, func(tx pgx.Tx, all []migration, applied map[string]bool) error {
+	return migrateUp(ctx, db, migrationFiles)
+}
+
+func migrateUp(ctx context.Context, db *pgxpool.Pool, files fs.FS) error {
+	return inMigrationTx(ctx, db, files, func(tx pgx.Tx, all []migration, applied map[string]bool) error {
 		for _, m := range all {
 			if !applied[m.name] {
 				if err := run(ctx, tx, m.name, m.up, `INSERT INTO rubrel_migrations (name) VALUES ($1)`); err != nil {
@@ -45,7 +57,11 @@ func Migrate(ctx context.Context, db *pgxpool.Pool) error {
 // MigrateDown reverts every applied migration, newest first, in one transaction. Every migration
 // ships with its down script: the harness requires reversible migrations (docs/specs/Harness.md).
 func MigrateDown(ctx context.Context, db *pgxpool.Pool) error {
-	return inMigrationTx(ctx, db, func(tx pgx.Tx, all []migration, applied map[string]bool) error {
+	return migrateDown(ctx, db, migrationFiles)
+}
+
+func migrateDown(ctx context.Context, db *pgxpool.Pool, files fs.FS) error {
+	return inMigrationTx(ctx, db, files, func(tx pgx.Tx, all []migration, applied map[string]bool) error {
 		for _, m := range slices.Backward(all) {
 			if applied[m.name] {
 				if err := run(ctx, tx, m.name, m.down, `DELETE FROM rubrel_migrations WHERE name = $1`); err != nil {
@@ -68,8 +84,8 @@ func run(ctx context.Context, tx pgx.Tx, name, script, record string) error {
 
 type migrationStep func(tx pgx.Tx, all []migration, applied map[string]bool) error
 
-func inMigrationTx(ctx context.Context, db *pgxpool.Pool, step migrationStep) error {
-	all, err := loadMigrations(migrationFiles)
+func inMigrationTx(ctx context.Context, db *pgxpool.Pool, files fs.FS, step migrationStep) error {
+	all, err := loadMigrations(files)
 	if err != nil {
 		return err
 	}

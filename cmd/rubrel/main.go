@@ -1,6 +1,7 @@
 // Command rubrel runs the Rubrel server.
 //
 //	rubrel [serve]   serve the API (configuration in the environment, see run.go)
+//	rubrel admin     create the first administrator and print their API token (admin.go)
 //	rubrel openapi   print the OpenAPI document of the API
 package main
 
