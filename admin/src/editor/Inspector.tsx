@@ -2,9 +2,11 @@ import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
-import { t } from "../i18n";
+import { plural, t } from "../i18n";
 import { blockLabel } from "./block-label";
+import { editingStarted } from "./current-block";
 import { LayoutControls } from "./LayoutControls";
+import { locateBlock } from "./move-block";
 import { safeUrl } from "./safe-url";
 import { TableControls } from "./TableControls";
 import { fieldsFor, selectedBlock, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
@@ -150,19 +152,31 @@ function SchemaForm(props: {
 }
 
 // Settings sidebar of the selected block, like Gutenberg's: one control per schema property.
-export function Inspector({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
+export function Inspector({ id, editor, registry }: { id: string; editor: Editor; registry: BlockRegistry }) {
   const selected = useEditorState({
     editor,
-    selector: ({ editor: current }) => selectedBlock(current.state, registry),
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? selectedBlock(current.state, registry) : null,
     equalityFn: sameBlock,
   });
 
-  const title = selected
-    ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
-    : t("editor.inspector.title");
+  // Several blocks selected: their settings differ, so none are shown (as in Gutenberg).
+  const range = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? (locateBlock(current.state, registry)?.count ?? 0) : 0,
+  });
+  const title =
+    selected && !range
+      ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
+      : t("editor.inspector.title");
   let body;
-  if (!selected) {
-    body = <p className="mt-3 text-muted-foreground">{t("editor.inspector.empty")}</p>;
+  if (!selected || range) {
+    body = (
+      <p className="mt-3 text-muted-foreground">
+        {range ? plural("editor.inspector.range", range) : t("editor.inspector.empty")}
+      </p>
+    );
   } else {
     const parent = selected.parent;
     body = (
@@ -188,7 +202,7 @@ export function Inspector({ editor, registry }: { editor: Editor; registry: Bloc
   }
 
   return (
-    <aside aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
+    <aside id={id} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
       <h2 id="rubrel-inspector-title" className="font-semibold">
         {title}
       </h2>

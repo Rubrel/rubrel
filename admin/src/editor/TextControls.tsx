@@ -3,6 +3,7 @@ import { useEditorState } from "@tiptap/react";
 import { t, type MessageKey } from "../i18n";
 import { ariaShortcut } from "./block-actions";
 import {
+  blockLink,
   FORMAT_MARKS,
   inText,
   LINK_SHORTCUT,
@@ -11,6 +12,7 @@ import {
   toggleAlignment,
   type FormatState,
 } from "./formatting";
+import type { BlockRegistry } from "./registry";
 import { TEXT_ALIGNMENTS, type TextAlignment } from "./text-align";
 import { ToolbarMenu } from "./ToolbarMenu";
 
@@ -101,28 +103,37 @@ function Button(props: {
 
 // Text controls of the block toolbar, shown when the caret or the selection is in text: the marks,
 // the link (Mod-k) and the alignment of paragraphs and headings.
-export function TextControls({ editor }: { editor: Editor }) {
+// In a block that is a link (a button), the link button edits the block's address and the marks,
+// which its label does not take, are left out.
+export function TextControls({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: current }) => textFormatState(current),
+    selector: ({ editor: current }) => {
+      const text = textFormatState(current);
+      const target = text && blockLink(current.state, registry);
+      return text && target ? { ...text, link: target.href !== "", block: true } : text;
+    },
     equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
   if (!state) return null;
+  const marks = "block" in state ? [] : FORMAT_MARKS;
   return (
     <>
       <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border" />
       {state.align !== null && <AlignMenu editor={editor} state={state} />}
-      {FORMAT_MARKS.filter((mark) => MAIN_MARKS.has(mark.name)).map((mark) => (
-        <Button
-          key={mark.name}
-          label={t(mark.label)}
-          shortcut={mark.shortcut}
-          pressed={state.marks.includes(mark.name)}
-          onClick={() => inText(editor).toggleMark(mark.name).run()}
-        >
-          <MarkIcon name={mark.name} />
-        </Button>
-      ))}
+      {marks
+        .filter((mark) => MAIN_MARKS.has(mark.name))
+        .map((mark) => (
+          <Button
+            key={mark.name}
+            label={t(mark.label)}
+            shortcut={mark.shortcut}
+            pressed={state.marks.includes(mark.name)}
+            onClick={() => inText(editor).toggleMark(mark.name).run()}
+          >
+            <MarkIcon name={mark.name} />
+          </Button>
+        ))}
       <Button
         label={t("editor.format.link")}
         shortcut={LINK_SHORTCUT}
@@ -131,24 +142,28 @@ export function TextControls({ editor }: { editor: Editor }) {
       >
         <LinkIcon />
       </Button>
-      <ToolbarMenu
-        label={t("editor.format.more")}
-        kind="checkbox"
-        items={() =>
-          FORMAT_MARKS.filter((mark) => !MAIN_MARKS.has(mark.name)).map((mark) => ({
-            id: mark.name,
-            label: t(mark.label),
-            shortcut: mark.shortcut,
-            checked: editor.isActive(mark.name),
-            icon: <MarkIcon name={mark.name} />,
-            onSelect: () => inText(editor).toggleMark(mark.name).run(),
-          }))
-        }
-      >
-        <span aria-hidden="true" className="px-0.5">
-          ⋯
-        </span>
-      </ToolbarMenu>
+      {marks.length > 0 && (
+        <ToolbarMenu
+          label={t("editor.format.more")}
+          kind="checkbox"
+          items={() =>
+            marks
+              .filter((mark) => !MAIN_MARKS.has(mark.name))
+              .map((mark) => ({
+                id: mark.name,
+                label: t(mark.label),
+                shortcut: mark.shortcut,
+                checked: editor.isActive(mark.name),
+                icon: <MarkIcon name={mark.name} />,
+                onSelect: () => inText(editor).toggleMark(mark.name).run(),
+              }))
+          }
+        >
+          <span aria-hidden="true" className="px-0.5">
+            ⋯
+          </span>
+        </ToolbarMenu>
+      )}
     </>
   );
 }

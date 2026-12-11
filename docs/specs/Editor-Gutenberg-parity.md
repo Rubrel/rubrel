@@ -19,7 +19,7 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Markdown shortcuts (`#`, `-`, `>`, `1.`, ` ``` `)  | Done    | StarterKit input rules                              |
 | Markdown paste                                     | Done    | `markdown-paste.ts`                                 |
 | Bold, italic, strikethrough, inline code           | Done    | Selection toolbar and shortcuts (note 1)            |
-| Links with a link popover (edit, open, remove)     | Done    | `Mod-k`; URLs through `safeUrl` (note 2)            |
+| Links with a link popover (edit, open, remove)     | Done    | `Mod-k` or a click; URLs through `safeUrl` (note 2)  |
 | Text alignment (paragraph, heading)                | Done    | `data-align`, dropped from Markdown (note 3)        |
 | Highlight, subscript, superscript, keyboard input  | Later   | After B, if editors ask                             |
 | Text and background color, font size, font family  | Later   | Theme tokens only (ADR 0030), with the design tools |
@@ -38,6 +38,8 @@ Notes on inline formatting (lot B):
    exported. An unsafe link keeps its text and loses the link. Only `href` is stored: absolute
    http(s) links render with `rel="noopener noreferrer"`, and links never open in a new tab. The
    popover turns `example.com` into `https://example.com` and an email address into `mailto:`.
+   It opens under the selected text, which stays marked while the field has focus; a caret placed
+   in a link (a click, the arrows) shows the address with edit and remove (C5).
 3. Alignment is presentation: a `data-align` attribute for the theme's CSS (no inline style, so a
    CSP with nonces keeps it), not exported to Markdown. No shortcut: `Ctrl+Shift+R` reloads the page.
 
@@ -50,7 +52,7 @@ Notes on inline formatting (lot B):
 | Group and section                                         | Done    | Core schemas                                             |
 | Theme blocks from JSON Schema                             | Done    | Demo theme `hero`                                        |
 | Table                                                     | Done    | Header row, caption, rows and columns; GFM in Markdown   |
-| Buttons                                                   | Done    | Labels typed in place; links through `safeUrl`           |
+| Buttons                                                   | Done    | Labels typed in place; link from the toolbar (C20)        |
 | Spacer                                                    | Done    | Theme spacing tokens; left out of Markdown               |
 | Details (accordion)                                       | Done    | Summary in the inspector; `<details>` server-side        |
 | Table cell merging, column widths, pasted Markdown tables | Later   | prosemirror-tables costs about 11.5 kB: if editors ask   |
@@ -64,19 +66,19 @@ Notes on inline formatting (lot B):
 
 | Gutenberg feature                                          | Status  | Notes                                                   |
 | ---------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| Block toolbar next to the block                            | Done    | Rail in the gutter, follows the selection               |
+| Block toolbar next to the block                            | Done    | Horizontal, above the block; follows the selection      |
 | Move up and down, drag and drop                            | Done    | Ids kept                                                |
 | Select parent, breadcrumb                                  | Done    | Rail button and block path                              |
 | Options menu: duplicate, insert before/after, copy, remove | Done    | Block action registry; lazy menu; container bounds kept |
 | Group, ungroup                                             | Done    | Into a section; ungroup a section or a group            |
 | Transform to (paragraph ↔ heading ↔ quote ↔ list ↔ code)   | Done    | Headings 1 to 3; text kept, id kept when one-to-one     |
-| Gutenberg keyboard shortcuts and their help dialog         | Done    | `Shift-Alt-h` or `Mod-/`; help generated, lazy          |
+| Gutenberg keyboard shortcuts and their help dialog         | Done    | Exact chords, Gutenberg's too (C1, C9); help lazy       |
 | Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`        |
 | Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
 | Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
-| Multi-block selection and actions on several blocks        | Done    | Shift+click, Shift+arrows; move, remove; `Escape`       |
+| Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; count, move, group, remove (C2)  |
 | Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
 | Block styles and variations                                | Later   | Schema extension                                        |
 | Copy styles, paste styles                                  | Later   |                                                         |
@@ -86,8 +88,8 @@ Notes on inline formatting (lot B):
 
 | Gutenberg feature                                              | Status | Notes                               |
 | -------------------------------------------------------------- | ------ | ----------------------------------- |
-| Undo and redo buttons                                          | Done   | Top bar                             |
-| Settings sidebar (inspector)                                   | Done   | Generated from the block schema     |
+| Undo and redo buttons                                          | Done   | Top bar; keys work everywhere (C22) |
+| Settings sidebar (inspector)                                   | Done   | From the schema; closable (C4)      |
 | Top toolbar mode, spotlight mode, distraction free, fullscreen | Later  | After A to D                        |
 | Preview in device sizes                                        | Later  | React SSR rendering (ADR 0007)      |
 | Revisions, autosave, publishing panel                          | Later  | Content storage (#20) and workflows |

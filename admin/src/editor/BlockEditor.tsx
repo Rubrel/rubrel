@@ -1,7 +1,8 @@
-import type { JSONContent } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import {
+  actionShortcuts,
   blockActionsExtension,
   CORE_BLOCK_ACTIONS,
   createBlockActions,
@@ -43,6 +44,34 @@ const ACTIONS = [
   ...TRANSFORM_BLOCK_ACTIONS,
 ];
 
+const HISTORY: [string, (editor: Editor) => boolean][] = [
+  ["Mod-z", (editor) => editor.commands.undo()],
+  ["Mod-Shift-z", (editor) => editor.commands.redo()],
+];
+
+const WIDE = "(min-width: 48rem)";
+const INSPECTOR_KEY = "rubrel.editor.inspector";
+
+// Where the inspector fits beside the page, it opens as editors last left it (open by default); on
+// small screens, where it covers the page, it starts closed. Storage may be refused (private mode,
+// quota): the default applies then.
+function inspectorStartsOpen(): boolean {
+  if (globalThis.matchMedia?.(WIDE).matches === false) return false;
+  try {
+    return localStorage.getItem(INSPECTOR_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+}
+
+function rememberInspector(open: boolean) {
+  try {
+    localStorage.setItem(INSPECTOR_KEY, open ? "open" : "closed");
+  } catch {
+    // Not remembered: the next visit opens with the default.
+  }
+}
+
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
 // top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
@@ -53,6 +82,9 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   const [open, setOpen] = useState<string | null>(null);
   const panelId = useId();
   const [help, setHelp] = useState(false); // Lot A
+  // On small screens the inspector opens over the canvas (editor.css).
+  const [settings, setSettings] = useState(inspectorStartsOpen);
+  const inspectorId = useId();
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry),
@@ -63,7 +95,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       blockActionsExtension(actions, registry),
       blockRangeExtension(registry),
       appenderExtension(registry),
-      Formatting,
+      Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
     [registry, store, actions],
@@ -92,10 +124,22 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     editor?.commands.focus();
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    const panel = PANELS.find((p) => p.shortcut && matchesShortcut(event, p.shortcut));
+    const panel = PANELS.find((p) => actionShortcuts(p).some((key) => matchesShortcut(event, key)));
     if (panel) {
       event.preventDefault();
       toggle(panel.id);
+    }
+    // Undo and redo work from the whole screen (the inspector, the panels), not only from the text,
+    // which has its own. The inspector's fields edit the document, so its undo applies there; other
+    // fields (the link address, the inserter search) keep their own, and a modal dialog blocks it.
+    const target = event.target as HTMLElement;
+    const history = HISTORY.find(([shortcut]) => matchesShortcut(event, shortcut));
+    const field =
+      (target.matches("input, textarea") && !target.closest(".rubrel-inspector")) ||
+      !!target.closest("dialog");
+    if (editor && history && !field && !editor.view.dom.contains(target)) {
+      event.preventDefault();
+      history[1](editor);
     }
   };
   const panel = PANELS.find((p) => p.id === open);
@@ -111,6 +155,17 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
             onClick={() => setHelp(true)}
           >
             <span aria-hidden="true">?</span>
+          </BarButton>
+          <BarButton
+            label={t("editor.topBar.settings")}
+            pressed={settings}
+            controls={settings ? inspectorId : undefined}
+            onClick={() => {
+              setSettings(!settings);
+              rememberInspector(!settings);
+            }}
+          >
+            <span aria-hidden="true">◨</span>
           </BarButton>
         </TopBar>
       )}
@@ -134,10 +189,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
             )}
             {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
             {editor && <BlockPath editor={editor} registry={registry} />}
-            {editor && <FormatToolbar editor={editor} />}
+            {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
-        {editor && <Inspector editor={editor} registry={registry} />}
+        {editor && settings && <Inspector id={inspectorId} editor={editor} registry={registry} />}
       </div>
       <ShortcutsHelp open={help} actions={actions} onClose={() => setHelp(false)} />
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />

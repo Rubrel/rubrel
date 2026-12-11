@@ -137,6 +137,30 @@ test("Gutenberg shortcuts duplicate, insert and remove blocks", async ({ page })
   expect(new Set(await ids(page)).size).toBe(3);
 });
 
+// Spec: ADR-0037, parity review C1 and C9: chords match exactly, Gutenberg's move and remove chords
+// work as well as ours.
+test("Gutenberg's move chords move the block and never insert one", async ({ page }) => {
+  const second = editor(page).locator("p", { hasText: "Second" });
+  const id = await second.getAttribute("data-id");
+  await page.keyboard.press("ControlOrMeta+Shift+Alt+t");
+  await expect(paragraphs(page)).toHaveText(["Second", "First"]);
+  await page.keyboard.press("ControlOrMeta+Shift+Alt+y");
+  await expect(paragraphs(page)).toHaveText(["First", "Second"]);
+  await expect(second).toHaveAttribute("data-id", id ?? "");
+  // Gutenberg's access modifier: Control+Option on macOS, Shift+Alt elsewhere.
+  const apple = await page.evaluate(() => /Mac/.test(navigator.platform));
+  await page.keyboard.press(apple ? "Control+Alt+z" : "Shift+Alt+z");
+  await expect(paragraphs(page)).toHaveText(["First"]);
+});
+
+test("the shortcuts help lists both chords of a block action", async ({ page }) => {
+  await page.keyboard.press("ControlOrMeta+/");
+  const row = help(page)
+    .locator("dt", { hasText: /^Move block up$/ })
+    .locator("+ dd kbd");
+  await expect(row).toHaveCount(2);
+});
+
 test("a copied block pastes as a new block with new ids", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.keyboard.press("Enter");

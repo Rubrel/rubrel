@@ -171,6 +171,29 @@ test("buttons: labels typed in place, Enter adds a button, links checked by safe
   await expect(button.nth(1)).toHaveAttribute("data-url", "/read");
 });
 
+// Spec: ADR-0037, parity review C20: the toolbar link button and Mod-k set a button's address.
+test("buttons: the link button and Mod-k edit the button's address", async ({ page }) => {
+  await insert(page, "buttons");
+  await page.keyboard.type("Visit");
+  const button = editor(page).locator('[data-block="button"]');
+  await page.mouse.move(5, 5);
+  const toolbar = page.getByRole("toolbar", { name: /block tools$/ });
+  // The label takes no formatting: only the link is offered.
+  await expect(toolbar.getByRole("button", { name: "Bold" })).toHaveCount(0);
+  await toolbar.getByRole("button", { name: "Link" }).click();
+  const popover = page.getByRole("dialog", { name: "Link" });
+  await popover.getByRole("textbox").fill("example.test/visit");
+  await popover.getByRole("textbox").press("Enter");
+  await expect(button).toHaveAttribute("data-url", "https://example.test/visit");
+  await expect(button).toHaveText("Visit");
+  await expect(inspector(page, "Button").getByLabel("Link")).toHaveValue("https://example.test/visit");
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(popover.getByRole("textbox")).toHaveValue("https://example.test/visit");
+  await popover.getByRole("button", { name: "Remove link" }).click();
+  await expect(button).not.toHaveAttribute("data-url");
+});
+
 test("details: summary and open state from the inspector, content typed in place", async ({ page }) => {
   await insert(page, "details");
   const details = editor(page).locator('[data-block="details"]');

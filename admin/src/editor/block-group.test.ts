@@ -1,7 +1,11 @@
 import { NodeSelection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/core";
+import { createBlockActions } from "./block-actions";
+import { EDIT_BLOCK_ACTIONS, removeTransaction } from "./block-edit";
 import { describe, expect, it } from "vitest";
-import { groupTransaction, ungroupTransaction } from "./block-group";
-import { apply, cursorIn, docOf, ids, node, nodeSelected, outline, p, target } from "./test-state";
+import { GROUP_BLOCK_ACTIONS, groupTransaction, ungroupTransaction } from "./block-group";
+import { TextSelection } from "@tiptap/pm/state";
+import { apply, cursorIn, docOf, ids, node, nodeSelected, outline, p, registry, target } from "./test-state";
 
 // Spec: ADR-0037 (Gutenberg parity, lot A: group and ungroup).
 describe("group", () => {
@@ -51,5 +55,45 @@ describe("ungroup", () => {
     expect(ungroupTransaction(columns, target(columns))).toBeNull();
     const text = cursorIn(docOf(p("T")), "T");
     expect(ungroupTransaction(text, target(text))).toBeNull();
+  });
+});
+
+// Spec: ADR-0037, parity review C2: with several blocks selected, only the actions that act on all
+// of them apply; group wraps them all.
+describe("actions on a multi-selection", () => {
+  const doc = docOf(p("A"), p("B"), p("C"));
+  const state = cursorIn(doc, "A");
+  const range = state.apply(state.tr.setSelection(TextSelection.create(doc, 2, 5)));
+  const actions = createBlockActions([...EDIT_BLOCK_ACTIONS, ...GROUP_BLOCK_ACTIONS]);
+  const context = (current: typeof state) => ({
+    editor: { state: current } as Editor,
+    registry,
+    block: target(current),
+  });
+
+  it("disables the actions that would change only the first block", () => {
+    expect(target(range).count).toBe(2);
+    const enabled = (current: typeof state) =>
+      actions
+        .list()
+        .filter((action) => action.enabled(context(current)))
+        .map((action) => action.id);
+    expect(enabled(range)).toEqual(["block.remove", "block.group"]);
+    expect(enabled(state)).toContain("block.duplicate");
+  });
+
+  it("removes every selected block", () => {
+    const next = apply(range, removeTransaction(range, target(range)));
+    expect(outline(next.doc)).toEqual(["paragraph:C"]);
+    const all = range.apply(range.tr.setSelection(TextSelection.create(doc, 2, 8)));
+    expect(outline(apply(all, removeTransaction(all, target(all))).doc)).toEqual(["paragraph:"]);
+  });
+
+  it("groups every selected block", () => {
+    const group = actions.get("block.group");
+    const block = target(range);
+    expect(group?.enabled(context(range))).toBe(true);
+    const next = apply(range, groupTransaction(range, block, block.index, block.index + 1));
+    expect(outline(next.doc)).toEqual(["section[paragraph:A,paragraph:B]", "paragraph:C"]);
   });
 });

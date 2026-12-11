@@ -13,7 +13,7 @@ export const GROUP_TYPE = "section";
 const UNGROUPABLE = new Set(["section", "group"]);
 
 // Wraps sibling blocks `from` to `to` (inclusive, indexes in their container; the current block
-// by default, a multi-selection later) into a section, if the schema allows it there.
+// by default, or a multi-selection) into a section, if the schema allows it there.
 export function groupTransaction(
   state: EditorState,
   block: BlockTarget,
@@ -50,8 +50,8 @@ export function ungroupTransaction(state: EditorState, block: BlockTarget): Tran
 
 export const GROUP_BLOCK_ACTIONS: readonly BlockAction[] = [
   transactionAction(
-    { id: "block.group", label: "editor.action.group", icon: "▣", group: "transform" },
-    (state, block) => groupTransaction(state, block),
+    { id: "block.group", label: "editor.action.group", icon: "▣", group: "transform", range: true },
+    (state, block) => groupTransaction(state, block, block.index, block.index + (block.count ?? 1) - 1),
   ),
   transactionAction(
     { id: "block.ungroup", label: "editor.action.ungroup", icon: "▢", group: "transform" },
