@@ -25,4 +25,14 @@ export type PanelDefinition = {
 };
 
 // One line per panel. Nothing else needs to change to add one.
-export const PANELS: readonly PanelDefinition[] = [];
+export const PANELS: readonly PanelDefinition[] = [
+  // Gutenberg uses Ctrl+Alt+O on macOS and Shift+Alt+O elsewhere; Alt+Shift+O works on both (the
+  // physical key is matched, so macOS typing "Ø" does not get in the way).
+  {
+    id: "overview",
+    label: "editor.overview.panel",
+    icon: "☰",
+    shortcut: "Alt-Shift-o",
+    load: () => import("./DocumentOverview"),
+  },
+];

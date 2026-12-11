@@ -25,7 +25,7 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Text and background color, font size, font family  | Later   | Theme tokens only (ADR 0030), with the design tools |
 | Drop cap                                           | Later   | Theme setting                                       |
 | Placeholder "Type / to choose a block"             | Now (C) |                                                     |
-| Word count, character count, reading time, outline | Now (D) | Document overview panel                             |
+| Word count, character count, reading time, outline | Done    | Outline tab of the document overview, `Alt-Shift-o` |
 
 ## Blocks
 
@@ -59,8 +59,8 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Block appender "+" and inserter panel with search          | Now (C) | Lazy panel                                              |
 | Patterns (compositions provided by the theme)              | Now (C) | JSON documents in the theme                             |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
-| List view (document tree)                                  | Now (D) | Lazy panel                                              |
-| Multi-block selection and actions on several blocks        | Now (D) |                                                         |
+| List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
+| Multi-block selection and actions on several blocks        | Done    | Shift+click, Shift+arrows; move, remove; `Escape`       |
 | Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
 | Block styles and variations                                | Later   | Schema extension                                        |
 | Copy styles, paste styles                                  | Later   |                                                         |

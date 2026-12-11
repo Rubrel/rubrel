@@ -8,6 +8,7 @@ import {
   matchesShortcut,
 } from "./block-actions";
 import { BlockPath, BlockToolbar } from "./BlockToolbar";
+import { blockRangeExtension, RANGE_BLOCK_ACTIONS } from "./block-range";
 import { containerSelectExtension } from "./container-select";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
@@ -22,7 +23,7 @@ import { TopBar } from "./TopBar";
 import type { BlockDocument, BlockEditorProps } from "./types";
 
 // Block actions of the editor, one list per feature (block-actions.ts explains the model).
-const ACTIONS = [...CORE_BLOCK_ACTIONS];
+const ACTIONS = [...CORE_BLOCK_ACTIONS, ...RANGE_BLOCK_ACTIONS];
 
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: top bar; then the open side panel, the document and the inspector.
@@ -39,6 +40,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       currentBlockExtension(registry),
       containerSelectExtension(registry),
       blockActionsExtension(actions, registry),
+      blockRangeExtension(registry),
     ],
     [registry, store, actions],
   );

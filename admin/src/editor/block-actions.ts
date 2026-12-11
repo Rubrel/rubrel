@@ -24,6 +24,8 @@ export type BlockAction = {
   group: BlockActionGroup;
   // Tiptap key notation ("Mod-Shift-d", "Alt-Shift-ArrowUp"); Mod is ⌘ on Apple, Ctrl elsewhere.
   shortcut?: string;
+  // Shown on the rail only where it applies (actions on a range of blocks), instead of disabled.
+  contextual?: boolean;
   enabled: (context: BlockActionContext) => boolean;
   run: (context: BlockActionContext) => boolean;
 };
@@ -84,7 +86,8 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
     icon: "↓",
     group: "rail",
     shortcut: "Alt-Shift-ArrowDown",
-    enabled: (context) => context.block.index < siblings(context) - 1,
+    // A range of blocks (block-range.ts) moves as one: its last block must have a next sibling.
+    enabled: (context) => context.block.index + (context.block.count ?? 1) < siblings(context),
     run: ({ editor }) => editor.chain().focus().moveBlock("down").run(),
   },
   {
@@ -170,7 +173,7 @@ export function ariaShortcut(shortcut: string, platform = globalThis.navigator?.
 
 // Whether a key event is the given shortcut, for shortcuts handled outside ProseMirror (panels).
 export function matchesShortcut(
-  event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
+  event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> & { code?: string },
   shortcut: string,
   platform = globalThis.navigator?.platform ?? "",
 ): boolean {
@@ -178,8 +181,12 @@ export function matchesShortcut(
   const key = parts.pop() ?? "";
   const apple = APPLE.test(platform);
   const wants = new Set(parts.map((part) => (part === "Mod" ? (apple ? "Meta" : "Ctrl") : part)));
+  // With Alt, macOS types another character (Alt-o gives "ø"): the physical key decides then.
+  const sameKey =
+    event.key.toLowerCase() === key.toLowerCase() ||
+    (event.altKey && event.code === `Key${key.toUpperCase()}`);
   return (
-    event.key.toLowerCase() === key.toLowerCase() &&
+    sameKey &&
     event.metaKey === wants.has("Meta") &&
     event.ctrlKey === wants.has("Ctrl") &&
     event.altKey === wants.has("Alt") &&
