@@ -132,6 +132,23 @@ export function visibleRows(tree: readonly TreeNode[], collapsed: ReadonlySet<st
   return rows;
 }
 
+// The containers to collapse so that only the branch of `key` stays open (Gutenberg's Alt+L in the
+// list view): every container but the ancestors of that block and the block itself.
+export function collapseOthers(tree: readonly TreeNode[], key: string): Set<string> {
+  const collapsed = new Set<string>();
+  const visit = (nodes: readonly TreeNode[]): boolean => {
+    let onPath = false;
+    for (const node of nodes) {
+      const inside = node.key === key || visit(node.children);
+      if (node.container && !inside) collapsed.add(node.key);
+      onPath ||= inside;
+    }
+    return onPath;
+  };
+  visit(tree);
+  return collapsed;
+}
+
 const startsWith = (path: readonly number[], prefix: readonly number[]) =>
   prefix.length <= path.length && prefix.every((index, depth) => path[depth] === index);
 

@@ -19,6 +19,8 @@ import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
 import { FormatToolbar } from "./FormatToolbar";
 import { Formatting } from "./formatting";
+import { SETTINGS_SHORTCUT } from "./editor-chords";
+import { keyboardParityExtension } from "./keyboard-parity";
 import { preloadWhenIdle } from "./lazy-module";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
@@ -97,6 +99,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       blockActionsExtension(actions, registry),
       blockRangeExtension(registry),
       appenderExtension(registry),
+      keyboardParityExtension(registry),
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
@@ -123,6 +126,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
   // The controls that show after a selection load while editors read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS) : undefined), [editor]);
 
+  const toggleSettings = () => {
+    setSettings(!settings);
+    rememberInspector(!settings);
+  };
   const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
   const close = () => {
     setOpen(null);
@@ -133,6 +140,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     if (panel) {
       event.preventDefault();
       toggle(panel.id);
+    }
+    if (matchesShortcut(event, SETTINGS_SHORTCUT)) {
+      event.preventDefault();
+      toggleSettings();
     }
     // Undo and redo work from the whole screen (the inspector, the panels), not only from the text,
     // which has its own. The inspector's fields edit the document, so its undo applies there; other
@@ -163,12 +174,10 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
           </BarButton>
           <BarButton
             label={t("editor.topBar.settings")}
+            shortcut={SETTINGS_SHORTCUT}
             pressed={settings}
             controls={settings ? inspectorId : undefined}
-            onClick={() => {
-              setSettings(!settings);
-              rememberInspector(!settings);
-            }}
+            onClick={toggleSettings}
           >
             <span aria-hidden="true">◨</span>
           </BarButton>

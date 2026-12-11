@@ -115,6 +115,23 @@ export function blockLink(state: EditorState, registry: BlockRegistry) {
   return key ? { pos: $from.before(), key, href: String($from.parent.attrs[key] ?? "") } : null;
 }
 
+export const setBlockLink = (
+  chain: ReturnType<typeof inText>,
+  target: NonNullable<ReturnType<typeof blockLink>>,
+  href: string,
+) => chain.command(({ tr }) => !!tr.setNodeAttribute(target.pos, target.key, href));
+
+// Removes the link of the selection, or the address of a block that is a link (a button), and
+// says whether there was one: Mod-Shift-k with no link lets the key through.
+export function removeLink(editor: Editor, registry: BlockRegistry): boolean {
+  const target = blockLink(editor.state, registry);
+  if (target ? target.href === "" : !editor.isActive("link")) return false;
+  const chain = inText(editor);
+  if (target) setBlockLink(chain, target, "");
+  else chain.extendMarkRange("link").unsetLink();
+  return chain.run();
+}
+
 // Mod-k opens the link popover wherever a link can go, with or without selected text (Gutenberg).
 export const Formatting = Extension.create<{ registry: BlockRegistry | null }>({
   name: "formatting",

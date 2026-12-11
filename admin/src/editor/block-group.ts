@@ -50,7 +50,15 @@ export function ungroupTransaction(state: EditorState, block: BlockTarget): Tran
 
 export const GROUP_BLOCK_ACTIONS: readonly BlockAction[] = [
   transactionAction(
-    { id: "block.group", label: "editor.action.group", icon: "▣", group: "transform", range: true },
+    {
+      id: "block.group",
+      label: "editor.action.group",
+      icon: "▣",
+      group: "transform",
+      // Gutenberg's chord (⌘G), which browsers otherwise use for "find next".
+      shortcut: "Mod-g",
+      range: true,
+    },
     (state, block) => groupTransaction(state, block, block.index, block.index + (block.count ?? 1) - 1),
   ),
   transactionAction(
