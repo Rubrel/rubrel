@@ -45,6 +45,11 @@
     "limit": "3.5 kB"
   },
   {
+    "name": "Markdown for copy and paste: marked and the serializer (lazy, preloaded when idle, brotli)",
+    "path": "dist/assets/markdown-*.js",
+    "limit": "17.5 kB"
+  },
+  {
     "name": "Editor options menu chunk (lazy, brotli)",
     "path": "dist/assets/EditorOptionsMenu-*.js",
     "limit": "1 kB"

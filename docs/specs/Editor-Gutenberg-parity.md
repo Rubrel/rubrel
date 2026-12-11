@@ -95,8 +95,8 @@ Notes on inline formatting (lot B):
 Note 4 (K1): Gutenberg's chords added in K1. `Mod-g` groups the selected blocks. Access+0 to Access+6
 (`⌃⌥` on macOS, `⇧⌥` elsewhere) turn a paragraph or heading into a heading of that level, or back
 to a paragraph; StarterKit's `Mod-Alt-0`…`6` stay. `Mod-Shift-,` toggles the settings sidebar.
-`Mod-Shift-k` removes a link. Access+X toggles inline code (Gutenberg's chord is the access one, not
-`⌘⌥X` as the comparison said); `Mod-e` stays. `Alt-l` in the list view collapses the other branches.
+`Mod-Shift-k` removes a link. Access+X (`⌃⌥X` on macOS, `⇧⌥X` elsewhere) toggles inline code
+(Gutenberg's chord is the access one, not `⌘⌥X` as the comparison said); `Mod-e` stays. `Alt-l` in the list view collapses the other branches.
 `Mod-a` selects the block's text first, then all blocks. All of them are listed in the help.
 
 Note 5 (K3): Shift+right-click keeps the browser's own menu (spelling, the browser's copy and paste).

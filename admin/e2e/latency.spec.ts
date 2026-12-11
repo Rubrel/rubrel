@@ -4,13 +4,49 @@ import { expect, test, type Page } from "@playwright/test";
 // Latency is measured inside the page, from each keydown to the next animation frame, so the
 // test does not time Playwright's own round trips. Threshold: docs/specs/Harness.md (provisional).
 const P95_BUDGET_MS = 50;
-const KEYSTROKES = 120;
+const KEYSTROKES = 200;
+// Keystrokes typed before measuring: the first ones compile the code paths of typing (JIT) and
+// create the list view rows' caches, which no later keystroke pays again.
+const WARM_UP = 20;
+
+// The editor preloads its lazy chunks when the browser is idle, with a 2 s deadline: while typing
+// without a pause, the deadline fires mid-measurement and one frame pays for parsing them. That
+// frame is real, but it happens once per page load, not per keystroke, so the budget is measured
+// once they are in.
+const LAZY_CHUNKS = [/\/assets\/controls-[^/]+\.js$/, /\/assets\/markdown-[^/]+\.js$/];
+
+async function lazyChunksLoaded(page: Page) {
+  const sources = LAZY_CHUNKS.map((pattern) => pattern.source);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (patterns) =>
+          patterns.every((pattern) =>
+            performance
+              .getEntriesByType("resource")
+              .some(
+                (entry) =>
+                  new RegExp(pattern).test(entry.name) &&
+                  (entry as PerformanceResourceTiming).responseEnd > 0,
+              ),
+          ),
+        sources,
+      ),
+    )
+    .toBe(true);
+}
 
 async function typingLatency(page: Page, title: string) {
   const editor = page.getByRole("textbox", { name: "Content" });
   // The middle of the page, inside a column inside a section.
   await editor.locator('[data-block="column"] p', { hasText: "Left column 10" }).click();
   await page.keyboard.press("End");
+  await lazyChunksLoaded(page);
+  for (let i = 0; i < WARM_UP; i++) {
+    await page.keyboard.type("w");
+  }
+  // The warm-up's last frames pass before the first measured keystroke.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await page.evaluate(() => {
     const samples: number[] = [];
     (window as unknown as { latency: number[] }).latency = samples;
