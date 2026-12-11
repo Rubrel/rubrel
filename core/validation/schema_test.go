@@ -1,0 +1,98 @@
+package validation
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+// Entries are validated against their collection's JSON Schema (F-CONT-01, ADR 0004).
+
+const articleSchema = `{
+	"type": "object",
+	"required": ["title"],
+	"properties": {
+		"title": {"type": "string", "minLength": 3},
+		"views": {"type": "integer"}
+	}
+}`
+
+func TestCompileRejectsInvalidSchemas(t *testing.T) {
+	cases := map[string]string{
+		"not JSON":            `{"type":`,
+		"unknown type":        `{"type": "nope"}`,
+		"older draft":         `{"$schema": "http://json-schema.org/draft-07/schema#"}`,
+		"local file $ref":     `{"$ref": "file:///etc/passwd"}`,
+		"remote URL $ref":     `{"$ref": "https://example.com/schema.json"}`,
+		"invalid keyword arg": `{"minLength": -1}`,
+	}
+	for name, raw := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := Compile([]byte(raw))
+			if !errors.Is(err, ErrInvalidSchema) {
+				t.Fatalf("Compile(%s) error = %v, want ErrInvalidSchema", raw, err)
+			}
+		})
+	}
+}
+
+func TestCompileAcceptsDraft2020(t *testing.T) {
+	for _, raw := range []string{articleSchema, `{"$schema": "` + Draft2020 + `"}`, `true`} {
+		if _, err := Compile([]byte(raw)); err != nil {
+			t.Fatalf("Compile(%s) = %v, want nil", raw, err)
+		}
+	}
+}
+
+func TestValidateAcceptsMatchingDocument(t *testing.T) {
+	schema := mustCompile(t, articleSchema)
+	if err := schema.Validate([]byte(`{"title": "Hello", "views": 12}`)); err != nil {
+		t.Fatalf("Validate() = %v, want nil", err)
+	}
+}
+
+func TestValidateListsEveryBrokenRule(t *testing.T) {
+	schema := mustCompile(t, articleSchema)
+	err := schema.Validate([]byte(`{"title": "Hi", "views": 1.5}`))
+
+	var invalid *Error
+	if !errors.As(err, &invalid) {
+		t.Fatalf("Validate() error = %v, want *Error", err)
+	}
+	paths := map[string]bool{}
+	for _, f := range invalid.Fields {
+		paths[f.Path] = true
+	}
+	if !paths["/title"] || !paths["/views"] || len(invalid.Fields) != 2 {
+		t.Fatalf("Fields = %+v, want one error on /title and one on /views", invalid.Fields)
+	}
+	if !strings.Contains(err.Error(), "/title: ") {
+		t.Fatalf("Error() = %q, want the offending path", err.Error())
+	}
+}
+
+func TestValidateRejectsMissingRequiredField(t *testing.T) {
+	err := mustCompile(t, articleSchema).Validate([]byte(`{}`))
+	var invalid *Error
+	if !errors.As(err, &invalid) || len(invalid.Fields) != 1 || invalid.Fields[0].Path != "" {
+		t.Fatalf("Validate({}) = %v, want one error on the document root", err)
+	}
+}
+
+func TestValidateRejectsMalformedJSON(t *testing.T) {
+	for _, doc := range []string{`{"title": `, `{"title": "Hello"} trailing`} {
+		var invalid *Error
+		if err := mustCompile(t, articleSchema).Validate([]byte(doc)); !errors.As(err, &invalid) {
+			t.Fatalf("Validate(%q) = %v, want *Error", doc, err)
+		}
+	}
+}
+
+func mustCompile(t *testing.T, raw string) *Schema {
+	t.Helper()
+	schema, err := Compile([]byte(raw))
+	if err != nil {
+		t.Fatalf("Compile() = %v", err)
+	}
+	return schema
+}
