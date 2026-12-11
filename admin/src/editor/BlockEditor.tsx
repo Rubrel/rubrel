@@ -63,7 +63,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       blockActionsExtension(actions, registry),
       blockRangeExtension(registry),
       appenderExtension(registry),
-      Formatting,
+      Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
     [registry, store, actions],
@@ -134,7 +134,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
             )}
             {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
             {editor && <BlockPath editor={editor} registry={registry} />}
-            {editor && <FormatToolbar editor={editor} />}
+            {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
         {editor && <Inspector editor={editor} registry={registry} />}

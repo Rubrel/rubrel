@@ -2,9 +2,11 @@ import { MarkdownManager } from "@tiptap/markdown";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { coreExtensions } from "./extensions";
+import { blockLink } from "./formatting";
 import { linkFromInput, linkRel } from "./link";
 import { createBlockRegistry } from "./registry";
 import { renderDocument, toMarkdown } from "./server";
+import { cursorIn, docOf, node, p } from "./test-state";
 import type { BlockDocument } from "./types";
 
 // Spec: ADR-0037 (inline formatting, lot B of docs/specs/Editor-Gutenberg-parity.md): every mark
@@ -143,5 +145,15 @@ describe("linkRel", () => {
     expect(linkRel("/about")).toBeNull();
     expect(linkRel("#top")).toBeNull();
     expect(linkRel("mailto:a@b.test")).toBeNull();
+  });
+});
+
+// Spec: ADR-0037, parity review C20: a button is a link itself; the link popover edits its address.
+describe("blockLink", () => {
+  it("finds the link prop of a button from its schema, and none in a paragraph", () => {
+    const button = { ...node("button", [{ type: "text", text: "Go" }]), attrs: { url: "/go" } };
+    const state = cursorIn(docOf(node("buttons", [button]), p("Text")), "Go");
+    expect(blockLink(state, registry)).toEqual({ pos: 1, key: "url", href: "/go" });
+    expect(blockLink(cursorIn(state.doc, "Text"), registry)).toBeNull();
   });
 });

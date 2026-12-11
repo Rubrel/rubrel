@@ -50,7 +50,7 @@ Notes on inline formatting (lot B):
 | Group and section                                         | Done    | Core schemas                                             |
 | Theme blocks from JSON Schema                             | Done    | Demo theme `hero`                                        |
 | Table                                                     | Done    | Header row, caption, rows and columns; GFM in Markdown   |
-| Buttons                                                   | Done    | Labels typed in place; links through `safeUrl`           |
+| Buttons                                                   | Done    | Labels typed in place; link from the toolbar (C20)        |
 | Spacer                                                    | Done    | Theme spacing tokens; left out of Markdown               |
 | Details (accordion)                                       | Done    | Summary in the inspector; `<details>` server-side        |
 | Table cell merging, column widths, pasted Markdown tables | Later   | prosemirror-tables costs about 11.5 kB: if editors ask   |

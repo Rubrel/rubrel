@@ -358,7 +358,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         {railAction("block.moveUp")}
         {railAction("block.moveDown")}
         {others}
-        <TextControls editor={editor} />
+        <TextControls editor={editor} registry={registry} />
         <Divider />
         {block && <BlockMenu editor={editor} registry={registry} actions={actions} />}
       </div>

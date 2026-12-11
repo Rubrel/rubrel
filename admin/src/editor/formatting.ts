@@ -1,6 +1,7 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import type { MessageKey } from "../i18n";
+import type { BlockRegistry } from "./registry";
 import { ALIGNABLE_BLOCKS, type TextAlignment } from "./text-align";
 
 // Marks of the formatting toolbar, in Gutenberg's order. Shortcuts are the ones the StarterKit
@@ -104,9 +105,19 @@ export function setLinkEditing(editor: Editor, open: boolean) {
   }
 }
 
+// A text block that is a link itself (a button): its schema has a URI prop, which the link popover
+// edits instead of a link mark (its label takes no marks).
+export function blockLink(state: EditorState, registry: BlockRegistry) {
+  const { $from } = state.selection;
+  const props = $from.depth > 0 ? (registry.get($from.parent.type.name)?.properties ?? {}) : {};
+  const key = Object.keys(props).find((name) => props[name]?.format === "uri");
+  return key ? { pos: $from.before(), key, href: String($from.parent.attrs[key] ?? "") } : null;
+}
+
 // Mod-k opens the link popover wherever a link can go, with or without selected text (Gutenberg).
-export const Formatting = Extension.create({
+export const Formatting = Extension.create<{ registry: BlockRegistry | null }>({
   name: "formatting",
+  addOptions: () => ({ registry: null }),
   addProseMirrorPlugins() {
     return [
       new Plugin<boolean>({
@@ -121,7 +132,9 @@ export const Formatting = Extension.create({
   addKeyboardShortcuts() {
     return {
       [LINK_SHORTCUT]: () => {
-        if (!this.editor.can().setMark("link")) return false;
+        const { registry } = this.options;
+        const linkable = registry !== null && blockLink(this.editor.state, registry) !== null;
+        if (!linkable && !this.editor.can().setMark("link")) return false;
         setLinkEditing(this.editor, true);
         return true;
       },

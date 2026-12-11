@@ -3,6 +3,7 @@ import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useState } from "react";
 import { isEditingLink, setLinkEditing } from "./formatting";
 import { LinkPopover } from "./LinkPopover";
+import type { BlockRegistry } from "./registry";
 
 const GAP = 8;
 
@@ -43,7 +44,7 @@ function useFollowSelection(editor: Editor, element: HTMLElement | null) {
 
 // The link popover, next to the selected text. The formatting buttons themselves are in the block
 // toolbar (TextControls), as in Gutenberg.
-export function FormatToolbar({ editor }: { editor: Editor }) {
+export function FormatToolbar({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
   const editingLink = useEditorState({
     editor,
     selector: ({ editor: current }) => isEditingLink(current.state),
@@ -54,7 +55,7 @@ export function FormatToolbar({ editor }: { editor: Editor }) {
   if (!editingLink) return null;
   return (
     <div ref={setFloating} className="rubrel-format fixed top-0 left-0 z-40 opacity-0">
-      <LinkPopover editor={editor} close={closeLink} />
+      <LinkPopover editor={editor} registry={registry} close={closeLink} />
     </div>
   );
 }
