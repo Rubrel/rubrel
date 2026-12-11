@@ -233,6 +233,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
       {actions
         .list()
         .filter((action) => action.group === "rail")
+        .filter((action) => !action.contextual || enabled.includes(action.id))
         .map((action) => (
           <ToolButton
             key={action.id}

@@ -37,7 +37,7 @@ export function contentExpression(schema: BlockSchema): string | undefined {
 }
 
 // Text shown for a leaf block inside the editor: its first non-empty string prop.
-function summary(schema: BlockSchema, attrs: Record<string, unknown>): string {
+export function summary(schema: BlockSchema, attrs: Record<string, unknown>): string {
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     if (property.type === "string" && !property.enum && typeof attrs[key] === "string" && attrs[key] !== "") {
       return attrs[key];
