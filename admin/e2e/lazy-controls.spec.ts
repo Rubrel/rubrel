@@ -96,6 +96,8 @@ test("the inspector comes in its own chunk and edits the selected block as befor
   await hero.click();
   const inspector = page.getByRole("complementary", { name: "Hero settings" });
   await expect(inspector.getByLabel("Headline")).toBeVisible();
-  // No style panel exists yet: no tabs.
-  await expect(inspector.getByRole("tablist")).toHaveCount(0);
+  // The hero supports styles: the Settings and Styles tabs show, and the Styles chunk arrives.
+  await expect(inspector.getByRole("tablist", { name: "Inspector sections" })).toBeVisible();
+  await inspector.getByRole("tab", { name: "Styles" }).click();
+  await expect(inspector.getByRole("region", { name: "Dimensions" })).toBeVisible();
 });

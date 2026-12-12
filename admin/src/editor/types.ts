@@ -20,4 +20,7 @@ export type BlockEditorProps = {
   title?: string;
   // Where "back" goes (the list of entries) and its accessible name; no back button without it.
   back?: { href: string; label: string };
+  // The theme's styles.json (ADR 0043), loaded on demand: the editor fetches it with its style code
+  // once it is idle, so a theme without block styles costs nothing.
+  loadStyles?: () => Promise<unknown>;
 };

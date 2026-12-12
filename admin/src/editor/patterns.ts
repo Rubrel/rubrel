@@ -16,6 +16,8 @@ export type Pattern = {
 
 type Lookup = (type: string) => BlockSchema | undefined;
 
+const STYLE_ATTRS: Record<string, string> = { style: "object", align: "string", className: "string" };
+
 const NAME = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
 function fail(name: string, message: string): never {
@@ -64,8 +66,10 @@ function checkBlock(name: string, schema: BlockSchema, node: BlockDocument, pare
   if (meta.parent && meta.parent !== parent) fail(name, `"${type}" can only be placed in "${meta.parent}"`);
   for (const [key, value] of Object.entries(node.attrs ?? {})) {
     const property = schema.properties?.[key];
-    // Ids are replaced on insertion.
-    if (key !== "id" && (!property || !validValue(property, value))) {
+    // Ids are replaced on insertion; the style attributes (ADR 0042) are cleaned by the node's own
+    // parse rules, and a pattern never carries an anchor, which must stay unique.
+    if (key === "id" || (key in STYLE_ATTRS && typeof value === STYLE_ATTRS[key])) continue;
+    if (!property || !validValue(property, value)) {
       fail(name, `"${type}" has an invalid "${key}"`);
     }
   }

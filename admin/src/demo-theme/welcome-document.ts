@@ -97,10 +97,17 @@ export function welcomeDocument(): BlockDocument {
       },
       {
         type: "group",
-        attrs: { padding: "large" },
+        // Spacing from the theme's scale, picked in the Styles tab (ADR 0042).
+        attrs: {
+          style: {
+            spacing: { padding: { top: "space-6", right: "space-6", bottom: "space-6", left: "space-6" } },
+          },
+        },
         content: [
           h(3, "Groups and sections"),
-          p("Wrap blocks in a group to give them a shared background or spacing, then move them together."),
+          p(
+            "Wrap blocks in a group to give them shared spacing, then move them together. Open the Styles tab of its settings.",
+          ),
         ],
       },
       h(2, "Structured content"),

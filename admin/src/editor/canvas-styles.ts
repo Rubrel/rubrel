@@ -1,0 +1,73 @@
+import { Extension } from "@tiptap/core";
+import { ReplaceStep } from "@tiptap/pm/transform";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import type { StylesConfig } from "./styles/config";
+import type { BlockRegistry } from "./registry";
+
+// The canvas applies each block's resolved classes (ADR 0042, docs/specs/Block-styles.md sections 4
+// and 5) as node decorations: the document and its DOM markup stay as they are, and the theme's
+// generated stylesheet, loaded in the page, does the rest. The resolver is a lazy chunk, so the
+// decorations appear once it has arrived (the editor asks for a refresh then).
+
+export type StylesRuntime = {
+  config: StylesConfig;
+  resolve: (config: StylesConfig, block: string, attrs: Record<string, unknown>) => string[];
+};
+
+export const STYLES_REFRESH = new PluginKey<DecorationSet>("canvasStyles");
+
+// Whether a transaction only typed or deleted inline text inside one textblock: the decorations of
+// the blocks around it are unchanged, so they are mapped instead of computed again for every keystroke.
+function typedText(tr: Transaction): boolean {
+  return tr.steps.every((step, index) => {
+    if (!(step instanceof ReplaceStep)) return false;
+    const before = tr.docs[index] as PMNode;
+    const { from, to } = step as unknown as { from: number; to: number };
+    const parent = before.resolve(from).parent;
+    return (
+      parent.isTextblock &&
+      before.resolve(to).parent === parent &&
+      step.slice.content.childCount <= 1 &&
+      !step.slice.content.firstChild?.isBlock
+    );
+  });
+}
+
+function decorate(doc: PMNode, registry: BlockRegistry, runtime: StylesRuntime): DecorationSet {
+  const decorations: Decoration[] = [];
+  doc.descendants((node, pos) => {
+    if (!registry.get(node.type.name)) return node.isBlock && !node.isTextblock;
+    const classes = runtime.resolve(runtime.config, node.type.name, node.attrs);
+    if (classes.length > 0)
+      decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes.join(" ") }));
+    return true;
+  });
+  return DecorationSet.create(doc, decorations);
+}
+
+export function canvasStylesExtension(registry: BlockRegistry, source: { runtime: StylesRuntime | null }) {
+  return Extension.create({
+    name: "canvasStyles",
+    addProseMirrorPlugins() {
+      return [
+        new Plugin<DecorationSet>({
+          key: STYLES_REFRESH,
+          state: {
+            init: (_config, state) =>
+              source.runtime ? decorate(state.doc, registry, source.runtime) : DecorationSet.empty,
+            apply(tr, set, _old, state) {
+              if (!source.runtime) return DecorationSet.empty;
+              if (!tr.docChanged && !tr.getMeta(STYLES_REFRESH)) return set;
+              if (tr.docChanged && !tr.getMeta(STYLES_REFRESH) && typedText(tr))
+                return set.map(tr.mapping, tr.doc);
+              return decorate(state.doc, registry, source.runtime);
+            },
+          },
+          props: { decorations: (state) => STYLES_REFRESH.getState(state) },
+        }),
+      ];
+    },
+  });
+}

@@ -174,6 +174,33 @@ func sortedKeys[V any](m map[string]V) []string {
 	return keys
 }
 
+// scaleKeys are the scales a prop may take its choices from (x-rubrel-token).
+var scaleKeys = []string{"spacing", "fontSize", "lineHeight", "fontFamily", "color", "radius", "borderWidth", "shadow"}
+
+// checkTokenProps verifies the "x-rubrel-token" keyword of a block's props: it names a scale of the
+// theme's styles.json, on a string prop that has no enum of its own (the scale is the enum).
+func checkTokenProps(block string, properties map[string]json.RawMessage) error {
+	for _, name := range sortedKeys(properties) {
+		var prop struct {
+			Type  string          `json:"type"`
+			Enum  json.RawMessage `json:"enum"`
+			Token *string         `json:"x-rubrel-token"`
+		}
+		if err := json.Unmarshal(properties[name], &prop); err != nil || prop.Token == nil {
+			continue
+		}
+		switch {
+		case !slices.Contains(scaleKeys, *prop.Token):
+			return fmt.Errorf("block %s: property %s: x-rubrel-token %q is not a scale (%s)", block, name, *prop.Token, strings.Join(scaleKeys, ", "))
+		case prop.Type != "string":
+			return fmt.Errorf("block %s: property %s: x-rubrel-token needs a string property", block, name)
+		case len(prop.Enum) > 0:
+			return fmt.Errorf("block %s: property %s: x-rubrel-token replaces the enum, it cannot have both", block, name)
+		}
+	}
+	return nil
+}
+
 // BlockSupports reads a block schema and returns its name and supports. A schema without
 // "x-rubrel.supports" takes additional CSS classes only.
 func BlockSupports(schema []byte) (string, Supports, error) {
@@ -182,6 +209,7 @@ func BlockSupports(schema []byte) (string, Supports, error) {
 			Name     string          `json:"name"`
 			Supports json.RawMessage `json:"supports"`
 		} `json:"x-rubrel"`
+		Properties map[string]json.RawMessage `json:"properties"`
 	}
 	if err := json.Unmarshal(schema, &doc); err != nil {
 		return "", nil, fmt.Errorf("block schema: %w", err)
@@ -192,6 +220,9 @@ func BlockSupports(schema []byte) (string, Supports, error) {
 	supports, err := ParseSupports(doc.Meta.Supports)
 	if err != nil {
 		return "", nil, fmt.Errorf("block %s: x-rubrel.supports: %w", doc.Meta.Name, err)
+	}
+	if err := checkTokenProps(doc.Meta.Name, doc.Properties); err != nil {
+		return "", nil, err
 	}
 	return doc.Meta.Name, supports, nil
 }

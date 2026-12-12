@@ -5,7 +5,6 @@
   "description": "Two to four columns side by side, stacked on small screens.",
   "type": "object",
   "properties": {
-    "gap": { "type": "string", "title": "Gap", "enum": ["small", "medium", "large"], "default": "medium" },
     "stackOnMobile": { "type": "boolean", "title": "Stack on small screens", "default": true }
   },
   "additionalProperties": false,

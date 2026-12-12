@@ -10,6 +10,9 @@ import { t } from "./i18n";
 const registry = createBlockRegistry();
 registerDemoTheme(registry);
 
+// The theme's style file loads on demand, in a chunk of its own, once the editor is idle.
+const loadStyles = () => import("../../themes/demo/styles.json").then((module) => module.default);
+
 const initialDocument: BlockDocument = {
   type: "doc",
   content: [{ type: "paragraph" }],
@@ -34,6 +37,7 @@ export default function DemoEditor() {
       label={t("editor.label")}
       registry={registry}
       title={t("app.demoTitle")}
+      loadStyles={loadStyles}
     />
   );
 }

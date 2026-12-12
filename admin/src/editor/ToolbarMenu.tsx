@@ -8,6 +8,8 @@ export type ToolbarMenuItem = {
   checked?: boolean;
   shortcut?: string;
   icon?: ReactNode;
+  // A plain command ("Reset all"), not a choice: role menuitem, no checked state.
+  action?: boolean;
   onSelect: () => void;
 };
 
