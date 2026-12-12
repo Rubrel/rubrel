@@ -1,0 +1,19 @@
+status: 200
+title: unsafe and unusual links
+---
+<main>
+  <article>
+    <h1>
+      "unsafe and unusual links"
+    </h1>
+    <p>
+      "go"
+      <a href="/a(b)">
+        "[br]"
+      </a>
+      <a href="https://x.test/a b">
+        "sp"
+      </a>
+    </p>
+  </article>
+</main>

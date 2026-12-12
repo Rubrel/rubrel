@@ -13,29 +13,33 @@ import (
 // Handlers serves the API from the content service. Their inputs and outputs follow the HTTP
 // adapter's conventions through struct tags only: path, query, Body.
 type Handlers struct {
-	content *content.Service
-	authz   capability.Authorizer
-	styles  *styles.Config
+	content  *content.Service
+	authz    capability.Authorizer
+	styles   *styles.Config
+	previews Previewer
 }
 
-// Option configures the handlers.
-type Option func(*Handlers)
+// HandlerOption configures the handlers.
+type HandlerOption func(*Handlers)
 
 // WithStyles turns on the guard of block styles (ADR 0042): a write is checked against the theme's
 // configuration, and custom values and additional classes need the `styles.manage` permission. Without
 // it, no theme is loaded and the style attributes of blocks are not checked.
-func WithStyles(config *styles.Config) Option {
+func WithStyles(config *styles.Config) HandlerOption {
 	return func(h *Handlers) { h.styles = config }
 }
 
+// WithPreviews turns on preview links (ADR 0041). Without it, the route answers 404.
+func WithPreviews(p Previewer) HandlerOption { return func(h *Handlers) { h.previews = p } }
+
 // NewHandlers returns the API handlers. A nil authz denies every request (ADR 0013).
-func NewHandlers(service *content.Service, authz capability.Authorizer, options ...Option) *Handlers {
+func NewHandlers(service *content.Service, authz capability.Authorizer, options ...HandlerOption) *Handlers {
 	if authz == nil {
 		authz = DenyAll{}
 	}
 	h := &Handlers{content: service, authz: authz}
-	for _, option := range options {
-		option(h)
+	for _, o := range options {
+		o(h)
 	}
 	return h
 }

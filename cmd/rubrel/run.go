@@ -15,6 +15,9 @@ import (
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/preview"
+	"github.com/rubrel/rubrel/core/render"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -67,7 +70,18 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if cursorKey == "" {
 		slog.Warn(cursorKeyEnv + " is not set: pagination cursors stop working when the server restarts")
 	}
-	cfg := serverConfig(db, cursorKey, open)
+	// Pages are cached by tag and purged once a write has committed (ADR 0012).
+	cache := pagecache.New(pagecache.Config{})
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
+	if err != nil {
+		return err
+	}
+	if pages.close != nil {
+		defer pages.close()
+	}
+	cfg.Site, cfg.Checks = pages.handler, pages.checks
+	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return err
@@ -76,11 +90,39 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	return server.Serve(ctx, listener, server.Handler(cfg))
 }
 
+// previewKeyEnv signs preview links. Unset, a random key is used and links stop working at restart,
+// which a link that lives minutes survives.
+const previewKeyEnv = "RUBREL_PREVIEW_KEY"
+
+// attachPreview turns on the device preview (ADR 0041): the token-only /preview/ pages of an engine
+// theme, and the links that open them, or the headless theme's preview URL.
+func attachPreview(cfg *server.Config, pages site, key string) {
+	if pages.previewer == nil {
+		return
+	}
+	signer := preview.NewSigner([]byte(key), 0)
+	pages.previewer.Signer = signer
+	cfg.Previews = previewLinks{pages.previewer}
+	if pages.preview != nil {
+		pages.preview.Signer, pages.preview.Entries = signer, cfg.Content
+		cfg.Preview = pages.preview
+	}
+}
+
+// previewLinks adapts the renderer's links to the API's.
+type previewLinks struct{ p *render.Previewer }
+
+func (l previewLinks) Link(ctx context.Context, e content.Entry) (api.PreviewLink, error) {
+	link, err := l.p.Link(ctx, e)
+	return api.PreviewLink{Token: link.Token, URL: link.URL, ExpiresAt: link.ExpiresAt}, err
+}
+
 // serverConfig wires the services on the database: API tokens (ADR 0013), or no check at all when the
 // API is explicitly open for local development.
-func serverConfig(db *database.Pool, cursorKey string, open bool) server.Config {
+func serverConfig(db *database.Pool, cursorKey string, open bool, options ...content.Option) server.Config {
+	options = append([]content.Option{content.WithCursorKey([]byte(cursorKey))}, options...)
 	cfg := server.Config{
-		Content: content.NewService(postgres.NewRepository(db), content.WithCursorKey([]byte(cursorKey))),
+		Content: content.NewService(postgres.NewRepository(db), options...),
 	}
 	if open {
 		cfg.Authorizer = api.AllowAll{}

@@ -15,3 +15,21 @@ props and children the block's schema rejects stop the registration with the rea
 widths, block style defaults and block styles. `go generate ./tools/stylesgen` checks it against the
 registered blocks and writes `generated/styles.css`, the preset stylesheet served under a
 content-hashed name. Never edit the generated file by hand.
+
+`theme.json` is the theme's manifest (ADR 0038): its engine, its block folder, its style file
+(`styles.json`, ADR 0043) and its templates. To see what a template receives before the React engine
+exists, serve in local development with `RUBREL_THEME_DIR=themes/demo RUBREL_RENDER_ENGINE=debug
+RUBREL_API_UNAUTHENTICATED=allow`: every page then shows its resolved view, drafts included.
+
+## Server bundle (React engine)
+
+`npm run build:server` (in `admin/`) builds `server/renderer.cjs`: Rubrel's renderer and this theme's
+components and templates in one self-contained file, without editor code. Rubrel copies it into a
+private folder and runs it under `node --permission` (ADR 0039). It is a build output, not committed
+(`themes/*/server/` is ignored); `make theme-server` builds it, and the Go tests need it.
+Run the demo site with `RUBREL_THEME_DIR=themes/demo`. `RUBREL_NODE`, `RUBREL_RENDER_PROCESSES` and
+`RUBREL_RENDER_QUEUE` tune the Node pool.
+
+## templ version
+
+`themes/demo/templ` is the same theme in templ (ADR 0007): the page templates in `templates.templ`, the hero in `hero.templ` (its props are generated from `blocks/hero.schema.json` into `props_gen.go`), compiled with the binary and rendered without Node. `RUBREL_RENDER_ENGINE=templ` renders the theme with it, whatever its manifest says, and a manifest with `"engine": "templ"` does so too. The React goldens in `testdata/render/golden` are the reference: `go test ./themes/demo/templ` renders the whole corpus and compares. After editing a `.templ` file, run `make generate`.

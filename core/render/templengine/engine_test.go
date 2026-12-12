@@ -1,0 +1,262 @@
+package templengine
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"strings"
+	"testing"
+
+	"github.com/a-h/templ"
+
+	"github.com/rubrel/rubrel/core/render"
+)
+
+// Spec: ADR-0007, ADR-0038. The output against the React goldens is tested with the demo theme
+// (themes/demo/templ); these tests cover the engine's own rules and its errors.
+
+func body(w *Walker, v render.View) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, out io.Writer) error {
+		for _, d := range DocumentsOf(v) {
+			if err := w.Blocks(d).Render(ctx, out); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func engineWith(t *testing.T, blocks ...Block) *Engine {
+	t.Helper()
+	e, err := New(Theme{Name: "t", Version: "1", Blocks: blocks, Templates: map[string]Template{"entry": {Body: body}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func entry(fields string) render.View {
+	return render.View{Template: "entry", Entry: &render.EntryView{Fields: json.RawMessage(fields)}}
+}
+
+func renderBody(t *testing.T, e *Engine, fields string) string {
+	t.Helper()
+	page, err := e.Render(t.Context(), entry(fields))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(page.Body)
+}
+
+func TestHeadAndTitle(t *testing.T) {
+	e := engineWith(t)
+	page, err := e.Render(t.Context(), entry(`{"title": "Hello", "body": {"type": "doc"}}`))
+	if err != nil || page.Head.Title != "Hello" || page.Status != 0 {
+		t.Errorf("%+v %v", page, err)
+	}
+	if page, _ := e.Render(t.Context(), entry(`{"title": 3}`)); page.Head.Title != "" {
+		t.Errorf("a title that is not a string: %q", page.Head.Title)
+	}
+	if page, _ := e.Render(t.Context(), render.View{Template: "entry"}); page.Head.Title != "" {
+		t.Error("no entry, no title")
+	}
+	custom, _ := New(Theme{Templates: map[string]Template{"home": {Body: body, Head: func(render.View) render.Head { return render.Head{Title: "Home"} }}}})
+	if page, _ := custom.Render(t.Context(), render.View{Template: "home"}); page.Head.Title != "Home" {
+		t.Errorf("a template's head: %+v", page.Head)
+	}
+}
+
+func TestNoTemplateIsAnError(t *testing.T) {
+	_, err := engineWith(t).Render(t.Context(), render.View{Template: "nope"})
+	if !errors.Is(err, render.ErrNoTemplate) {
+		t.Errorf("%v", err)
+	}
+}
+
+func TestNewRefusesABlockWithoutARenderFunction(t *testing.T) {
+	if _, err := New(Theme{Blocks: []Block{{Name: "x"}}}); err == nil {
+		t.Error("a block needs Render")
+	}
+	if _, err := New(Theme{Blocks: []Block{{Render: func(map[string]any, templ.Component) templ.Component { return nil }}}}); err == nil {
+		t.Error("a block needs a name")
+	}
+}
+
+func TestAThemeBlockReplacesACoreBlock(t *testing.T) {
+	custom := Block{Name: "section", Render: func(_ map[string]any, c templ.Component) templ.Component {
+		return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+			_, _ = io.WriteString(w, "<aside>")
+			if err := c.Render(ctx, w); err != nil {
+				return err
+			}
+			_, err := io.WriteString(w, "</aside>")
+			return err
+		})
+	}}
+	got := renderBody(t, engineWith(t, custom), `{"b": {"type": "doc", "content": [{"type": "section", "content": [{"type": "paragraph"}]}]}}`)
+	if got != "<aside><p></p></aside>" {
+		t.Errorf("%s", got)
+	}
+}
+
+func failingBlock(render func() error) Block {
+	return Block{Name: "boom", Render: func(map[string]any, templ.Component) templ.Component {
+		return templ.ComponentFunc(func(context.Context, io.Writer) error { return render() })
+	}}
+}
+
+func TestABlockThatFailsIsReportedWithItsIDAndType(t *testing.T) {
+	cause := errors.New("bad data")
+	e := engineWith(t, failingBlock(func() error { return cause }))
+	_, err := e.Render(t.Context(), entry(`{"b": {"type": "doc", "content": [{"type": "section", "content": [{"type": "boom", "attrs": {"id": "b1"}}]}]}}`))
+	var be *render.BlockError
+	if !errors.As(err, &be) || be.BlockID != "b1" || be.BlockType != "boom" || !errors.Is(err, cause) {
+		t.Fatalf("%v", err)
+	}
+	if strings.Count(err.Error(), "failed to render") != 1 {
+		t.Errorf("the innermost block alone is reported: %v", err)
+	}
+}
+
+func TestABlockThatPanicsIsAnError(t *testing.T) {
+	e := engineWith(t, failingBlock(func() error { panic("oops") }))
+	_, err := e.Render(t.Context(), entry(`{"b": {"type": "doc", "content": [{"type": "boom"}]}}`))
+	var be *render.BlockError
+	if !errors.As(err, &be) || !strings.Contains(err.Error(), "oops") {
+		t.Errorf("%v", err)
+	}
+}
+
+func TestUnknownBlocksKeepTheirChildren(t *testing.T) {
+	got := renderBody(t, engineWith(t), `{"b": {"type": "doc", "content": [{"type": "retired", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "kept"}]}]}, {"type": "retired"}]}}`)
+	if got != "<p>kept</p>" {
+		t.Errorf("%s", got)
+	}
+}
+
+func TestTextMarksNestInOrderAndUnsafeLinksLoseTheLink(t *testing.T) {
+	marks := func(href string) string {
+		return `{"b": {"type": "doc", "content": [{"type": "text", "text": "x<y", "marks": [{"type": "code"}, {"type": "link", "attrs": {"href": ` + href + `}}, {"type": "bold"}, {"type": "italic"}, {"type": "strike"}, {"type": "underline"}]}]}}`
+	}
+	e := engineWith(t)
+	if got := renderBody(t, e, marks(`"https://a.test/?q=1&r=2"`)); got != `<a href="https://a.test/?q=1&amp;r=2"><strong><em><s><u><code>x&lt;y</code></u></s></em></strong></a>` {
+		t.Errorf("%s", got)
+	}
+	if got := renderBody(t, e, marks(`"javascript:alert(1)"`)); got != `<strong><em><s><u><code>x&lt;y</code></u></s></em></strong>` {
+		t.Errorf("an unsafe link: %s", got)
+	}
+	if got := renderBody(t, e, marks(`7`)); strings.Contains(got, "<a") {
+		t.Errorf("a link whose href is not a string: %s", got)
+	}
+}
+
+func TestHeadingListAndCodeAttributes(t *testing.T) {
+	e := engineWith(t)
+	cases := map[string]string{
+		`{"type": "heading", "attrs": {"level": 3}}`:              "<h3></h3>",
+		`{"type": "heading", "attrs": {"level": 9}}`:              "<h6></h6>",
+		`{"type": "heading", "attrs": {"level": 0}}`:              "<h1></h1>",
+		`{"type": "heading", "attrs": {"level": "4"}}`:            "<h4></h4>",
+		`{"type": "heading"}`:                                     "<h1></h1>",
+		`{"type": "orderedList", "attrs": {"start": 5}}`:          `<ol start="5"></ol>`,
+		`{"type": "orderedList", "attrs": {"start": 1}}`:          "<ol></ol>",
+		`{"type": "orderedList", "attrs": {"start": 1.5}}`:        "<ol></ol>",
+		`{"type": "codeBlock", "attrs": {"language": "go"}}`:      `<pre><code class="language-go"></code></pre>`,
+		`{"type": "codeBlock", "attrs": {"language": ""}}`:        "<pre><code></code></pre>",
+		`{"type": "hardBreak"}`:                                   "<br>",
+		`{"type": "horizontalRule"}`:                              "<hr>",
+		`{"type": "section", "attrs": {"width": "wide", "x": 1}}`: `<div data-anchor="" data-background="paper" data-width="wide" data-block="section" data-label="Section" class="rubrel-block rubrel-block-section"></div>`,
+		`{"type": "columns", "attrs": {"stackOnMobile": false}}`:  `<div data-gap="medium" data-stack-on-mobile="false" data-block="columns" data-label="Columns" class="rubrel-block rubrel-block-columns"></div>`,
+		`{"type": "group", "attrs": {"padding": null}}`:           `<div data-padding="none" data-block="group" data-label="Group" class="rubrel-block rubrel-block-group"></div>`,
+	}
+	for node, want := range cases {
+		if got := renderBody(t, e, `{"b": {"type": "doc", "content": [`+node+`]}}`); got != want {
+			t.Errorf("%s\n got %s\nwant %s", node, got, want)
+		}
+	}
+}
+
+func TestDepthIsBounded(t *testing.T) {
+	node := `{"type": "paragraph", "content": [{"type": "text", "text": "deep"}]}`
+	for range 70 {
+		node = `{"type": "blockquote", "content": [` + node + `]}`
+	}
+	got := renderBody(t, engineWith(t), `{"b": {"type": "doc", "content": [`+node+`]}}`)
+	if strings.Contains(got, "deep") || strings.Count(got, "<blockquote>") != 65 {
+		t.Errorf("%d blockquotes, text kept: %v", strings.Count(got, "<blockquote>"), strings.Contains(got, "deep"))
+	}
+}
+
+func TestDocuments(t *testing.T) {
+	docs, err := Documents(json.RawMessage(`{"title": "t", "a": {"type": "doc"}, "n": null, "list": [1], "o": {"type": "other"}, "s": "doc", "b": {"type": "doc", "content": []}}`))
+	if err != nil || len(docs) != 2 {
+		t.Errorf("%v %v", docs, err)
+	}
+	if docs, err := Documents(nil); docs != nil || err != nil {
+		t.Errorf("no fields: %v %v", docs, err)
+	}
+	if _, err := Documents(json.RawMessage(`[1]`)); err == nil {
+		t.Error("fields must be an object")
+	}
+	if _, err := Documents(json.RawMessage(`{"a": `)); err == nil {
+		t.Error("truncated fields")
+	}
+	if got := DocumentsOf(render.View{}); got != nil {
+		t.Error("no entry, no documents")
+	}
+	if got := DocumentsOf(entry(`[1]`)); got != nil {
+		t.Error("broken fields give no documents")
+	}
+}
+
+func TestDecoders(t *testing.T) {
+	attrs := map[string]any{"s": "x", "b": true, "i": 3.0, "f": 1.5, "frac": 1.5}
+	if DecodeString(attrs, "s", "d") != "x" || DecodeString(attrs, "b", "d") != "d" || DecodeString(nil, "s", "d") != "d" {
+		t.Error("string")
+	}
+	if !DecodeBool(attrs, "b", false) || DecodeBool(attrs, "s", false) {
+		t.Error("bool")
+	}
+	if DecodeInt(attrs, "i", 9) != 3 || DecodeInt(attrs, "frac", 9) != 9 || DecodeInt(attrs, "s", 9) != 9 {
+		t.Error("int")
+	}
+	if DecodeFloat(attrs, "f", 0) != 1.5 || DecodeFloat(attrs, "s", 2) != 2 {
+		t.Error("float")
+	}
+}
+
+func TestCoreBlocksAreTheLayoutBlocks(t *testing.T) {
+	var names []string
+	for _, b := range CoreBlocks() {
+		names = append(names, b.Name)
+	}
+	if strings.Join(names, ",") != "column,columns,group,section" {
+		t.Errorf("%v", names)
+	}
+}
+
+func TestAWriteErrorStopsTheText(t *testing.T) {
+	n := &Node{Type: "text", Text: "x", Marks: []Mark{{Type: "bold"}}}
+	for limit := 0; limit < 3; limit++ {
+		if err := text(n).Render(t.Context(), &failAfter{limit: limit}); err == nil {
+			t.Errorf("a failing writer after %d writes must fail the render", limit)
+		}
+	}
+	var buf bytes.Buffer
+	if err := text(n).Render(t.Context(), &buf); err != nil || buf.String() != "<strong>x</strong>" {
+		t.Errorf("%q %v", buf.String(), err)
+	}
+}
+
+// failAfter accepts `limit` writes, then fails.
+type failAfter struct{ limit, n int }
+
+func (f *failAfter) Write(p []byte) (int, error) {
+	if f.n >= f.limit {
+		return 0, errors.New("write failed")
+	}
+	f.n++
+	return len(p), nil
+}

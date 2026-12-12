@@ -1,0 +1,17 @@
+status: 200
+title: spaces move outside marks
+---
+<main>
+  <article>
+    <h1>
+      "spaces move outside marks"
+    </h1>
+    <p>
+      "x"
+      <strong>
+        "bold"
+      </strong>
+      "y"
+    </p>
+  </article>
+</main>

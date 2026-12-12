@@ -1,0 +1,2745 @@
+{
+  "cases": [
+    {
+      "name": "home",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "home",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        }
+      }
+    },
+    {
+      "name": "not found",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "404",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        }
+      }
+    },
+    {
+      "name": "entry without a title",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Only a body."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "entry with a title",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "A title",
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Body."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "title with markup and quotes",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "<b>Fish</b> & \"chips\" 'n' more",
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "x"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "non-Latin title",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "日本語のタイトル — Привет, мир",
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "こんにちは"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "entry without a document",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "No blocks",
+            "count": 3,
+            "tags": [
+              "a",
+              "b"
+            ]
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "two documents in stored order",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "Two",
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "First document."
+                    }
+                  ]
+                }
+              ]
+            },
+            "aside": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Second document."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "fields that are not documents are ignored",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "Ignored",
+            "meta": {
+              "type": "other",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "no"
+                    }
+                  ]
+                }
+              ]
+            },
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "kept"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "empty document",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "Empty",
+            "body": {
+              "type": "doc",
+              "content": []
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero with every prop",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "Welcome",
+                    "intro": "A short introduction.",
+                    "ctaLabel": "Read more",
+                    "ctaUrl": "https://example.com/start?a=1&b=2",
+                    "tone": "ink",
+                    "fullWidth": true
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero with only a headline",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "Just this"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero with no props",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {}
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero with no attrs at all",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero"
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero longest text",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+                    "intro": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+                    "ctaLabel": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+                    "ctaUrl": "https://example.com/uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero non-Latin text",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "見出し — Заголовок",
+                    "intro": "مرحبا بالعالم",
+                    "ctaLabel": "続きを読む",
+                    "ctaUrl": "https://例え.jp/パス"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero markup in text",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "<script>alert(1)</script>",
+                    "intro": "a < b && c > d \"quoted\"",
+                    "ctaLabel": "<b>go</b>",
+                    "ctaUrl": "https://example.com/?q=<x>"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero unsafe link",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "Unsafe",
+                    "ctaLabel": "Click",
+                    "ctaUrl": "javascript:alert(1)"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero relative and mail links",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "One",
+                    "ctaLabel": "Here",
+                    "ctaUrl": "/about"
+                  }
+                },
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "Two",
+                    "ctaLabel": "Mail",
+                    "ctaUrl": "mailto:hi@example.com"
+                  }
+                },
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "Three",
+                    "ctaLabel": "Anchor",
+                    "ctaUrl": "#top"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero link without a label",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "No label",
+                    "ctaUrl": "https://example.com/"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero label without a link",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "No link",
+                    "ctaLabel": "Nowhere"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero with an unknown prop",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "Extra",
+                    "colour": "red"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero twice",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "One",
+                    "tone": "paper"
+                  }
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "between"
+                    }
+                  ]
+                },
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "id": "h1",
+                    "headline": "Two",
+                    "tone": "ink"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "section with defaults",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "section",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "inside"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "section with props",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "section",
+                  "attrs": {
+                    "id": "s",
+                    "background": "ink",
+                    "width": "wide",
+                    "anchor": "intro"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "inside"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "empty section",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "section",
+                  "attrs": {
+                    "background": "cinnabar-soft"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "group with padding",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "group",
+                  "attrs": {
+                    "padding": "large"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "a"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "b"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "columns with widths",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "columns",
+                  "attrs": {
+                    "gap": "large",
+                    "stackOnMobile": false
+                  },
+                  "content": [
+                    {
+                      "type": "column",
+                      "attrs": {
+                        "width": "1/3"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "left"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "column",
+                      "attrs": {
+                        "width": "2/3"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "right"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "columns with defaults",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "columns",
+                  "content": [
+                    {
+                      "type": "column",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "a"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "column",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "b"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "blocks nested in blocks",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "section",
+                  "attrs": {
+                    "background": "ink"
+                  },
+                  "content": [
+                    {
+                      "type": "group",
+                      "content": [
+                        {
+                          "type": "hero",
+                          "attrs": {
+                            "id": "h1",
+                            "headline": "Deep"
+                          }
+                        },
+                        {
+                          "type": "columns",
+                          "content": [
+                            {
+                              "type": "column",
+                              "content": [
+                                {
+                                  "type": "paragraph",
+                                  "content": [
+                                    {
+                                      "type": "text",
+                                      "text": "x"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "column",
+                              "content": [
+                                {
+                                  "type": "group",
+                                  "content": [
+                                    {
+                                      "type": "paragraph",
+                                      "content": [
+                                        {
+                                          "type": "text",
+                                          "text": "y"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "unknown block keeps its children",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "retired",
+                  "attrs": {
+                    "a": 1
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "still shown"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "unknown block without children",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "retired"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "after"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "nesting at the maximum depth",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "blockquote",
+                  "content": [
+                    {
+                      "type": "blockquote",
+                      "content": [
+                        {
+                          "type": "blockquote",
+                          "content": [
+                            {
+                              "type": "blockquote",
+                              "content": [
+                                {
+                                  "type": "blockquote",
+                                  "content": [
+                                    {
+                                      "type": "blockquote",
+                                      "content": [
+                                        {
+                                          "type": "blockquote",
+                                          "content": [
+                                            {
+                                              "type": "blockquote",
+                                              "content": [
+                                                {
+                                                  "type": "blockquote",
+                                                  "content": [
+                                                    {
+                                                      "type": "blockquote",
+                                                      "content": [
+                                                        {
+                                                          "type": "blockquote",
+                                                          "content": [
+                                                            {
+                                                              "type": "blockquote",
+                                                              "content": [
+                                                                {
+                                                                  "type": "blockquote",
+                                                                  "content": [
+                                                                    {
+                                                                      "type": "blockquote",
+                                                                      "content": [
+                                                                        {
+                                                                          "type": "blockquote",
+                                                                          "content": [
+                                                                            {
+                                                                              "type": "blockquote",
+                                                                              "content": [
+                                                                                {
+                                                                                  "type": "blockquote",
+                                                                                  "content": [
+                                                                                    {
+                                                                                      "type": "blockquote",
+                                                                                      "content": [
+                                                                                        {
+                                                                                          "type": "blockquote",
+                                                                                          "content": [
+                                                                                            {
+                                                                                              "type": "blockquote",
+                                                                                              "content": [
+                                                                                                {
+                                                                                                  "type": "blockquote",
+                                                                                                  "content": [
+                                                                                                    {
+                                                                                                      "type": "blockquote",
+                                                                                                      "content": [
+                                                                                                        {
+                                                                                                          "type": "blockquote",
+                                                                                                          "content": [
+                                                                                                            {
+                                                                                                              "type": "blockquote",
+                                                                                                              "content": [
+                                                                                                                {
+                                                                                                                  "type": "blockquote",
+                                                                                                                  "content": [
+                                                                                                                    {
+                                                                                                                      "type": "blockquote",
+                                                                                                                      "content": [
+                                                                                                                        {
+                                                                                                                          "type": "blockquote",
+                                                                                                                          "content": [
+                                                                                                                            {
+                                                                                                                              "type": "blockquote",
+                                                                                                                              "content": [
+                                                                                                                                {
+                                                                                                                                  "type": "blockquote",
+                                                                                                                                  "content": [
+                                                                                                                                    {
+                                                                                                                                      "type": "blockquote",
+                                                                                                                                      "content": [
+                                                                                                                                        {
+                                                                                                                                          "type": "blockquote",
+                                                                                                                                          "content": [
+                                                                                                                                            {
+                                                                                                                                              "type": "blockquote",
+                                                                                                                                              "content": [
+                                                                                                                                                {
+                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                  "content": [
+                                                                                                                                                    {
+                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                      "content": [
+                                                                                                                                                        {
+                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                          "content": [
+                                                                                                                                                            {
+                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                              "content": [
+                                                                                                                                                                {
+                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                  "content": [
+                                                                                                                                                                    {
+                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                      "content": [
+                                                                                                                                                                        {
+                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                          "content": [
+                                                                                                                                                                            {
+                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                              "content": [
+                                                                                                                                                                                {
+                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                  "content": [
+                                                                                                                                                                                    {
+                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                      "content": [
+                                                                                                                                                                                        {
+                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                          "content": [
+                                                                                                                                                                                            {
+                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                {
+                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                    {
+                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                        {
+                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                            {
+                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                {
+                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                          "type": "paragraph",
+                                                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                              "type": "text",
+                                                                                                                                                                                                                                                                              "text": "core"
+                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                }
+                                                                                                                                                                                                              ]
+                                                                                                                                                                                                            }
+                                                                                                                                                                                                          ]
+                                                                                                                                                                                                        }
+                                                                                                                                                                                                      ]
+                                                                                                                                                                                                    }
+                                                                                                                                                                                                  ]
+                                                                                                                                                                                                }
+                                                                                                                                                                                              ]
+                                                                                                                                                                                            }
+                                                                                                                                                                                          ]
+                                                                                                                                                                                        }
+                                                                                                                                                                                      ]
+                                                                                                                                                                                    }
+                                                                                                                                                                                  ]
+                                                                                                                                                                                }
+                                                                                                                                                                              ]
+                                                                                                                                                                            }
+                                                                                                                                                                          ]
+                                                                                                                                                                        }
+                                                                                                                                                                      ]
+                                                                                                                                                                    }
+                                                                                                                                                                  ]
+                                                                                                                                                                }
+                                                                                                                                                              ]
+                                                                                                                                                            }
+                                                                                                                                                          ]
+                                                                                                                                                        }
+                                                                                                                                                      ]
+                                                                                                                                                    }
+                                                                                                                                                  ]
+                                                                                                                                                }
+                                                                                                                                              ]
+                                                                                                                                            }
+                                                                                                                                          ]
+                                                                                                                                        }
+                                                                                                                                      ]
+                                                                                                                                    }
+                                                                                                                                  ]
+                                                                                                                                }
+                                                                                                                              ]
+                                                                                                                            }
+                                                                                                                          ]
+                                                                                                                        }
+                                                                                                                      ]
+                                                                                                                    }
+                                                                                                                  ]
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "nesting past the maximum depth",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "blockquote",
+                  "content": [
+                    {
+                      "type": "blockquote",
+                      "content": [
+                        {
+                          "type": "blockquote",
+                          "content": [
+                            {
+                              "type": "blockquote",
+                              "content": [
+                                {
+                                  "type": "blockquote",
+                                  "content": [
+                                    {
+                                      "type": "blockquote",
+                                      "content": [
+                                        {
+                                          "type": "blockquote",
+                                          "content": [
+                                            {
+                                              "type": "blockquote",
+                                              "content": [
+                                                {
+                                                  "type": "blockquote",
+                                                  "content": [
+                                                    {
+                                                      "type": "blockquote",
+                                                      "content": [
+                                                        {
+                                                          "type": "blockquote",
+                                                          "content": [
+                                                            {
+                                                              "type": "blockquote",
+                                                              "content": [
+                                                                {
+                                                                  "type": "blockquote",
+                                                                  "content": [
+                                                                    {
+                                                                      "type": "blockquote",
+                                                                      "content": [
+                                                                        {
+                                                                          "type": "blockquote",
+                                                                          "content": [
+                                                                            {
+                                                                              "type": "blockquote",
+                                                                              "content": [
+                                                                                {
+                                                                                  "type": "blockquote",
+                                                                                  "content": [
+                                                                                    {
+                                                                                      "type": "blockquote",
+                                                                                      "content": [
+                                                                                        {
+                                                                                          "type": "blockquote",
+                                                                                          "content": [
+                                                                                            {
+                                                                                              "type": "blockquote",
+                                                                                              "content": [
+                                                                                                {
+                                                                                                  "type": "blockquote",
+                                                                                                  "content": [
+                                                                                                    {
+                                                                                                      "type": "blockquote",
+                                                                                                      "content": [
+                                                                                                        {
+                                                                                                          "type": "blockquote",
+                                                                                                          "content": [
+                                                                                                            {
+                                                                                                              "type": "blockquote",
+                                                                                                              "content": [
+                                                                                                                {
+                                                                                                                  "type": "blockquote",
+                                                                                                                  "content": [
+                                                                                                                    {
+                                                                                                                      "type": "blockquote",
+                                                                                                                      "content": [
+                                                                                                                        {
+                                                                                                                          "type": "blockquote",
+                                                                                                                          "content": [
+                                                                                                                            {
+                                                                                                                              "type": "blockquote",
+                                                                                                                              "content": [
+                                                                                                                                {
+                                                                                                                                  "type": "blockquote",
+                                                                                                                                  "content": [
+                                                                                                                                    {
+                                                                                                                                      "type": "blockquote",
+                                                                                                                                      "content": [
+                                                                                                                                        {
+                                                                                                                                          "type": "blockquote",
+                                                                                                                                          "content": [
+                                                                                                                                            {
+                                                                                                                                              "type": "blockquote",
+                                                                                                                                              "content": [
+                                                                                                                                                {
+                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                  "content": [
+                                                                                                                                                    {
+                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                      "content": [
+                                                                                                                                                        {
+                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                          "content": [
+                                                                                                                                                            {
+                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                              "content": [
+                                                                                                                                                                {
+                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                  "content": [
+                                                                                                                                                                    {
+                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                      "content": [
+                                                                                                                                                                        {
+                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                          "content": [
+                                                                                                                                                                            {
+                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                              "content": [
+                                                                                                                                                                                {
+                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                  "content": [
+                                                                                                                                                                                    {
+                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                      "content": [
+                                                                                                                                                                                        {
+                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                          "content": [
+                                                                                                                                                                                            {
+                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                {
+                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                    {
+                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                        {
+                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                            {
+                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                {
+                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                                          "type": "blockquote",
+                                                                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                                              "type": "blockquote",
+                                                                                                                                                                                                                                                                                              "content": [
+                                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                                  "type": "blockquote",
+                                                                                                                                                                                                                                                                                                  "content": [
+                                                                                                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                                                                                                      "type": "blockquote",
+                                                                                                                                                                                                                                                                                                      "content": [
+                                                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                                                          "type": "paragraph",
+                                                                                                                                                                                                                                                                                                          "content": [
+                                                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                                                              "type": "text",
+                                                                                                                                                                                                                                                                                                              "text": "core"
+                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                              ]
+                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                          ]
+                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                      ]
+                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                }
+                                                                                                                                                                                                              ]
+                                                                                                                                                                                                            }
+                                                                                                                                                                                                          ]
+                                                                                                                                                                                                        }
+                                                                                                                                                                                                      ]
+                                                                                                                                                                                                    }
+                                                                                                                                                                                                  ]
+                                                                                                                                                                                                }
+                                                                                                                                                                                              ]
+                                                                                                                                                                                            }
+                                                                                                                                                                                          ]
+                                                                                                                                                                                        }
+                                                                                                                                                                                      ]
+                                                                                                                                                                                    }
+                                                                                                                                                                                  ]
+                                                                                                                                                                                }
+                                                                                                                                                                              ]
+                                                                                                                                                                            }
+                                                                                                                                                                          ]
+                                                                                                                                                                        }
+                                                                                                                                                                      ]
+                                                                                                                                                                    }
+                                                                                                                                                                  ]
+                                                                                                                                                                }
+                                                                                                                                                              ]
+                                                                                                                                                            }
+                                                                                                                                                          ]
+                                                                                                                                                        }
+                                                                                                                                                      ]
+                                                                                                                                                    }
+                                                                                                                                                  ]
+                                                                                                                                                }
+                                                                                                                                              ]
+                                                                                                                                            }
+                                                                                                                                          ]
+                                                                                                                                        }
+                                                                                                                                      ]
+                                                                                                                                    }
+                                                                                                                                  ]
+                                                                                                                                }
+                                                                                                                              ]
+                                                                                                                            }
+                                                                                                                          ]
+                                                                                                                        }
+                                                                                                                      ]
+                                                                                                                    }
+                                                                                                                  ]
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "many blocks",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "title": "Many",
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 0"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 1"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 2"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 3"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 4"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 5"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 6"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 7"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 8"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 9"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 10"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 11"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 12"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 13"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 14"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 15"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 16"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 17"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 18"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 19"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 20"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 21"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 22"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 23"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 24"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 25"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 26"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 27"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 28"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 29"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 30"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 31"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 32"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 33"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 34"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 35"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 36"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 37"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 38"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 39"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 40"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 41"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 42"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 43"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 44"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 45"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 46"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 47"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 48"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph 49"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    }
+  ]
+}

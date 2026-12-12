@@ -1,0 +1,18 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="hero" data-full-width="false" data-tone="paper">
+      <h2>
+        "&lt;script&gt;alert(1)&lt;/script&gt;"
+      </h2>
+      <p>
+        "a &lt; b &amp;&amp; c &gt; d \"quoted\""
+      </p>
+      <a href="https://example.com/?q=&lt;x&gt;">
+        "&lt;b&gt;go&lt;/b&gt;"
+      </a>
+    </section>
+  </article>
+</main>

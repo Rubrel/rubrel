@@ -1,0 +1,8 @@
+status: 200
+title: Page not found
+---
+<main>
+  <h1>
+    "Page not found"
+  </h1>
+</main>

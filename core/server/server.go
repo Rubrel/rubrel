@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/api"
@@ -29,18 +30,99 @@ type Config struct {
 	Authorizer capability.Authorizer
 	// Styles is the theme's style configuration; when set, writes are checked against it (ADR 0042).
 	Styles *styles.Config
+	// Site serves the theme's pages on every path outside the API; nil serves no pages (no theme, or
+	// a headless one). It sits outside authentication: pages carry no API token.
+	Site http.Handler
+	// Preview serves /preview/<token>, the draft pages of the device preview (ADR 0041). The token is
+	// the only credential: it sits outside authentication, like Site. Previews, when set, mints the
+	// links.
+	Preview  http.Handler
+	Previews api.Previewer
+	// Checks are the parts of the system other than the API whose health /ready reports, by name:
+	// each returns "ok", "degraded" (still serving, with less) or "down".
+	Checks map[string]func(context.Context) string
 }
 
 // Handler returns the HTTP handler of the whole server. Every request gets, in order: a request ID,
 // panic recovery, security and cache headers, then authentication, then its route.
 func Handler(cfg Config) http.Handler {
 	mux := http.NewServeMux()
-	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, api.WithStyles(cfg.Styles)))
+	options := []api.HandlerOption{api.WithStyles(cfg.Styles)}
+	if cfg.Previews != nil {
+		options = append(options, api.WithPreviews(cfg.Previews))
+	}
+	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, options...))
 	routes := problemsForUnknownRoutes(mux)
 	if cfg.Authenticate != nil {
 		routes = cfg.Authenticate(routes)
 	}
-	return api.WithRequestID(recovering(withHeaders(routes)))
+	if cfg.Site != nil {
+		routes = withSite(routes, cfg.Site)
+	}
+	if cfg.Preview != nil {
+		routes = withPreview(routes, cfg.Preview) // ahead of the site, whose catch-all would take it
+	}
+	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)))))
+}
+
+// withPreview sends /preview/<token> to the preview handler, before authentication: a preview page is
+// reached with its token alone, and the session cookie a browser may still send is ignored.
+func withPreview(next, preview http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/preview/") {
+			preview.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// withSite sends every path outside the API prefix to the site.
+func withSite(apiRoutes, site http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == humaapi.Prefix || strings.HasPrefix(r.URL.Path, humaapi.Prefix+"/") {
+			apiRoutes.ServeHTTP(w, r)
+			return
+		}
+		site.ServeHTTP(w, r)
+	})
+}
+
+// withReady answers /ready before authentication and before the site: a load balancer carries no token.
+func withReady(next, readiness http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/ready" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			readiness.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ready reports whether this instance can serve: 200 with "ok" or "degraded" (cached pages and the
+// API still work), 503 when a part is down. A page at /ready is not reachable: the path is reserved.
+func ready(checks map[string]func(context.Context) string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		status := "ok"
+		results := map[string]string{}
+		for name, check := range checks {
+			result := check(r.Context())
+			results[name] = result
+			switch {
+			case result == "down" || (result != "ok" && result != "degraded"):
+				status = "down"
+			case result == "degraded" && status == "ok":
+				status = "degraded"
+			}
+		}
+		code := http.StatusOK
+		if status == "down" {
+			code = http.StatusServiceUnavailable
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": status, "checks": results})
+	})
 }
 
 // withHeaders sets the headers every response carries. Nothing is cached in a shared layer until the
