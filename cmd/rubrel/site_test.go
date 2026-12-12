@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/render/react"
 )
 
 // Serving the theme's pages (rendering plan, milestone 6, ADR 0038): which engine, in which mode,
@@ -43,31 +45,31 @@ func TestSiteHandlerFromTheEnvironment(t *testing.T) {
 		site        bool
 		err         string
 	}{
-		"no theme":                {map[string]string{}, false, false, ""},
-		"engine without theme":    {map[string]string{engineEnv: "debug"}, true, false, "needs " + themeDirEnv},
-		"headless":                {map[string]string{themeDirEnv: headless}, false, true, ""},
-		"react not available yet": {map[string]string{themeDirEnv: react}, false, false, "the react engine is not available yet"},
-		"debug in development":    {map[string]string{themeDirEnv: react, engineEnv: "debug"}, true, true, ""},
-		"debug in production":     {map[string]string{themeDirEnv: react, engineEnv: "debug"}, false, false, "debug in local development"},
-		"unknown engine":          {map[string]string{themeDirEnv: react, engineEnv: "php"}, true, false, "not \"php\""},
-		"missing manifest":        {map[string]string{themeDirEnv: t.TempDir()}, false, false, "theme manifest"},
-		"invalid manifest":        {map[string]string{themeDirEnv: themeDir(t, `{}`)}, false, false, "theme.json: /"},
+		"no theme":               {map[string]string{}, false, false, ""},
+		"engine without theme":   {map[string]string{engineEnv: "debug"}, true, false, "needs " + themeDirEnv},
+		"headless":               {map[string]string{themeDirEnv: headless}, false, true, ""},
+		"react without a bundle": {map[string]string{themeDirEnv: react}, false, false, "server bundle"},
+		"debug in development":   {map[string]string{themeDirEnv: react, engineEnv: "debug"}, true, true, ""},
+		"debug in production":    {map[string]string{themeDirEnv: react, engineEnv: "debug"}, false, false, "debug in local development"},
+		"unknown engine":         {map[string]string{themeDirEnv: react, engineEnv: "php"}, true, false, "not \"php\""},
+		"missing manifest":       {map[string]string{themeDirEnv: t.TempDir()}, false, false, "theme manifest"},
+		"invalid manifest":       {map[string]string{themeDirEnv: themeDir(t, `{}`)}, false, false, "theme.json: /"},
 	}
 	for name, c := range cases {
-		h, err := siteHandler(env(c.vars), c.development, noContent{})
-		if (h != nil) != c.site || (c.err == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), c.err)) {
-			t.Errorf("%s: handler %v, error %v", name, h != nil, err)
+		s, err := siteHandler(t.Context(), env(c.vars), c.development, noContent{})
+		if (s.handler != nil) != c.site || (c.err == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), c.err)) {
+			t.Errorf("%s: handler %v, error %v", name, s.handler != nil, err)
 		}
 	}
 }
 
 func TestDebugSiteShowsTheHomeTemplate(t *testing.T) {
-	h, err := siteHandler(env(map[string]string{themeDirEnv: themeDir(t, reactTheme), engineEnv: "debug"}), true, noContent{})
+	s, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: themeDir(t, reactTheme), engineEnv: "debug"}), true, noContent{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	s.handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Rendered by the debug engine") || rec.Header().Get("X-Robots-Tag") != "noindex" {
 		t.Errorf("%d %v %s", rec.Code, rec.Header(), rec.Body)
 	}
@@ -78,7 +80,7 @@ func TestServeRefusesAnUnavailableEngine(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 	vars := map[string]string{databaseURLEnv: testDatabaseURL(t), addrEnv: "127.0.0.1:0", themeDirEnv: themeDir(t, reactTheme)}
-	if err := run(ctx, nil, env(vars), nil); err == nil || !strings.Contains(err.Error(), "not available yet") {
+	if err := run(ctx, nil, env(vars), nil); err == nil || !strings.Contains(err.Error(), "server bundle") {
 		t.Fatalf("serve = %v", err)
 	}
 }
@@ -89,13 +91,84 @@ func TestSiteHandlerReadsTheThemeBlocks(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "blocks"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := siteHandler(env(map[string]string{themeDirEnv: dir}), false, noContent{}); err != nil {
+	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}); err != nil {
 		t.Fatalf("empty blocks folder: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "blocks", "x.schema.json"), []byte(`{"x-rubrel": {}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := siteHandler(env(map[string]string{themeDirEnv: dir}), false, noContent{}); err == nil || !strings.Contains(err.Error(), "theme front: blocks/x.schema.json") {
+	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}); err == nil || !strings.Contains(err.Error(), "theme front: blocks/x.schema.json") {
 		t.Fatalf("broken schema: %v", err)
+	}
+}
+
+func TestIntEnv(t *testing.T) {
+	for value, want := range map[string]int{"": 0, "1": 1, "1000": 1000} {
+		if got, err := intEnv(env(map[string]string{"X": value}), "X"); err != nil || got != want {
+			t.Errorf("%q: %d %v", value, got, err)
+		}
+	}
+	for _, value := range []string{"0", "-1", "1001", "two", "1.5"} {
+		if _, err := intEnv(env(map[string]string{"X": value}), "X"); err == nil || !strings.Contains(err.Error(), "from 1 to 1000") {
+			t.Errorf("%q: %v", value, err)
+		}
+	}
+}
+
+// fixtureTheme is a react theme folder whose server bundle is the supervisor's fixture renderer.
+func fixtureTheme(t *testing.T) string {
+	t.Helper()
+	dir := themeDir(t, `{"name": "fixture", "version": "1.0.0", "engine": "react", "templates": {"home": {}}}`)
+	if err := os.MkdirAll(filepath.Join(dir, "server"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	fixture, err := os.ReadFile("../../core/render/react/testdata/renderer.cjs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "server", "renderer.cjs"), fixture, 0o600); err != nil { //nolint:gosec // G703: a test's own temporary folder
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func usableNode(t *testing.T) string {
+	t.Helper()
+	node, err := react.FindNode("")
+	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatalf("Node is required in CI: %v", err)
+		}
+		t.Skipf("no usable Node: %v", err)
+	}
+	return node
+}
+
+// A react theme starts its Node pool at startup (ADR 0039); the fixture renderer stands in for a bundle.
+func TestReactThemeStartsItsPool(t *testing.T) {
+	node, dir := usableNode(t), fixtureTheme(t)
+	vars := map[string]string{themeDirEnv: dir, nodeEnv: node, processesEnv: "1", queueEnv: "2"}
+	s, err := siteHandler(t.Context(), env(vars), false, noContent{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.close()
+	if s.handler == nil || s.checks["renderer"] == nil || s.checks["renderer"](t.Context()) != "ok" {
+		t.Fatalf("a site with a healthy renderer check: %+v", s)
+	}
+}
+
+func TestReactThemeRefusesBadSettings(t *testing.T) {
+	node, dir := usableNode(t), fixtureTheme(t)
+	for name, bad := range map[string]map[string]string{
+		"processes": {processesEnv: "zero"},
+		"queue":     {queueEnv: "zero"},
+		"node":      {nodeEnv: "/does/not/exist/node"},
+	} {
+		v := map[string]string{themeDirEnv: dir, nodeEnv: node}
+		maps.Copy(v, bad)
+		if _, err := siteHandler(t.Context(), env(v), false, noContent{}); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
 	}
 }

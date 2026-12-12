@@ -30,6 +30,9 @@ type Config struct {
 	// Site serves the theme's pages on every path outside the API; nil serves no pages (no theme, or
 	// a headless one). It sits outside authentication: pages carry no API token.
 	Site http.Handler
+	// Checks are the parts of the system other than the API whose health /ready reports, by name:
+	// each returns "ok", "degraded" (still serving, with less) or "down".
+	Checks map[string]func(context.Context) string
 }
 
 // Handler returns the HTTP handler of the whole server. Every request gets, in order: a request ID,
@@ -44,7 +47,7 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Site != nil {
 		routes = withSite(routes, cfg.Site)
 	}
-	return api.WithRequestID(recovering(withHeaders(routes)))
+	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)))))
 }
 
 // withSite sends every path outside the API prefix to the site.
@@ -55,6 +58,43 @@ func withSite(apiRoutes, site http.Handler) http.Handler {
 			return
 		}
 		site.ServeHTTP(w, r)
+	})
+}
+
+// withReady answers /ready before authentication and before the site: a load balancer carries no token.
+func withReady(next, readiness http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/ready" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			readiness.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ready reports whether this instance can serve: 200 with "ok" or "degraded" (cached pages and the
+// API still work), 503 when a part is down. A page at /ready is not reachable: the path is reserved.
+func ready(checks map[string]func(context.Context) string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		status := "ok"
+		results := map[string]string{}
+		for name, check := range checks {
+			result := check(r.Context())
+			results[name] = result
+			switch {
+			case result == "down" || (result != "ok" && result != "degraded"):
+				status = "down"
+			case result == "degraded" && status == "ok":
+				status = "degraded"
+			}
+		}
+		code := http.StatusOK
+		if status == "down" {
+			code = http.StatusServiceUnavailable
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": status, "checks": results})
 	})
 }
 

@@ -1,4 +1,4 @@
-import { safeUrl } from "../editor";
+import { safeUrl } from "../editor/safe-url";
 
 export function Hero({ attrs }: { attrs: Record<string, unknown> }) {
   const href = safeUrl(attrs.ctaUrl);

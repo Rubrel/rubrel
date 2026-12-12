@@ -68,9 +68,14 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		slog.Warn(cursorKeyEnv + " is not set: pagination cursors stop working when the server restarts")
 	}
 	cfg := serverConfig(db, cursorKey, open)
-	if cfg.Site, err = siteHandler(getenv, open, cfg.Content); err != nil {
+	pages, err := siteHandler(ctx, getenv, open, cfg.Content)
+	if err != nil {
 		return err
 	}
+	if pages.close != nil {
+		defer pages.close()
+	}
+	cfg.Site, cfg.Checks = pages.handler, pages.checks
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return err

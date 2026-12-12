@@ -1,16 +1,20 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
+	"strconv"
 
 	"github.com/rubrel/rubrel/core/blocks"
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/debug"
 	"github.com/rubrel/rubrel/core/render/markdown"
+	"github.com/rubrel/rubrel/core/render/react"
 )
 
 // Site configuration (rendering plan, milestone 6).
@@ -22,41 +26,98 @@ const (
 	// accepted only in local development (RUBREL_API_UNAUTHENTICATED=allow on a loopback address),
 	// where pages are previews: drafts are shown and failures are explained.
 	engineEnv = "RUBREL_RENDER_ENGINE"
+	// nodeEnv is the node binary of a React theme; unset, the first node on PATH is used.
+	nodeEnv = "RUBREL_NODE"
+	// processesEnv and queueEnv size the pool of Node renderers (defaults 2 and 16).
+	processesEnv = "RUBREL_RENDER_PROCESSES"
+	queueEnv     = "RUBREL_RENDER_QUEUE"
 )
 
-// siteHandler returns the handler of the theme's pages, or nil when no theme is configured. A headless
-// theme gets a handler that answers Markdown requests only.
-func siteHandler(getenv func(string) string, development bool, contentReader render.Content) (http.Handler, error) {
+// site is what the theme adds to the server: its pages, the health checks of what renders them, and
+// the cleanup at shutdown.
+type site struct {
+	handler http.Handler
+	checks  map[string]func(context.Context) string
+	close   func()
+}
+
+// siteHandler returns the theme's pages, or a zero site when no theme is configured. A headless theme
+// gets a handler that answers Markdown requests only. A React theme starts its Node renderers here, so
+// a theme that cannot render stops the server before it listens.
+func siteHandler(ctx context.Context, getenv func(string) string, development bool, contentReader render.Content) (site, error) {
 	dir := getenv(themeDirEnv)
 	override := getenv(engineEnv)
 	if dir == "" {
 		if override != "" {
-			return nil, fmt.Errorf("%s needs %s", engineEnv, themeDirEnv)
+			return site{}, fmt.Errorf("%s needs %s", engineEnv, themeDirEnv)
 		}
-		return nil, nil
+		return site{}, nil
 	}
 	manifest, err := render.LoadManifest(os.DirFS(dir), "theme.json")
 	if err != nil {
-		return nil, err
+		return site{}, err
 	}
 	writer, err := markdownWriter(dir, manifest)
 	if err != nil {
-		return nil, err
+		return site{}, err
 	}
-	site := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest}, Mode: render.Public, Markdown: writer}
+	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest}, Mode: render.Public, Markdown: writer}
+	out := site{handler: pages, close: func() {}}
 	switch {
 	case override == "debug" && development:
-		site.Engine, site.Mode = debug.Engine{}, render.Preview
+		pages.Engine, pages.Mode = debug.Engine{}, render.Preview
 		slog.Warn("pages are rendered by the debug engine, drafts included (" + engineEnv + "=debug)")
 	case override != "":
-		return nil, fmt.Errorf("%s must be empty, or debug in local development (%s=allow), not %q", engineEnv, unauthenticatedEnv, override)
+		return site{}, fmt.Errorf("%s must be empty, or debug in local development (%s=allow), not %q", engineEnv, unauthenticatedEnv, override)
 	case manifest.Engine == render.EngineHeadless:
 		// Its front end serves the pages; Rubrel still answers their Markdown (rendering plan, section 4).
 		slog.Info("headless theme: pages are served by its front end, Markdown by Rubrel", "theme", manifest.Name)
+	case manifest.Engine == render.EngineReact:
+		engine, err := startReact(ctx, getenv, dir, manifest)
+		if err != nil {
+			return site{}, err
+		}
+		pages.Engine = engine
+		out.checks = map[string]func(context.Context) string{"renderer": engine.Ready}
+		out.close = func() { _ = engine.Close() }
 	default:
-		return nil, fmt.Errorf("theme %s: the %s engine is not available yet (rendering plan, milestones 8 and 13)", manifest.Name, manifest.Engine)
+		return site{}, fmt.Errorf("theme %s: the %s engine is not available yet (rendering plan, milestone 13)", manifest.Name, manifest.Engine)
 	}
-	return site, nil
+	return out, nil
+}
+
+// startReact starts the Node renderers of a React theme from its server bundle.
+func startReact(ctx context.Context, getenv func(string) string, dir string, manifest *render.Manifest) (*react.Engine, error) {
+	bundle := filepath.Join(dir, filepath.FromSlash(manifest.ServerBundle()))
+	if _, err := os.Stat(bundle); err != nil {
+		return nil, fmt.Errorf("theme %s: server bundle: %w (the theme's toolchain builds it, for the demo theme: npm run build:server)", manifest.Name, err)
+	}
+	processes, err := intEnv(getenv, processesEnv)
+	if err != nil {
+		return nil, err
+	}
+	queue, err := intEnv(getenv, queueEnv)
+	if err != nil {
+		return nil, err
+	}
+	node, err := react.FindNode(getenv(nodeEnv))
+	if err != nil {
+		return nil, fmt.Errorf("theme %s uses the react engine: %w", manifest.Name, err)
+	}
+	return react.Start(ctx, react.Config{Node: node, Bundle: bundle, Theme: manifest.Ref(), Processes: processes, Queue: queue, Logger: slog.Default()})
+}
+
+// intEnv reads an optional positive integer: zero means the default.
+func intEnv(getenv func(string) string, name string) (int, error) {
+	value := getenv(name)
+	if value == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(value)
+	if err != nil || n < 1 || n > 1000 {
+		return 0, fmt.Errorf("%s must be a number from 1 to 1000, not %q", name, value)
+	}
+	return n, nil
 }
 
 // markdownWriter reads the block types of the core and of the theme, for the Markdown of pages.
