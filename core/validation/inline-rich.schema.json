@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:inline-rich",
+  "title": "Rich text",
+  "description": "Text with the marks bold, italic, code and link: ProseMirror text nodes on one line.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["type", "text"],
+    "additionalProperties": false,
+    "properties": {
+      "type": { "const": "text" },
+      "text": { "type": "string", "minLength": 1, "pattern": "^[^\r\n  ]+$" },
+      "marks": {
+        "type": "array",
+        "items": { "oneOf": [{ "$ref": "#/$defs/mark" }, { "$ref": "#/$defs/link" }] },
+        "allOf": [
+          { "contains": { "$ref": "#/$defs/isBold" }, "minContains": 0, "maxContains": 1 },
+          { "contains": { "$ref": "#/$defs/isItalic" }, "minContains": 0, "maxContains": 1 },
+          { "contains": { "$ref": "#/$defs/isLink" }, "minContains": 0, "maxContains": 1 }
+        ],
+        "if": { "contains": { "$ref": "#/$defs/isCode" } },
+        "then": { "maxItems": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "mark": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": { "type": { "enum": ["bold", "italic", "code"] } }
+    },
+    "link": {
+      "type": "object",
+      "required": ["type", "attrs"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "link" },
+        "attrs": {
+          "type": "object",
+          "required": ["href"],
+          "additionalProperties": false,
+          "properties": {
+            "href": {
+              "type": "string",
+              "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?://|[Mm][Aa][Ii][Ll][Tt][Oo]:|/(?:$|[^/\\\\\u0000-\u001f\u007f])|#)[^\u0000-\u001f\u007f]*$",
+              "not": { "pattern": "[    -     　﻿]$" }
+            }
+          }
+        }
+      }
+    },
+    "isBold": { "type": "object", "required": ["type"], "properties": { "type": { "const": "bold" } } },
+    "isItalic": { "type": "object", "required": ["type"], "properties": { "type": { "const": "italic" } } },
+    "isCode": { "type": "object", "required": ["type"], "properties": { "type": { "const": "code" } } },
+    "isLink": { "type": "object", "required": ["type"], "properties": { "type": { "const": "link" } } }
+  }
+}

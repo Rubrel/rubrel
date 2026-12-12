@@ -54,6 +54,14 @@ and not in the inspector. The value `"text"` is plain text on one line: the prop
 `<EditableText prop="headline" as="h2" />`; a block with inline props needs a component. Where the
 theme cannot render the block (no component, or it failed), the prop is typed in the inspector. The TypeScript
 reader (`schema.ts`) rejects any other value, and `core/validation` checks the keyword with the schema.
+
+`"rich"` is text with bold, italic, code and links on one line. The prop has no `type`: it is a
+`"$ref": "urn:rubrel:schema:inline-rich"`, and holds an array of ProseMirror text nodes, never HTML. Links
+store `href` only, held to the `safeUrl` rules; code takes no other mark. `maxLength`, `minLength` and
+`required` count the plain text. The canvas edits it in a small nested view (Mod-b, Mod-i, Mod-e, Mod-k,
+Alt+F10 for its toolbar); a block that is not rendered gets the same field in the inspector. Markdown
+export writes inline Markdown; plain text drops the marks. `core/richtext` (Go) and
+`admin/src/theme/rich.ts` are tested on the same corpus, `core/richtext/testdata/corpus.json`.
 Keys in the canvas region: Enter moves to the next inline prop of the block, then out of the block, to
 what follows it; Escape selects the block; undo and redo are the editor's. No formatting, no line breaks.
 

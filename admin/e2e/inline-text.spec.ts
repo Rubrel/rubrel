@@ -41,6 +41,8 @@ test("the regions are labelled textboxes with a placeholder, and Tab reaches the
   await expect(headline(page)).toHaveAttribute("data-placeholder", "Headline");
   await headline(page).focus();
   await page.keyboard.press("Tab");
+  await expect(editor(page).getByRole("textbox", { name: "Introduction" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(label(page)).toBeFocused();
 });
 
@@ -70,6 +72,8 @@ test("Enter moves to the next region, then out of the block; Escape selects the 
   await page.keyboard.type("Next paragraph");
   await headline(page).click();
   await page.keyboard.type("Title");
+  await page.keyboard.press("Enter");
+  await expect(editor(page).getByRole("textbox", { name: "Introduction" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(label(page)).toBeFocused();
   await page.keyboard.type("Go");

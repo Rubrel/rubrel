@@ -3,7 +3,7 @@ import { MarkdownManager } from "@tiptap/markdown";
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import type { ReactNode } from "react";
 import { isSilent, withoutSilentBlocks } from "./block-markdown";
-import { BlockScope } from "../theme";
+import { BlockScope } from "../theme/block-scope";
 import { Button, Details, Spacer, Table } from "./core-components";
 import { coreExtensions } from "./extensions";
 import type { BlockRegistry } from "./registry";

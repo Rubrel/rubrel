@@ -23,7 +23,7 @@ describe("fieldsFor", () => {
   it("maps each property to a control", () => {
     expect(fieldsFor(heroSchema).map((field) => [field.key, field.control, field.required])).toEqual([
       ["headline", "text", true],
-      ["intro", "textarea", false],
+      ["intro", "rich", false],
       ["ctaLabel", "text", false],
       ["ctaUrl", "url", false],
       ["fullWidth", "checkbox", false],

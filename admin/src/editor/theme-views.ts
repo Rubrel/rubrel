@@ -2,7 +2,7 @@ import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView, NodeView } from "@tiptap/pm/view";
 import type { ComponentType } from "react";
 import type { BlockProps, RegionProps } from "../theme";
-import { hasInlineProps, type BlockSchema } from "./schema";
+import { hasInlineProps, hasRichProps, type BlockSchema } from "./schema";
 import type { ThemeCanvas } from "./types";
 
 // Theme blocks in the canvas (ADR 0041): a leaf block of the theme is shown by the theme's own React
@@ -26,6 +26,7 @@ export type MountInput = {
   Component: ComponentType<BlockProps>;
   // The region of the block's inline props; missing when the block has none.
   Region?: RegionComponent;
+  RichRegion?: RegionComponent;
   view: EditorView;
   getPos: () => number | undefined;
   // The component failed (true) or works again (false): the block shows its summary and its frame, or
@@ -42,8 +43,15 @@ export type ThemeViews = {
   canvas: CanvasModule | null;
   theme: ThemeCanvas | null;
   region: RegionComponent | null;
+  // The region of rich props, when a block has one.
+  richRegion?: RegionComponent;
   views: Set<ThemeBlockView>;
-  ready: (canvas: CanvasModule, theme: ThemeCanvas, region: RegionComponent | null) => void;
+  ready: (
+    canvas: CanvasModule,
+    theme: ThemeCanvas,
+    region: RegionComponent | null,
+    richRegion?: RegionComponent,
+  ) => void;
 };
 
 export function createThemeViews(): ThemeViews {
@@ -52,7 +60,8 @@ export function createThemeViews(): ThemeViews {
     theme: null,
     region: null,
     views: new Set(),
-    ready(canvas, theme, region) {
+    ready(canvas, theme, region, richRegion) {
+      holder.richRegion = richRegion;
       holder.canvas = canvas;
       holder.theme = theme;
       holder.region = region;
@@ -113,7 +122,9 @@ class ThemeBlockView implements NodeView {
     // Without the region code its inline props would have no place to be typed: the block keeps its
     // summary, and the inspector keeps those props.
     const Region = this.source.region ?? undefined;
+    const RichRegion = this.source.richRegion;
     if (hasInlineProps(this.schema) && !Region) return;
+    if (hasRichProps(this.schema) && !RichRegion) return;
     const holder = document.createElement("div");
     holder.className = "rubrel-block-render";
     this.dom.replaceChildren(holder);
@@ -123,6 +134,7 @@ class ThemeBlockView implements NodeView {
       schema: this.schema,
       Component,
       Region,
+      RichRegion,
       view: this.view,
       getPos: this.getPos,
       onFailedChange: (failed) => {

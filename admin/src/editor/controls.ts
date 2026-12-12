@@ -4,3 +4,4 @@ export { LinkPopover, LinkPreview } from "./LinkPopover";
 export { TextControls } from "./TextControls";
 export { ToolbarMenuList } from "./ToolbarMenuList";
 export { TableControls } from "./TableControls";
+export { RichControl } from "./RichControl";

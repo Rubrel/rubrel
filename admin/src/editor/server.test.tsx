@@ -24,7 +24,7 @@ const page: BlockDocument = {
           type: "hero",
           attrs: {
             headline: "Build with *earth*",
-            intro: "Raw and local.",
+            intro: [{ type: "text", text: "Raw and local." }],
             ctaLabel: "Visit",
             ctaUrl: "https://example.test/visit",
             variant: "ink",

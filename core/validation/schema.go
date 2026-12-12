@@ -12,6 +12,8 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/santhosh-tekuri/jsonschema/v6/kind"
+	"golang.org/x/text/language"
+	"golang.org/x/text/message"
 )
 
 // Draft2020 is the only dialect accepted: a schema without "$schema" is read as this draft.
@@ -77,6 +79,9 @@ func Compile(raw []byte) (*Schema, error) {
 	compiler.UseLoader(refuseLoader{})
 	compiler.RegisterVocabulary(inlineVocabulary())
 	compiler.AssertVocabs()
+	rich, err := jsonschema.UnmarshalJSON(bytes.NewReader(richSchema))
+	must(err)
+	must(compiler.AddResource(RichSchemaID, rich))
 	if err := compiler.AddResource(resourceURL, doc); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidSchema, err)
 	}
@@ -107,31 +112,40 @@ func (s *Schema) Validate(doc []byte) error {
 	if !errors.As(err, &invalid) {
 		return err
 	}
-	return &Error{Fields: fieldErrors(invalid.BasicOutput())}
+	return &Error{Fields: fieldErrors(invalid)}
 }
 
-// fieldErrors flattens the "basic" output format: every unit that carries an error is one broken rule.
-func fieldErrors(unit *jsonschema.OutputUnit) []FieldError {
-	units := append([]jsonschema.OutputUnit{*unit}, unit.Errors...)
+var printer = message.NewPrinter(language.English)
+
+// fieldErrors flattens the tree of causes: every leaf is one broken rule, and so is a rule that has
+// causes of its own (anyOf, not) rather than merely leading to them.
+func fieldErrors(e *jsonschema.ValidationError) []FieldError {
 	var fields []FieldError
-	for _, u := range units {
-		if u.Error != nil {
-			fields = append(fields, unitErrors(u)...)
-		}
+	switch e.ErrorKind.(type) {
+	case *kind.Schema, *kind.Reference, *kind.Group, *kind.AllOf:
+	default:
+		fields = ruleErrors(e)
+	}
+	for _, cause := range e.Causes {
+		fields = append(fields, fieldErrors(cause)...)
 	}
 	return fields
 }
 
-// unitErrors turns one failed unit into field errors. Rules about named properties are split per
+// ruleErrors turns one broken rule into field errors. Rules about named properties are split per
 // property, so that a form can show "Title is required" next to the title field.
-func unitErrors(u jsonschema.OutputUnit) []FieldError {
-	switch k := u.Error.Kind.(type) {
-	case *kind.Required:
-		return perProperty(u.InstanceLocation, "required", k.Missing, "%s is required")
-	case *kind.AdditionalProperties:
-		return perProperty(u.InstanceLocation, "additionalProperties", k.Properties, "%s is not allowed")
+func ruleErrors(e *jsonschema.ValidationError) []FieldError {
+	var location strings.Builder
+	for _, name := range e.InstanceLocation {
+		location.WriteString("/" + escapePointer(name))
 	}
-	return []FieldError{{Path: u.InstanceLocation, Code: keyword(u.Error.Kind), Message: u.Error.String()}}
+	switch k := e.ErrorKind.(type) {
+	case *kind.Required:
+		return perProperty(location.String(), "required", k.Missing, "%s is required")
+	case *kind.AdditionalProperties:
+		return perProperty(location.String(), "additionalProperties", k.Properties, "%s is not allowed")
+	}
+	return []FieldError{{Path: location.String(), Code: keyword(e.ErrorKind), Message: e.ErrorKind.LocalizedString(printer)}}
 }
 
 func perProperty(parent, code string, names []string, message string) []FieldError {

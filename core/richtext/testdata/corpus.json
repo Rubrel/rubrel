@@ -1,0 +1,1162 @@
+{
+ "cases": [
+  {
+   "name": "empty",
+   "value": [],
+   "plain": "",
+   "markdown": "",
+   "normalized": [],
+   "valid": true
+  },
+  {
+   "name": "every mark",
+   "value": [
+    {
+     "type": "text",
+     "text": "Rubrel is "
+    },
+    {
+     "type": "text",
+     "text": "fast",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": ", "
+    },
+    {
+     "type": "text",
+     "text": "light",
+     "marks": [
+      {
+       "type": "italic"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": ", "
+    },
+    {
+     "type": "text",
+     "text": "go fmt",
+     "marks": [
+      {
+       "type": "code"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": ", see "
+    },
+    {
+     "type": "text",
+     "text": "the docs",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/docs"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "Rubrel is fast, light, go fmt, see the docs",
+   "markdown": "Rubrel is **fast**, *light*, `go fmt`, see [the docs](</docs>)",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "Rubrel is "
+    },
+    {
+     "type": "text",
+     "text": "fast",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": ", "
+    },
+    {
+     "type": "text",
+     "text": "light",
+     "marks": [
+      {
+       "type": "italic"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": ", "
+    },
+    {
+     "type": "text",
+     "text": "go fmt",
+     "marks": [
+      {
+       "type": "code"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": ", see "
+    },
+    {
+     "type": "text",
+     "text": "the docs",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/docs"
+       }
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "shared marks stay open",
+   "value": [
+    {
+     "type": "text",
+     "text": "all ",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "both",
+     "marks": [
+      {
+       "type": "bold"
+      },
+      {
+       "type": "italic"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": " bold",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "plain": "all both bold",
+   "markdown": "**all *both* bold**",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "all ",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "both",
+     "marks": [
+      {
+       "type": "bold"
+      },
+      {
+       "type": "italic"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": " bold",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "spaces leave the delimiters",
+   "value": [
+    {
+     "type": "text",
+     "text": "a"
+    },
+    {
+     "type": "text",
+     "text": " b ",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "c"
+    }
+   ],
+   "plain": "a b c",
+   "markdown": "a **b** c",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a"
+    },
+    {
+     "type": "text",
+     "text": " b ",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "c"
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "only spaces",
+   "value": [
+    {
+     "type": "text",
+     "text": "a"
+    },
+    {
+     "type": "text",
+     "text": "  ",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b"
+    }
+   ],
+   "plain": "a  b",
+   "markdown": "a  b",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a"
+    },
+    {
+     "type": "text",
+     "text": "  ",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b"
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "trailing space",
+   "value": [
+    {
+     "type": "text",
+     "text": "a ",
+     "marks": [
+      {
+       "type": "italic"
+      }
+     ]
+    }
+   ],
+   "plain": "a ",
+   "markdown": "*a*",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a ",
+     "marks": [
+      {
+       "type": "italic"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "markup is escaped",
+   "value": [
+    {
+     "type": "text",
+     "text": "a *b* [c](d) <e> #f |g| _h_ `i` \\j"
+    }
+   ],
+   "plain": "a *b* [c](d) <e> #f |g| _h_ `i` \\j",
+   "markdown": "a \\*b\\* \\[c\\](d) \\<e\\> \\#f \\|g\\| \\_h\\_ \\`i\\` \\\\j",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a *b* [c](d) <e> #f |g| _h_ `i` \\j"
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "code with backticks",
+   "value": [
+    {
+     "type": "text",
+     "text": "a`b",
+     "marks": [
+      {
+       "type": "code"
+      }
+     ]
+    }
+   ],
+   "plain": "a`b",
+   "markdown": "``a`b``",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a`b",
+     "marks": [
+      {
+       "type": "code"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "code ending with a backtick",
+   "value": [
+    {
+     "type": "text",
+     "text": "`x",
+     "marks": [
+      {
+       "type": "code"
+      }
+     ]
+    }
+   ],
+   "plain": "`x",
+   "markdown": "`` `x ``",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "`x",
+     "marks": [
+      {
+       "type": "code"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "non-Latin",
+   "value": [
+    {
+     "type": "text",
+     "text": "こんにちは 🌍",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "plain": "こんにちは 🌍",
+   "markdown": "**こんにちは 🌍**",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "こんにちは 🌍",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "link with characters to encode",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "https://example.test/a b(<c>)"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "[x](<https://example.test/a%20b(%3Cc%3E)>)",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "https://example.test/a b(<c>)"
+       }
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "link around bold",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "https://example.test/"
+       }
+      },
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "https://example.test/"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "ab",
+   "markdown": "[**a**b](<https://example.test/>)",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "https://example.test/"
+       }
+      },
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "https://example.test/"
+       }
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "two links",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/a"
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/b"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "ab",
+   "markdown": "[a](</a>)[b](</b>)",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/a"
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/b"
+       }
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "unsafe link: script",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "javascript:alert(1)"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "x",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "unsafe link: data",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "data:text/html,x"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "x",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "unsafe link: protocol relative",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "//evil.test"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "x",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "unsafe link: backslash",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/\\evil.test"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "x",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "unsafe link: tab",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/\t/evil.test"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "x",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "unsafe link: bare word",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "evil"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "x",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "padded link",
+   "value": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "  /docs  "
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "x",
+   "markdown": "[x](</docs>)",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "x",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/docs"
+       }
+      }
+     ]
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "equal neighbours merge",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "plain": "ab",
+   "markdown": "**ab**",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "ab",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "marks are ordered",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "italic"
+      },
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "plain": "a",
+   "markdown": "***a***",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "bold"
+      },
+      {
+       "type": "italic"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  },
+  {
+   "name": "duplicate mark",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "bold"
+      },
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "plain": "a",
+   "markdown": "**a**",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "code takes no other mark",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "bold"
+      },
+      {
+       "type": "code"
+      }
+     ]
+    }
+   ],
+   "plain": "a",
+   "markdown": "`a`",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "code"
+      }
+     ]
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "unknown mark",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "underline"
+      }
+     ]
+    }
+   ],
+   "plain": "a",
+   "markdown": "a",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "unknown node",
+   "value": [
+    {
+     "type": "image",
+     "text": "x"
+    },
+    {
+     "type": "text",
+     "text": "a"
+    }
+   ],
+   "plain": "a",
+   "markdown": "a",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "empty node",
+   "value": [
+    {
+     "type": "text",
+     "text": ""
+    },
+    {
+     "type": "text",
+     "text": "a"
+    }
+   ],
+   "plain": "a",
+   "markdown": "a",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "line break",
+   "value": [
+    {
+     "type": "text",
+     "text": "a\nb"
+    }
+   ],
+   "plain": "a\nb",
+   "markdown": "a\nb",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a\nb"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "extra key",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "style": "x"
+    }
+   ],
+   "plain": "a",
+   "markdown": "a",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a"
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "link with a target",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/a",
+        "target": "_blank"
+       }
+      }
+     ]
+    }
+   ],
+   "plain": "a",
+   "markdown": "[a](</a>)",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "link",
+       "attrs": {
+        "href": "/a"
+       }
+      }
+     ]
+    }
+   ],
+   "valid": false
+  },
+  {
+   "name": "different marks side by side",
+   "value": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b",
+     "marks": [
+      {
+       "type": "italic"
+      }
+     ]
+    }
+   ],
+   "plain": "ab",
+   "markdown": "**a***b*",
+   "normalized": [
+    {
+     "type": "text",
+     "text": "a",
+     "marks": [
+      {
+       "type": "bold"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "b",
+     "marks": [
+      {
+       "type": "italic"
+      }
+     ]
+    }
+   ],
+   "valid": true
+  }
+ ],
+ "urls": [
+  [
+   "https://example.test",
+   true
+  ],
+  [
+   "HTTP://example.test",
+   true
+  ],
+  [
+   "mailto:a@example.test",
+   true
+  ],
+  [
+   "/a",
+   true
+  ],
+  [
+   "/",
+   true
+  ],
+  [
+   "#top",
+   true
+  ],
+  [
+   "  /a  ",
+   true
+  ],
+  [
+   " #a﻿",
+   true
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "javascript:alert(1)",
+   false
+  ],
+  [
+   "JaVaScRiPt:alert(1)",
+   false
+  ],
+  [
+   "data:text/html,x",
+   false
+  ],
+  [
+   "//evil.test",
+   false
+  ],
+  [
+   "/\\evil.test",
+   false
+  ],
+  [
+   "/\t/evil.test",
+   false
+  ],
+  [
+   "a/b",
+   false
+  ],
+  [
+   "ftp://x",
+   false
+  ],
+  [
+   "http://a\u0000b",
+   false
+  ],
+  [
+   "/a",
+   false
+  ]
+ ]
+}

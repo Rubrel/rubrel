@@ -27,7 +27,27 @@
   {
     "name": "Editable regions of props typed in place: plain text (lazy, fetched with the canvas when a block has inline props, brotli)",
     "path": "dist/assets/theme-region-*.js",
-    "limit": "1.4 kB"
+    "limit": "1 kB"
+  },
+  {
+    "name": "Rich text field: the nested view limited to four marks, its toolbar and link form (lazy, fetched when a block has a rich prop, brotli)",
+    "path": "dist/assets/rich-field-*.js",
+    "limit": "2.8 kB"
+  },
+  {
+    "name": "Editable region of a rich prop, bound to its block (lazy, brotli)",
+    "path": "dist/assets/rich-region-*.js",
+    "limit": "0.35 kB"
+  },
+  {
+    "name": "What editable regions do to the editor's document, shared by plain and rich (lazy, brotli)",
+    "path": "dist/assets/region-actions-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Link dialog, shared by the text of the document and rich props (lazy, brotli)",
+    "path": "dist/assets/LinkForm-*.js",
+    "limit": "0.85 kB"
   },
   {
     "name": "Theme kit: block context and static EditableText, shared by the canvas and the theme's components (lazy, brotli)",

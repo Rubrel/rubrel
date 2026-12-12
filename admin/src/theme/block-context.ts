@@ -9,7 +9,11 @@ import type { BlockSchema } from "../editor/schema";
 export type BlockProps = { attrs: Record<string, unknown>; children?: ReactNode };
 
 // The block being rendered, set by whoever renders it (the server renderer, the editor's node view).
-export type BlockContextValue = { attrs: Record<string, unknown>; schema?: BlockSchema };
+export type BlockContextValue = {
+  attrs: Record<string, unknown>;
+  schema?: BlockSchema;
+  render: (block: BlockContextValue, prop: string, as?: string, className?: string) => ReactNode;
+};
 
 export const BlockContext = createContext<BlockContextValue | null>(null);
 

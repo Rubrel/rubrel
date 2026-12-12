@@ -5,7 +5,8 @@ import { demoComponents } from "../demo-theme/components";
 import { createBlockRegistry } from "../editor/registry";
 import { renderDocument } from "../editor/server";
 import type { BlockSchema } from "../editor/schema";
-import { BlockScope, EditableText, EditingContext, type Editing } from ".";
+import { BlockScope } from "./block-scope";
+import { EditableText, EditingContext, type Editing } from ".";
 
 // Spec: docs/specs/Rendering.md milestone 1 and ADR 0040 (the static EditableText); ADR 0007.
 const schema = {
@@ -81,7 +82,7 @@ describe("the demo hero written with EditableText", () => {
     [
       {
         headline: "Build",
-        intro: "Raw & <local>",
+        intro: [{ type: "text", text: "Raw & <local>" }],
         ctaLabel: "Visit",
         ctaUrl: "https://example.test/",
         variant: "ink",
@@ -94,7 +95,7 @@ describe("the demo hero written with EditableText", () => {
       '<section class="hero" data-full-width="false"><h2>Only a headline</h2></section>',
     ],
     [
-      { headline: "", intro: "", ctaLabel: "Label without link", ctaUrl: "" },
+      { headline: "", intro: [], ctaLabel: "Label without link", ctaUrl: "" },
       '<section class="hero" data-full-width="false"><h2></h2></section>',
     ],
     [

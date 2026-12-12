@@ -3,13 +3,12 @@ import { EditableText, useEditing, type BlockProps } from "../theme";
 
 export function Hero({ attrs }: BlockProps) {
   const href = safeUrl(attrs.ctaUrl);
-  const hasLabel = typeof attrs.ctaLabel === "string" && attrs.ctaLabel !== "";
   // Editors see the button as soon as it has a link, or a label to type, even before both are set.
-  const button = useEditing() ? true : href !== null && hasLabel;
+  const button = useEditing() || (href !== null && !!attrs.ctaLabel);
   return (
     <section
       className="hero"
-      data-variant={typeof attrs.variant === "string" ? attrs.variant : undefined}
+      data-variant={attrs.variant as string | undefined}
       data-full-width={attrs.fullWidth === true}
     >
       <EditableText prop="headline" as="h2" />

@@ -1,3 +1,4 @@
+import { readRich, richPlainText, type RichText } from "../theme/rich";
 import { mergeAttributes, Node, type Attributes, type JSONContent } from "@tiptap/core";
 import { blockMarkdown } from "./block-markdown";
 import { safeUrl } from "./safe-url";
@@ -9,10 +10,21 @@ import type { BlockDocument } from "./types";
 
 const dataAttribute = (key: string) => `data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 
+// A rich prop travels in its data attribute as JSON; what is pasted from elsewhere is read back through
+// the same filter as any stored value.
+function richFrom(raw: string | null): RichText {
+  try {
+    return readRich(JSON.parse(raw ?? "[]"));
+  } catch {
+    return [];
+  }
+}
+
 function coerce(property: PropertySchema, raw: string | null): unknown {
   if (raw === null) return property.default ?? null;
   // Pasted HTML is untrusted: a link prop only keeps a web, mail or relative address.
   if (property.format === "uri") return safeUrl(raw) ?? property.default ?? null;
+  if (property["x-rubrel-inline"] === "rich") return richFrom(raw);
   if (property.type === "boolean") return raw === "true";
   if (property.type === "number" || property.type === "integer") {
     const value = Number(raw);
@@ -26,10 +38,14 @@ function attributesFrom(schema: BlockSchema): Attributes {
     Object.entries(schema.properties ?? {}).map(([key, property]) => [
       key,
       {
-        default: property.default ?? null,
+        default: property.default ?? (property["x-rubrel-inline"] === "rich" ? [] : null),
         parseHTML: (element: HTMLElement) => coerce(property, element.getAttribute(dataAttribute(key))),
         renderHTML: (attrs: Record<string, unknown>) => {
           const value = property.format === "uri" ? safeUrl(attrs[key]) : attrs[key];
+          if (property["x-rubrel-inline"] === "rich") {
+            const rich = readRich(attrs[key]);
+            return rich.length > 0 ? { [dataAttribute(key)]: JSON.stringify(rich) } : {};
+          }
           return value === null || value === undefined ? {} : { [dataAttribute(key)]: String(value) };
         },
       },
@@ -50,6 +66,8 @@ export function contentExpression(schema: BlockSchema): string | undefined {
 // Text shown for a leaf block inside the editor: its first non-empty string prop.
 export function summary(schema: BlockSchema, attrs: Record<string, unknown>): string {
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
+    const rich = property["x-rubrel-inline"] === "rich" ? richPlainText(attrs[key]) : "";
+    if (rich !== "") return rich;
     if (property.type === "string" && !property.enum && typeof attrs[key] === "string" && attrs[key] !== "") {
       return attrs[key];
     }

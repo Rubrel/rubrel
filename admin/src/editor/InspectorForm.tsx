@@ -153,15 +153,27 @@ export function SchemaForm(props: {
       {controls && <controls.TableControls editor={editor} />}
       {fieldsFor(schema)
         .filter((field) => !(rendered && field.property["x-rubrel-inline"]))
-        .map((field) => (
-          <Control
-            key={`${selected.pos}-${field.key}`}
-            field={field}
-            options={optionsOf(field, config, selected.attrs[field.key])}
-            value={selected.attrs[field.key]}
-            onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-          />
-        ))}
+        .map((field) =>
+          field.control === "rich" ? (
+            controls && (
+              <controls.RichControl
+                key={`${selected.pos}-${field.key}`}
+                editor={editor}
+                field={field}
+                value={selected.attrs[field.key]}
+                onChange={(value) => update(field.key, value)}
+              />
+            )
+          ) : (
+            <Control
+              key={`${selected.pos}-${field.key}`}
+              field={field}
+              options={optionsOf(field, config, selected.attrs[field.key])}
+              value={selected.attrs[field.key]}
+              onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
+            />
+          ),
+        )}
     </form>
   );
 }

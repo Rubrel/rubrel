@@ -17,11 +17,20 @@ test("the inspector edits the selected block's props", async ({ page }) => {
   // The headline is typed in the hero itself (ADR 0040); the other props are in the inspector.
   await editor(page).getByRole("textbox", { name: "Headline" }).fill("Build with earth");
   await inspector.getByLabel("Full width").check();
-  await expect(inspector.getByLabel("Introduction")).toHaveAccessibleDescription(
+  // The introduction is typed in the hero too, and keeps the schema's description.
+  await expect(editor(page).getByRole("textbox", { name: "Introduction" })).toHaveAccessibleDescription(
     "One or two sentences under the headline.",
   );
 
   await expect(hero).toHaveAttribute("data-headline", "Build with earth");
   await expect(hero).toHaveAttribute("data-full-width", "true");
   await expect(hero).toContainText("Build with earth");
+
+  // A field of the inspector is described by its schema's description.
+  await editor(page).locator("p").last().click();
+  await page.keyboard.type("/spacer");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("complementary", { name: "Spacer settings" }).getByLabel("Height"),
+  ).toHaveAccessibleDescription("A step of the theme's spacing scale.");
 });

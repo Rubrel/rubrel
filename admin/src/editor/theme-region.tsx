@@ -1,8 +1,7 @@
-import { undo, redo } from "@tiptap/pm/history";
-import { NodeSelection, Selection } from "@tiptap/pm/state";
 import { useLayoutEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import { useBlock, type RegionProps } from "../theme";
-import { INLINE_EDIT, oneLine } from "./inline-text";
+import { oneLine } from "./inline-text";
+import { caretToEnd, commit, history, leave, next, selectBlock } from "./region-actions";
 import type { RegionHost } from "./theme-views";
 
 // The editable region of a plain inline prop (ADR 0040): the element the theme chose, as a labelled
@@ -16,63 +15,6 @@ const PLAIN = (() => {
   probe.contentEditable = "plaintext-only";
   return probe.contentEditable === "plaintext-only";
 })();
-
-function caretToEnd(element: HTMLElement) {
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  range.collapse(false);
-  const selection = getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
-}
-
-function selectBlock(host: RegionHost): number | undefined {
-  const pos = host.getPos();
-  if (pos === undefined) return undefined;
-  const { state } = host.view;
-  if (!(state.selection instanceof NodeSelection && state.selection.from === pos)) {
-    host.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)));
-  }
-  return pos;
-}
-
-function commit(host: RegionHost, prop: string, value: string) {
-  const pos = host.getPos();
-  const node = pos === undefined ? null : host.view.state.doc.nodeAt(pos);
-  if (pos === undefined || !node || node.attrs[prop] === value) return;
-  const tr = host.view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, [prop]: value });
-  host.view.dispatch(tr.setMeta(INLINE_EDIT, pos));
-}
-
-// Enter: the next region of the block, then out of the block, to what follows it.
-function next(host: RegionHost, element: HTMLElement) {
-  const regions = [
-    ...(element.closest("[data-block]")?.querySelectorAll<HTMLElement>("[data-rubrel-region]") ?? []),
-  ];
-  const following = regions[regions.indexOf(element) + 1];
-  if (following) {
-    following.focus();
-    caretToEnd(following);
-    return;
-  }
-  const pos = selectBlock(host);
-  const node = pos === undefined ? null : host.view.state.doc.nodeAt(pos);
-  if (pos === undefined || !node) return;
-  const { state } = host.view;
-  const after = Selection.findFrom(state.doc.resolve(pos + node.nodeSize), 1);
-  if (after) host.view.dispatch(state.tr.setSelection(after).scrollIntoView());
-  host.view.focus();
-}
-
-// Escape: back to the block itself, selected, with the editor's keys.
-function leave(host: RegionHost) {
-  selectBlock(host);
-  host.view.focus();
-}
-
-function history(host: RegionHost, action: "undo" | "redo") {
-  (action === "undo" ? undo : redo)(host.view.state, host.view.dispatch);
-}
 
 // The keys the browser would handle for itself in a text field, but that belong to the editor here.
 function onKeyDown(host: RegionHost, event: KeyboardEvent<HTMLElement>) {

@@ -27,9 +27,8 @@ test("the hero shows as the theme renders it, without the editor's frame", async
   await expect(section.locator("h2")).toHaveCSS("font-size", "40px");
 
   await hero.click();
-  const inspector = page.getByRole("complementary", { name: "Hero settings" });
   await headline(page).fill("Build with earth");
-  await inspector.getByLabel("Introduction").fill("Raw and local.");
+  await editor(page).getByRole("textbox", { name: "Introduction" }).fill("Raw and local.");
   await expect(section.locator("h2")).toHaveText("Build with earth");
   await expect(section.locator("p")).toHaveText("Raw and local.");
   // Props keep reaching the frame's data attributes (the other editor code reads them).
@@ -93,7 +92,7 @@ test("a canvas with a rendered hero passes axe", async ({ page }) => {
   await hero.click();
   const inspector = page.getByRole("complementary", { name: "Hero settings" });
   await headline(page).fill("Build with earth");
-  await inspector.getByLabel("Introduction").fill("Raw and local.");
+  await editor(page).getByRole("textbox", { name: "Introduction" }).fill("Raw and local.");
   await label(page).fill("Visit");
   await inspector.getByLabel("Button link").fill("https://example.test/visit");
   const results = await new AxeBuilder({ page }).include(".rubrel-canvas").analyze();

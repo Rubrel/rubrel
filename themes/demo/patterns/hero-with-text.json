@@ -8,7 +8,7 @@
       "type": "hero",
       "attrs": {
         "headline": "Welcome to our studio",
-        "intro": "We design and build calm, fast websites.",
+        "intro": [{ "type": "text", "text": "We design and build calm, fast websites." }],
         "ctaLabel": "See our work",
         "ctaUrl": "/work",
         "variant": "ink"
