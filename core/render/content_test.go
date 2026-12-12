@@ -66,7 +66,7 @@ func TestBuildOnPostgres(t *testing.T) {
 // committed, and the page is built again from PostgreSQL.
 func seedNews(t *testing.T, service *content.Service) content.Entry {
 	t.Helper()
-	for _, c := range []content.Collection{{Handle: "news", Name: "News", URLPattern: "/news/{slug}"}, {Handle: "articles", Name: "Articles", URLPattern: "/news/{slug}"}} {
+	for _, c := range []content.Collection{{Handle: "advice", Name: "Advice", URLPattern: "/news/{slug}"}, {Handle: "articles", Name: "Articles", URLPattern: "/news/{slug}"}} {
 		if _, err := service.CreateCollection(t.Context(), c, json.RawMessage(`{"type": "object"}`)); err != nil {
 			t.Fatal(err)
 		}
@@ -110,8 +110,8 @@ func TestNoStalePageAfterAWrite(t *testing.T) {
 	if got := pageBody(site, "/news/a"); !strings.Contains(got, "Second") || strings.Contains(got, "First") {
 		t.Errorf("stale after an edit: %s", got)
 	}
-	// A new entry in a collection looked at first takes the path over.
-	winner, err := service.CreateEntry(ctx, content.Entry{Collection: "news", Slug: "a", Data: json.RawMessage(`{"title": "Winner"}`)})
+	// A new entry in a collection that is looked at first (collections are walked by handle) takes the path over.
+	winner, err := service.CreateEntry(ctx, content.Entry{Collection: "advice", Slug: "a", Data: json.RawMessage(`{"title": "Winner"}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestNoStalePageAfterAWrite(t *testing.T) {
 	if got := pageBody(site, "/news/a"); !strings.Contains(got, "Winner") {
 		t.Errorf("stale after a new entry shadowed the page: %s", got)
 	}
-	if err := service.DeleteEntry(ctx, "news", winner.ID); err != nil {
+	if err := service.DeleteEntry(ctx, "advice", winner.ID); err != nil {
 		t.Fatal(err)
 	}
 	if got := pageBody(site, "/news/a"); !strings.Contains(got, "Second") {
