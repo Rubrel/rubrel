@@ -46,6 +46,7 @@ Timing: **PR** = on every pull request (and locally through `make check`); **Nig
 | Security | Dynamic testing | OWASP ZAP (baseline scan on the integration environment) | Zero high warnings | Nightly | Yes |
 | Security | Supply chain | SBOM (Syft), signing and provenance (cosign) | Present and verifiable | Release | Yes |
 | Performance | Micro-benchmarks | go test -bench + benchstat | Regression > 10% rejected | PR | Yes |
+| Performance | Render budgets | Go test through the real Node supervisor and the demo theme's bundle (`core/render/react/budget_test.go`) | 200-block page p95 ≤ 50 ms; Node ≤ 64 MB per process and ≤ 128 MB for the pool, after warm-up; 200 kB stdio round trip p95 ≤ 5 ms | PR | Yes |
 | Performance | SQL queries | Query counter in tests, EXPLAIN on key queries | No N+1; no sequential scan on large tables | PR | Yes |
 | Performance | Load | k6 on a dataset of 100,000 entries | Targets from the non-functional requirements | Nightly and Release | Yes |
 | Performance | Public front end | Lighthouse CI | Core Web Vitals "good", performance score ≥ 90 | PR | Yes |
