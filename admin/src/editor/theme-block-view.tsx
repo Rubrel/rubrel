@@ -1,5 +1,5 @@
-import { Component, useLayoutEffect, useRef, type ReactNode } from "react";
-import { BlockScope } from "../theme";
+import { Component, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { BlockScope, EditingContext, type Editing } from "../theme";
 import { summary } from "./nodes";
 import type { MountInput } from "./theme-views";
 
@@ -62,9 +62,20 @@ export function ThemeBlock({
   input,
 }: {
   attrs: Record<string, unknown>;
-  input: Pick<MountInput, "schema" | "Component" | "onFailedChange">;
+  input: Pick<MountInput, "schema" | "Component" | "Region" | "view" | "getPos" | "onFailedChange">;
 }) {
   const { schema, Component: Block } = input;
+  // The editing context of the block: which props are typed in place, and the region that does it. One
+  // per mounted block, so the regions keep their identity (and their focus) across renders.
+  const editing = useMemo<Editing | null>(() => {
+    const { Region, view, getPos } = input;
+    if (!Region) return null;
+    const host = { view, getPos };
+    return {
+      inline: (prop) => schema.properties?.[prop]?.["x-rubrel-inline"] !== undefined,
+      Region: (props) => <Region {...props} host={host} />,
+    };
+  }, [input, schema]);
   return (
     <Boundary
       attrs={attrs}
@@ -72,9 +83,11 @@ export function ThemeBlock({
       fallback={<span className="rubrel-block-summary">{summary(schema, attrs)}</span>}
     >
       <Inert>
-        <BlockScope attrs={attrs} schema={schema}>
-          <Block attrs={attrs} />
-        </BlockScope>
+        <EditingContext.Provider value={editing}>
+          <BlockScope attrs={attrs} schema={schema}>
+            <Block attrs={attrs} />
+          </BlockScope>
+        </EditingContext.Provider>
       </Inert>
     </Boundary>
   );

@@ -10,7 +10,8 @@
       "title": "Headline",
       "maxLength": 120,
       "default": "",
-      "x-rubrel-markdown": "heading"
+      "x-rubrel-markdown": "heading",
+      "x-rubrel-inline": "text"
     },
     "intro": {
       "type": "string",
@@ -26,7 +27,8 @@
       "title": "Button label",
       "maxLength": 40,
       "default": "",
-      "x-rubrel-markdown": "linkLabel"
+      "x-rubrel-markdown": "linkLabel",
+      "x-rubrel-inline": "text"
     },
     "ctaUrl": {
       "type": "string",

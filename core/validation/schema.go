@@ -75,6 +75,12 @@ func Compile(raw []byte) (*Schema, error) {
 	compiler := jsonschema.NewCompiler()
 	compiler.DefaultDraft(jsonschema.Draft2020)
 	compiler.UseLoader(refuseLoader{})
+	vocabulary, err := inlineVocabulary()
+	if err != nil {
+		return nil, err
+	}
+	compiler.RegisterVocabulary(vocabulary)
+	compiler.AssertVocabs()
 	if err := compiler.AddResource(resourceURL, doc); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidSchema, err)
 	}

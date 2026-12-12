@@ -185,7 +185,7 @@ export default function BlockEditor({
   // read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
-  useThemeCanvas(themeViews, loadTheme);
+  useThemeCanvas(themeViews, registry, loadTheme);
   const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
 
   const toggleSettings = () => {

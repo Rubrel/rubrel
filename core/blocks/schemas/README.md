@@ -47,5 +47,15 @@ exported, and a leaf block with no marked prop is left out of the Markdown entir
 - `linkLabel` and `linkUrl`: a link, its URL filtered by `safeUrl`. A `"text"` block's own text is
   the link label (button); without a safe URL, the label is exported alone.
 
+`x-rubrel-inline` on a prop (ADR 0040) says editors type it in the canvas, inside the block's rendering,
+and not in the inspector. The value `"text"` is plain text on one line: the prop is a `string` with no
+`enum`, `format`, `x-rubrel-token` or `x-rubrel-widget`, and holds no line break (`maxLength`, `minLength` and
+`required` apply as editors type, and in Go). The block's React component marks where the prop appears with
+`<EditableText prop="headline" as="h2" />`; a block with inline props needs a component. Where the
+theme cannot render the block (no component, or it failed), the prop is typed in the inspector. The TypeScript
+reader (`schema.ts`) rejects any other value, and `core/validation` checks the keyword with the schema.
+Keys in the canvas region: Enter moves to the next inline prop of the block, then out of the block, to
+what follows it; Escape selects the block; undo and redo are the editor's. No formatting, no line breaks.
+
 Props with `"format": "uri"` are filtered by `safeUrl` everywhere: when pasted HTML is parsed, in the
 editor's DOM, in server rendering and in Markdown. The inspector warns when a typed link would be left out.

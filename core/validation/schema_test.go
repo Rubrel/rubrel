@@ -126,3 +126,69 @@ func mustCompile(t *testing.T, raw string) *Schema {
 	}
 	return schema
 }
+
+// Props typed in the canvas (x-rubrel-inline, ADR 0040): the keyword is part of the vocabulary.
+
+const heroSchema = `{
+	"type": "object",
+	"properties": {
+		"headline": {"type": "string", "maxLength": 10, "x-rubrel-inline": "text"},
+		"intro": {"type": "string"}
+	},
+	"required": ["headline"]
+}`
+
+func TestInlineTextAcceptsOneLine(t *testing.T) {
+	schema := mustCompile(t, heroSchema)
+	if err := schema.Validate([]byte(`{"headline": "Hello, 世界"}`)); err != nil {
+		t.Fatalf("Validate() = %v, want nil", err)
+	}
+	if err := schema.Validate([]byte(`{"headline": "ok", "intro": "many\nlines are fine here"}`)); err != nil {
+		t.Fatalf("Validate() = %v, want nil: only inline props are held to one line", err)
+	}
+}
+
+func TestInlineTextRejectsLineBreaks(t *testing.T) {
+	schema := mustCompile(t, heroSchema)
+	for name, doc := range map[string]string{
+		"newline":             `{"headline": "a\nb"}`,
+		"carriage return":     `{"headline": "a\rb"}`,
+		"line separator":      `{"headline": "a b"}`,
+		"paragraph separator": `{"headline": "a b"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var invalid *Error
+			if err := schema.Validate([]byte(doc)); !errors.As(err, &invalid) {
+				t.Fatalf("Validate(%s) error = %v, want *Error", doc, err)
+			}
+			if got := invalid.Fields[0]; got.Path != "/headline" || got.Code != "x-rubrel-inline" {
+				t.Fatalf("field = %+v, want /headline x-rubrel-inline", got)
+			}
+		})
+	}
+}
+
+func TestInlineTextKeepsTheStandardLengthRules(t *testing.T) {
+	schema := mustCompile(t, heroSchema)
+	var invalid *Error
+	if err := schema.Validate([]byte(`{"headline": "far too long for it"}`)); !errors.As(err, &invalid) || invalid.Fields[0].Code != "maxLength" {
+		t.Fatalf("Validate() = %v, want a maxLength error", err)
+	}
+}
+
+func TestInlineKeywordIsChecked(t *testing.T) {
+	cases := map[string]string{
+		"unknown kind":  `{"type": "string", "x-rubrel-inline": "html"}`,
+		"boolean":       `{"type": "string", "x-rubrel-inline": true}`,
+		"not a string":  `{"type": "number", "x-rubrel-inline": "text"}`,
+		"with an enum":  `{"type": "string", "enum": ["a"], "x-rubrel-inline": "text"}`,
+		"with a format": `{"type": "string", "format": "uri", "x-rubrel-inline": "text"}`,
+	}
+	for name, raw := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Compile([]byte(raw)); !errors.Is(err, ErrInvalidSchema) {
+				t.Fatalf("Compile(%s) error = %v, want ErrInvalidSchema", raw, err)
+			}
+		})
+	}
+}

@@ -1,10 +1,11 @@
 import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
 import { t } from "../i18n";
 import { updateAttributes } from "./inspector-update";
 import { LayoutControls } from "./LayoutControls";
 import { safeUrl } from "./safe-url";
-import { TableControls } from "./TableControls";
+import { CONTROLS } from "./controls-module";
 import { fieldsFor, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema } from "./schema";
@@ -134,20 +135,33 @@ export function SchemaForm(props: {
   config?: StylesConfig;
 }) {
   const { editor, registry, selected, schema, config } = props;
+  // The table controls come with the editor's lazy controls (preloaded when idle).
+  const controls = CONTROLS.use();
   const update = (key: string, value: unknown) => updateAttributes(editor, selected, { [key]: value });
+  // Props typed in the canvas leave the form while the theme renders the block there; if it cannot (no
+  // component, or it failed), they are back here (ADR 0040).
+  const rendered = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      (current.view.nodeDOM(selected.pos) as HTMLElement | null)?.classList?.contains(
+        "rubrel-block-rendered",
+      ) === true,
+  });
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
       <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
-      <TableControls editor={editor} />
-      {fieldsFor(schema).map((field) => (
-        <Control
-          key={`${selected.pos}-${field.key}`}
-          field={field}
-          options={optionsOf(field, config, selected.attrs[field.key])}
-          value={selected.attrs[field.key]}
-          onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-        />
-      ))}
+      {controls && <controls.TableControls editor={editor} />}
+      {fieldsFor(schema)
+        .filter((field) => !(rendered && field.property["x-rubrel-inline"]))
+        .map((field) => (
+          <Control
+            key={`${selected.pos}-${field.key}`}
+            field={field}
+            options={optionsOf(field, config, selected.attrs[field.key])}
+            value={selected.attrs[field.key]}
+            onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
+          />
+        ))}
     </form>
   );
 }
