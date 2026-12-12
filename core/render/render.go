@@ -66,6 +66,9 @@ type View struct {
 	Nonce string     `json:"nonce"`
 	Site  SiteView   `json:"site"`
 	Entry *EntryView `json:"entry,omitempty"`
+	// Styles is what the page needs of the theme's styles outside its blocks; Go writes it into the
+	// head. Nil when the theme has none.
+	Styles *StylesView `json:"styles,omitempty"`
 	// Menus and Globals stay empty until menus and globals exist: a theme cannot declare them yet.
 	Menus   map[string]json.RawMessage `json:"menus,omitempty"`
 	Globals map[string]json.RawMessage `json:"globals,omitempty"`

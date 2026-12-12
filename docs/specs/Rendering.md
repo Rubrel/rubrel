@@ -247,6 +247,8 @@ One pull request each, in order. Milestones 1 to 5 are editor work: they need no
 
 Each milestone ships with its tests and cites ADR 0007 and the ADR it implements.
 
+**Block styles (ADR 0042, `Block-styles.md` milestone 11).** Done once the two stacks are joined: the view builder annotates every block node with `classes` and `id` (`core/render/styles.go`, resolver in `core/styles/resolve.go`), both engines only print them, the page head links the content-hashed stylesheet and carries one `<style nonce>` of custom rules, and the cache key includes the style configuration version. The server loads `theme.json` and `styles.json` at startup and refuses an invalid theme before it listens. The goldens include styled blocks.
+
 ## 9. Decisions and open questions
 
 ### Decided on 2026-12-11

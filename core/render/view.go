@@ -52,6 +52,9 @@ type Built struct {
 type Builder struct {
 	Content  Content
 	Manifest *Manifest
+	// Styles is the theme's block style configuration (ADR 0042); nil for a theme without one, whose
+	// blocks then carry no resolved classes.
+	Styles *Styles
 }
 
 // Request is what the view builder needs to know about a request.
@@ -66,7 +69,7 @@ type Request struct {
 func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 	built := Built{View: View{
 		Theme: b.Manifest.Ref(), Locale: content.DefaultLocale, Mode: r.Mode, Nonce: r.Nonce,
-		Site: SiteView{DefaultLocale: content.DefaultLocale},
+		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
 	}}
 	if r.Path == "/" {
 		if !b.Manifest.HasTemplate("home") {
@@ -93,24 +96,35 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 		// would take the path.
 		built.Tags.Add("collection:" + c.Handle)
 		built.Tags.Add(lookupTag(c.Handle, params))
-		entry, err := b.entry(ctx, c.Handle, params, r.Mode)
-		if errors.Is(err, ErrNotFound) {
-			continue // another collection may own a path of the same shape
-		}
+		found, err := b.entryPage(ctx, &built, c.Handle, pattern, params, r.Mode)
 		if err != nil {
 			return built, err
 		}
-		template, ok := b.Manifest.EntryTemplate(c.Handle)
-		if !ok {
-			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
+		if found {
+			return built, nil
 		}
-		built.Tags.Add("entry:" + entry.ID)
-		built.View.Template = template
-		built.View.Locale = entry.Locale
-		built.View.Entry = entryView(entry, pattern.Path(entry))
-		return built, nil
 	}
 	return built, ErrNotFound
+}
+
+// entryPage fills the view with the entry a path names in one collection. It is false when the
+// collection has no such entry, as another collection may own a path of the same shape.
+func (b *Builder) entryPage(ctx context.Context, built *Built, handle string, pattern Pattern, params map[string]string, mode Mode) (bool, error) {
+	entry, err := b.entry(ctx, handle, params, mode)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	template, ok := b.Manifest.EntryTemplate(handle)
+	if !ok {
+		return false, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, handle)
+	}
+	built.Tags.Add("entry:" + entry.ID)
+	built.View.Template = template
+	built.View.Locale = entry.Locale
+	return true, b.showEntry(&built.View, entry, pattern.Path(entry))
 }
 
 // ForEntry resolves the view of a known entry, whatever its status: the preview of a draft. The entry
@@ -118,7 +132,7 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (Built, error) {
 	built := Built{View: View{
 		Theme: b.Manifest.Ref(), Locale: e.Locale, Mode: Preview, Nonce: nonce,
-		Site: SiteView{DefaultLocale: content.DefaultLocale},
+		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
 	}}
 	collections, err := b.Content.Collections(ctx)
 	if err != nil {
@@ -137,7 +151,9 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
 		}
 		built.View.Template = template
-		built.View.Entry = entryView(e, pattern.Path(e))
+		if err := b.showEntry(&built.View, e, pattern.Path(e)); err != nil {
+			return built, err
+		}
 		return built, nil
 	}
 	return built, fmt.Errorf("%w: no collection %s", ErrNotFound, e.Collection)
@@ -194,6 +210,29 @@ func (b *Builder) entry(ctx context.Context, collection string, params map[strin
 		return content.Entry{}, ErrNotFound
 	}
 	return page.Entries[0], nil
+}
+
+// showEntry puts an entry in the view, with the styles of its blocks resolved (ADR 0042): the page's
+// public and preview forms go through here, so they print the same classes.
+func (b *Builder) showEntry(v *View, e content.Entry, url string) error {
+	v.Entry = entryView(e, url)
+	fields, custom, err := b.Styles.Resolve(v.Entry.Fields)
+	if err != nil {
+		return fmt.Errorf("resolve the styles of entry %s: %w", e.ID, err)
+	}
+	v.Entry.Fields = fields
+	if v.Styles != nil {
+		v.Styles.Custom = custom
+	}
+	return nil
+}
+
+// stylesView is what every page of the theme shares: its stylesheet.
+func (b *Builder) stylesView() *StylesView {
+	if b.Styles == nil {
+		return nil
+	}
+	return &StylesView{Stylesheet: b.Styles.Sheet.URL()}
 }
 
 func entryView(e content.Entry, url string) *EntryView {

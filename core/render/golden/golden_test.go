@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/rubrel/rubrel/core/render"
 )
@@ -120,5 +121,67 @@ func TestEveryCaseHasItsGoldenAndNothingElse(t *testing.T) {
 		if !want[filepath.ToSlash(rel)] {
 			t.Errorf("%s belongs to no case", rel)
 		}
+	}
+}
+
+// Spec: ADR-0042 (milestone 11). The corpus holds stored documents; Load resolves their styles with
+// the code the view builder runs, so every engine is compared on the same classes, ids and rules.
+func TestTheCorpusIsResolvedByTheViewBuilderCode(t *testing.T) {
+	cases, err := Load(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]Case{}
+	for _, c := range cases {
+		byName[c.Name] = c
+		if c.View.Styles == nil || !strings.HasPrefix(c.View.Styles.Stylesheet, "/_rubrel/theme/styles.") {
+			t.Errorf("%s: the stylesheet is on every page: %+v", c.Name, c.View.Styles)
+		}
+	}
+	if got := byName["styled: custom values the theme allows"].View.Styles.Custom; len(got) != 3 {
+		t.Errorf("three distinct custom values, each rule once: %v", got)
+	}
+	if got := byName["styled: custom values the theme does not allow render nothing"].View.Styles.Custom; len(got) != 0 {
+		t.Errorf("a custom value the theme refuses has no rule: %v", got)
+	}
+	expectInFields(t, byName)
+	expectNoSpoofing(t, byName)
+}
+
+func expectInFields(t *testing.T, byName map[string]Case) {
+	t.Helper()
+	for name, want := range map[string][]string{
+		"styled: a section with responsive presets, alignment and an anchor": {"rubrel-md-padding-top-space-8", "rubrel-lg-padding-top-space-9", "rubrel-align-wide", `"id":"offer"`, "promo"},
+		"styled: text blocks carry their presets":                            {"rubrel-margin-top-space-4", "rubrel-lg-font-size-xl", "pull", "quote"},
+		"styled: block styles and theme blocks":                              {"rubrel-style-ink", "rubrel-style-outline", "rubrel-width-50"},
+	} {
+		fields := string(byName[name].View.Entry.Fields)
+		for _, s := range want {
+			if !strings.Contains(fields, s) {
+				t.Errorf("%s: no %q in %s", name, s, fields)
+			}
+		}
+	}
+}
+
+func expectNoSpoofing(t *testing.T, byName map[string]Case) {
+	t.Helper()
+	spoof := string(byName["styled: stored classes and ids never reach an engine, and an anchor is unique"].View.Entry.Fields)
+	if !strings.Contains(spoof, `"classes":["ok"]`) {
+		t.Errorf("a bad class name, the reserved prefix and a repeat are dropped: %s", spoof)
+	}
+	for _, forbidden := range []string{"evil", "spoofed", "deadbeef"} {
+		if strings.Contains(spoof, forbidden) {
+			t.Errorf("%q came through: %s", forbidden, spoof)
+		}
+	}
+	if strings.Count(spoof, `"id":"same"`) != 1 {
+		t.Errorf("an anchor is unique in the entry: %s", spoof)
+	}
+}
+
+func TestLoadRefusesAThemeThatDoesNotLoad(t *testing.T) {
+	if err := resolveStyles(fstest.MapFS{}, nil); err == nil {
+		t.Error("a repository without the demo theme has no corpus")
 	}
 }

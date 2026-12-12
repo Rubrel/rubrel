@@ -58,6 +58,9 @@ func Load(repo fs.FS) ([]Case, error) {
 		}
 		cases = append(cases, Case{Name: "markdown corpus: " + c.Name, View: v})
 	}
+	if err := resolveStyles(repo, cases); err != nil {
+		return nil, err
+	}
 	seen := map[string]bool{}
 	for _, c := range cases {
 		if seen[c.Name] {
@@ -66,6 +69,37 @@ func Load(repo fs.FS) ([]Case, error) {
 		seen[c.Name] = true
 	}
 	return cases, nil
+}
+
+// resolveStyles gives the views of the corpus what the view builder gives a page: the classes and ids of
+// its blocks and the page's custom rules, resolved by the same code (ADR 0042). The corpus holds stored
+// documents, so a class written by hand in it would test nothing.
+func resolveStyles(repo fs.FS, cases []Case) error {
+	theme, err := fs.Sub(repo, "themes/demo")
+	if err != nil {
+		return err
+	}
+	manifest, err := render.LoadManifest(theme, "theme.json")
+	if err != nil {
+		return err
+	}
+	theStyles, err := render.LoadStyles(theme, manifest)
+	if err != nil {
+		return err
+	}
+	for i := range cases {
+		v := &cases[i].View
+		v.Styles = &render.StylesView{Stylesheet: theStyles.Sheet.URL()}
+		if v.Entry == nil {
+			continue
+		}
+		fields, custom, err := theStyles.Resolve(v.Entry.Fields)
+		if err != nil {
+			return fmt.Errorf("%s: %w", cases[i].Name, err)
+		}
+		v.Entry.Fields, v.Styles.Custom = fields, custom
+	}
+	return nil
 }
 
 // readJSON reads a file; strict refuses fields the types do not know (the corpus is ours, the Markdown

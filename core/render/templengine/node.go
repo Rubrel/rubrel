@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -37,12 +38,19 @@ func (n *Node) Style() Style { return Style{Classes: n.Classes, ID: n.ID} }
 // Class is the class attribute's value: the resolved classes, space separated.
 func (s Style) Class() string { return strings.Join(s.Classes, " ") }
 
-// ClassWith is the class attribute's value of an element that has classes of its own.
+// ClassWith is the class attribute's value of an element that has classes of its own: its own, then the
+// resolved ones, each once (Go's marker class of a block may be one the element already has).
 func (s Style) ClassWith(own string) string {
 	if len(s.Classes) == 0 {
 		return own
 	}
-	return own + " " + s.Class()
+	names := strings.Fields(own)
+	for _, class := range s.Classes {
+		if !slices.Contains(names, class) {
+			names = append(names, class)
+		}
+	}
+	return strings.Join(names, " ")
 }
 
 func idOf(n *Node) string {

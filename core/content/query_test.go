@@ -77,6 +77,7 @@ func TestQueryProblemsAreReportedWithPointerAndCode(t *testing.T) {
 		"include a relation":    {QueryParams{Include: "author"}, "/include/0", CodeUnknownRelation},
 		"include too deep":      {QueryParams{Include: "a.b.c.d"}, "/include/0", CodeIncludeTooDeep},
 		"bad locale":            {QueryParams{Locale: "French!"}, "/locale", CodeInvalidValue},
+		"resolve unknown":       {QueryParams{Resolve: "styles,links"}, "/resolve/1", CodeInvalidValue},
 		"page too large":        {QueryParams{PageSize: MaxPageSize + 1}, "/page/size", CodePageSizeOutOfRange},
 		"negative page":         {QueryParams{PageSize: -1}, "/page/size", CodePageSizeOutOfRange},
 		"forged cursor":         {QueryParams{After: "eyJ9.c2ln"}, "/page/after", CodeInvalidCursor},
@@ -255,5 +256,23 @@ func TestCursorValuesAndPaths(t *testing.T) {
 	}
 	if got := (Condition{Field: "author.name"}).Path(); len(got) != 2 || got[1] != "name" {
 		t.Fatalf("Path() = %v", got)
+	}
+}
+
+// Spec: ADR-0011 amended by ADR-0042 (resolve=styles): the parameter is part of the grammar, and an
+// unknown value is an error, never ignored.
+func TestResolveStylesIsPartOfTheGrammar(t *testing.T) {
+	s, _ := queryService(t)
+	for raw, want := range map[string]bool{"": false, "styles": true, " styles ": true, "styles,styles": true} {
+		page, err := s.Entries(t.Context(), "books", QueryParams{Resolve: raw})
+		if err != nil || page.Resolve.Styles != want {
+			t.Errorf("%q: %+v %v", raw, page.Resolve, err)
+		}
+		if r, err := ParseResolve(raw); err != nil || r.Styles != want {
+			t.Errorf("ParseResolve(%q): %+v %v", raw, r, err)
+		}
+	}
+	if _, err := ParseResolve("styles,nope"); !errors.Is(err, ErrInvalidQuery) {
+		t.Errorf("an unknown resolution is an invalid query: %v", err)
 	}
 }

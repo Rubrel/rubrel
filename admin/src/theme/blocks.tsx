@@ -53,11 +53,17 @@ const blockAttributes = (n: Node) => ({
 });
 
 // The classes and the HTML id Go resolved for a block (ADR 0042), as element props.
-const styled = (n: Node) => ({ className: classNames("", n.classes) || undefined, id: n.id });
+const styled = (n: Node) => ({
+  className: classNames("", n.classes) || undefined,
+  id: n.id,
+});
 
-// The classes an element carries: its own, then the block's resolved ones.
+// The classes an element carries: its own, then the block's resolved ones, each once (Go's marker
+// class of a block may be one the element already has).
 const classNames = (own: string, resolved: string[] | undefined): string =>
-  [own, ...(resolved ?? [])].filter((name) => name !== "").join(" ");
+  [
+    ...new Set([own, ...(resolved ?? [])].flatMap((names) => names.split(" ")).filter((name) => name !== "")),
+  ].join(" ");
 
 const trimmed = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 

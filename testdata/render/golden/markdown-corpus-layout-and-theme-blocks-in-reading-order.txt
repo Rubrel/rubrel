@@ -9,8 +9,8 @@ title: layout and theme blocks in reading order
     <h1>
       "Earth houses"
     </h1>
-    <div class="rubrel-block rubrel-block-section" data-block="section" data-label="Section">
-      <section class="hero" data-full-width="false" data-variant="ink">
+    <div class="rubrel-bg-ink rubrel-block rubrel-block-section" data-block="section" data-label="Section">
+      <section class="hero rubrel-block-hero rubrel-style-ink" data-full-width="false" data-variant="ink">
         <h2>
           "Build with *earth*"
         </h2>

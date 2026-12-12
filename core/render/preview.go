@@ -38,7 +38,7 @@ func (p *PreviewHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	// The page may be framed by the admin, which is the same origin as this server: no one else.
 	nonce := rand.Text()
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self' 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
 		"'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
 	h.Set("Cache-Control", "no-store")
 	h.Set("Referrer-Policy", "no-referrer")

@@ -9,6 +9,7 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -49,9 +50,13 @@ func (s *Site) placeholder() string {
 }
 
 func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.Builder.Styles.serves(r) {
+		s.Builder.Styles.serve(w, r)
+		return
+	}
 	nonce := rand.Text()
 	h := w.Header()
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self' 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
 		"'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	// The same URL answers HTML or Markdown: shared caches must key on Accept.
 	h.Add("Vary", "Accept")
@@ -119,7 +124,7 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	if page.Status != 0 {
 		status = page.Status
 	}
-	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: document(built.View.Locale, page, s.Mode == Preview), Tags: tags}, nil
+	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: document(built.View.Locale, page, s.Mode == Preview, built.View.Styles, built.View.Nonce), Tags: tags}, nil
 }
 
 // write sends an item, giving the page the request's nonce in place of the cached placeholder.
@@ -191,7 +196,7 @@ func (s *Site) writeError(w http.ResponseWriter, _ *http.Request, status int, er
 		"</h1><p>" + html.EscapeString(message) + "</p></main>")}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	_, _ = w.Write(document("en", page, s.Mode == Preview))
+	_, _ = w.Write(document("en", page, s.Mode == Preview, nil, ""))
 }
 
 func previewMessage(status int, err error) string {
@@ -203,7 +208,11 @@ func previewMessage(status int, err error) string {
 
 // document writes the HTML document around an engine's page. Go owns the head: every value in it is
 // escaped here; the body is the engine's, which escapes what it prints.
-func document(lang string, p Page, noindex bool) []byte {
+//
+// The theme's stylesheet is linked first, so that its layer order is the first the page sees; the rules
+// of the page's custom values follow in one <style> carrying the page's nonce (ADR 0042). Both come
+// from Go, never from the engine, and the CSS in them was written from parsed values.
+func document(lang string, p Page, noindex bool, st *StylesView, nonce string) []byte {
 	var b bytes.Buffer
 	b.WriteString(`<!doctype html><html lang="` + html.EscapeString(lang) + `"><head><meta charset="utf-8">`)
 	b.WriteString(`<meta name="viewport" content="width=device-width, initial-scale=1">`)
@@ -213,6 +222,12 @@ func document(lang string, p Page, noindex bool) []byte {
 	}
 	if noindex {
 		b.WriteString(`<meta name="robots" content="noindex">`)
+	}
+	if st != nil && st.Stylesheet != "" {
+		b.WriteString(`<link rel="stylesheet" href="` + html.EscapeString(st.Stylesheet) + `">`)
+	}
+	if st != nil && len(st.Custom) > 0 {
+		b.WriteString(`<style nonce="` + html.EscapeString(nonce) + `">` + strings.Join(st.Custom, "") + "</style>")
 	}
 	b.WriteString("</head><body>")
 	b.Write(p.Body)

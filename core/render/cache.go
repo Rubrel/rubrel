@@ -21,15 +21,20 @@ func (s *Site) cacheable(r *http.Request) bool {
 	return s.Cache != nil && s.Mode == Public && len(r.URL.Path) <= maxCachedPath
 }
 
-// cacheKey follows ADR 0012: the theme and its version (a deployment never serves pages built by the
-// previous one), the variant (HTML or Markdown), and the path, which carries the locale.
+// cacheKey follows ADR 0012: the theme and its version, with the version of its style configuration (a
+// deployment never serves pages built by the previous one), the variant (HTML or Markdown), and the path, which carries the locale.
 func (s *Site) cacheKey(r *http.Request, markdownRequest bool) string {
 	variant := "html"
 	if markdownRequest {
 		variant = "md"
 	}
 	ref := s.Builder.Manifest.Ref()
-	return ref.Name + "@" + ref.Version + "|" + variant + "|" + r.URL.Path
+	version := ref.Version
+	if st := s.Builder.Styles; st != nil {
+		// A new styles.json never serves pages resolved under the old one, whatever the manifest says.
+		version += "+styles." + st.Version
+	}
+	return ref.Name + "@" + version + "|" + variant + "|" + r.URL.Path
 }
 
 // serveCached answers from the cache. A fresh page is served as is. A stale one (past its soft TTL) is

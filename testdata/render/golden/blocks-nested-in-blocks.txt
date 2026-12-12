@@ -3,9 +3,9 @@ title:
 ---
 <main>
   <article>
-    <div class="rubrel-block rubrel-block-section" data-block="section" data-label="Section">
+    <div class="rubrel-bg-ink rubrel-block rubrel-block-section" data-block="section" data-label="Section">
       <div class="rubrel-block rubrel-block-group" data-block="group" data-label="Group">
-        <section class="hero" data-full-width="false">
+        <section class="hero rubrel-block-hero" data-full-width="false">
           <h2>
             "Deep"
           </h2>

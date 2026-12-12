@@ -309,6 +309,8 @@ type Page struct {
 	Fields Fields
 	// Next is the cursor of the next page, "" on the last page.
 	Next string
+	// Resolve is what the page was asked to compute beyond the stored data.
+	Resolve Resolve
 }
 
 // Entries lists the entries of a collection matching the ADR 0011 query parameters. A malformed query
@@ -328,7 +330,7 @@ func (s *Service) Entries(ctx context.Context, collection string, p QueryParams)
 	if err != nil {
 		return Page{}, err
 	}
-	page := Page{Fields: projection}
+	page := Page{Fields: projection, Resolve: q.Resolve}
 	if len(entries) > size {
 		entries = entries[:size]
 		page.Next = s.cursors.encode(q.Sort, entries[size-1])
