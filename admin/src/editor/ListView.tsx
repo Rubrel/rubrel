@@ -471,7 +471,7 @@ export function ListView({
           <Row
             key={row.node.key}
             row={row}
-            label={blockLabel(row.node.type, registry)}
+            label={blockLabel(row.node.type, registry, row.node.styled)}
             excerpt={excerpts.get(row.node.key) ?? ""}
             selected={selectedSet.has(row.node.key)}
             focusable={row.node.key === focusable}

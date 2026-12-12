@@ -42,6 +42,7 @@ import type { BlockDocument, BlockEditorProps } from "./types";
 import { t } from "../i18n";
 import { EDIT_BLOCK_ACTIONS } from "./block-edit";
 import { GROUP_BLOCK_ACTIONS } from "./block-group";
+import { STYLE_BLOCK_ACTIONS } from "./style-actions";
 import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
 import { shortcutsHelpExtension } from "./shortcuts-help";
 import { ShortcutsHelp } from "./ShortcutsHelp";
@@ -52,6 +53,7 @@ const ACTIONS = [
   ...RANGE_BLOCK_ACTIONS,
   ...CLIPBOARD_BLOCK_ACTIONS,
   ...EDIT_BLOCK_ACTIONS,
+  ...STYLE_BLOCK_ACTIONS,
   ...GROUP_BLOCK_ACTIONS,
   ...TRANSFORM_BLOCK_ACTIONS,
 ];

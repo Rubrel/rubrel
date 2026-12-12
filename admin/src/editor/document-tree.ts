@@ -16,6 +16,8 @@ export type TreeNode = {
   // 1 for the page's own blocks (aria-level).
   level: number;
   container: boolean;
+  // The block carries styles of its own (a style or a block style, ADR 0042): the list view marks it.
+  styled: boolean;
   children: TreeNode[];
 };
 
@@ -30,6 +32,9 @@ function walk(parent: PMNode, registry: BlockRegistry, visit: Visit, path: numbe
   });
 }
 
+// Whether a block has styles: a stored style (null when empty) or a block style.
+const isStyled = (node: PMNode): boolean => !!(node.attrs.style ?? node.attrs.variant);
+
 const keyOf = (node: PMNode, path: readonly number[]) =>
   typeof node.attrs.id === "string" && node.attrs.id !== "" ? node.attrs.id : `@${path.join(".")}`;
 
@@ -40,6 +45,7 @@ export function deriveBlockTree(doc: PMNode, registry: BlockRegistry): TreeNode[
     const item: TreeNode = {
       key: keyOf(node, path),
       type: node.type.name,
+      styled: isStyled(node),
       path,
       level,
       container,
@@ -55,7 +61,9 @@ export function deriveBlockTree(doc: PMNode, registry: BlockRegistry): TreeNode[
 // What the tree shows, without text: equal keys mean the same rows in the same places.
 export function structureKey(doc: PMNode, registry: BlockRegistry): string {
   const parts: string[] = [];
-  walk(doc, registry, (node, path, level) => parts.push(`${level}:${node.type.name}:${keyOf(node, path)}`));
+  walk(doc, registry, (node, path, level) =>
+    parts.push(`${level}:${node.type.name}:${keyOf(node, path)}${isStyled(node)}`),
+  );
   return parts.join("|");
 }
 
