@@ -38,10 +38,11 @@ const (
 	maxBundle         = 64 << 20
 )
 
-// nodeFlags are the V8 flags every renderer starts with. A semi-space of 2 MB keeps the young
-// generation small: with the default, the busiest process of a pool held about 62 MB after warm-up on
-// the 200-block page, with it about 58 MB, against a budget of 64 MB (render benchmark, ADR 0039).
-var nodeFlags = []string{"--max-semi-space-size=2"}
+// nodeFlags are the V8 flags every renderer starts with. They are tuning, not permissions. Lite mode
+// (no optimizing compiler) and a 2 MB semi-space hold a busy process at about 46 MB where the defaults
+// let it grow past 62 MB on Linux, against the 64 MB budget; the 200-block page still renders in about
+// a millisecond, 50 times under its budget (render benchmark, ADR 0039).
+var nodeFlags = []string{"--max-semi-space-size=2", "--lite-mode"}
 
 // Config configures an Engine. Zero values take the defaults above.
 type Config struct {
