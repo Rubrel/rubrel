@@ -63,3 +63,17 @@ func TestContentKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestAddNamesTheFileOfABrokenOrUnreadableSchema(t *testing.T) {
+	r, err := Core()
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := fstest.MapFS{"b/x.schema.json": {Data: []byte(`{`)}}
+	if err := r.Add(broken, "b"); err == nil || !strings.Contains(err.Error(), "x.schema.json") {
+		t.Errorf("broken: %v", err)
+	}
+	if err := r.Add(fstest.MapFS{}, "missing"); err != nil {
+		t.Logf("a folder that does not exist holds no blocks: %v", err)
+	}
+}

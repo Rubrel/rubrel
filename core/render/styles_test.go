@@ -281,3 +281,28 @@ func TestLoadStylesChecksTheThemeAndNamesTheFile(t *testing.T) {
 func httptestRequest(path string) *http.Request {
 	return httptest.NewRequest(http.MethodGet, path, nil)
 }
+
+func TestLoadStylesNamesAThemeBlockSchemaThatIsBroken(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(dir+"/blocks", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dir+"/blocks/x.schema.json", []byte(`{"x-rubrel": {}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadStyles(os.DirFS(dir), &Manifest{Name: "bad", Blocks: "blocks", Styles: "styles.json"}); err == nil || !strings.Contains(err.Error(), "theme bad") {
+		t.Errorf("%v", err)
+	}
+}
+
+func TestResolveStylesSkipsNodesThatAreNotObjectsAndTruncatedFields(t *testing.T) {
+	fields, _, err := resolveStyles(demoStyles(t).Config, json.RawMessage(`{"b": {"type": "doc", "content": [1, "x", null, {"type": "paragraph", "id": "gone"}]}}`))
+	if err != nil || strings.Contains(string(fields), "gone") {
+		t.Errorf("%s %v", fields, err)
+	}
+	for _, raw := range []string{`{"a": 1,`, `{"a"`} {
+		if _, _, err := resolveStyles(nil, json.RawMessage(raw)); err == nil {
+			t.Errorf("%s", raw)
+		}
+	}
+}

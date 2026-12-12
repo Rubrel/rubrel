@@ -1,6 +1,7 @@
 package golden
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -183,5 +184,45 @@ func expectNoSpoofing(t *testing.T, byName map[string]Case) {
 func TestLoadRefusesAThemeThatDoesNotLoad(t *testing.T) {
 	if err := resolveStyles(fstest.MapFS{}, nil); err == nil {
 		t.Error("a repository without the demo theme has no corpus")
+	}
+}
+
+// copyRepo is the files Load reads, in memory, so a test can break one.
+func copyRepo(t *testing.T) fstest.MapFS {
+	t.Helper()
+	out := fstest.MapFS{}
+	for _, name := range []string{CorpusPath, MarkdownPath, "themes/demo/theme.json", "themes/demo/styles.json"} {
+		raw, err := fs.ReadFile(repo, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[name] = &fstest.MapFile{Data: raw}
+	}
+	_ = fs.WalkDir(repo, "themes/demo/blocks", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			raw, _ := fs.ReadFile(repo, p)
+			out[p] = &fstest.MapFile{Data: raw}
+		}
+		return nil
+	})
+	return out
+}
+
+func TestLoadNamesWhatIsBroken(t *testing.T) {
+	if _, err := Load(copyRepo(t)); err != nil {
+		t.Fatalf("the copy loads: %v", err)
+	}
+	for name, edit := range map[string]func(fstest.MapFS){
+		"no corpus":       func(m fstest.MapFS) { delete(m, CorpusPath) },
+		"no markdown":     func(m fstest.MapFS) { delete(m, MarkdownPath) },
+		"no manifest":     func(m fstest.MapFS) { delete(m, "themes/demo/theme.json") },
+		"bad styles file": func(m fstest.MapFS) { m["themes/demo/styles.json"] = &fstest.MapFile{Data: []byte(`{"version": 9}`)} },
+		"bad corpus":      func(m fstest.MapFS) { m[CorpusPath] = &fstest.MapFile{Data: []byte(`{"cases": [{"nope": 1}]}`)} },
+	} {
+		m := copyRepo(t)
+		edit(m)
+		if _, err := Load(m); err == nil {
+			t.Errorf("%s: Load() = nil, want an error", name)
+		}
 	}
 }

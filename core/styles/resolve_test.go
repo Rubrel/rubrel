@@ -141,3 +141,19 @@ func TestResolveReadsOnlyWhatIsAStyle(t *testing.T) {
 		}
 	}
 }
+
+// A value the theme does not take has no CSS value: a token it lacks, a keyword of another feature,
+// a custom value its limits refuse.
+func TestValuesLeaveOutWhatTheThemeDoesNotTake(t *testing.T) {
+	c := loadDemo(t)
+	got := c.Values(map[string]any{
+		"spacing":    map[string]any{"blockGap": "space-404", "padding": map[string]any{"top": "9999rem"}},
+		"typography": map[string]any{"letterCase": "wide", "fontSize": "no-such-size"},
+	})
+	if len(got) != 0 {
+		t.Errorf("%v", got)
+	}
+	if c.isPreset("no-such-feature", "x") {
+		t.Error("an unknown feature has no presets")
+	}
+}

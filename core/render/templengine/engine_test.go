@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -288,5 +289,16 @@ func TestResolvedClassesAndIDsAreCarriedByEveryBlock(t *testing.T) {
 		if got := renderBody(t, e, `{"b": {"type": "doc", "content": [`+node+`]}}`); got != want {
 			t.Errorf("%s\n got %s\nwant %s", node, got, want)
 		}
+	}
+}
+
+func TestJSStringWritesScalarsAndAnythingElse(t *testing.T) {
+	for in, want := range map[any]string{"a": "a", 1.5: "1.5", 3.0: "3", true: "true", nil: "", fmt.Sprint(1): "1"} {
+		if got := jsString(in); got != want {
+			t.Errorf("%v: %q, want %q", in, got, want)
+		}
+	}
+	if got := jsString([]int{1}); got != "[1]" {
+		t.Errorf("%q", got)
 	}
 }
