@@ -1,7 +1,9 @@
-/* The cascade layers of the theme's stylesheet (ADR 0042), declared first so their order holds
-   whichever stylesheet the page loads first. The frame's own margin and padding sit in the lowest, so
-   a block's spacing presets win; unlayered rules would beat every layer. */
-@layer rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+/* The cascade layers of the theme's stylesheets, declared first so their order holds whichever
+   stylesheet the page loads first. `rubrel.blocks` is the theme's component styles, scoped under the
+   canvas (ADR 0041, theme-css.ts); the rest are the block styles (ADR 0042). The frame's own margin and
+   padding sit in the lowest of those, so a block's spacing presets win; unlayered rules would beat every
+   layer. */
+@layer rubrel.blocks, rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
 
 /* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
    large documents stay fast (ADR 0037). Theme tokens only. */
@@ -28,6 +30,18 @@
   color: var(--muted-foreground);
   font-size: var(--text-overline);
   line-height: var(--text-overline--line-height);
+}
+
+/* A theme block the theme renders: no frame and no label, the block looks as it does on the site. The
+   selected block's outline (below) shows which one it is. The blocks keep their margin, so the "+" between blocks has its gap. Unlayered, so it beats the frame's layer. */
+.rubrel-editor .rubrel-block.rubrel-block-rendered {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.rubrel-editor .rubrel-block.rubrel-block-rendered::before {
+  content: none;
 }
 
 /* Containers are selected by clicking their frame or their label. */
@@ -452,46 +466,50 @@ textarea.rubrel-input {
   outline: 2px solid var(--ring);
 }
 
-/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. */
-.rubrel-editor h1 {
+/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. These rules
+   stop at a theme block's rendering (`.rubrel-block-render`): the admin's styles never reach the theme's
+   elements (ADR 0041), so its own stylesheet decides how they look. */
+.rubrel-editor h1:not(.rubrel-block-render *) {
   font-size: var(--text-title-1);
   line-height: var(--text-title-1--line-height);
   font-family: var(--font-display);
 }
 
-.rubrel-editor h2 {
+.rubrel-editor h2:not(.rubrel-block-render *) {
   font-size: var(--text-title-2);
   line-height: var(--text-title-2--line-height);
   font-family: var(--font-display);
 }
 
-.rubrel-editor h3 {
+.rubrel-editor h3:not(.rubrel-block-render *) {
   font-size: var(--text-heading);
   line-height: var(--text-heading--line-height);
   font-weight: 600;
 }
 
-.rubrel-editor :is(p, h1, h2, h3, ul, ol, blockquote, pre) + :is(p, h1, h2, h3, ul, ol, blockquote, pre) {
+.rubrel-editor
+  :is(p, h1, h2, h3, ul, ol, blockquote, pre)
+  + :is(p, h1, h2, h3, ul, ol, blockquote, pre):not(.rubrel-block-render *) {
   margin-block-start: var(--space-2);
 }
 
-.rubrel-editor ul {
+.rubrel-editor ul:not(.rubrel-block-render *) {
   list-style: disc;
   padding-inline-start: var(--space-6);
 }
 
-.rubrel-editor ol {
+.rubrel-editor ol:not(.rubrel-block-render *) {
   list-style: decimal;
   padding-inline-start: var(--space-6);
 }
 
-.rubrel-editor blockquote {
+.rubrel-editor blockquote:not(.rubrel-block-render *) {
   border-inline-start: 2px solid var(--border);
   padding-inline-start: var(--space-4);
   font-style: italic;
 }
 
-.rubrel-editor pre {
+.rubrel-editor pre:not(.rubrel-block-render *) {
   background: var(--muted);
   padding: var(--space-3);
   font-family: var(--font-mono);
@@ -654,7 +672,7 @@ textarea.rubrel-input {
 }
 
 /* Inline formatting (lot B): links stay visible after the preflight reset, alignment is data-align. */
-.rubrel-editor a {
+.rubrel-editor a:not(.rubrel-block-render *) {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -664,7 +682,7 @@ textarea.rubrel-input {
   background: var(--accent);
 }
 
-.rubrel-editor code {
+.rubrel-editor code:not(.rubrel-block-render *) {
   border-radius: var(--radius-xs);
   background: var(--muted);
   padding-inline: var(--space-1);
@@ -672,7 +690,7 @@ textarea.rubrel-input {
   font-size: var(--text-code);
 }
 
-.rubrel-editor pre code {
+.rubrel-editor pre code:not(.rubrel-block-render *) {
   background: none;
   padding: 0;
 }

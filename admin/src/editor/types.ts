@@ -1,3 +1,5 @@
+import type { ComponentType } from "react";
+import type { BlockProps } from "../theme";
 import type { BlockRegistry } from "./registry";
 
 // Our document type, kept independent from Tiptap's so callers never import @tiptap/*.
@@ -7,6 +9,14 @@ export type BlockDocument = {
   content?: BlockDocument[];
   marks?: { type: string; attrs?: Record<string, unknown> }[];
   text?: string;
+};
+
+// What a theme gives the editor to show its blocks in the canvas (ADR 0041): the React component of
+// each block, the same one the site renders with, and the theme's stylesheet for components. The editor
+// scopes the stylesheet under the canvas, in a cascade layer, so it never reaches the admin.
+export type ThemeCanvas = {
+  components: Record<string, ComponentType<BlockProps>>;
+  css?: string;
 };
 
 export type BlockEditorProps = {
@@ -23,6 +33,9 @@ export type BlockEditorProps = {
   // The theme's styles.json (ADR 0043), loaded on demand: the editor fetches it with its style code
   // once it is idle, so a theme without block styles costs nothing.
   loadStyles?: () => Promise<unknown>;
+  // The theme's block components and stylesheet, loaded on demand with the editor's canvas code. A block
+  // without a component keeps its summary in the canvas.
+  loadTheme?: () => Promise<ThemeCanvas>;
   // Whether the actor holds `styles.manage` (ADR 0042): custom style values and additional CSS classes
   // are added or changed only then. Defaults to false; resetting them is always possible.
   canManageStyles?: boolean;

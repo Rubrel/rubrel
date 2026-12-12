@@ -13,6 +13,15 @@ registerDemoTheme(registry);
 // The theme's style file loads on demand, in a chunk of its own, once the editor is idle.
 const loadStyles = () => import("../../themes/demo/styles.json").then((module) => module.default);
 
+// The theme's block components and stylesheet load with the editor's canvas code, in their own chunk.
+// `?theme=broken` loads a theme whose hero throws (the canvas fallback test).
+const loadTheme = () =>
+  import("./demo-theme/canvas").then((module) =>
+    new URLSearchParams(window.location.search).get("theme") === "broken"
+      ? module.brokenCanvas
+      : module.demoCanvas,
+  );
+
 const initialDocument: BlockDocument = {
   type: "doc",
   content: [{ type: "paragraph" }],
@@ -43,6 +52,7 @@ export default function DemoEditor() {
       registry={registry}
       title={t("app.demoTitle")}
       loadStyles={loadStyles}
+      loadTheme={loadTheme}
       canManageStyles={canManage()}
     />
   );

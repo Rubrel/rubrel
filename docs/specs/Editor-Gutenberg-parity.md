@@ -53,7 +53,7 @@ Notes on inline formatting (lot B):
 | Paragraph, heading, list, quote, code, separator          | Done    |                                                          |
 | Columns with count, layouts and widths                    | Done    | Schema `x-rubrel.layouts`                                |
 | Group and section                                         | Done    | Core schemas                                             |
-| Theme blocks from JSON Schema                             | Done    | Demo theme `hero`                                        |
+| Theme blocks from JSON Schema                             | Done    | Demo theme `hero`, shown as the theme renders it (ADR 0041) |
 | Table                                                     | Done    | Header row, caption, rows and columns; GFM in Markdown   |
 | Buttons                                                   | Done    | Labels typed in place; link from the toolbar (C20)        |
 | Spacer                                                    | Done    | Theme spacing tokens; left out of Markdown               |

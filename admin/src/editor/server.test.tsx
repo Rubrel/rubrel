@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { demoComponents, registerDemoTheme } from "../demo-theme";
+import { registerDemoTheme } from "../demo-theme";
+import { demoComponents } from "../demo-theme/components";
 import { createBlockRegistry } from "./registry";
 import { renderDocument, toMarkdown } from "./server";
 import type { BlockDocument } from "./types";

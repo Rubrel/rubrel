@@ -4,6 +4,7 @@ import { safeUrl } from "./safe-url";
 import { styleAttributes } from "./style-attrs";
 import type { BlockSchema, PropertySchema } from "./schema";
 import { TABLE_ROW } from "./table-content";
+import { themeNodeView, type ThemeViews } from "./theme-views";
 import type { BlockDocument } from "./types";
 
 const dataAttribute = (key: string) => `data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
@@ -57,7 +58,7 @@ export function summary(schema: BlockSchema, attrs: Record<string, unknown>): st
 }
 
 // Derives the ProseMirror node of a block from its JSON Schema: nothing is written by hand per block.
-export function nodeFromBlock(schema: BlockSchema): Node {
+export function nodeFromBlock(schema: BlockSchema, themeViews?: ThemeViews): Node {
   const meta = schema["x-rubrel"];
   const content = contentExpression(schema);
   const base = {
@@ -71,6 +72,7 @@ export function nodeFromBlock(schema: BlockSchema): Node {
     kind === "table"
       ? [{ tag: `div[data-block="${meta.name}"]`, contentElement: "tbody" }, { tag: "table" }]
       : [{ tag: `div[data-block="${meta.name}"]` }];
+  const nodeView = themeViews ? themeNodeView(schema, themeViews) : undefined;
   return Node.create({
     name: meta.name,
     group: meta.parent ? undefined : "block",
@@ -84,6 +86,8 @@ export function nodeFromBlock(schema: BlockSchema): Node {
     selectable: true,
     addAttributes: () => ({ ...attributesFrom(schema), ...styleAttributes(schema) }),
     parseHTML: () => parseRules,
+    // A theme block shows as the theme renders it, once the theme is loaded (theme-views.ts).
+    addNodeView: nodeView ? () => (props) => nodeView(props.node, props.view, props.getPos) : undefined,
     // Layout reads in document order in Markdown: a container is its children, one after another.
     renderMarkdown: (node, helpers) =>
       blockMarkdown(schema, node as BlockDocument, (nodes, separator) =>
