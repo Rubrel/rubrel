@@ -39,4 +39,25 @@ export default tseslint.config(
     files: ["src/editor/**/*.{ts,tsx}"],
     rules: { "no-restricted-imports": "off" },
   },
+  {
+    // The theme kit reaches the public site and the Node renderer (rendering plan, milestone 1): no
+    // editor code through it. Types and the URL check are all it takes from the editor package.
+    files: ["src/theme/**/*.{ts,tsx}"],
+    ignores: ["src/theme/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["@tiptap/*"], message: "The theme kit holds no editor code." },
+            {
+              group: ["../editor", "../editor/*", "!../editor/safe-url"],
+              allowTypeImports: true,
+              message: "The theme kit may import only types and safe-url from the editor package.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

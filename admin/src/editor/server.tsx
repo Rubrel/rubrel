@@ -3,6 +3,7 @@ import { MarkdownManager } from "@tiptap/markdown";
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import type { ReactNode } from "react";
 import { isSilent, withoutSilentBlocks } from "./block-markdown";
+import { BlockScope } from "../theme";
 import { Button, Details, Spacer, Table } from "./core-components";
 import { coreExtensions } from "./extensions";
 import type { BlockRegistry } from "./registry";
@@ -27,7 +28,9 @@ export function renderDocument(
     Object.entries(components).map(([name, Component]) => [
       name,
       ({ node, children }: { node: { attrs: Record<string, unknown> }; children?: ReactNode }) => (
-        <Component attrs={node.attrs}>{children}</Component>
+        <BlockScope attrs={node.attrs} schema={registry.get(name)}>
+          <Component attrs={node.attrs}>{children}</Component>
+        </BlockScope>
       ),
     ]),
   );
