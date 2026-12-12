@@ -1,0 +1,18 @@
+status: 200
+title: spacer leaves nothing
+---
+<main>
+  <article>
+    <h1>
+      "spacer leaves nothing"
+    </h1>
+    <p>
+      "a"
+    </p>
+    <div aria-hidden="true" class="rubrel-block rubrel-block-spacer" data-block="spacer" data-height="space-4">
+    </div>
+    <p>
+      "b"
+    </p>
+  </article>
+</main>

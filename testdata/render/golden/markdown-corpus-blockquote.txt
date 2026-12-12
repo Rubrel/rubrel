@@ -1,0 +1,18 @@
+status: 200
+title: blockquote
+---
+<main>
+  <article>
+    <h1>
+      "blockquote"
+    </h1>
+    <blockquote>
+      <p>
+        "q1"
+      </p>
+      <p>
+        "q2"
+      </p>
+    </blockquote>
+  </article>
+</main>

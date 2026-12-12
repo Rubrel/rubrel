@@ -1,6 +1,7 @@
 // The theme kit (rendering plan, milestone 1): what a theme imports to write block components that
 // render on the server, on the public site and in the editor canvas. No editor code reaches the
-// public bundle through here (eslint.config.js restricts this folder's imports).
+// public bundle through here (eslint.config.js restricts this folder's imports). What only the server
+// renderer needs (the block tree, templates, the protocol) is in ./server.
 export {
   BlockContext,
   EditingContext,

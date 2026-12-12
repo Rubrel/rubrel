@@ -1,0 +1,12 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "No link"
+      </h2>
+    </section>
+  </article>
+</main>

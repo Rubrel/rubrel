@@ -101,6 +101,17 @@ type namedScale struct {
 	scale *Scale
 }
 
+// Keys lists the names of the scales the theme fills, in the order the file format fixes.
+func (t *Tokens) Keys() []string {
+	var keys []string
+	for _, s := range t.scales() {
+		if len(*s.scale) > 0 {
+			keys = append(keys, s.key)
+		}
+	}
+	return keys
+}
+
 // Scale returns the scale stored under a file key ("spacing", "fontSize"…), or nil.
 func (t *Tokens) Scale(key string) Scale {
 	for _, s := range t.scales() {

@@ -1,0 +1,16 @@
+status: 200
+title: heading with marks
+---
+<main>
+  <article>
+    <h1>
+      "heading with marks"
+    </h1>
+    <h2>
+      "a"
+      <em>
+        "b"
+      </em>
+    </h2>
+  </article>
+</main>

@@ -1,0 +1,30 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <div class="rubrel-bg-ink rubrel-block rubrel-block-section" data-block="section" data-label="Section">
+      <div class="rubrel-block rubrel-block-group" data-block="group" data-label="Group">
+        <section class="hero rubrel-block-hero" data-full-width="false">
+          <h2>
+            "Deep"
+          </h2>
+        </section>
+        <div class="rubrel-block rubrel-block-columns" data-block="columns" data-label="Columns" data-stack-on-mobile="true">
+          <div class="rubrel-block rubrel-block-column" data-block="column" data-label="Column" data-width="auto">
+            <p>
+              "x"
+            </p>
+          </div>
+          <div class="rubrel-block rubrel-block-column" data-block="column" data-label="Column" data-width="auto">
+            <div class="rubrel-block rubrel-block-group" data-block="group" data-label="Group">
+              <p>
+                "y"
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+</main>

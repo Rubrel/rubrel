@@ -1,0 +1,25 @@
+status: 200
+title: theme block rich text
+---
+<main>
+  <article>
+    <h1>
+      "theme block rich text"
+    </h1>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "Rich"
+      </h2>
+      <p>
+        "a"
+        <strong>
+          "bold"
+        </strong>
+        <a href="/x">
+          "link"
+        </a>
+        "*literal*"
+      </p>
+    </section>
+  </article>
+</main>

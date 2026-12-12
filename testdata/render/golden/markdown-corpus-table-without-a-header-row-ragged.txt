@@ -1,0 +1,29 @@
+status: 200
+title: table without a header row, ragged
+---
+<main>
+  <article>
+    <h1>
+      "table without a header row, ragged"
+    </h1>
+    <table class="rubrel-block rubrel-block-table" data-block="table">
+      <tbody>
+        <tr>
+          <td>
+            "x"
+          </td>
+          <td>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            "y"
+          </td>
+          <td>
+            "z"
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+</main>

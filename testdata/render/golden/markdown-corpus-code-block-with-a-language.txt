@@ -1,0 +1,20 @@
+status: 200
+title: code block with a language
+---
+<main>
+  <article>
+    <h1>
+      "code block with a language"
+    </h1>
+    <pre>
+      <code class="language-go">
+        "a := 1"
+      </code>
+    </pre>
+    <pre>
+      <code>
+        "plain"
+      </code>
+    </pre>
+  </article>
+</main>

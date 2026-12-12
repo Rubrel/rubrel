@@ -135,3 +135,14 @@ func TestRun(t *testing.T) {
 		t.Fatal("expected an error for an invalid config")
 	}
 }
+
+func TestParseProfileLeavesGeneratedFilesOut(t *testing.T) {
+	profile := "mode: set\n" +
+		"example.com/m/core/a/a.go:1.1,2.2 2 1\n" +
+		"example.com/m/core/a/page_templ.go:1.1,2.2 50 0\n" +
+		"example.com/m/core/a/props_gen.go:1.1,2.2 30 0\n"
+	total, per, err := ParseProfile(strings.NewReader(profile))
+	if err != nil || total != (Counts{Covered: 2, Total: 2}) || per["example.com/m/core/a"] != (Counts{Covered: 2, Total: 2}) {
+		t.Errorf("%+v %+v %v", total, per, err)
+	}
+}
