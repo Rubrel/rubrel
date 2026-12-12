@@ -15,6 +15,8 @@ import (
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/render"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -67,8 +69,10 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if cursorKey == "" {
 		slog.Warn(cursorKeyEnv + " is not set: pagination cursors stop working when the server restarts")
 	}
-	cfg := serverConfig(db, cursorKey, open)
-	pages, err := siteHandler(ctx, getenv, open, cfg.Content)
+	// Pages are cached by tag and purged once a write has committed (ADR 0012).
+	cache := pagecache.New(pagecache.Config{})
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
 		return err
 	}
@@ -86,9 +90,10 @@ func serve(ctx context.Context, getenv func(string) string) error {
 
 // serverConfig wires the services on the database: API tokens (ADR 0013), or no check at all when the
 // API is explicitly open for local development.
-func serverConfig(db *database.Pool, cursorKey string, open bool) server.Config {
+func serverConfig(db *database.Pool, cursorKey string, open bool, options ...content.Option) server.Config {
+	options = append([]content.Option{content.WithCursorKey([]byte(cursorKey))}, options...)
 	cfg := server.Config{
-		Content: content.NewService(postgres.NewRepository(db), content.WithCursorKey([]byte(cursorKey))),
+		Content: content.NewService(postgres.NewRepository(db), options...),
 	}
 	if open {
 		cfg.Authorizer = api.AllowAll{}

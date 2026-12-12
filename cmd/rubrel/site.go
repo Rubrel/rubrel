@@ -14,6 +14,7 @@ import (
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/debug"
 	"github.com/rubrel/rubrel/core/render/markdown"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/render/react"
 )
 
@@ -44,7 +45,7 @@ type site struct {
 // siteHandler returns the theme's pages, or a zero site when no theme is configured. A headless theme
 // gets a handler that answers Markdown requests only. A React theme starts its Node renderers here, so
 // a theme that cannot render stops the server before it listens.
-func siteHandler(ctx context.Context, getenv func(string) string, development bool, contentReader render.Content) (site, error) {
+func siteHandler(ctx context.Context, getenv func(string) string, development bool, contentReader render.Content, cache *pagecache.Cache) (site, error) {
 	dir := getenv(themeDirEnv)
 	override := getenv(engineEnv)
 	if dir == "" {
@@ -61,7 +62,7 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	if err != nil {
 		return site{}, err
 	}
-	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest}, Mode: render.Public, Markdown: writer}
+	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest}, Mode: render.Public, Markdown: writer, Cache: cache}
 	out := site{handler: pages, close: func() {}}
 	switch {
 	case override == "debug" && development:

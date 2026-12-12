@@ -14,6 +14,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/render"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 )
 
 // Spec: ADR-0039. The demo theme's real server bundle (npm run build:server in admin/) under the
@@ -113,5 +114,28 @@ func TestDemoBundleReportsMissingTemplatesAndUnderstandsOnlyItsTheme(t *testing.
 	if e, err := Start(t.Context(), cfg); err == nil {
 		_ = e.Close()
 		t.Error("started with another version")
+	}
+}
+
+// With Node stopped, cached pages stay up and the others get the clear 503 (rendering plan, milestone 9).
+func TestCachedPagesSurviveTheRendererStopping(t *testing.T) {
+	e := startDemo(t, nil)
+	manifest, err := render.LoadManifest(os.DirFS("../../../themes/demo"), "theme.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	site := &render.Site{Builder: &render.Builder{Content: articles{helloFields}, Manifest: manifest}, Engine: e, Mode: render.Public, Cache: pagecache.New(pagecache.Config{})}
+	if rec := get(site, "/blog/hello"); rec.Code != http.StatusOK || rec.Header().Get("X-Rubrel-Cache") != "miss" {
+		t.Fatalf("first: %d %v", rec.Code, rec.Header())
+	}
+	if err := e.Close(); err != nil { // every Node process is gone
+		t.Fatal(err)
+	}
+	rec := get(site, "/blog/hello")
+	if rec.Code != http.StatusOK || rec.Header().Get("X-Rubrel-Cache") != "hit" || !strings.Contains(rec.Body.String(), "Build") {
+		t.Errorf("a cached page stays up: %d %v", rec.Code, rec.Header())
+	}
+	if rec := get(site, "/"); rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != "5" || !strings.Contains(rec.Body.String(), "try again") {
+		t.Errorf("an uncached page gets the 503: %d %v %s", rec.Code, rec.Header(), rec.Body)
 	}
 }

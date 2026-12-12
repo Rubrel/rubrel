@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,6 +25,7 @@ type fakeContent struct {
 	entries     []content.Entry
 	err         error
 	queries     []content.QueryParams
+	mu          sync.Mutex // the cache refreshes pages in the background
 }
 
 func (f *fakeContent) Collections(context.Context) ([]content.Collection, error) {
@@ -30,7 +33,9 @@ func (f *fakeContent) Collections(context.Context) ([]content.Collection, error)
 }
 
 func (f *fakeContent) Entries(_ context.Context, collection string, p content.QueryParams) (content.Page, error) {
+	f.mu.Lock()
 	f.queries = append(f.queries, p)
+	f.mu.Unlock()
 	var filter map[string]map[string]string
 	if err := json.Unmarshal([]byte(p.Filter), &filter); err != nil {
 		return content.Page{}, err
@@ -95,12 +100,19 @@ func TestBuildResolvesEntriesByURLPattern(t *testing.T) {
 		v.Nonce != "n" || v.Mode != Public || v.Site.DefaultLocale != "en" || v.Entry.SchemaVersion != 2 {
 		t.Errorf("view %+v, entry %+v", v, v.Entry)
 	}
-	if got := built.Tags.List(); len(got) != 1 || got[0] != "entry:a1" {
+	if got := built.Tags.List(); !slices.Equal(got, []string{"collection:articles", "collections", "entry:a1", "lookup:articles:en:hello"}) {
 		t.Errorf("tags %v", got)
 	}
-	// A path of the same shape owned by the next collection.
-	if built, err := b.Build(t.Context(), Request{Path: "/blog/note", Mode: Public}); err != nil || built.View.Entry.ID != "n1" {
-		t.Errorf("second collection: %+v, %v", built.View.Entry, err)
+	// A path of the same shape owned by the next collection: the first one was looked in, too.
+	if built, err := b.Build(t.Context(), Request{Path: "/blog/note", Mode: Public}); err != nil || built.View.Entry.ID != "n1" ||
+		!slices.Equal(built.Tags.List(), []string{"collection:articles", "collection:notes", "collections", "entry:n1", "lookup:articles:en:note", "lookup:notes:en:note"}) {
+		t.Errorf("second collection: %+v, %v, %v", built.View.Entry, err, built.Tags.List())
+	}
+	if got := ChangeTags(content.Change{Collection: "articles", EntryID: "a1", Slug: "hello", Locale: "en"}); !slices.Equal(got, []string{"entry:a1", "lookup:articles:en:hello"}) {
+		t.Errorf("entry change: %v", got)
+	}
+	if got := ChangeTags(content.Change{Collection: "articles"}); !slices.Equal(got, []string{"collection:articles", "collections"}) {
+		t.Errorf("collection change: %v", got)
 	}
 	built, err = b.Build(t.Context(), Request{Path: "/fr/news/bonjour", Mode: Public})
 	if err != nil || built.View.Locale != "fr" || string(built.View.Entry.Fields) != "{}" {

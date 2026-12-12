@@ -79,6 +79,7 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 	if err != nil {
 		return built, err
 	}
+	built.Tags.Add(TagCollections)
 	for _, c := range collections {
 		pattern, ok := ParsePattern(c.URLPattern)
 		if !ok {
@@ -88,6 +89,10 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 		if !ok {
 			continue
 		}
+		// Every collection the path was looked up in, found or not: a new entry in an earlier one
+		// would take the path.
+		built.Tags.Add("collection:" + c.Handle)
+		built.Tags.Add(lookupTag(c.Handle, params))
 		entry, err := b.entry(ctx, c.Handle, params, r.Mode)
 		if errors.Is(err, ErrNotFound) {
 			continue // another collection may own a path of the same shape
@@ -106,6 +111,35 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 		return built, nil
 	}
 	return built, ErrNotFound
+}
+
+// TagCollections is on every page resolved through the list of collections: a collection created
+// or re-routed can change which one owns a path.
+const TagCollections = "collections"
+
+func lookupTag(collection string, params map[string]string) string {
+	locale := params["locale"]
+	if locale == "" {
+		locale = content.DefaultLocale
+	}
+	return "lookup:" + collection + ":" + locale + ":" + params["slug"]
+}
+
+// ChangeTags are the tags to purge when content changed (ADR 0012): the entry's pages, the pages
+// that looked for its slug and found another entry or none, and, for a collection-wide change, every
+// page of the collection and every page that depended on the list of collections.
+func ChangeTags(c content.Change) []string {
+	var tags []string
+	if c.EntryID != "" {
+		tags = append(tags, "entry:"+c.EntryID)
+	}
+	if c.Slug != "" {
+		tags = append(tags, lookupTag(c.Collection, map[string]string{"slug": c.Slug, "locale": c.Locale}))
+	}
+	if c.EntryID == "" {
+		tags = append(tags, "collection:"+c.Collection, TagCollections)
+	}
+	return tags
 }
 
 // entry finds the entry a matched path names. Draft entries are only visible in preview.

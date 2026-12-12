@@ -7,12 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/rubrel/rubrel/core/render/markdown"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 )
 
 // DefaultDeadline caps a render (ADR 0039): past it the engine's answer no longer matters.
@@ -32,12 +33,24 @@ type Site struct {
 	// development until signed preview links exist (rendering plan, milestone 11).
 	Mode     Mode
 	Deadline time.Duration
+	// Cache holds the rendered public pages (ADR 0012); nil renders every request. Only public pages
+	// are cached, never a preview.
+	Cache *pagecache.Cache
+
+	nonceOnce sync.Once
+	nonceHold string
+}
+
+// placeholder is the nonce a cached page carries until it is served: random per process, so content
+// cannot contain it.
+func (s *Site) placeholder() string {
+	s.nonceOnce.Do(func() { s.nonceHold = "rubrel-nonce-" + rand.Text() })
+	return s.nonceHold
 }
 
 func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	nonce := rand.Text()
 	h := w.Header()
-	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
 		"'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	// The same URL answers HTML or Markdown: shared caches must key on Accept.
@@ -46,36 +59,22 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("X-Robots-Tag", "noindex")
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		h.Set("Content-Type", "text/html; charset=utf-8")
 		s.writeError(w, r, http.StatusNotFound, errNotGet)
 		return
 	}
-	built, err := s.Builder.Build(r.Context(), Request{Path: r.URL.Path, Mode: s.Mode, Nonce: nonce})
-	status := http.StatusOK
-	if errors.Is(err, ErrNotFound) && s.Builder.Manifest.HasTemplate("404") {
-		built.View.Template, status, err = "404", http.StatusNotFound, nil
+	markdownRequest := s.Markdown != nil && PrefersMarkdown(r.Header.Values("Accept"))
+	if s.cacheable(r) {
+		s.serveCached(w, r, nonce, markdownRequest)
+		return
 	}
+	item, err := s.build(r.Context(), r.URL.Path, nonce, markdownRequest)
 	if err != nil {
+		h.Set("Content-Type", "text/html; charset=utf-8")
 		s.fail(w, r, err)
 		return
 	}
-	if s.Markdown != nil && built.View.Entry != nil && status == http.StatusOK && PrefersMarkdown(r.Header.Values("Accept")) {
-		s.writeMarkdown(w, r, built.View)
-		return
-	}
-	if s.Engine == nil {
-		s.writeError(w, r, http.StatusNotFound, errHeadless)
-		return
-	}
-	page, err := s.render(r.Context(), built.View)
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	if page.Status != 0 {
-		status = page.Status
-	}
-	w.WriteHeader(status)
-	_, _ = w.Write(document(built.View.Locale, page, s.Mode == Preview))
+	s.write(w, item, nonce, "")
 }
 
 var (
@@ -83,21 +82,57 @@ var (
 	errHeadless = errors.New("the theme is headless: its front end serves the pages, Rubrel only their Markdown")
 )
 
-// writeMarkdown answers with the entry's Markdown. It needs no engine, so it keeps working when the
-// renderer is down.
-func (s *Site) writeMarkdown(w http.ResponseWriter, r *http.Request, v View) {
-	text, err := s.Markdown.Fields(v.Entry.Fields)
+// build resolves, renders and assembles the page of a path: the document, or the entry's Markdown. It
+// needs the engine only for HTML, so Markdown keeps working when the renderer is down.
+func (s *Site) build(ctx context.Context, path, nonce string, markdownRequest bool) (pagecache.Item, error) {
+	built, err := s.Builder.Build(ctx, Request{Path: path, Mode: s.Mode, Nonce: nonce})
+	status := http.StatusOK
+	if errors.Is(err, ErrNotFound) && s.Builder.Manifest.HasTemplate("404") {
+		built.View.Template, status, err = "404", http.StatusNotFound, nil
+	}
 	if err != nil {
-		s.fail(w, r, err)
-		return
+		return pagecache.Item{}, err
 	}
-	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	if text != "" {
-		text += "\n"
+	tags := built.Tags.List()
+	if markdownRequest && built.View.Entry != nil && status == http.StatusOK {
+		text, err := s.Markdown.Fields(built.View.Entry.Fields)
+		if err != nil {
+			return pagecache.Item{}, err
+		}
+		if text != "" {
+			text += "\n"
+		}
+		return pagecache.Item{Status: http.StatusOK, ContentType: "text/markdown; charset=utf-8", Body: []byte(text), Tags: tags}, nil
 	}
-	_, _ = io.WriteString(w, text)
+	if s.Engine == nil {
+		return pagecache.Item{}, fmt.Errorf("%w: %w", ErrNotFound, errHeadless)
+	}
+	page, err := s.render(ctx, built.View)
+	if err != nil {
+		return pagecache.Item{}, err
+	}
+	if page.Status != 0 {
+		status = page.Status
+	}
+	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: document(built.View.Locale, page, s.Mode == Preview), Tags: tags}, nil
 }
+
+// write sends an item, giving the page the request's nonce in place of the cached placeholder.
+func (s *Site) write(w http.ResponseWriter, item pagecache.Item, nonce, cacheState string) {
+	body := item.Body
+	if p := s.placeholder(); item.ContentType != markdownType && bytes.Contains(body, []byte(p)) {
+		body = bytes.ReplaceAll(body, []byte(p), []byte(nonce))
+	}
+	h := w.Header()
+	h.Set("Content-Type", item.ContentType)
+	if cacheState != "" {
+		h.Set("X-Rubrel-Cache", cacheState)
+	}
+	w.WriteHeader(item.Status)
+	_, _ = w.Write(body)
+}
+
+const markdownType = "text/markdown; charset=utf-8"
 
 // render calls the engine under the deadline; an engine that overruns it is a timeout, whatever it
 // returns.
@@ -149,6 +184,7 @@ func (s *Site) writeError(w http.ResponseWriter, _ *http.Request, status int, er
 	}
 	page := Page{Head: Head{Title: http.StatusText(status)}, Body: []byte("<main><h1>" + html.EscapeString(http.StatusText(status)) +
 		"</h1><p>" + html.EscapeString(message) + "</p></main>")}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = w.Write(document("en", page, s.Mode == Preview))
 }
