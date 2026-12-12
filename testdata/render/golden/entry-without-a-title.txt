@@ -1,0 +1,10 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <p>
+      "Only a body."
+    </p>
+  </article>
+</main>

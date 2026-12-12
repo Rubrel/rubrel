@@ -1,0 +1,12 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="hero" data-full-width="false" data-tone="paper">
+      <h2>
+        "Extra"
+      </h2>
+    </section>
+  </article>
+</main>

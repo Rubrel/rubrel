@@ -1,0 +1,24 @@
+status: 200
+title: list and code in a quote
+---
+<main>
+  <article>
+    <h1>
+      "list and code in a quote"
+    </h1>
+    <blockquote>
+      <ul>
+        <li>
+          <p>
+            "a"
+          </p>
+        </li>
+      </ul>
+      <pre>
+        <code>
+          "x\ny"
+        </code>
+      </pre>
+    </blockquote>
+  </article>
+</main>

@@ -1,0 +1,35 @@
+status: 200
+title: theme block props
+---
+<main>
+  <article>
+    <h1>
+      "theme block props"
+    </h1>
+    <section class="hero" data-full-width="false" data-tone="paper">
+      <h2>
+        "H *x*"
+      </h2>
+      <p>
+        "I [y]"
+      </p>
+      <a href="https://e.test/a b&lt;c&gt;">
+        "L &lt;z&gt;"
+      </a>
+    </section>
+    <section class="hero" data-full-width="false" data-tone="paper">
+      <h2>
+      </h2>
+      <p>
+      </p>
+      <a href="mailto:a@b">
+        "x"
+      </a>
+    </section>
+    <section class="hero" data-full-width="false" data-tone="paper">
+      <h2>
+        "only"
+      </h2>
+    </section>
+  </article>
+</main>

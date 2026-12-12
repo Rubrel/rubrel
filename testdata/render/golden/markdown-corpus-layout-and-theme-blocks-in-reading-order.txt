@@ -1,0 +1,43 @@
+status: 200
+title: layout and theme blocks in reading order
+---
+<main>
+  <article>
+    <h1>
+      "layout and theme blocks in reading order"
+    </h1>
+    <h1>
+      "Earth houses"
+    </h1>
+    <div class="rubrel-block rubrel-block-section" data-anchor data-background="ink" data-block="section" data-label="Section" data-width="content">
+      <section class="hero" data-full-width="false" data-tone="ink">
+        <h2>
+          "Build with *earth*"
+        </h2>
+        <p>
+          "Raw and local."
+        </p>
+        <a href="https://example.test/visit">
+          "Visit"
+        </a>
+      </section>
+      <div class="rubrel-block rubrel-block-columns" data-block="columns" data-gap="medium" data-label="Columns" data-stack-on-mobile="true">
+        <div class="rubrel-block rubrel-block-column" data-block="column" data-label="Column" data-width="1/3">
+          <p>
+            "Left"
+          </p>
+        </div>
+        <div class="rubrel-block rubrel-block-column" data-block="column" data-label="Column" data-width="2/3">
+          <p>
+            "Right"
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="rubrel-block rubrel-block-group" data-block="group" data-label="Group" data-padding="none">
+      <h2>
+        "In a group"
+      </h2>
+    </div>
+  </article>
+</main>

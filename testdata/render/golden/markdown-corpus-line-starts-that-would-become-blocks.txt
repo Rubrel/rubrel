@@ -1,0 +1,28 @@
+status: 200
+title: line starts that would become blocks
+---
+<main>
+  <article>
+    <h1>
+      "line starts that would become blocks"
+    </h1>
+    <p>
+      "# not heading"
+    </p>
+    <p>
+      "- not list"
+    </p>
+    <p>
+      "&gt; not quote"
+    </p>
+    <p>
+      "1) x"
+    </p>
+    <p>
+      "---"
+    </p>
+    <p>
+      "+ plus"
+    </p>
+  </article>
+</main>

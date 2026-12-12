@@ -148,11 +148,11 @@ sec-sast: $(SEMGREP)
 
 # --- Generated code, workflows, PR ---
 
-generate: ## Regenerate all generated code
+generate: theme-server ## Regenerate all generated code (the React goldens need the demo theme bundle)
 	go generate ./...
 	python3 tools/gen_theme.py
 
-generate-check:
+generate-check: theme-server
 	tools/check-generated.sh
 
 ci-lint: $(BIN)/.actionlint-$(ACTIONLINT_VERSION)

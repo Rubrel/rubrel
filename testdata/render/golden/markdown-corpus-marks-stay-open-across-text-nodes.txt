@@ -1,0 +1,23 @@
+status: 200
+title: marks stay open across text nodes
+---
+<main>
+  <article>
+    <h1>
+      "marks stay open across text nodes"
+    </h1>
+    <p>
+      <strong>
+        "a"
+      </strong>
+      <strong>
+        <em>
+          "b"
+        </em>
+      </strong>
+      <strong>
+        "c"
+      </strong>
+    </p>
+  </article>
+</main>

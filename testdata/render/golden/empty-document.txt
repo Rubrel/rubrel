@@ -1,0 +1,10 @@
+status: 200
+title: Empty
+---
+<main>
+  <article>
+    <h1>
+      "Empty"
+    </h1>
+  </article>
+</main>

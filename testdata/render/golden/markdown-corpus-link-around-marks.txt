@@ -1,0 +1,22 @@
+status: 200
+title: link around marks
+---
+<main>
+  <article>
+    <h1>
+      "link around marks"
+    </h1>
+    <p>
+      <a href="https://a.test">
+        <strong>
+          "x"
+        </strong>
+      </a>
+      <a href="https://a.test">
+        <strong>
+          "y"
+        </strong>
+      </a>
+    </p>
+  </article>
+</main>
