@@ -54,7 +54,7 @@ func TestSiteHandlerFromTheEnvironment(t *testing.T) {
 		"invalid manifest":       {map[string]string{themeDirEnv: themeDir(t, `{}`)}, false, false, "theme.json: /"},
 	}
 	for name, c := range cases {
-		s, err := siteHandler(t.Context(), env(c.vars), c.development, noContent{})
+		s, err := siteHandler(t.Context(), env(c.vars), c.development, noContent{}, nil)
 		if (s.handler != nil) != c.site || (c.err == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), c.err)) {
 			t.Errorf("%s: handler %v, error %v", name, s.handler != nil, err)
 		}
@@ -62,7 +62,7 @@ func TestSiteHandlerFromTheEnvironment(t *testing.T) {
 }
 
 func TestDebugSiteShowsTheHomeTemplate(t *testing.T) {
-	s, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: themeDir(t, reactTheme), engineEnv: "debug"}), true, noContent{})
+	s, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: themeDir(t, reactTheme), engineEnv: "debug"}), true, noContent{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,13 +89,13 @@ func TestSiteHandlerReadsTheThemeBlocks(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "blocks"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}); err != nil {
+	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}, nil); err != nil {
 		t.Fatalf("empty blocks folder: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "blocks", "x.schema.json"), []byte(`{"x-rubrel": {}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}); err == nil || !strings.Contains(err.Error(), "theme front: blocks/x.schema.json") {
+	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}, nil); err == nil || !strings.Contains(err.Error(), "theme front: blocks/x.schema.json") {
 		t.Fatalf("broken schema: %v", err)
 	}
 }
