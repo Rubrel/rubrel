@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,6 +37,12 @@ const (
 	maxBackoff        = 30 * time.Second
 	maxBundle         = 64 << 20
 )
+
+// nodeFlags are the V8 flags every renderer starts with. They are tuning, not permissions. Lite mode
+// (no optimizing compiler) and a 2 MB semi-space hold a busy process at about 46 MB where the defaults
+// let it grow past 62 MB on Linux, against the 64 MB budget; the 200-block page still renders in about
+// a millisecond, 50 times under its budget (render benchmark, ADR 0039).
+var nodeFlags = []string{"--max-semi-space-size=2", "--lite-mode"}
 
 // Config configures an Engine. Zero values take the defaults above.
 type Config struct {
@@ -68,6 +75,7 @@ type Engine struct {
 
 	idle    chan *process
 	idleMu  sync.Mutex
+	live    sync.Map      // *process, while it runs: for memory measurements
 	slots   chan struct{} // renders in flight or queued: Processes + Queue
 	healthy atomic.Int32
 	nextID  atomic.Int64
@@ -182,7 +190,7 @@ func (e *Engine) spawn(ctx context.Context) (*process, error) {
 	// Node gets the bundle to read and nothing else: no network, no writes, no children, no workers,
 	// no addons, no eval. Its environment is explicit: the parent's holds secrets.
 	e.spawns.Add(1)
-	cmd := exec.Command(e.cfg.Node, "--permission", "--allow-fs-read="+e.script, "--disallow-code-generation-from-strings", e.script) //nolint:gosec // G204: the binary is resolved at startup from the operator's configuration; the arguments are constants and our own private copy of the bundle
+	cmd := exec.Command(e.cfg.Node, append(slices.Clone(nodeFlags), "--permission", "--allow-fs-read="+e.script, "--disallow-code-generation-from-strings", e.script)...) //nolint:gosec // G204: the binary is resolved at startup from the operator's configuration; the arguments are constants and our own private copy of the bundle
 	cmd.Env = []string{"NODE_ENV=production", "LANG=C.UTF-8", "TZ=UTC"}
 	cmd.Dir = e.dir
 	p, err := start(cmd, e.log)
@@ -252,6 +260,7 @@ func (e *Engine) await(p *process) bool {
 // afterExit accounts for an ended process and returns the delay before its replacement: none when Go
 // ended it, growing when it ended by itself.
 func (e *Engine) afterExit(p *process, backoff time.Duration) time.Duration {
+	e.live.Delete(p)
 	e.healthy.Add(-1)
 	if p.endedOnPurpose() {
 		return 0
@@ -284,6 +293,7 @@ func (e *Engine) sleep(d time.Duration) bool {
 }
 
 func (e *Engine) register(p *process) {
+	e.live.Store(p, struct{}{})
 	e.healthy.Add(1)
 	e.release(p)
 }
@@ -432,6 +442,29 @@ func errorOf(e *errPayload) error {
 // Status reports the pool.
 func (e *Engine) Status() Status {
 	return Status{Healthy: int(e.healthy.Load()), Total: e.cfg.Processes, Restarts: e.restarts.Load()}
+}
+
+// MemoryKB returns the resident memory, in kilobytes, of each running renderer process (the Node
+// budget of ADR 0039: 64 MB each, 128 MB for the default pool). It asks ps, which both macOS and Linux
+// have.
+func (e *Engine) MemoryKB(ctx context.Context) ([]int64, error) {
+	var sizes []int64
+	var err error
+	e.live.Range(func(k, _ any) bool {
+		pid := k.(*process).cmd.Process.Pid
+		var out []byte
+		out, err = exec.CommandContext(ctx, "ps", "-o", "rss=", "-p", strconv.Itoa(pid)).Output() //nolint:gosec // G204: ps with a pid of our own child
+		if err != nil {
+			return false
+		}
+		var kb int64
+		if kb, err = strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64); err != nil {
+			return false
+		}
+		sizes = append(sizes, kb)
+		return true
+	})
+	return sizes, err
 }
 
 // Ready is "ok" while a process can render and "degraded" when none can: cached pages and the API
