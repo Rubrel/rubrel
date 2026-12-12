@@ -60,7 +60,7 @@ func TestStylesNeedTheirPermissionThroughTheAPI(t *testing.T) {
 	}
 	tooLong := call(t, admin, http.MethodPost, path, strings.Replace(page(`{"id": "b", "style": {"spacing": {"padding": {"top": "40rem"}}}}`), "home", "long", 1))
 	invalid := expectProblem(t, tooLong, http.StatusUnprocessableEntity, problem.ValidationFailed)
-	if pointers(invalid)["/data/content/0/style/spacing/padding/top"] != "style" && len(invalid.Errors) == 0 {
+	if pointers(invalid)["/data/body/content/0/style/spacing/padding/top/base"] != "style" {
 		t.Fatalf("problem %+v, want a style error with a pointer", invalid)
 	}
 
@@ -70,7 +70,7 @@ func TestStylesNeedTheirPermissionThroughTheAPI(t *testing.T) {
 		t.Fatalf("a preset needs no permission: %d %v", r.status, r.problem)
 	}
 	denied := expectProblem(t, call(t, editor, http.MethodPost, path, strings.Replace(page(custom), "home", "other", 1)), http.StatusForbidden, problem.Forbidden)
-	if len(denied.Errors) != 1 || !strings.HasSuffix(denied.Errors[0].Pointer, "/style/spacing/padding/top") {
+	if len(denied.Errors) != 1 || denied.Errors[0].Pointer != "/data/body/content/0/style/spacing/padding/top/base" {
 		t.Fatalf("forbidden problem %+v, want the offending value named", denied)
 	}
 	expectProblem(t, call(t, editor, http.MethodPost, path, strings.Replace(page(`{"id": "c", "className": "promo"}`), "home", "third", 1)), http.StatusForbidden, problem.Forbidden)
