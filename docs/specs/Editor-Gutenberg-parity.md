@@ -84,7 +84,7 @@ Notes on inline formatting (lot B):
 | Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; move, group, remove (C2); menu, duplicate, copy, cut, drag (K3) |
 | Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
 | Block styles and variations                                | Done    | Styles tab grid (ADR 0042, 0043); variations are patterns |
-| Copy styles, paste styles                                  | Later   | Block options menu (ADR 0042)                           |
+| Copy styles, paste styles                                  | Done    | Block options menu, with reset styles (ADR 0042)        |
 | Spacing and dimensions panel (Dimensions)                  | Done    | Styles tab, theme presets (ADR 0042, 0043)              |
 | Values per screen size (breakpoint switcher)               | Done    | Styles tab, canvas follows the breakpoint (ADR 0042)    |
 | Border, radius and shadow panels                           | Done    | Styles tab, theme presets (ADR 0042, 0043)              |

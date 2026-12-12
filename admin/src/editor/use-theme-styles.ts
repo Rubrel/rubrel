@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEffect, useState, type RefObject } from "react";
 import { STYLES_REFRESH, type StyleSource, type StylesRuntime } from "./canvas-styles";
+import { styleClipboard } from "./style-actions";
 import { STYLE_CORE } from "./style-core-module";
 
 // The theme's styles for the canvas (ADR 0042): the style file and the code that reads it load once
@@ -16,6 +17,11 @@ export function useThemeStyles(
   canManage?: boolean,
 ): StylesRuntime | null {
   const [styles, setStyles] = useState<StylesRuntime | null>(null);
+
+  // The paste of styles follows the permission (style-actions.ts).
+  useEffect(() => {
+    styleClipboard.canManage = canManage === true;
+  }, [canManage]);
 
   useEffect(() => {
     if (!editor || !loadStyles) return;
