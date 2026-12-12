@@ -349,3 +349,87 @@ func eventually(t *testing.T, ok func() bool) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+// When a replacement cannot start (here: node itself is gone for a while), the supervisor logs it,
+// backs off, and recovers once the binary is back.
+func TestAReplacementThatCannotStartIsRetried(t *testing.T) {
+	real := nodeBinary(t)
+	wrapper := filepath.Join(t.TempDir(), "node")
+	write := func(script string) {
+		t.Helper()
+		tmp := wrapper + ".tmp"
+		if err := os.WriteFile(tmp, []byte(script), 0o700); err != nil { //nolint:gosec // G306: a wrapper that must be executable
+			t.Fatal(err)
+		}
+		if err := os.Rename(tmp, wrapper); err != nil {
+			t.Fatal(err)
+		}
+	}
+	good := "#!/bin/sh\nexec " + real + " \"$@\"\n"
+	write(good)
+	logs := &lockedBuffer{}
+	e := startEngine(t, func(c *Config) {
+		c.Node = wrapper
+		c.RestartBackoff = 20 * time.Millisecond
+		c.Logger = slog.New(slog.NewTextHandler(logs, nil))
+	})
+	write("#!/bin/sh\nexit 1\n")
+	if _, err := e.Render(t.Context(), view("exit")); !errors.Is(err, render.ErrUnavailable) {
+		t.Fatalf("crash: %v", err)
+	}
+	eventually(t, func() bool { return strings.Contains(logs.String(), "did not start") })
+	write(good)
+	eventually(t, func() bool { _, err := e.Render(t.Context(), view("entry")); return err == nil })
+}
+
+func TestTheBackoffGrowsAndIsCapped(t *testing.T) {
+	e := &Engine{cfg: Config{RestartBackoff: 100 * time.Millisecond}}
+	b := time.Duration(0)
+	var seen []time.Duration
+	for range 12 {
+		b = e.nextBackoff(b)
+		seen = append(seen, b)
+	}
+	if seen[0] != 100*time.Millisecond || seen[1] != 200*time.Millisecond || seen[len(seen)-1] != maxBackoff {
+		t.Errorf("backoff: %v", seen)
+	}
+}
+
+func TestLogWriterSplitsLinesAndBoundsThem(t *testing.T) {
+	logs := &lockedBuffer{}
+	w := &logWriter{log: slog.New(slog.NewTextHandler(logs, nil))}
+	if n, err := w.Write([]byte("one\ntw")); n != 6 || err != nil {
+		t.Fatal(n, err)
+	}
+	_, _ = w.Write([]byte("o\n"))
+	_, _ = w.Write([]byte(strings.Repeat("x", 5000))) // a line that never ends
+	_, _ = w.Write([]byte(strings.Repeat("y", 3000) + "\n"))
+	out := logs.String()
+	if !strings.Contains(out, "line=one") || !strings.Contains(out, "line=two") || strings.Contains(out, strings.Repeat("y", 2100)) {
+		t.Errorf("log: %.300s", out)
+	}
+}
+
+func TestDefaultsFillTheConfig(t *testing.T) {
+	c := withDefaults(Config{})
+	if c.Processes != DefaultProcesses || c.Queue != DefaultQueue || c.MaxRenders != DefaultMaxRenders ||
+		c.Deadline != render.DefaultDeadline || c.PingEvery <= 0 || c.HandshakeTimeout <= 0 || c.RestartBackoff <= 0 || c.Logger == nil {
+		t.Errorf("%+v", c)
+	}
+	if c := withDefaults(Config{Processes: 3, Queue: 4}); c.Processes != 3 || c.Queue != 4 {
+		t.Errorf("explicit values are kept: %+v", c)
+	}
+}
+
+func TestAClosedEngineRefusesRenders(t *testing.T) {
+	e := startEngine(t, nil)
+	if err := e.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Render(t.Context(), view("entry")); !errors.Is(err, render.ErrUnavailable) {
+		t.Errorf("closed: %v", err)
+	}
+	if e.Ready(t.Context()) != "degraded" {
+		t.Error("a closed engine is not ready")
+	}
+}
