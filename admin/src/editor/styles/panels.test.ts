@@ -30,6 +30,10 @@ describe("stylePanelsFor", () => {
     expect(stylePanelsFor(parseSupports({ color: true, typography: true })).map((panel) => panel.id)).toEqual(
       ["colour", "typography"],
     );
-    expect(stylePanelsFor(parseSupports({ shadow: true }))).toEqual([]);
+    expect(stylePanelsFor(parseSupports({ border: true, shadow: true })).map((panel) => panel.id)).toEqual([
+      "border",
+      "shadow",
+    ]);
+    expect(stylePanelsFor(parseSupports({ anchor: true }))).toEqual([]);
   });
 });
