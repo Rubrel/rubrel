@@ -3,6 +3,7 @@ package validation
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"golang.org/x/text/message"
@@ -19,37 +20,31 @@ const inlineVocabularyURL = "urn:rubrel:vocabulary:inline"
 const InlineKeyword = "x-rubrel-inline"
 
 // inlineVocabulary registers the keyword with the compiler. Its schema checks the keyword's own syntax
-// when a block schema is compiled.
-func inlineVocabulary() (*jsonschema.Vocabulary, error) {
-	meta, err := jsonschema.UnmarshalJSON(strings.NewReader(`{
-		"properties": {"` + InlineKeyword + `": {"enum": ["text"]}}
-	}`))
-	if err != nil {
-		return nil, err
-	}
+// when a block schema is compiled. The meta-schema is a constant of this package: it cannot fail to
+// compile, so a mistake in it panics at start-up and the tests catch it.
+var inlineVocabulary = sync.OnceValue(func() *jsonschema.Vocabulary {
+	meta := map[string]any{"properties": map[string]any{InlineKeyword: map[string]any{"enum": []any{"text"}}}}
 	compiler := jsonschema.NewCompiler()
-	if err := compiler.AddResource(inlineVocabularyURL, meta); err != nil {
-		return nil, err
-	}
-	schema, err := compiler.Compile(inlineVocabularyURL)
+	must(compiler.AddResource(inlineVocabularyURL, meta))
+	return &jsonschema.Vocabulary{URL: inlineVocabularyURL, Schema: compiler.MustCompile(inlineVocabularyURL), Compile: compileInline}
+})
+
+// must panics on an error of a constant: a mistake in this file shows when the tests run.
+func must(err error) {
 	if err != nil {
-		return nil, err
+		panic(err)
 	}
-	return &jsonschema.Vocabulary{URL: inlineVocabularyURL, Schema: schema, Compile: compileInline}, nil
 }
 
 type inlineText struct{}
 
 func compileInline(_ *jsonschema.CompilerContext, obj map[string]any) (jsonschema.SchemaExt, error) {
-	kind, ok := obj[InlineKeyword]
-	if !ok {
+	if _, ok := obj[InlineKeyword]; !ok {
 		return nil, nil
 	}
-	if kind != "text" {
-		return nil, fmt.Errorf("%s: unknown kind %v", InlineKeyword, kind)
-	}
-	if obj["type"] != "string" || obj["enum"] != nil || obj["format"] != nil {
-		return nil, fmt.Errorf("%s \"text\" needs a string with no enum or format", InlineKeyword)
+	// The vocabulary's schema has already refused any other kind.
+	if obj["type"] != "string" || obj["enum"] != nil || obj["format"] != nil || obj["x-rubrel-token"] != nil || obj["x-rubrel-widget"] != nil {
+		return nil, fmt.Errorf("%s \"text\" needs a string with no enum, format, token or widget", InlineKeyword)
 	}
 	return inlineText{}, nil
 }

@@ -177,12 +177,14 @@ func TestInlineTextKeepsTheStandardLengthRules(t *testing.T) {
 }
 
 func TestInlineKeywordIsChecked(t *testing.T) {
-	cases := map[string]string{
+	cases := map[string]string{ //nolint:gosec // schema keywords, not credentials
 		"unknown kind":  `{"type": "string", "x-rubrel-inline": "html"}`,
 		"boolean":       `{"type": "string", "x-rubrel-inline": true}`,
 		"not a string":  `{"type": "number", "x-rubrel-inline": "text"}`,
 		"with an enum":  `{"type": "string", "enum": ["a"], "x-rubrel-inline": "text"}`,
 		"with a format": `{"type": "string", "format": "uri", "x-rubrel-inline": "text"}`,
+		"with a token":  `{"type": "string", "x-rubrel-token": "color", "x-rubrel-inline": "text"}`,
+		"with a widget": `{"type": "string", "x-rubrel-widget": "url", "x-rubrel-inline": "text"}`,
 	}
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -191,4 +193,13 @@ func TestInlineKeywordIsChecked(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMustPanicsOnAnError(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("must(err) did not panic")
+		}
+	}()
+	must(errors.New("boom"))
 }
