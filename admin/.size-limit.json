@@ -15,6 +15,21 @@
     "limit": "6 kB"
   },
   {
+    "name": "Theme blocks in the canvas: node views' renderer, error boundary, scoped theme CSS (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/theme-canvas-*.js",
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "Theme kit: block context and static EditableText, shared by the canvas and the theme's components (lazy, brotli)",
+    "path": "dist/assets/theme-????????.js",
+    "limit": "0.4 kB"
+  },
+  {
+    "name": "Demo theme components and stylesheet (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/canvas-*.js",
+    "limit": "0.7 kB"
+  },
+  {
     "name": "Document overview panel (lazy, brotli)",
     "path": "dist/assets/DocumentOverview-*.js",
     "limit": "5 kB"

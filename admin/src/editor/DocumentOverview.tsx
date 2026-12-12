@@ -4,7 +4,14 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { t } from "../i18n";
 import { blocksOfRange, selectedBlockRange } from "./block-range";
 import { documentCounts, headingOutline, headingPos } from "./document-stats";
-import { changesTextOnly, countBlocks, deriveBlockTree, structureKey, type TreeNode } from "./document-tree";
+import {
+  changesTextOnly,
+  countBlocks,
+  deriveBlockTree,
+  keyOf,
+  structureKey,
+  type TreeNode,
+} from "./document-tree";
 import { ListView } from "./ListView";
 import { locateBlock } from "./move-block";
 import type { PanelProps } from "./panels";
@@ -15,11 +22,9 @@ import type { BlockRegistry } from "./registry";
 const TEXT_REFRESH_MS = 300;
 
 function keyAt(state: EditorState, pos: number): string {
-  const node = state.doc.nodeAt(pos);
-  if (typeof node?.attrs.id === "string" && node.attrs.id !== "") return node.attrs.id;
   const $pos = state.doc.resolve(pos);
   const path = Array.from({ length: $pos.depth + 1 }, (_, depth) => $pos.index(depth));
-  return `@${path.join(".")}`;
+  return keyOf(state.doc.nodeAt(pos)?.attrs.id, path);
 }
 
 // Keys of the selected blocks, space separated so React can compare them as one string.

@@ -20,6 +20,8 @@ import { containerSelectExtension } from "./container-select";
 import { blockDragExtension } from "./drag-block";
 import { canvasStylesExtension, createStyleSource, type StyleSource } from "./canvas-styles";
 import { useThemeStyles } from "./use-theme-styles";
+import { createThemeViews } from "./theme-views";
+import { useThemeCanvas } from "./use-theme-canvas";
 import { CONTROLS } from "./controls-module";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
@@ -118,6 +120,7 @@ export default function BlockEditor({
   title,
   back,
   loadStyles,
+  loadTheme,
   canManageStyles,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
@@ -132,12 +135,14 @@ export default function BlockEditor({
   // inspector from the state.
   // A plain holder, not a ref: the extensions are built while rendering.
   const [styleSource] = useState<StyleSource>(createStyleSource);
+  // Holds the theme's components for the node views of its blocks (theme-views.ts).
+  const [themeViews] = useState(createThemeViews);
   // The breakpoint the canvas shows: its width and the styles resolved for it.
   const [breakpoint, setBreakpointState] = useState("base");
   const pageRef = useRef<HTMLDivElement>(null);
   const extensions = useMemo(
     () => [
-      ...editingExtensions(registry),
+      ...editingExtensions(registry, themeViews),
       slashMenu(registry, store),
       moveBlockExtension(registry),
       currentBlockExtension(registry),
@@ -152,7 +157,7 @@ export default function BlockEditor({
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
-    [registry, store, actions, styleSource],
+    [registry, store, actions, styleSource, themeViews],
   );
   const editor = useEditor(
     {
@@ -180,6 +185,7 @@ export default function BlockEditor({
   // read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
+  useThemeCanvas(themeViews, loadTheme);
   const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
 
   const toggleSettings = () => {

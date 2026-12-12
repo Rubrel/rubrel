@@ -1,7 +1,9 @@
-/* The cascade layers of the theme's stylesheet (ADR 0042), declared first so their order holds
-   whichever stylesheet the page loads first. The frame's own margin and padding sit in the lowest, so
-   a block's spacing presets win; unlayered rules would beat every layer. */
-@layer rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+/* The cascade layers of the theme's stylesheets, declared first so their order holds whichever
+   stylesheet the page loads first. `rubrel.blocks` is the theme's component styles, scoped under the
+   canvas (ADR 0041, theme-css.ts); the rest are the block styles (ADR 0042). The frame's own margin and
+   padding sit in the lowest of those, so a block's spacing presets win; unlayered rules would beat every
+   layer. */
+@layer rubrel.blocks, rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
 
 /* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
    large documents stay fast (ADR 0037). Theme tokens only. */
@@ -28,6 +30,18 @@
   color: var(--muted-foreground);
   font-size: var(--text-overline);
   line-height: var(--text-overline--line-height);
+}
+
+/* A theme block the theme renders: no frame and no label, the block looks as it does on the site. The
+   selected block's outline (below) shows which one it is. The blocks keep their margin, so the "+" between blocks has its gap. Unlayered, so it beats the frame's layer. */
+.rubrel-editor .rubrel-block.rubrel-block-rendered {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.rubrel-editor .rubrel-block.rubrel-block-rendered::before {
+  content: none;
 }
 
 /* Containers are selected by clicking their frame or their label. */

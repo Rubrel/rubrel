@@ -6,6 +6,7 @@ import { MarkdownPaste } from "./markdown-paste";
 import { nodeFromBlock } from "./nodes";
 import { assertResolvable, type BlockRegistry } from "./registry";
 import { tableExtensions } from "./table";
+import type { ThemeViews } from "./theme-views";
 import { textBlockKeys } from "./text-block-keys";
 import { TextAlign } from "./text-align";
 
@@ -23,7 +24,7 @@ export const IDENTIFIED_BLOCKS = [
 
 // Extensions shared by the interactive editor, the static renderer and the Markdown export,
 // so the three never disagree on the document schema.
-export function coreExtensions(registry: BlockRegistry): Extensions {
+export function coreExtensions(registry: BlockRegistry, themeViews?: ThemeViews): Extensions {
   assertResolvable(registry);
   const blocks = registry.list();
   return [
@@ -32,7 +33,7 @@ export function coreExtensions(registry: BlockRegistry): Extensions {
     // Inline formatting (lot B): links held to safeUrl, text alignment as data-align.
     SafeLink,
     TextAlign,
-    ...blocks.map(nodeFromBlock),
+    ...blocks.map((schema) => nodeFromBlock(schema, themeViews)),
     // Rows and cells of table blocks, and the keys of tables and button labels.
     ...tableExtensions,
     textBlockKeys(blocks),
@@ -40,6 +41,6 @@ export function coreExtensions(registry: BlockRegistry): Extensions {
   ];
 }
 
-export function editingExtensions(registry: BlockRegistry): Extensions {
-  return [...coreExtensions(registry), MarkdownPaste];
+export function editingExtensions(registry: BlockRegistry, themeViews?: ThemeViews): Extensions {
+  return [...coreExtensions(registry, themeViews), MarkdownPaste];
 }

@@ -89,7 +89,7 @@ test("on a block taller than the screen, the toolbar sticks to the top of the ca
   await page.setViewportSize({ width: 1280, height: 500 });
   await page.goto("/?demo=large");
   const section = editor(page).locator('[data-block="section"]').nth(3);
-  const heading = section.locator("h2");
+  const heading = section.locator("h2[data-id]");
   await expect(() => heading.scrollIntoViewIfNeeded()).toPass();
   await heading.click();
   await path(page).getByRole("button", { name: "Select Section" }).click();

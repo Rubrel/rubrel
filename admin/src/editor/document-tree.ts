@@ -35,15 +35,16 @@ function walk(parent: PMNode, registry: BlockRegistry, visit: Visit, path: numbe
 // Whether a block has styles: a stored style (null when empty) or a block style.
 const isStyled = (node: PMNode): boolean => !!(node.attrs.style ?? node.attrs.variant);
 
-const keyOf = (node: PMNode, path: readonly number[]) =>
-  typeof node.attrs.id === "string" && node.attrs.id !== "" ? node.attrs.id : `@${path.join(".")}`;
+// A block's key: its id, or its place in the document while it has none.
+export const keyOf = (id: unknown, path: readonly number[]) =>
+  typeof id === "string" && id !== "" ? id : `@${path.join(".")}`;
 
 export function deriveBlockTree(doc: PMNode, registry: BlockRegistry): TreeNode[] {
   const roots: TreeNode[] = [];
   const byPath = new Map<string, TreeNode>();
   walk(doc, registry, (node, path, level, container) => {
     const item: TreeNode = {
-      key: keyOf(node, path),
+      key: keyOf(node.attrs.id, path),
       type: node.type.name,
       styled: isStyled(node),
       path,
@@ -62,7 +63,7 @@ export function deriveBlockTree(doc: PMNode, registry: BlockRegistry): TreeNode[
 export function structureKey(doc: PMNode, registry: BlockRegistry): string {
   const parts: string[] = [];
   walk(doc, registry, (node, path, level) =>
-    parts.push(`${level}:${node.type.name}:${keyOf(node, path)}${isStyled(node)}`),
+    parts.push(`${level}:${node.type.name}:${keyOf(node.attrs.id, path)}${isStyled(node)}`),
   );
   return parts.join("|");
 }
@@ -102,7 +103,7 @@ export function blockExcerpt(node: PMNode, registry: BlockRegistry): string {
 export function blockExcerpts(doc: PMNode, registry: BlockRegistry): Map<string, string> {
   const excerpts = new Map<string, string>();
   walk(doc, registry, (node, path, _level, container) => {
-    if (!container) excerpts.set(keyOf(node, path), blockExcerpt(node, registry));
+    if (!container) excerpts.set(keyOf(node.attrs.id, path), blockExcerpt(node, registry));
   });
   return excerpts;
 }
