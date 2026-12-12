@@ -40,9 +40,15 @@
       "classes": ["rubrel-width-50"]
     },
     {
-      "name": "a custom value renders nothing until custom values exist",
+      "name": "a custom value the theme allows renders as a content-named class",
       "block": "group",
       "attrs": { "style": { "dimensions": { "minHeight": "24rem" } } },
+      "classes": ["rubrel-c-5b54813c"]
+    },
+    {
+      "name": "a custom value the theme does not allow renders nothing",
+      "block": "group",
+      "attrs": { "style": { "spacing": { "padding": { "top": "2rem" } } } },
       "classes": []
     },
     {

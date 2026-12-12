@@ -1,5 +1,5 @@
 import { t } from "../../i18n";
-import { STYLE_PANELS, type PanelProps } from "./panels";
+import type { PanelProps } from "./panels";
 import { STYLE_PANEL_MODULES } from "../style-panels-module";
 import { BreakpointSwitcher } from "./style-controls";
 import { applyRenames, BASE, fromStored, toStored, type StyleValues } from "./style";
@@ -10,6 +10,20 @@ import type { BlockSchema } from "../schema";
 // The Styles tab of the inspector (ADR 0042, docs/specs/Block-styles.md section 8), a lazy chunk of
 // its own (styles-module.ts), loaded the first time the tab opens and prefetched when idle. Each
 // panel reads the stored style and writes it back through `update`, one attribute at a time.
+// The panels of the inspector's Styles tab, in the order of docs/specs/Block-styles.md section 8.
+// A panel decides for itself whether the block has anything for it (it renders nothing when none of
+// its controls is supported), so this list holds names only, and the inspector chunk does not carry
+// the feature lists.
+const STYLE_PANELS: readonly string[] = [
+  "styles",
+  "colour",
+  "typography",
+  "dimensions",
+  "border",
+  "shadow",
+  "custom",
+];
+
 export type StylesPanelProps = {
   schema: BlockSchema;
   // The block type, for its theme defaults.
@@ -21,6 +35,8 @@ export type StylesPanelProps = {
   onBreakpoint: (name: string) => void;
   // Writes attributes of the block in one step (one undo).
   update: (patch: Record<string, unknown>) => void;
+  // Whether the actor holds `styles.manage` (custom values).
+  canManage: boolean;
 };
 
 export function StylesPanel({
@@ -31,6 +47,7 @@ export function StylesPanel({
   breakpoint,
   onBreakpoint,
   update,
+  canManage,
 }: StylesPanelProps) {
   const supports: Supports = supportsOf(schema);
   const values: StyleValues = applyRenames(fromStored(attrs.style), config.renamed);
@@ -93,6 +110,7 @@ export function StylesPanel({
           align={typeof attrs.align === "string" ? attrs.align : null}
           variant={typeof attrs.variant === "string" ? attrs.variant : null}
           breakpoint={responsive ? active : BASE}
+          canManage={canManage}
           onChange={({ style, align, variant }) =>
             update({
               ...(style && { style: toStored(style) }),

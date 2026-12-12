@@ -23,4 +23,7 @@ export type BlockEditorProps = {
   // The theme's styles.json (ADR 0043), loaded on demand: the editor fetches it with its style code
   // once it is idle, so a theme without block styles costs nothing.
   loadStyles?: () => Promise<unknown>;
+  // Whether the actor holds `styles.manage` (ADR 0042): custom style values and additional CSS classes
+  // are added or changed only then. Defaults to false; resetting them is always possible.
+  canManageStyles?: boolean;
 };

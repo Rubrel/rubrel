@@ -102,6 +102,7 @@ export function Inspector({
                   onBreakpoint={onBreakpoint}
                   attrs={selected.attrs}
                   update={update}
+                  canManage={theme.canManage}
                 />
               )}
         </div>

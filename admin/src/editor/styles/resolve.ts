@@ -1,3 +1,4 @@
+import { customRule } from "./custom";
 import { breakpointNames, hasToken, isResponsive, type StylesConfig } from "./config";
 import { RULES } from "./rules";
 import { applyRenames, BASE, fromStored, valueAt, type StyleValues } from "./style";
@@ -20,7 +21,7 @@ export function presetClass(feature: keyof typeof RULES, breakpoint: string, val
 }
 
 // Whether a stored value is a preset of this theme for the feature: a token of its scale or one of
-// its keywords. Custom values (milestone 9) and unknown names are not, and render as nothing.
+// its keywords. Custom values and unknown names are not (see customClass).
 export function isPreset(config: StylesConfig, feature: keyof typeof RULES, value: string): boolean {
   const rule = RULES[feature];
   if (!rule) return false;
@@ -49,7 +50,12 @@ const variantClass = (config: StylesConfig, block: string, variant: string | nul
 // With `at`, the canvas form: the value in force at that breakpoint as one base class, no breakpoint
 // classes, because the editor's copy of the stylesheet has no media queries (section 4, "Editing per
 // breakpoint").
-function presetClasses(config: StylesConfig, style: unknown, at?: string): string[] {
+function presetClasses(
+  config: StylesConfig,
+  style: unknown,
+  at: string | undefined,
+  sink: Map<string, string> | undefined,
+): string[] {
   const values: StyleValues = applyRenames(fromStored(style), config.renamed);
   const breakpoints = breakpointNames(config);
   return FEATURES.flatMap((feature) => {
@@ -59,14 +65,35 @@ function presetClasses(config: StylesConfig, style: unknown, at?: string): strin
     if (at !== undefined) {
       const order = isResponsive(config, feature) ? [BASE, ...breakpoints] : [BASE];
       const found = valueAt(perBreakpoint, order, order.includes(at) ? at : BASE);
-      return found && isPreset(config, styled, found.value) ? [presetClass(styled, BASE, found.value)] : [];
+      if (!found) return [];
+      return isPreset(config, styled, found.value)
+        ? [presetClass(styled, BASE, found.value)]
+        : customClass(config, styled, BASE, found.value, sink);
     }
     const allowed = [BASE, ...(isResponsive(config, feature) ? breakpoints : [])];
     return allowed.flatMap((bp) => {
       const value = perBreakpoint[bp];
-      return value !== undefined && isPreset(config, styled, value) ? [presetClass(styled, bp, value)] : [];
+      if (value === undefined) return [];
+      return isPreset(config, styled, value)
+        ? [presetClass(styled, bp, value)]
+        : customClass(config, styled, bp, value, sink);
     });
   });
+}
+
+// The class of a custom value; its rule goes to `sink` (the canvas installs it), which has no media
+// queries at the base breakpoint. Without a sink (the static render) the class is still named.
+function customClass(
+  config: StylesConfig,
+  feature: keyof typeof RULES,
+  breakpoint: string,
+  value: string,
+  sink: Map<string, string> | undefined,
+): string[] {
+  const rule = customRule(config, feature, breakpoint, value, breakpoint !== BASE);
+  if (!rule) return [];
+  sink?.set(rule.class, rule.css);
+  return [rule.class];
 }
 
 const ownClasses = (value: unknown, taken: string[]): string[] =>
@@ -89,11 +116,12 @@ export function resolveClasses(
   block: string,
   attrs: BlockStyleAttrs,
   at?: string,
+  sink?: Map<string, string>,
 ): string[] {
   const align = text(attrs.align);
   const classes = [
     ...variantClass(config, block, text(attrs.variant)),
-    ...presetClasses(config, attrs.style, at),
+    ...presetClasses(config, attrs.style, at, sink),
     ...(align === "wide" || align === "full" ? [`rubrel-align-${align}`] : []),
   ];
   return [...classes, ...ownClasses(attrs.className, classes)];

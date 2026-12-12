@@ -15,21 +15,10 @@ export type PanelProps = {
   // The block style chosen (null: the theme's default one).
   variant: string | null;
   breakpoint: string;
+  // Whether the actor holds `styles.manage`: only then are custom values added or changed.
+  canManage: boolean;
   onChange: (change: { style?: StyleValues; align?: string | null; variant?: string | null }) => void;
 };
-
-// The panels of the inspector's Styles tab, in the order of docs/specs/Block-styles.md section 8.
-// A panel decides for itself whether the block has anything for it (it renders nothing when none of
-// its controls is supported), so this list holds names only, and the inspector chunk does not carry
-// the feature lists.
-export const STYLE_PANELS: readonly string[] = [
-  "styles",
-  "colour",
-  "typography",
-  "dimensions",
-  "border",
-  "shadow",
-];
 
 // Whether a block has a Styles tab: the theme's styles are loaded and the block either supports a
 // style feature (every one belongs to a panel) or has block styles of the theme's.

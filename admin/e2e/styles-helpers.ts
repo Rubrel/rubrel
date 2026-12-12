@@ -4,8 +4,8 @@ import type { Page } from "@playwright/test";
 export const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 export const group = (page: Page) => editor(page).locator('[data-block="group"]');
 
-export async function openGroupStyles(page: Page) {
-  await page.goto("/?demo=empty");
+export async function openGroupStyles(page: Page, query = "demo=empty") {
+  await page.goto(`/?${query}`);
   await editor(page).click();
   await page.keyboard.type("/group");
   await page.keyboard.press("Enter");

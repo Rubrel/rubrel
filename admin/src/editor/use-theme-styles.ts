@@ -13,6 +13,7 @@ export function useThemeStyles(
   source: StyleSource,
   breakpoint: string,
   page: RefObject<HTMLElement | null>,
+  canManage?: boolean,
 ): StylesRuntime | null {
   const [styles, setStyles] = useState<StylesRuntime | null>(null);
 
@@ -25,8 +26,15 @@ export function useThemeStyles(
         if (!current || editor.isDestroyed) return;
         const config = core.parseStylesConfig(file);
         // The editor's copy has no media queries: they would answer to the admin window's width.
-        remove = core.installSheet(core.generateCss(config, false));
-        const runtime = { config, resolve: core.resolveClasses };
+        const removeTheme = core.installSheet(core.generateCss(config, false));
+        const custom = core.createCustomSheet();
+        source.rules.clear();
+        source.update({ addRule: custom.add });
+        remove = () => {
+          removeTheme();
+          custom.remove();
+        };
+        const runtime = { config, resolve: core.resolveClasses, canManage: canManage === true };
         source.update({ runtime });
         setStyles(runtime);
         editor.view.dispatch(editor.state.tr.setMeta(STYLES_REFRESH, true));
@@ -35,9 +43,9 @@ export function useThemeStyles(
     return () => {
       current = false;
       remove?.();
-      source.update({ runtime: null });
+      source.update({ runtime: null, addRule: null });
     };
-  }, [editor, loadStyles, source]);
+  }, [editor, loadStyles, source, canManage]);
 
   useEffect(() => {
     source.update({ breakpoint });
