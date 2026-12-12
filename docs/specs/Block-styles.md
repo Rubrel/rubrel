@@ -192,7 +192,7 @@ Gutenberg has no per-breakpoint block settings: it offers fluid type sizes and a
 - **A breakpoint switcher at the top of the Styles tab.** It is a segmented control with "All sizes" (`base`) and one entry per breakpoint, titled from `styles.json` ("Tablet, 768 px and up"). It is shown only when the block has a responsive feature.
 - **Edits write to the selected breakpoint.** A control shows the value it inherits, greyed, with its origin ("from All sizes"). It also shows a small marker for each breakpoint where it has its own value. Resetting a control at a breakpoint removes only that breakpoint's key.
 - **The canvas follows the switcher.** It narrows to the breakpoint's minimum width (and back to full width for "All sizes"). It shows block styles resolved for that breakpoint as flat rules, with no media query, because media queries in the admin document respond to the admin window (ADR 0041). The resolver gives the canvas base-form classes for the values in force at the active breakpoint, and the editor's copy of the generated stylesheet leaves out the breakpoint media blocks. The theme's own media queries do not react in the canvas.
-- **The device preview of #33 is the faithful check.** With configurable breakpoints, it offers one width per breakpoint instead of a fixed three, and the switcher and the preview select the same breakpoint.
+- **The device preview of #33 is the faithful check.** With configurable breakpoints, it offers one width per breakpoint instead of a fixed three, and the switcher and the preview select the same breakpoint. Each width is the usual device width (390, 820 or 1280 px) that falls in the breakpoint's range, or else the start of the range.
 
 ## 5. Output
 
@@ -288,7 +288,7 @@ One pull request each, in order. Each cites ADR 0042 or 0043 and adds its corpus
 Decided on 2026-12-11 (the owner approved every recommendation of the first version of this plan):
 
 1. **`styles.json` is a separate file**, referenced from the `theme.json` manifest (ADR 0043).
-2. **Default breakpoints** are `md` 48rem and `lg` 64rem besides `base`, at most four. The device preview offers one width per breakpoint (to settle with #33).
+2. **Default breakpoints** are `md` 48rem and `lg` 64rem besides `base`, at most four. The device preview offers one width per breakpoint.
 3. **Custom values and CSS classes need `styles.manage`**, granted by default to the technical administrator and site administrator roles only. Custom values are off by default in every theme.
 4. **No admin overrides of breakpoints or tokens in v1**, because production is immutable. Later, a site setting merged over `styles.json`.
 5. **Hiding a block per breakpoint comes later**, as a `visibility` support, after an accessibility review.

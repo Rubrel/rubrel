@@ -1,7 +1,6 @@
 import { use, useState } from "react";
 import { registerDemoTheme } from "./demo-theme";
-import { welcomeDocument } from "./demo-theme/welcome-document";
-import { createBlockRegistry, LazyBlockEditor, type BlockDocument } from "./editor";
+import { createBlockRegistry, LazyBlockEditor, type BlockDocument, type PreviewMint } from "./editor";
 import { t } from "./i18n";
 
 // The block registry, the theme's blocks and patterns load with the editor, not with the admin
@@ -26,18 +25,30 @@ const initialDocument: BlockDocument = {
 const param = (name: string) =>
   typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(name);
 
-const startDocument = (): BlockDocument => (param("demo") === "empty" ? initialDocument : welcomeDocument());
+// The tour and the 200-block page are chunks of their own, fetched only when shown (the page suspends
+// until then).
+const demo = param("demo");
+const start =
+  demo === "empty"
+    ? null
+    : demo === "large"
+      ? import("./demo-theme/large-document").then((module) => module.largeDocument)
+      : import("./demo-theme/welcome-document").then((module) => module.welcomeDocument);
 
-// The 200-block page is code of its own, fetched only for `?demo=large` (the page suspends until then).
-const large = param("demo") === "large" ? import("./demo-theme/large-document") : null;
+// The demo has no server: `?preview=<url>` names an address answering a preview link, which the
+// end-to-end tests play.
+const preview = param("preview");
+const mint: PreviewMint | undefined = preview
+  ? () => fetch(preview, { method: "POST" }).then((response) => response.json())
+  : undefined;
 
 // The demo has no accounts, so its author holds every permission; `?styles=editor` shows the editor
 // who does not hold styles.manage (the managing editor, the editor).
 const canManage = () => param("styles") !== "editor";
 
 export default function DemoEditor() {
-  const loaded = large ? use(large) : null;
-  const [document, setDocument] = useState(() => (loaded ? loaded.largeDocument() : startDocument()));
+  const loaded = start ? use(start) : null;
+  const [document, setDocument] = useState(() => (loaded ? loaded() : initialDocument));
   return (
     <LazyBlockEditor
       value={document}
@@ -48,6 +59,7 @@ export default function DemoEditor() {
       loadStyles={loadStyles}
       loadTheme={loadTheme}
       canManageStyles={canManage()}
+      preview={mint}
     />
   );
 }
