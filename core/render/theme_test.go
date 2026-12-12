@@ -81,3 +81,10 @@ func TestServerBundlePath(t *testing.T) {
 		t.Fatalf("%+v %v", m, err)
 	}
 }
+
+func TestManifestErrorNamesTheRoot(t *testing.T) {
+	_, err := ParseManifest("theme.json", []byte(`[]`))
+	if err == nil || !strings.Contains(err.Error(), "theme.json: /:") {
+		t.Errorf("a problem at the root is shown as /: %v", err)
+	}
+}
