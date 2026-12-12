@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/render/react"
 )
 
 // Serving the theme's pages (rendering plan, milestone 6, ADR 0038): which engine, in which mode,
@@ -97,5 +99,76 @@ func TestSiteHandlerReadsTheThemeBlocks(t *testing.T) {
 	}
 	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}); err == nil || !strings.Contains(err.Error(), "theme front: blocks/x.schema.json") {
 		t.Fatalf("broken schema: %v", err)
+	}
+}
+
+func TestIntEnv(t *testing.T) {
+	for value, want := range map[string]int{"": 0, "1": 1, "1000": 1000} {
+		if got, err := intEnv(env(map[string]string{"X": value}), "X"); err != nil || got != want {
+			t.Errorf("%q: %d %v", value, got, err)
+		}
+	}
+	for _, value := range []string{"0", "-1", "1001", "two", "1.5"} {
+		if _, err := intEnv(env(map[string]string{"X": value}), "X"); err == nil || !strings.Contains(err.Error(), "from 1 to 1000") {
+			t.Errorf("%q: %v", value, err)
+		}
+	}
+}
+
+// fixtureTheme is a react theme folder whose server bundle is the supervisor's fixture renderer.
+func fixtureTheme(t *testing.T) string {
+	t.Helper()
+	dir := themeDir(t, `{"name": "fixture", "version": "1.0.0", "engine": "react", "templates": {"home": {}}}`)
+	if err := os.MkdirAll(filepath.Join(dir, "server"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	fixture, err := os.ReadFile("../../core/render/react/testdata/renderer.cjs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "server", "renderer.cjs"), fixture, 0o600); err != nil { //nolint:gosec // G703: a test's own temporary folder
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func usableNode(t *testing.T) string {
+	t.Helper()
+	node, err := react.FindNode("")
+	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatalf("Node is required in CI: %v", err)
+		}
+		t.Skipf("no usable Node: %v", err)
+	}
+	return node
+}
+
+// A react theme starts its Node pool at startup (ADR 0039); the fixture renderer stands in for a bundle.
+func TestReactThemeStartsItsPool(t *testing.T) {
+	node, dir := usableNode(t), fixtureTheme(t)
+	vars := map[string]string{themeDirEnv: dir, nodeEnv: node, processesEnv: "1", queueEnv: "2"}
+	s, err := siteHandler(t.Context(), env(vars), false, noContent{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.close()
+	if s.handler == nil || s.checks["renderer"] == nil || s.checks["renderer"](t.Context()) != "ok" {
+		t.Fatalf("a site with a healthy renderer check: %+v", s)
+	}
+}
+
+func TestReactThemeRefusesBadSettings(t *testing.T) {
+	node, dir := usableNode(t), fixtureTheme(t)
+	for name, bad := range map[string]map[string]string{
+		"processes": {processesEnv: "zero"},
+		"queue":     {queueEnv: "zero"},
+		"node":      {nodeEnv: "/does/not/exist/node"},
+	} {
+		v := map[string]string{themeDirEnv: dir, nodeEnv: node}
+		maps.Copy(v, bad)
+		if _, err := siteHandler(t.Context(), env(v), false, noContent{}); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
 	}
 }
