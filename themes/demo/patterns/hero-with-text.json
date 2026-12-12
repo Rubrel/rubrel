@@ -2,7 +2,7 @@
   "name": "demo/hero-with-text",
   "title": "Hero with text",
   "category": "Banners",
-  "description": "An opening banner followed by a short introduction.",
+  "description": "An opening banner, then an introduction.",
   "content": [
     {
       "type": "hero",

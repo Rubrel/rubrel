@@ -1028,3 +1028,21 @@ textarea.rubrel-input {
   padding: var(--space-2);
   pointer-events: none;
 }
+
+/* Pattern previews in the inserter: a page 48rem wide, seen from afar, cut after its first screen. */
+.rubrel-canvas.rubrel-preview {
+  flex: none;
+  max-block-size: 9rem;
+  margin-block-start: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  padding: 0;
+  color: var(--foreground);
+  pointer-events: none;
+}
+
+.rubrel-preview-page {
+  inline-size: 48rem;
+  padding: var(--space-4);
+  zoom: 0.3;
+}

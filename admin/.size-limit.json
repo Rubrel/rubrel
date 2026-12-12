@@ -50,6 +50,11 @@
     "limit": "0.85 kB"
   },
   {
+    "name": "Pattern previews of the inserter, with the static renderer (lazy, fetched when patterns are listed, brotli)",
+    "path": "dist/assets/PatternPreview-*.js",
+    "limit": "3 kB"
+  },
+  {
     "name": "Theme kit: block context and static EditableText, shared by the canvas and the theme's components (lazy, brotli)",
     "path": "dist/assets/theme-????????.js",
     "limit": "0.4 kB"

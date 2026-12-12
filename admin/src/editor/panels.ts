@@ -4,10 +4,13 @@ import type { MessageKey } from "../i18n";
 import type { BlockActions } from "./block-actions";
 import type { BlockMenuRequest } from "./BlockMenu";
 import type { BlockRegistry } from "./registry";
+import type { ThemeCanvas } from "./types";
 
 export type PanelProps = {
   editor: Editor;
   registry: BlockRegistry;
+  // The theme's components, once loaded (pattern previews).
+  theme: () => ThemeCanvas | null;
   actions: BlockActions;
   // Closes the panel and returns focus to the text.
   close: () => void;

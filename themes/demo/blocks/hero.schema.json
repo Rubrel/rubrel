@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:rubrel:theme:demo:block:hero",
   "title": "Hero",
-  "description": "Large opening banner with a headline, a short introduction and one call to action.",
+  "description": "Opening banner: a headline, an introduction and one call to action.",
   "type": "object",
   "properties": {
     "headline": {
