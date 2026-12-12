@@ -8,6 +8,8 @@ import {
   matchesShortcut,
 } from "./block-actions";
 import { BlockPath, BlockToolbar } from "./BlockToolbar";
+import { Appender } from "./BlockAppender";
+import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
@@ -39,6 +41,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       currentBlockExtension(registry),
       containerSelectExtension(registry),
       blockActionsExtension(actions, registry),
+      appenderExtension(registry),
     ],
     [registry, store, actions],
   );
@@ -92,6 +95,7 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
         )}
         <div>
           <EditorContent editor={editor} className="rubrel-editor-frame" />
+          {editor && <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />}
           {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
           {editor && <BlockPath editor={editor} registry={registry} />}
         </div>

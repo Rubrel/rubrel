@@ -33,23 +33,41 @@ export function SlashMenu({ store, editorElement }: { store: MenuStore; editorEl
         <p className="px-3 py-2 text-muted-foreground">{t("editor.insert.empty")}</p>
       )}
       {state.items.map((item, index) => (
-        <div
+        <MenuOption
           key={item.id}
           id={optionId(item.id)}
-          role="option"
-          aria-selected={index === state.active}
-          className="cursor-pointer rounded-sm px-3 py-2 aria-selected:bg-accent aria-selected:text-accent-foreground"
-          onMouseDown={(event) => {
-            event.preventDefault();
-            state.choose(item);
-          }}
-        >
-          <span className="block font-medium">{item.title}</span>
-          {item.description && (
-            <span className="block text-sm text-muted-foreground">{item.description}</span>
-          )}
-        </div>
+          selected={index === state.active}
+          title={item.title}
+          description={item.description}
+          onChoose={() => state.choose(item)}
+        />
       ))}
+    </div>
+  );
+}
+
+// One option of an insertion list: the `/` menu, the inserter panel and the quick inserter. A press
+// does not move the focus, which stays in the text or the search box.
+export function MenuOption(props: {
+  id: string;
+  selected: boolean;
+  title: string;
+  description?: string;
+  onChoose: () => void;
+}) {
+  return (
+    <div
+      id={props.id}
+      role="option"
+      aria-selected={props.selected}
+      className="cursor-pointer rounded-sm px-3 py-2 aria-selected:bg-accent aria-selected:text-accent-foreground"
+      onMouseDown={(event) => {
+        event.preventDefault();
+        props.onChoose();
+      }}
+    >
+      <span className="block font-medium">{props.title}</span>
+      {props.description && <span className="block text-sm text-muted-foreground">{props.description}</span>}
     </div>
   );
 }

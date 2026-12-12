@@ -42,6 +42,19 @@ export const en = {
   "editor.insert.blockquote": "Quote",
   "editor.insert.codeBlock": "Code",
   "editor.insert.horizontalRule": "Divider",
+  // Inserter panel, block appender and patterns (lot C).
+  "editor.inserter.label": "Block inserter",
+  "editor.inserter.search": "Search",
+  "editor.inserter.blocks": "Blocks",
+  "editor.inserter.patterns": "Patterns",
+  "editor.inserter.noPatterns": "No matching pattern",
+  "editor.inserter.add": "Add block",
+  "editor.inserter.browseAll": "Browse all",
+  "editor.inserter.placeholder": "Type / to choose a block",
+  "editor.category.text": "Text",
+  "editor.category.layout": "Layout",
+  "editor.category.media": "Media",
+  "editor.category.theme": "Theme",
 } as const;
 
 export type MessageKey = keyof typeof en;
