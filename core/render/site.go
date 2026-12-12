@@ -93,6 +93,11 @@ func (s *Site) build(ctx context.Context, path, nonce string, markdownRequest bo
 	if err != nil {
 		return pagecache.Item{}, err
 	}
+	return s.respond(ctx, built, status, markdownRequest)
+}
+
+// respond renders a resolved view: the entry's Markdown, or the engine's page inside the document.
+func (s *Site) respond(ctx context.Context, built Built, status int, markdownRequest bool) (pagecache.Item, error) {
 	tags := built.Tags.List()
 	if markdownRequest && built.View.Entry != nil && status == http.StatusOK {
 		text, err := s.Markdown.Fields(built.View.Entry.Fields)

@@ -113,6 +113,36 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 	return built, ErrNotFound
 }
 
+// ForEntry resolves the view of a known entry, whatever its status: the preview of a draft. The entry
+// must belong to a collection with a URL pattern and an entry template, as a published one would.
+func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (Built, error) {
+	built := Built{View: View{
+		Theme: b.Manifest.Ref(), Locale: e.Locale, Mode: Preview, Nonce: nonce,
+		Site: SiteView{DefaultLocale: content.DefaultLocale},
+	}}
+	collections, err := b.Content.Collections(ctx)
+	if err != nil {
+		return built, err
+	}
+	for _, c := range collections {
+		if c.Handle != e.Collection {
+			continue
+		}
+		pattern, ok := ParsePattern(c.URLPattern)
+		if !ok {
+			return built, fmt.Errorf("%w: the collection %s has no URL pattern, so it has no page", ErrNotFound, c.Handle)
+		}
+		template, ok := b.Manifest.EntryTemplate(c.Handle)
+		if !ok {
+			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
+		}
+		built.View.Template = template
+		built.View.Entry = entryView(e, pattern.Path(e))
+		return built, nil
+	}
+	return built, fmt.Errorf("%w: no collection %s", ErrNotFound, e.Collection)
+}
+
 // TagCollections is on every page resolved through the list of collections: a collection created
 // or re-routed can change which one owns a path.
 const TagCollections = "collections"

@@ -94,7 +94,7 @@ func TestOpenAPIIsCommittedAndServed(t *testing.T) {
 		OpenAPI string         `json:"openapi"`
 		Paths   map[string]any `json:"paths"`
 	}
-	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &served) != nil || served.OpenAPI != "3.1.0" || len(served.Paths) != 5 {
-		t.Fatalf("GET openapi.json = %d %+v, want the OpenAPI 3.1 document with 5 paths", rec.Code, served)
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &served) != nil || served.OpenAPI != "3.1.0" || len(served.Paths) != 6 {
+		t.Fatalf("GET openapi.json = %d %+v, want the OpenAPI 3.1 document with 6 paths", rec.Code, served)
 	}
 }
