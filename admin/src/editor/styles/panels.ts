@@ -7,6 +7,8 @@ import type { Feature, Supports } from "./supports";
 // changes (a new style, a new alignment, or both, in one undo step).
 export type PanelProps = {
   config: StylesConfig;
+  // The block the panel edits (its theme defaults count in the contrast check).
+  block: string;
   supports: Supports;
   values: StyleValues;
   align: string | null;
@@ -20,6 +22,16 @@ export type PanelProps = {
 export type StylePanel = { id: string; features: readonly Feature[] };
 
 export const STYLE_PANELS: readonly StylePanel[] = [
+  { id: "colour", features: ["color.text", "color.background", "color.link"] },
+  {
+    id: "typography",
+    features: [
+      "typography.fontSize",
+      "typography.lineHeight",
+      "typography.fontFamily",
+      "typography.letterCase",
+    ],
+  },
   {
     id: "dimensions",
     features: [

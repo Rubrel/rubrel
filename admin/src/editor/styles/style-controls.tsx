@@ -80,21 +80,12 @@ export function TokenSlider(props: {
           : t("editor.styles.unset")));
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="font-medium">
-          {props.label}
-        </label>
-        {props.value !== null && (
-          <button
-            type="button"
-            className="rubrel-button-secondary"
-            aria-label={t("editor.styles.reset", { control: props.label })}
-            onClick={() => props.onChange(null)}
-          >
-            ↺
-          </button>
-        )}
-      </div>
+      <ControlHeader
+        label={props.label}
+        field={id}
+        resettable={props.value !== null}
+        onReset={() => props.onChange(null)}
+      />
       <input
         id={id}
         type="range"
@@ -131,21 +122,12 @@ export function Choice(props: {
   const id = useId();
   return (
     <div role="radiogroup" aria-labelledby={id} className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2">
-        <span id={id} className="font-medium">
-          {props.label}
-        </span>
-        {props.value !== null && (
-          <button
-            type="button"
-            className="rubrel-button-secondary"
-            aria-label={t("editor.styles.reset", { control: props.label })}
-            onClick={() => props.onChange(null)}
-          >
-            ↺
-          </button>
-        )}
-      </div>
+      <ControlHeader
+        label={props.label}
+        labelId={id}
+        resettable={props.value !== null}
+        onReset={() => props.onChange(null)}
+      />
       <div className="flex gap-1">
         {props.options.map((option) => (
           <button
@@ -187,6 +169,40 @@ export function BreakpointSwitcher(props: {
           {option.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+// The title of a control and its reset button, shown when the control has a value. The title labels
+// a field (`field`, the id of the input) or names a group (`labelId`, the id the group points to).
+export function ControlHeader(props: {
+  label: string;
+  field?: string;
+  labelId?: string;
+  resettable: boolean;
+  onReset: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      {props.field ? (
+        <label htmlFor={props.field} className="font-medium">
+          {props.label}
+        </label>
+      ) : (
+        <span id={props.labelId} className="font-medium">
+          {props.label}
+        </span>
+      )}
+      {props.resettable && (
+        <button
+          type="button"
+          className="rubrel-button-secondary"
+          aria-label={t("editor.styles.reset", { control: props.label })}
+          onClick={props.onReset}
+        >
+          ↺
+        </button>
+      )}
     </div>
   );
 }

@@ -97,6 +97,7 @@ export function Inspector({
             : panels && (
                 <panels.StylesPanel
                   schema={selected.schema as BlockSchema}
+                  block={selected.type}
                   config={theme.config}
                   breakpoint={breakpoint}
                   onBreakpoint={onBreakpoint}

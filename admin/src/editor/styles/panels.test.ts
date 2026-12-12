@@ -27,6 +27,9 @@ describe("stylePanelsFor", () => {
     expect(stylePanelsFor(parseSupports({ align: ["wide"] })).map((panel) => panel.id)).toEqual([
       "dimensions",
     ]);
-    expect(stylePanelsFor(parseSupports({ color: true, shadow: true }))).toEqual([]);
+    expect(stylePanelsFor(parseSupports({ color: true, typography: true })).map((panel) => panel.id)).toEqual(
+      ["colour", "typography"],
+    );
+    expect(stylePanelsFor(parseSupports({ shadow: true }))).toEqual([]);
   });
 });

@@ -7,6 +7,10 @@ import type { ComponentType } from "react";
 type PanelModule = { Panel: ComponentType<PanelProps> };
 
 export const STYLE_PANEL_MODULES: Record<string, ReturnType<typeof lazyModule<PanelModule>>> = {
+  colour: lazyModule(() => import("./styles/ColourPanel").then((module) => ({ Panel: module.ColourPanel }))),
+  typography: lazyModule(() =>
+    import("./styles/TypographyPanel").then((module) => ({ Panel: module.TypographyPanel })),
+  ),
   dimensions: lazyModule(() =>
     import("./styles/DimensionsPanel").then((module) => ({ Panel: module.DimensionsPanel })),
   ),

@@ -12,6 +12,8 @@ import type { BlockSchema } from "../schema";
 // panel reads the stored style and writes it back through `update`, one attribute at a time.
 export type StylesPanelProps = {
   schema: BlockSchema;
+  // The block type, for its theme defaults.
+  block: string;
   config: StylesConfig;
   attrs: Record<string, unknown>;
   // The breakpoint edited ("base" is All sizes) and how the switcher changes it.
@@ -21,7 +23,15 @@ export type StylesPanelProps = {
   update: (patch: Record<string, unknown>) => void;
 };
 
-export function StylesPanel({ schema, config, attrs, breakpoint, onBreakpoint, update }: StylesPanelProps) {
+export function StylesPanel({
+  schema,
+  block,
+  config,
+  attrs,
+  breakpoint,
+  onBreakpoint,
+  update,
+}: StylesPanelProps) {
   const supports: Supports = supportsOf(schema);
   const values: StyleValues = applyRenames(fromStored(attrs.style), config.renamed);
   const features = new Set(styleFeatures(supports));
@@ -78,6 +88,7 @@ export function StylesPanel({ schema, config, attrs, breakpoint, onBreakpoint, u
             key={panel.id}
             id={panel.id}
             config={config}
+            block={block}
             supports={supports}
             values={values}
             align={typeof attrs.align === "string" ? attrs.align : null}
