@@ -6,7 +6,14 @@ import type { BlockSchema } from "../editor/schema";
 // public site and the Node renderer load only this. Themes import from "../theme", never from the editor.
 
 // What a block's component receives: its props, defaults filled in, and its children for a container.
-export type BlockProps = { attrs: Record<string, unknown>; children?: ReactNode };
+// Go resolves the block's style classes and HTML id (ADR 0042) for the server: the component prints them
+// on its root element, next to its own classes, and computes nothing.
+export type BlockProps = {
+  attrs: Record<string, unknown>;
+  children?: ReactNode;
+  className?: string;
+  id?: string;
+};
 
 // The block being rendered, set by whoever renders it (the server renderer, the editor's node view).
 export type BlockContextValue = {

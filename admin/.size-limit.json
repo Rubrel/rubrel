@@ -60,9 +60,14 @@
     "limit": "0.4 kB"
   },
   {
-    "name": "Demo theme components and stylesheet (lazy, fetched with the editor, brotli)",
+    "name": "Demo theme components (lazy, fetched with the editor, brotli)",
     "path": "dist/assets/canvas-*.js",
-    "limit": "0.7 kB"
+    "limit": "0.55 kB"
+  },
+  {
+    "name": "Demo theme stylesheet (lazy, fetched with the components, brotli)",
+    "path": "dist/assets/stylesheet-*.js",
+    "limit": "0.45 kB"
   },
   {
     "name": "Document overview panel (lazy, brotli)",

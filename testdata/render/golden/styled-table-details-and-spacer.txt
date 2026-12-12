@@ -1,0 +1,42 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <table class="rubrel-block rubrel-block-table rubrel-border-width-thin rubrel-margin-top-space-6" data-block="table" id="prices">
+      <caption>
+        "Prices"
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            "Name"
+          </th>
+          <th scope="col">
+            "Price"
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            "Rubrel"
+          </td>
+          <td>
+            "Free"
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <details class="faq rubrel-block rubrel-block-details" data-block="details" open>
+      <summary>
+        "More"
+      </summary>
+      <p>
+        "Hidden"
+      </p>
+    </details>
+    <div aria-hidden="true" class="rubrel-block rubrel-block-spacer rubrel-margin-bottom-space-2" data-block="spacer" data-height="space-8">
+    </div>
+  </article>
+</main>

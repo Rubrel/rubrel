@@ -1,0 +1,15 @@
+status: 200
+title: code fence inside code
+---
+<main>
+  <article>
+    <h1>
+      "code fence inside code"
+    </h1>
+    <pre>
+      <code class="language-go">
+        "a := 1\n```\nb"
+      </code>
+    </pre>
+  </article>
+</main>

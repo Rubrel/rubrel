@@ -1,0 +1,37 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <p class="rubrel-case-upper rubrel-font-size-md rubrel-lg-font-size-xl rubrel-margin-bottom-space-8 rubrel-margin-top-space-4">
+      "Paragraph"
+    </p>
+    <h2 class="rubrel-color-cinnabar rubrel-font-family-display rubrel-line-height-tight rubrel-link-ink" id="intro">
+      "Heading"
+    </h2>
+    <ul class="rubrel-padding-left-space-4">
+      <li>
+        <p>
+          "one"
+        </p>
+      </li>
+    </ul>
+    <ol class="rubrel-border-color-ink rubrel-border-style-dashed rubrel-border-width-thin rubrel-radius-sm" start="3">
+      <li>
+        <p>
+          "three"
+        </p>
+      </li>
+    </ol>
+    <blockquote class="pull quote rubrel-shadow-sm">
+      <p>
+        "quoted"
+      </p>
+    </blockquote>
+    <pre class="rubrel-font-size-sm">
+      <code class="language-go">
+        "x := 1"
+      </code>
+    </pre>
+  </article>
+</main>

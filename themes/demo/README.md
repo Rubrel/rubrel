@@ -22,7 +22,8 @@ A theme block is rendered by a React component (`admin/src/demo-theme/Hero.tsx`)
 used by the server renderer, the public site and the editor canvas (docs/specs/Rendering.md). It
 imports from the theme kit (`admin/src/theme`), never from the editor package:
 
-- `BlockProps`: the block's `attrs` (defaults filled in) and its `children`.
+- `BlockProps`: the block's `attrs` (defaults filled in), its `children`, and the `className` and `id` Go
+  resolved for it (ADR 0042). Page templates and the server entry import from `theme/server`.
 - `<EditableText prop="headline" as="h2" />`: where a text prop appears. Everywhere but the editor it
   renders the prop as escaped text in the chosen element (nothing when an optional prop is empty;
   without `as`, the bare text). The editor swaps in an editable region for the props marked
@@ -32,3 +33,21 @@ imports from the theme kit (`admin/src/theme`), never from the editor package:
 
 The kit's public part stays under 1 kB brotli and holds no editor code (a lint rule and
 `admin/src/theme/budget.test.ts` enforce both).
+
+`theme.json` is the theme's manifest (ADR 0038): its engine, its block folder, its style file
+(`styles.json`, ADR 0043) and its templates. To see what a template receives before the React engine
+exists, serve in local development with `RUBREL_THEME_DIR=themes/demo RUBREL_RENDER_ENGINE=debug
+RUBREL_API_UNAUTHENTICATED=allow`: every page then shows its resolved view, drafts included.
+
+## Server bundle (React engine)
+
+`npm run build:server` (in `admin/`) builds `server/renderer.cjs`: Rubrel's renderer and this theme's
+components and templates in one self-contained file, without editor code. Rubrel copies it into a
+private folder and runs it under `node --permission` (ADR 0039). It is a build output, not committed
+(`themes/*/server/` is ignored); `make theme-server` builds it, and the Go tests need it.
+Run the demo site with `RUBREL_THEME_DIR=themes/demo`. `RUBREL_NODE`, `RUBREL_RENDER_PROCESSES` and
+`RUBREL_RENDER_QUEUE` tune the Node pool.
+
+## templ version
+
+`themes/demo/templ` is the same theme in templ (ADR 0007): the page templates in `templates.templ`, the hero in `hero.templ` (its props are generated from `blocks/hero.schema.json` into `props_gen.go`), compiled with the binary and rendered without Node. `RUBREL_RENDER_ENGINE=templ` renders the theme with it, whatever its manifest says, and a manifest with `"engine": "templ"` does so too. The React goldens in `testdata/render/golden` are the reference: `go test ./themes/demo/templ` renders the whole corpus and compares. After editing a `.templ` file, run `make generate`.

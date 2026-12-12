@@ -1,0 +1,31 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "One"
+      </h2>
+      <a href="/about">
+        "Here"
+      </a>
+    </section>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "Two"
+      </h2>
+      <a href="mailto:hi@example.com">
+        "Mail"
+      </a>
+    </section>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "Three"
+      </h2>
+      <a href="#top">
+        "Anchor"
+      </a>
+    </section>
+  </article>
+</main>

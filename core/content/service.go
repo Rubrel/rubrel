@@ -30,6 +30,8 @@ type Service struct {
 	repo    Repository
 	cursors cursorSigner
 
+	onChange func(Change)
+
 	mu      sync.RWMutex
 	schemas map[schemaKey]compiledSchema // revisions are immutable, so compiled schemas never go stale
 }
@@ -53,6 +55,31 @@ func WithCursorKey(key []byte) Option {
 	return func(s *Service) { s.cursors = newCursorSigner(key) }
 }
 
+// Change says what a write changed, for the caches that must forget it (ADR 0012).
+type Change struct {
+	Collection string
+	// EntryID is empty when the whole collection changed: its URL pattern, its schema, its deletion,
+	// or its creation.
+	EntryID string
+	// Slug and Locale are the entry's, after the write (empty for a delete): a page that looked for
+	// them and found nothing is now wrong.
+	Slug, Locale string
+}
+
+// WithOnChange registers a function called after each successful write, once the repository has
+// committed it, never before: a purge that ran before the commit could let a concurrent request cache
+// the old version again. It runs on the writer's goroutine, so it must be quick.
+func WithOnChange(f func(Change)) Option {
+	return func(s *Service) { s.onChange = f }
+}
+
+func (s *Service) changed(err error, c Change) error {
+	if err == nil && s.onChange != nil {
+		s.onChange(c)
+	}
+	return err
+}
+
 // NewService returns a Service storing content in repo.
 func NewService(repo Repository, options ...Option) *Service {
 	s := &Service{repo: repo, cursors: newCursorSigner(nil), schemas: map[schemaKey]compiledSchema{}}
@@ -74,7 +101,8 @@ func (s *Service) CreateCollection(ctx context.Context, c Collection, schema jso
 	if _, err := compile(schema); err != nil {
 		return Collection{}, err
 	}
-	return s.repo.CreateCollection(ctx, c, schema)
+	created, err := s.repo.CreateCollection(ctx, c, schema)
+	return created, s.changed(err, Change{Collection: c.Handle})
 }
 
 func checkCollection(c Collection) error {
@@ -100,13 +128,14 @@ func (s *Service) UpdateCollection(ctx context.Context, c Collection) (Collectio
 	if err := checkCollection(c); err != nil {
 		return Collection{}, err
 	}
-	return s.repo.UpdateCollection(ctx, c)
+	updated, err := s.repo.UpdateCollection(ctx, c)
+	return updated, s.changed(err, Change{Collection: c.Handle})
 }
 
 // DeleteCollection deletes a collection and its schema history. It returns ErrConflict while the
 // collection still has entries, so that deleting a collection never deletes content by surprise.
 func (s *Service) DeleteCollection(ctx context.Context, handle string) error {
-	return s.repo.DeleteCollection(ctx, handle)
+	return s.changed(s.repo.DeleteCollection(ctx, handle), Change{Collection: handle})
 }
 
 // ReviseSchema publishes a new version of a collection's schema. basedOn is the version the change
@@ -116,7 +145,8 @@ func (s *Service) ReviseSchema(ctx context.Context, collection string, basedOn i
 	if _, err := compile(schema); err != nil {
 		return SchemaRevision{}, err
 	}
-	return s.repo.AddSchemaRevision(ctx, collection, basedOn, schema)
+	revision, err := s.repo.AddSchemaRevision(ctx, collection, basedOn, schema)
+	return revision, s.changed(err, Change{Collection: collection})
 }
 
 // RevertSchema undoes schema changes by publishing version `to` again as a new version, so the
@@ -126,7 +156,8 @@ func (s *Service) RevertSchema(ctx context.Context, collection string, basedOn, 
 	if err != nil {
 		return SchemaRevision{}, err
 	}
-	return s.repo.AddSchemaRevision(ctx, collection, basedOn, old.Schema)
+	revision, err := s.repo.AddSchemaRevision(ctx, collection, basedOn, old.Schema)
+	return revision, s.changed(err, Change{Collection: collection})
 }
 
 // CreateEntry validates e.Data against the collection's current schema and stores it as a draft.
@@ -143,7 +174,8 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 	}
 	e.SchemaVersion = version
 	e.Status = "draft"
-	return s.repo.CreateEntry(ctx, e)
+	created, err := s.repo.CreateEntry(ctx, e)
+	return created, s.changed(err, Change{Collection: e.Collection, EntryID: created.ID, Slug: created.Slug, Locale: created.Locale})
 }
 
 // UpdateEntry replaces an entry's data, validated against the collection's current schema; the entry
@@ -162,7 +194,8 @@ func (s *Service) UpdateEntry(ctx context.Context, e Entry) (Entry, error) {
 	if e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data); err != nil {
 		return Entry{}, err
 	}
-	return s.repo.UpdateEntry(ctx, e)
+	updated, err := s.repo.UpdateEntry(ctx, e)
+	return updated, s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale})
 }
 
 func checkEntry(e Entry) error {
@@ -276,6 +309,8 @@ type Page struct {
 	Fields Fields
 	// Next is the cursor of the next page, "" on the last page.
 	Next string
+	// Resolve is what the page was asked to compute beyond the stored data.
+	Resolve Resolve
 }
 
 // Entries lists the entries of a collection matching the ADR 0011 query parameters. A malformed query
@@ -295,7 +330,7 @@ func (s *Service) Entries(ctx context.Context, collection string, p QueryParams)
 	if err != nil {
 		return Page{}, err
 	}
-	page := Page{Fields: projection}
+	page := Page{Fields: projection, Resolve: q.Resolve}
 	if len(entries) > size {
 		entries = entries[:size]
 		page.Next = s.cursors.encode(q.Sort, entries[size-1])
@@ -322,5 +357,5 @@ func (s *Service) DeleteEntry(ctx context.Context, collection, id string) error 
 	if _, err := s.Entry(ctx, collection, id); err != nil {
 		return err
 	}
-	return s.repo.DeleteEntry(ctx, id)
+	return s.changed(s.repo.DeleteEntry(ctx, id), Change{Collection: collection, EntryID: id})
 }

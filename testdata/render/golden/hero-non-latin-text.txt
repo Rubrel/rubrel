@@ -1,0 +1,18 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "見出し — Заголовок"
+      </h2>
+      <p>
+        "مرحبا بالعالم"
+      </p>
+      <a href="https://例え.jp/パス">
+        "続きを読む"
+      </a>
+    </section>
+  </article>
+</main>

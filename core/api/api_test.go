@@ -285,3 +285,34 @@ func TestDatabaseFailuresAreInternalErrors(t *testing.T) {
 		}
 	}
 }
+
+type fakePreviews struct{ err error }
+
+func (f fakePreviews) Link(_ context.Context, e content.Entry) (api.PreviewLink, error) {
+	return api.PreviewLink{Token: "tok", URL: "/preview/tok-" + e.ID, ExpiresAt: e.UpdatedAt}, f.err
+}
+
+// A preview link is made for an entry the caller may read, and for no other (ADR 0041).
+func TestPreviewLinksThroughTheAPI(t *testing.T) {
+	db := testDB(t)
+	build := func(cfg server.Config) http.Handler {
+		cfg.Content = content.NewService(postgres.NewRepository(db))
+		return server.Handler(cfg)
+	}
+	h := build(server.Config{Authorizer: api.AllowAll{}})
+	call(t, h, http.MethodPost, "/api/v1/collections", articles)
+	id := call(t, h, http.MethodPost, entriesPath, `{"slug": "one", "data": {"title": "One", "views": 3}}`).body["id"].(string)
+	path := entriesPath + "/" + id + "/preview"
+
+	expectProblem(t, call(t, h, http.MethodPost, path, ""), http.StatusNotFound, problem.NotFound) // no theme
+	with := build(server.Config{Authorizer: api.AllowAll{}, Previews: fakePreviews{}})
+	if r := call(t, with, http.MethodPost, path, ""); r.status != http.StatusOK || r.body["url"] != "/preview/tok-"+id || r.body["token"] != nil {
+		t.Errorf("preview = %d %v", r.status, r.body)
+	}
+	expectProblem(t, call(t, with, http.MethodPost, entriesPath+"/not-a-uuid/preview", ""), http.StatusNotFound, problem.NotFound)
+	expectProblem(t, call(t, build(server.Config{Authorizer: api.AllowAll{}, Previews: fakePreviews{err: errors.New("x")}}), http.MethodPost, path, ""), http.StatusInternalServerError, problem.Internal)
+	denied := build(server.Config{Authorizer: refuse{}, Previews: fakePreviews{}})
+	if r := call(t, denied, http.MethodPost, path, ""); r.status != http.StatusNotFound && r.status != http.StatusForbidden {
+		t.Errorf("a caller who may not read may not preview: %d", r.status)
+	}
+}

@@ -1,0 +1,268 @@
+package templengine
+
+import "strconv"
+
+// The core blocks of the stored tree (ADR 0037) as templ components. They print the same elements as
+// the React engine's walker (admin/src/theme/blocks.tsx); the cross-rendering goldens check it.
+
+templ list(kids []templ.Component) {
+	for _, k := range kids {
+		@k
+	}
+}
+
+templ paragraph(s Style, kids []templ.Component) {
+	<p
+		if s.Class() != "" {
+			class={ s.Class() }
+		}
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>@list(kids)</p>
+}
+
+templ blockquote(s Style, kids []templ.Component) {
+	<blockquote
+		if s.Class() != "" {
+			class={ s.Class() }
+		}
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>@list(kids)</blockquote>
+}
+
+templ bulletList(s Style, kids []templ.Component) {
+	<ul
+		if s.Class() != "" {
+			class={ s.Class() }
+		}
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>@list(kids)</ul>
+}
+
+templ listItem(kids []templ.Component) {
+	<li>@list(kids)</li>
+}
+
+templ orderedList(s Style, start int, kids []templ.Component) {
+	if start != 1 {
+		<ol
+		if s.Class() != "" {
+			class={ s.Class() }
+		}
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	 start={ strconv.Itoa(start) }>@list(kids)</ol>
+	} else {
+		<ol
+		if s.Class() != "" {
+			class={ s.Class() }
+		}
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>@list(kids)</ol>
+	}
+}
+
+templ heading(s Style, level int, kids []templ.Component) {
+	switch level {
+		case 1:
+			<h1
+				if s.Class() != "" {
+					class={ s.Class() }
+				}
+				if s.ID != "" {
+					id={ s.ID }
+				}
+	>@list(kids)</h1>
+		case 2:
+			<h2
+				if s.Class() != "" {
+					class={ s.Class() }
+				}
+				if s.ID != "" {
+					id={ s.ID }
+				}
+	>@list(kids)</h2>
+		case 3:
+			<h3
+				if s.Class() != "" {
+					class={ s.Class() }
+				}
+				if s.ID != "" {
+					id={ s.ID }
+				}
+	>@list(kids)</h3>
+		case 4:
+			<h4
+				if s.Class() != "" {
+					class={ s.Class() }
+				}
+				if s.ID != "" {
+					id={ s.ID }
+				}
+	>@list(kids)</h4>
+		case 5:
+			<h5
+				if s.Class() != "" {
+					class={ s.Class() }
+				}
+				if s.ID != "" {
+					id={ s.ID }
+				}
+	>@list(kids)</h5>
+		default:
+			<h6
+				if s.Class() != "" {
+					class={ s.Class() }
+				}
+				if s.ID != "" {
+					id={ s.ID }
+				}
+	>@list(kids)</h6>
+	}
+}
+
+templ codeBlock(s Style, language string, kids []templ.Component) {
+	if language != "" {
+		<pre
+		if s.Class() != "" {
+			class={ s.Class() }
+		}
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	><code class={ "language-" + language }>@list(kids)</code></pre>
+	} else {
+		<pre
+		if s.Class() != "" {
+			class={ s.Class() }
+		}
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	><code>@list(kids)</code></pre>
+	}
+}
+
+templ lineBreak() {
+	<br/>
+}
+
+templ rule() {
+	<hr/>
+}
+
+// Generic is a block without a component of its own: a div that carries the block's props as data
+// attributes, as the editor draws it.
+templ Generic(name, title string, attrs templ.Attributes, s Style, children templ.Component) {
+	<div { attrs... } data-block={ name } data-label={ title } class={ s.ClassWith("rubrel-block rubrel-block-" + name) }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>
+		@children
+	</div>
+}
+
+// The core blocks whose meaning needs real elements (the editor's core-components.tsx): a table, a
+// disclosure, a link, a spacer. Their output is the React walker's, byte for byte once normalized.
+
+templ tableBlock(n *Node, s Style, caption string, header bool, head []templ.Component, rows [][]templ.Component) {
+	<table
+		data-block="table"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-table") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>
+		if caption != "" {
+			<caption>{ caption }</caption>
+		}
+		if header {
+			<thead>
+				<tr>
+					for _, cell := range head {
+						<th scope="col">@cell</th>
+					}
+				</tr>
+			</thead>
+		}
+		<tbody>
+			for _, row := range rows {
+				<tr>
+					for _, cell := range row {
+						<td>@cell</td>
+					}
+				</tr>
+			}
+		</tbody>
+	</table>
+}
+
+templ detailsBlock(n *Node, s Style, summary string, open bool, kids templ.Component) {
+	<details
+		data-block="details"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-details") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		if open {
+			open
+		}
+	>
+		<summary>{ summary }</summary>
+		@kids
+	</details>
+}
+
+templ buttonBlock(n *Node, s Style, href string, newTab bool, variant string, kids templ.Component) {
+	<div
+		data-block="button"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-button") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		if variant != "" {
+			data-variant={ variant }
+		}
+	>
+		if href != "" && newTab {
+			<a href={ templ.SafeURL(href) } target="_blank" rel="noopener noreferrer">@kids</a>
+		} else if href != "" {
+			<a href={ templ.SafeURL(href) }>@kids</a>
+		} else {
+			<span>@kids</span>
+		}
+	</div>
+}
+
+templ spacerBlock(n *Node, s Style, height string) {
+	<div
+		data-block="spacer"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-spacer") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		data-height={ height }
+		aria-hidden="true"
+	></div>
+}

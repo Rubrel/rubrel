@@ -277,3 +277,46 @@ func (m *memoryRepo) DeleteEntry(_ context.Context, id string) error {
 	delete(m.entries, id)
 	return nil
 }
+
+// ADR 0012: caches forget what a write changed, after it committed and only if it succeeded.
+func TestWritesReportWhatChanged(t *testing.T) {
+	repo := &memoryRepo{collections: map[string]Collection{}, revisions: map[string][]SchemaRevision{}, entries: map[string]Entry{}}
+	var changes []Change
+	s := NewService(repo, WithOnChange(func(c Change) { changes = append(changes, c) }))
+	ctx := t.Context()
+	if _, err := s.CreateCollection(ctx, Collection{Handle: "articles", Name: "Articles"}, json.RawMessage(articleSchema)); err != nil {
+		t.Fatal(err)
+	}
+	e, err := s.CreateEntry(ctx, Entry{Collection: "articles", Slug: "a", Data: json.RawMessage(`{"title": "A"}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpdateEntry(ctx, Entry{Collection: "articles", ID: e.ID, Data: json.RawMessage(`{"title": "B"}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpdateCollection(ctx, Collection{Handle: "articles", Name: "Posts"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ReviseSchema(ctx, "articles", 1, json.RawMessage(`{"type": "object"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RevertSchema(ctx, "articles", 2, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteEntry(ctx, "articles", e.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteCollection(ctx, "articles"); err != nil {
+		t.Fatal(err)
+	}
+	entry := Change{Collection: "articles", EntryID: e.ID, Slug: "a", Locale: e.Locale}
+	collection := Change{Collection: "articles"}
+	want := []Change{collection, entry, entry, collection, collection, collection, {Collection: "articles", EntryID: e.ID}, collection}
+	if !slices.Equal(changes, want) {
+		t.Errorf("changes %v, want %v", changes, want)
+	}
+	before := len(changes)
+	if _, err := s.UpdateEntry(ctx, Entry{Collection: "articles", ID: "nope", Slug: "x"}); err == nil || len(changes) != before {
+		t.Errorf("a failed write reports nothing: %v, %d changes", err, len(changes)-before)
+	}
+}

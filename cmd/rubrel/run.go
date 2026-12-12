@@ -15,6 +15,9 @@ import (
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/preview"
+	"github.com/rubrel/rubrel/core/render"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -67,7 +70,11 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if cursorKey == "" {
 		slog.Warn(cursorKeyEnv + " is not set: pagination cursors stop working when the server restarts")
 	}
-	cfg := serverConfig(db, cursorKey, open)
+	cfg, closeSite, err := assemble(ctx, getenv, db, cursorKey, open)
+	if err != nil {
+		return err
+	}
+	defer closeSite()
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return err
@@ -76,11 +83,68 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	return server.Serve(ctx, listener, server.Handler(cfg))
 }
 
+// assemble wires everything the server serves: the API on its services, the theme's pages and the
+// styles that both read, and the device preview. The returned function stops what the theme started.
+func assemble(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool) (server.Config, func(), error) {
+	// Pages are cached by tag and purged once a write has committed (ADR 0012).
+	cache := pagecache.New(pagecache.Config{})
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
+	if err != nil {
+		return server.Config{}, nil, err
+	}
+	cfg.Site, cfg.Checks = pages.handler, pages.checks
+	attachStyles(&cfg, pages)
+	attachPreview(&cfg, pages, getenv(previewKeyEnv))
+	return cfg, func() {
+		if pages.close != nil {
+			pages.close()
+		}
+	}, nil
+}
+
+// attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against
+// it, so the `styles.manage` guard acts on real content, and `resolve=styles` and /theme/styles answer
+// with it. A theme without a style file leaves the guard off, as it has nothing to check against.
+func attachStyles(cfg *server.Config, pages site) {
+	if pages.styles != nil {
+		cfg.Styles = pages.styles.Config
+	}
+}
+
+// previewKeyEnv signs preview links. Unset, a random key is used and links stop working at restart,
+// which a link that lives minutes survives.
+const previewKeyEnv = "RUBREL_PREVIEW_KEY"
+
+// attachPreview turns on the device preview (ADR 0041): the token-only /preview/ pages of an engine
+// theme, and the links that open them, or the headless theme's preview URL.
+func attachPreview(cfg *server.Config, pages site, key string) {
+	if pages.previewer == nil {
+		return
+	}
+	signer := preview.NewSigner([]byte(key), 0)
+	pages.previewer.Signer = signer
+	cfg.Previews = previewLinks{pages.previewer}
+	if pages.preview != nil {
+		pages.preview.Signer, pages.preview.Entries = signer, cfg.Content
+		cfg.Preview = pages.preview
+	}
+}
+
+// previewLinks adapts the renderer's links to the API's.
+type previewLinks struct{ p *render.Previewer }
+
+func (l previewLinks) Link(ctx context.Context, e content.Entry) (api.PreviewLink, error) {
+	link, err := l.p.Link(ctx, e)
+	return api.PreviewLink{Token: link.Token, URL: link.URL, ExpiresAt: link.ExpiresAt}, err
+}
+
 // serverConfig wires the services on the database: API tokens (ADR 0013), or no check at all when the
 // API is explicitly open for local development.
-func serverConfig(db *database.Pool, cursorKey string, open bool) server.Config {
+func serverConfig(db *database.Pool, cursorKey string, open bool, options ...content.Option) server.Config {
+	options = append([]content.Option{content.WithCursorKey([]byte(cursorKey))}, options...)
 	cfg := server.Config{
-		Content: content.NewService(postgres.NewRepository(db), content.WithCursorKey([]byte(cursorKey))),
+		Content: content.NewService(postgres.NewRepository(db), options...),
 	}
 	if open {
 		cfg.Authorizer = api.AllowAll{}
