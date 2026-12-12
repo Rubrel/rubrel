@@ -77,3 +77,29 @@ test("a failed link can be asked for again", async ({ page }) => {
   await panel.getByRole("button", { name: "Try again" }).click();
   await expect(panel.locator("iframe")).toHaveAttribute("src", "/demo-page/2");
 });
+
+// Rendering.md section 7: the preview refreshes within a second of the last keystroke. Measured in the
+// page, from the keystroke to the load of the new frame.
+test("the preview refreshes within a second of the last keystroke", async ({ page }) => {
+  await serve(page);
+  const panel = await open(page, "&preview=/demo-mint");
+  await expect(panel.locator("iframe")).toHaveAttribute("src", "/demo-page/1");
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("textbox", { name: "Content" }).click();
+  await page.evaluate(() => {
+    let typed = 0;
+    document.addEventListener("keydown", (event) => (typed = event.timeStamp), true);
+    document.addEventListener(
+      "load",
+      (event) => {
+        if ((event.target as Element).matches("iframe[src='/demo-page/2']"))
+          (window as unknown as { refresh: number }).refresh = performance.now() - typed;
+      },
+      true,
+    );
+  });
+  await page.keyboard.type("Hello");
+  const refresh = () => page.evaluate(() => (window as unknown as { refresh?: number }).refresh ?? null);
+  await expect.poll(refresh).not.toBeNull();
+  expect(await refresh()).toBeLessThan(1000);
+});
