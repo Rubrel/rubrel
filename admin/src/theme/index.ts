@@ -10,4 +10,5 @@ export {
   type Editing,
   type RegionProps,
 } from "./block-context";
-export { BlockScope, EditableText, type EditableTextProps, type EditableTag } from "./editable";
+export { EditableText, type EditableTextProps, type EditableTag } from "./editable";
+// BlockScope is for renderers, not themes: import it from ./block-scope, which brings the static drawing.

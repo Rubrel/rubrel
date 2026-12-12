@@ -1,5 +1,6 @@
 import { Component, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { BlockScope, EditingContext, type Editing } from "../theme";
+import { EditingContext, type Editing } from "../theme";
+import { BlockScope } from "../theme/block-scope";
 import { summary } from "./nodes";
 import type { MountInput } from "./theme-views";
 
@@ -48,7 +49,10 @@ const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]
 function Inert({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    box.current?.querySelectorAll(FOCUSABLE).forEach((element) => element.setAttribute("tabindex", "-1"));
+    box.current?.querySelectorAll(FOCUSABLE).forEach((element) => {
+      // The links typed in a rich region are the text view's own nodes: it keeps them as they are.
+      if (!element.closest("[data-rich]")) element.setAttribute("tabindex", "-1");
+    });
   });
   return (
     <div ref={box} style={{ display: "contents" }}>
@@ -62,18 +66,25 @@ export function ThemeBlock({
   input,
 }: {
   attrs: Record<string, unknown>;
-  input: Pick<MountInput, "schema" | "Component" | "Region" | "view" | "getPos" | "onFailedChange">;
+  input: Pick<
+    MountInput,
+    "schema" | "Component" | "Region" | "RichRegion" | "view" | "getPos" | "onFailedChange"
+  >;
 }) {
   const { schema, Component: Block } = input;
   // The editing context of the block: which props are typed in place, and the region that does it. One
   // per mounted block, so the regions keep their identity (and their focus) across renders.
   const editing = useMemo<Editing | null>(() => {
-    const { Region, view, getPos } = input;
+    const { Region, RichRegion, view, getPos } = input;
     if (!Region) return null;
     const host = { view, getPos };
     return {
       inline: (prop) => schema.properties?.[prop]?.["x-rubrel-inline"] !== undefined,
-      Region: (props) => <Region {...props} host={host} />,
+      Region: (props) => {
+        const rich = schema.properties?.[props.prop]?.["x-rubrel-inline"] === "rich";
+        const Editable = rich && RichRegion ? RichRegion : Region;
+        return <Editable {...props} host={host} />;
+      },
     };
   }, [input, schema]);
   return (

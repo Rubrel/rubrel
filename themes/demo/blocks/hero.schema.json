@@ -14,13 +14,12 @@
       "x-rubrel-inline": "text"
     },
     "intro": {
-      "type": "string",
+      "$ref": "urn:rubrel:schema:inline-rich",
       "title": "Introduction",
       "description": "One or two sentences under the headline.",
       "maxLength": 400,
-      "default": "",
-      "x-rubrel-widget": "textarea",
-      "x-rubrel-markdown": "paragraph"
+      "x-rubrel-markdown": "paragraph",
+      "x-rubrel-inline": "rich"
     },
     "ctaLabel": {
       "type": "string",

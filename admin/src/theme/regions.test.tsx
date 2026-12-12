@@ -5,7 +5,8 @@ import { demoComponents } from "../demo-theme/components";
 import { createBlockRegistry } from "../editor/registry";
 import { hasInlineProps, parseBlockSchema } from "../editor/schema";
 import { defaultProps } from "../editor/schema";
-import { BlockScope, EditingContext, type BlockProps, type Editing } from ".";
+import { BlockScope } from "./block-scope";
+import { EditingContext, type BlockProps, type Editing } from ".";
 
 // Spec: ADR-0040 ("a test renders each block in a probing context and fails if an inline prop has no
 // region, or has two"; "a block whose schema has inline props must have a component").
@@ -79,8 +80,12 @@ describe("x-rubrel-inline in the block schema", () => {
     ["an unknown kind", { "x-rubrel-inline": "html" }, "unknown x-rubrel-inline"],
     ["a boolean", { "x-rubrel-inline": true }, "unknown x-rubrel-inline"],
     ["an enum", { "x-rubrel-inline": "text", enum: ["a"] }, "no enum"],
-    ["a link", { "x-rubrel-inline": "text", format: "uri" }, "no enum, format or token"],
-    ["a textarea widget", { "x-rubrel-inline": "text", "x-rubrel-widget": "textarea" }, "replaces"],
+    ["a link", { "x-rubrel-inline": "text", format: "uri" }, "no enum, format, token or widget"],
+    [
+      "a textarea widget",
+      { "x-rubrel-inline": "text", "x-rubrel-widget": "textarea" },
+      "format, token or widget",
+    ],
   ])("rejects %s", (_name, property, message) => {
     expect(() => parseBlockSchema(prop(property))).toThrow(message);
   });
@@ -88,6 +93,6 @@ describe("x-rubrel-inline in the block schema", () => {
   it("rejects it on a prop that is not a string", () => {
     const raw = prop({ "x-rubrel-inline": "text" });
     raw.properties.a.type = "number";
-    expect(() => parseBlockSchema(raw)).toThrow("needs a string");
+    expect(() => parseBlockSchema(raw)).toThrow("takes a text");
   });
 });

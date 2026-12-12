@@ -59,7 +59,13 @@
   outline: 2px solid var(--ring);
 }
 
-.rubrel-editor [data-rubrel-region]:empty::before {
+/* A rich region keeps its spaces, and holds a placeholder line break while empty. */
+.rubrel-editor [data-rubrel-region][data-rich] {
+  white-space: pre-wrap;
+}
+
+.rubrel-editor [data-rubrel-region]:empty::before,
+.rubrel-editor [data-rubrel-region][data-empty]::before {
   content: attr(data-placeholder);
   opacity: 0.55;
 }

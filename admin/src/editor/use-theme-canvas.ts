@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { BlockRegistry } from "./registry";
-import { hasInlineProps } from "./schema";
-import { THEME_CANVAS, THEME_CSS, THEME_REGION } from "./theme-canvas-module";
+import { hasInlineProps, hasRichProps } from "./schema";
+import { THEME_CANVAS, THEME_CSS, THEME_REGION, THEME_RICH } from "./theme-canvas-module";
 import type { ThemeViews } from "./theme-views";
 import type { ThemeCanvas } from "./types";
 
@@ -18,11 +18,18 @@ export function useThemeCanvas(
     let current = true;
     let removeCss: (() => void) | undefined;
     const regions = registry.list().some(hasInlineProps);
-    Promise.all([THEME_CANVAS.load(), load(), regions ? THEME_REGION.load() : null, THEME_CSS.load()])
-      .then(([canvas, theme, region, css]) => {
+    const rich = registry.list().some(hasRichProps);
+    Promise.all([
+      THEME_CANVAS.load(),
+      load(),
+      regions ? THEME_REGION.load() : null,
+      THEME_CSS.load(),
+      rich ? THEME_RICH.load() : null,
+    ])
+      .then(([canvas, theme, region, css, richRegion]) => {
         if (!current) return;
         if (theme.css) removeCss = css.installThemeCss(theme.css);
-        views.ready(canvas, theme, region?.default ?? null);
+        views.ready(canvas, theme, region?.default ?? null, richRegion?.default);
       })
       // A theme that fails to load leaves the summaries: the editor works without its preview.
       .catch((error: unknown) => console.error("The theme's blocks could not be loaded:", error));

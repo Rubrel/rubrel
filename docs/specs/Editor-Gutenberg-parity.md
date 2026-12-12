@@ -54,7 +54,7 @@ Notes on inline formatting (lot B):
 | Columns with count, layouts and widths                    | Done    | Schema `x-rubrel.layouts`                                |
 | Group and section                                         | Done    | Core schemas                                             |
 | Theme blocks from JSON Schema                             | Done    | Demo theme `hero`, shown as the theme renders it (ADR 0041) |
-| Theme block text typed in the page (C3)                   | Done    | `x-rubrel-inline: "text"` (ADR 0040): hero headline and button label; the introduction waits for `"rich"` |
+| Theme block text typed in the page (C3)                   | Done    | `x-rubrel-inline: "text"` (ADR 0040): hero headline, introduction and button label; `"rich"` adds bold, italic, code and links |
 | Table                                                     | Done    | Header row, caption, rows and columns; GFM in Markdown   |
 | Buttons                                                   | Done    | Labels typed in place; link from the toolbar (C20)        |
 | Spacer                                                    | Done    | Theme spacing tokens; left out of Markdown               |

@@ -35,6 +35,16 @@ const validNumber = (property: PropertySchema, value: unknown) =>
   value >= (property.minimum ?? -Infinity) &&
   value <= (property.maximum ?? Infinity);
 
+// Rich text is a list of text nodes, its links held to safeUrl like those of the document. Checked here
+// rather than with the reader of rich text, which this chunk does not carry.
+const validRich = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every(
+    (node: BlockDocument | null) =>
+      node?.type === "text" &&
+      (node.marks ?? []).every((mark) => mark.type !== "link" || safeUrl(mark.attrs?.href) !== null),
+  );
+
 const validString = (property: PropertySchema, value: unknown) =>
   typeof value === "string" &&
   value.length <= (property.maxLength ?? Infinity) &&
@@ -44,6 +54,7 @@ const validString = (property: PropertySchema, value: unknown) =>
 // A prop value a block's schema accepts; null stands for the default.
 function validValue(property: PropertySchema, value: unknown): boolean {
   if (value === null) return true;
+  if (property["x-rubrel-inline"] === "rich") return validRich(value);
   if (property.enum) return property.enum.includes(value as string | number);
   if (property.type === "boolean") return typeof value === "boolean";
   return property.type === "string" ? validString(property, value) : validNumber(property, value);

@@ -1,9 +1,12 @@
-import type { BlockSchema } from "./schema";
+import { escapeMarkdown as escape, richMarkdown } from "./rich-markdown";
+import type { BlockSchema, MarkdownRole } from "./schema";
 import { safeUrl } from "./safe-url";
 import type { BlockDocument } from "./types";
 
-// Characters that would change the meaning of a prop's text once inside Markdown.
-const escape = (text: string) => text.replace(/([\\`*_[\]<>#|])/g, "\\$1");
+const richPart = (role: MarkdownRole, value: unknown) => {
+  const markdown = richMarkdown(value);
+  return markdown !== "" && role === "heading" ? `## ${markdown}` : markdown;
+};
 
 // Markdown of a block's props, for agents and `Accept: text/markdown` (ADR 0022). Only props marked
 // with x-rubrel-markdown are exported: presentation props (tone, width) carry no meaning. `label` is
@@ -18,6 +21,10 @@ export function leafMarkdown(
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     const value = attrs[key];
     const role = property["x-rubrel-markdown"];
+    if (role && Array.isArray(value)) {
+      parts.push(richPart(role, value));
+      continue;
+    }
     if (!role || typeof value !== "string" || value.trim() === "") continue;
     if (role === "heading") parts.push(`## ${escape(value.trim())}`);
     if (role === "paragraph") parts.push(escape(value.trim()));
