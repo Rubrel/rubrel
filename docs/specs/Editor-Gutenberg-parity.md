@@ -83,12 +83,12 @@ Notes on inline formatting (lot B):
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
 | Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; move, group, remove (C2); menu, duplicate, copy, cut, drag (K3) |
 | Block locking                                              | Later   | Roles and permissions (ADR 0013)                        |
-| Block styles and variations                                | Later   | Theme styles (ADR 0042, 0043); variations are patterns  |
+| Block styles and variations                                | Done    | Styles tab grid (ADR 0042, 0043); variations are patterns |
 | Copy styles, paste styles                                  | Later   | Block options menu (ADR 0042)                           |
 | Spacing and dimensions panel (Dimensions)                  | Done    | Styles tab, theme presets (ADR 0042, 0043)              |
 | Values per screen size (breakpoint switcher)               | Done    | Styles tab, canvas follows the breakpoint (ADR 0042)    |
 | Border, radius and shadow panels                           | Done    | Styles tab, theme presets (ADR 0042, 0043)              |
-| HTML anchor, additional CSS classes                        | Later   | Advanced section, validated (ADR 0042)                  |
+| HTML anchor, additional CSS classes                        | Done    | Advanced section, validated (ADR 0042)                  |
 | Per-breakpoint block styles (not in Gutenberg)             | Later   | Breakpoints from `styles.json` (ADR 0042, 0043)         |
 | Rename blocks in the list view                             | Later   | After D                                                 |
 | Block menu from a right-click, list view rows, Shift+F10   | Done    | One lazy menu, at the pointer or the caret (K3, note 5) |

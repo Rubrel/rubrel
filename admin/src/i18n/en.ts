@@ -57,6 +57,18 @@ export const en = {
   "editor.inspector.close": "Close settings",
   "editor.inspector.section": "Settings",
   "editor.inspector.styles": "Styles",
+  "editor.advanced.title": "Advanced",
+  "editor.advanced.anchor": "HTML anchor",
+  "editor.advanced.anchor.help":
+    "Lowercase letters, digits and hyphens, starting with a letter, up to 60 characters. Unique on this page.",
+  "editor.advanced.anchor.invalid":
+    "Use lowercase letters, digits and hyphens, starting with a letter (up to 60 characters).",
+  "editor.advanced.anchor.taken": "Another block on this page already uses this anchor.",
+  "editor.advanced.classes": "Additional CSS classes",
+  "editor.advanced.classes.help":
+    "Up to {max} classes separated by spaces: letters, digits, hyphens and underscores, starting with a letter. Names starting with rubrel- are reserved.",
+  "editor.advanced.classes.invalid": '"{name}" is not a valid class name.',
+  "editor.advanced.classes.many": "Use at most {max} classes.",
   "editor.styles.variants": "Styles",
   "editor.styles.variants.group": "Block style",
   "editor.styles.variants.stale": 'Style "{name}" is not in this theme any more.',
