@@ -100,6 +100,11 @@
     "limit": "0.4 kB"
   },
   {
+    "name": "Custom values panel (lazy, brotli)",
+    "path": "dist/assets/CustomPanel-*.js",
+    "limit": "1.15 kB"
+  },
+  {
     "name": "Style file reader shared by the style code and the panels (lazy, brotli)",
     "path": "dist/assets/config-*.js",
     "limit": "0.72 kB"

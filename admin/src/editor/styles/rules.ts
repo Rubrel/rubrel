@@ -53,6 +53,33 @@ export const RULES: Partial<Record<Feature, Rule>> = {
   shadow: rule("shadow", ["box-shadow"], { scale: "shadow" }),
 };
 
+// The features that take custom values, with the group of styles.json "custom" that switches them on
+// (core/styles style.go styleRules): colours take a hexadecimal colour, the others a length.
+export const CUSTOM: Partial<Record<Feature, { group: string; color?: boolean }>> = {
+  ...Object.fromEntries(
+    ["padding.top", "padding.right", "padding.bottom", "padding.left"].map((k) => [
+      `spacing.${k}`,
+      { group: "spacing" },
+    ]),
+  ),
+  ...Object.fromEntries(
+    ["margin.top", "margin.right", "margin.bottom", "margin.left"].map((k) => [
+      `spacing.${k}`,
+      { group: "spacing" },
+    ]),
+  ),
+  "spacing.blockGap": { group: "spacing" },
+  "dimensions.minHeight": { group: "dimensions" },
+  "dimensions.width": { group: "dimensions" },
+  "typography.fontSize": { group: "typography" },
+  "color.text": { group: "color", color: true },
+  "color.background": { group: "color", color: true },
+  "color.link": { group: "color", color: true },
+  "border.width": { group: "border" },
+  "border.color": { group: "border", color: true },
+  "border.radius": { group: "border" },
+};
+
 // Keywords whose CSS differs from the stored word.
 export const KEYWORD_CSS: Record<string, string> = { upper: "uppercase", lower: "lowercase" };
 

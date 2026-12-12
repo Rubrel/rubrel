@@ -28,6 +28,11 @@ const startDocument = (): BlockDocument => {
   return welcomeDocument();
 };
 
+// The demo has no accounts, so its author holds every permission; `?styles=editor` shows the editor
+// who does not hold styles.manage (the managing editor, the editor).
+const canManage = () =>
+  typeof window === "undefined" || new URLSearchParams(window.location.search).get("styles") !== "editor";
+
 export default function DemoEditor() {
   const [document, setDocument] = useState(startDocument);
   return (
@@ -38,6 +43,7 @@ export default function DemoEditor() {
       registry={registry}
       title={t("app.demoTitle")}
       loadStyles={loadStyles}
+      canManageStyles={canManage()}
     />
   );
 }

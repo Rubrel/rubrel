@@ -116,6 +116,7 @@ export default function BlockEditor({
   title,
   back,
   loadStyles,
+  canManageStyles,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -177,7 +178,7 @@ export default function BlockEditor({
   // read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
-  const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef);
+  const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
 
   const toggleSettings = () => {
     setSettings(!settings);

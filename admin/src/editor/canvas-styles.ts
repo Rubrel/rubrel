@@ -13,7 +13,15 @@ import type { BlockRegistry } from "./registry";
 
 export type StylesRuntime = {
   config: StylesConfig;
-  resolve: (config: StylesConfig, block: string, attrs: Record<string, unknown>, at?: string) => string[];
+  // Whether the actor holds `styles.manage` (custom values and classes are added only then).
+  canManage: boolean;
+  resolve: (
+    config: StylesConfig,
+    block: string,
+    attrs: Record<string, unknown>,
+    at?: string,
+    sink?: Map<string, string>,
+  ) => string[];
 };
 
 // What the canvas reads when it decorates: the theme's styles once loaded, and the breakpoint the
@@ -21,13 +29,18 @@ export type StylesRuntime = {
 export type StyleSource = {
   runtime: StylesRuntime | null;
   breakpoint: string;
-  update: (change: Partial<Pick<StyleSource, "runtime" | "breakpoint">>) => void;
+  // Adds the rule of a custom value to the page; the rules already added, by class.
+  addRule: ((css: string) => void) | null;
+  rules: Map<string, string>;
+  update: (change: Partial<Pick<StyleSource, "runtime" | "breakpoint" | "addRule">>) => void;
 };
 
 export function createStyleSource(): StyleSource {
   const source: StyleSource = {
     runtime: null,
     breakpoint: "base",
+    addRule: null,
+    rules: new Map(),
     update: (change) => Object.assign(source, change),
   };
   return source;
@@ -52,15 +65,27 @@ function typedText(tr: Transaction): boolean {
   });
 }
 
-function decorate(doc: PMNode, registry: BlockRegistry, runtime: StylesRuntime, at: string): DecorationSet {
+function decorate(
+  doc: PMNode,
+  registry: BlockRegistry,
+  source: StyleSource,
+  runtime: StylesRuntime,
+): DecorationSet {
   const decorations: Decoration[] = [];
+  const found = new Map<string, string>();
   doc.descendants((node, pos) => {
     if (!registry.get(node.type.name)) return node.isBlock && !node.isTextblock;
-    const classes = runtime.resolve(runtime.config, node.type.name, node.attrs, at);
+    const classes = runtime.resolve(runtime.config, node.type.name, node.attrs, source.breakpoint, found);
     if (classes.length > 0)
       decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes.join(" ") }));
     return true;
   });
+  // A custom value's rule joins the page the first time a block uses it.
+  for (const [name, css] of found) {
+    if (source.rules.has(name)) continue;
+    source.rules.set(name, css);
+    source.addRule?.(css);
+  }
   return DecorationSet.create(doc, decorations);
 }
 
@@ -73,15 +98,13 @@ export function canvasStylesExtension(registry: BlockRegistry, source: StyleSour
           key: STYLES_REFRESH,
           state: {
             init: (_config, state) =>
-              source.runtime
-                ? decorate(state.doc, registry, source.runtime, source.breakpoint)
-                : DecorationSet.empty,
+              source.runtime ? decorate(state.doc, registry, source, source.runtime) : DecorationSet.empty,
             apply(tr, set, _old, state) {
               if (!source.runtime) return DecorationSet.empty;
               if (!tr.docChanged && !tr.getMeta(STYLES_REFRESH)) return set;
               if (tr.docChanged && !tr.getMeta(STYLES_REFRESH) && typedText(tr))
                 return set.map(tr.mapping, tr.doc);
-              return decorate(state.doc, registry, source.runtime, source.breakpoint);
+              return decorate(state.doc, registry, source, source.runtime);
             },
           },
           props: { decorations: (state) => STYLES_REFRESH.getState(state) },

@@ -10,6 +10,7 @@ func TestParsePermission(t *testing.T) {
 		"terms:tags.update":       {Resource: "terms", Qualifier: "tags", Action: Update},
 		"assets.delete":           {Resource: "assets", Action: Delete},
 		"settings.manage":         {Resource: "settings", Action: Manage},
+		"styles.manage":           {Resource: "styles", Action: Manage},
 	}
 	for s, want := range valid {
 		got, err := ParsePermission(s)
@@ -37,7 +38,7 @@ func TestForbiddenToTokens(t *testing.T) {
 	cases := map[string]bool{
 		"entries:pages.read": false, "entries:articles.update": false, "assets.create": false, "agents.read": false,
 		"entries:articles.publish": true, "assets.delete": true, "users.read": true, "settings.read": true,
-		"schema.read": true, "extensions.manage": true,
+		"schema.read": true, "extensions.manage": true, "styles.manage": true,
 	}
 	for s, want := range cases {
 		p, err := ParsePermission(s)
