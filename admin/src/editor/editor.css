@@ -177,3 +177,115 @@
   font-family: var(--font-mono);
   font-size: var(--text-code);
 }
+
+/* Content blocks (lot E): table, buttons, details, spacer. */
+.rubrel-editor .rubrel-block-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.rubrel-editor .rubrel-block-table td {
+  border: 1px solid var(--border);
+  padding: var(--space-1) var(--space-2);
+  vertical-align: top;
+  min-inline-size: var(--space-8);
+}
+
+.rubrel-editor .rubrel-block-table[data-header-row="true"] tr:first-child td {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.rubrel-editor .rubrel-block-table:not([data-caption=""])::after {
+  content: attr(data-caption);
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-overline);
+  text-align: center;
+}
+
+.rubrel-editor .rubrel-block-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rubrel-editor .rubrel-block-buttons[data-justification="center"] {
+  justify-content: center;
+}
+
+.rubrel-editor .rubrel-block-buttons[data-justification="end"] {
+  justify-content: flex-end;
+}
+
+.rubrel-editor .rubrel-block-buttons[data-justification="space-between"] {
+  justify-content: space-between;
+}
+
+.rubrel-editor .rubrel-block-buttons[data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* A button looks like a button; its label is typed in it. */
+.rubrel-editor .rubrel-block-button {
+  margin: 0;
+  min-inline-size: var(--space-9);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-4);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+}
+
+.rubrel-editor .rubrel-block-button::before {
+  content: none;
+}
+
+.rubrel-editor .rubrel-block-button[data-variant="secondary"] {
+  border-color: var(--secondary);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.rubrel-editor .rubrel-block-button[data-variant="outline"] {
+  background: transparent;
+  color: var(--foreground);
+}
+
+/* Details: always open while editing; the summary is shown above the content. */
+.rubrel-editor .rubrel-block-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.rubrel-editor .rubrel-block-details::after {
+  content: "▸ " attr(data-summary);
+  order: -1;
+  margin-block-end: var(--space-2);
+  font-weight: 600;
+}
+
+.rubrel-editor .rubrel-block-spacer {
+  --spacer: var(--space-8);
+  block-size: calc(var(--spacer) + 2 * var(--space-3));
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-4"] {
+  --spacer: var(--space-4);
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-6"] {
+  --spacer: var(--space-6);
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-7"] {
+  --spacer: var(--space-7);
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-9"] {
+  --spacer: var(--space-9);
+}
