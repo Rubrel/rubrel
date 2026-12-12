@@ -27,6 +27,7 @@ export type RichFieldProps = {
   // Set on the regions of the canvas only.
   region?: string;
   labelledBy?: string;
+  description?: string;
   onFocus?: () => void;
   onEnter?: (element: HTMLElement) => void;
   onEscape?: () => void;
@@ -72,6 +73,7 @@ function attributes(props: RichFieldProps, state: EditorState): Record<string, s
     ...(props.region && { "data-rubrel-region": props.region }),
     ...(state.doc.content.size === 0 && { "data-empty": "" }),
     "data-placeholder": props.label,
+    ...(props.description && { "aria-description": props.description }),
     "data-rich": "",
     ...(props.className && { class: props.className }),
     draggable: "false",

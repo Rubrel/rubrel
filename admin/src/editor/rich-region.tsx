@@ -15,6 +15,7 @@ export default function RichRegion({ prop, as, className, host }: RegionProps & 
       className={className}
       region={prop}
       label={property?.title ?? prop}
+      description={property?.description}
       required={schema?.required?.includes(prop)}
       maxLength={property?.maxLength}
       onChange={(value) => commit(host, prop, value)}

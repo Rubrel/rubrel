@@ -24,6 +24,7 @@ export function RichControl(props: {
           value={value}
           label={field.label}
           labelledBy={id}
+          description={field.help}
           required={field.required}
           maxLength={field.property.maxLength}
           className="rubrel-input mt-1"
