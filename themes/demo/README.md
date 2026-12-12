@@ -15,3 +15,20 @@ props and children the block's schema rejects stop the registration with the rea
 widths, block style defaults and block styles. `go generate ./tools/stylesgen` checks it against the
 registered blocks and writes `generated/styles.css`, the preset stylesheet served under a
 content-hashed name. Never edit the generated file by hand.
+
+## Block components
+
+A theme block is rendered by a React component (`admin/src/demo-theme/Hero.tsx`), written once and
+used by the server renderer, the public site and the editor canvas (docs/specs/Rendering.md). It
+imports from the theme kit (`admin/src/theme`), never from the editor package:
+
+- `BlockProps`: the block's `attrs` (defaults filled in) and its `children`.
+- `<EditableText prop="headline" as="h2" />`: where a text prop appears. Everywhere but the editor it
+  renders the prop as escaped text in the chosen element (nothing when an optional prop is empty;
+  without `as`, the bare text). The editor swaps in an editable region for the props marked
+  `x-rubrel-inline` (ADR 0040).
+- `useEditing()`: true in the editor, for what only an editor needs to see (an empty button).
+- `BlockScope`: what renderers wrap around a component to give it its block; themes never use it.
+
+The kit's public part stays under 1 kB brotli and holds no editor code (a lint rule and
+`admin/src/theme/budget.test.ts` enforce both).
