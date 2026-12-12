@@ -3,8 +3,11 @@
 package demotempl
 
 //go:generate go tool templ generate
+//go:generate go test -count=1 -run ^TestGenerateProps$ . -args -generate
 
 import (
+	"github.com/a-h/templ"
+
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/templengine"
 )
@@ -20,6 +23,9 @@ func Theme() templengine.Theme {
 	return templengine.Theme{
 		Name:    Name,
 		Version: Version,
+		Blocks: []templengine.Block{{Name: "hero", Title: "Hero", Render: func(attrs map[string]any, _ templ.Component) templ.Component {
+			return Hero(DecodeHeroProps(attrs))
+		}}},
 		Templates: map[string]templengine.Template{
 			"entry": {Body: Entry},
 			"home":  {Body: Home, Head: func(render.View) render.Head { return render.Head{Title: "Rubrel"} }},
