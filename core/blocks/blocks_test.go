@@ -13,7 +13,7 @@ func TestCoreAndThemeBlocks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b, ok := r.Lookup("columns"); !ok || !b.Container {
+	if b, ok := r.Lookup("columns"); !ok || b.Content != ContentBlocks {
 		t.Errorf("columns: %+v %v", b, ok)
 	}
 	theme := fstest.MapFS{"blocks/hero.schema.json": {Data: []byte(`{"x-rubrel": {"name": "hero", "content": "none"},
@@ -22,7 +22,7 @@ func TestCoreAndThemeBlocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	hero, _ := r.Lookup("hero")
-	if hero.Container || len(hero.Markdown) != 2 || hero.Markdown[0] != (Prop{"b", RoleParagraph}) || hero.Markdown[1].Name != "a" {
+	if hero.Content != ContentNone || len(hero.Markdown) != 2 || hero.Markdown[0] != (Prop{"b", RoleParagraph}) || hero.Markdown[1].Name != "a" {
 		t.Errorf("hero: %+v", hero)
 	}
 	if err := r.Add(theme, "blocks"); err == nil || !strings.Contains(err.Error(), "declared twice") {
@@ -47,8 +47,19 @@ func TestParseRefuses(t *testing.T) {
 	}
 	for _, content := range []string{``, `, "content": "none"`, `, "content": null`} {
 		b, err := Parse([]byte(`{"x-rubrel": {"name": "a"` + content + `}}`))
-		if err != nil || b.Container {
+		if err != nil || b.Content != ContentNone {
 			t.Errorf("%q: %+v %v", content, b, err)
+		}
+	}
+}
+
+func TestContentKinds(t *testing.T) {
+	for content, want := range map[string]string{
+		`"text"`: ContentText, `"table"`: ContentTable, `"blocks"`: ContentBlocks, `{"only": ["column"]}`: ContentBlocks,
+	} {
+		b, err := Parse([]byte(`{"x-rubrel": {"name": "a", "content": ` + content + `}}`))
+		if err != nil || b.Content != want {
+			t.Errorf("%s: %+v %v", content, b, err)
 		}
 	}
 }

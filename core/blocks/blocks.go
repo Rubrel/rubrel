@@ -21,15 +21,24 @@ const (
 	RoleParagraph = "paragraph"
 	RoleLinkLabel = "linkLabel"
 	RoleLinkURL   = "linkUrl"
+	RoleStrong    = "strong"
 )
 
-var roles = []string{RoleHeading, RoleParagraph, RoleLinkLabel, RoleLinkURL}
+var roles = []string{RoleHeading, RoleParagraph, RoleStrong, RoleLinkLabel, RoleLinkURL}
+
+// The kinds of content a block holds (x-rubrel.content).
+const (
+	ContentNone   = "none"   // a leaf: all its data is in props
+	ContentText   = "text"   // plain text typed in the block (a button label)
+	ContentTable  = "table"  // rows of cells of inline text
+	ContentBlocks = "blocks" // other blocks, any or only some
+)
 
 // Block is one block type.
 type Block struct {
 	Name string
-	// Container is true when the block holds other blocks; a leaf block keeps all its data in props.
-	Container bool
+	// Content is what the block holds: ContentNone, ContentText, ContentTable or ContentBlocks.
+	Content string
 	// Markdown lists the props that have a Markdown role, in the schema's order.
 	Markdown []Prop
 }
@@ -100,14 +109,25 @@ func Parse(raw []byte) (Block, error) {
 		return Block{}, errNoName
 	}
 	// "none", or absent, is a leaf; "blocks" and {"only": [...]} hold children.
-	content := string(bytes.TrimSpace(s.Rubrel.Content))
-	b := Block{Name: s.Rubrel.Name, Container: content != "" && content != `"none"` && content != "null"}
+	b := Block{Name: s.Rubrel.Name, Content: contentKind(bytes.TrimSpace(s.Rubrel.Content))}
 	props, err := markdownProps(s.Properties)
 	if err != nil {
 		return Block{}, err
 	}
 	b.Markdown = props
 	return b, nil
+}
+
+func contentKind(raw []byte) string {
+	switch string(raw) {
+	case "", "null", `"none"`:
+		return ContentNone
+	case `"text"`:
+		return ContentText
+	case `"table"`:
+		return ContentTable
+	}
+	return ContentBlocks
 }
 
 // markdownProps reads the properties object in its written order: a block's Markdown lists its heading

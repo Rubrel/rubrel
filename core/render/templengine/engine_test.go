@@ -79,13 +79,14 @@ func TestNewRefusesABlockWithoutARenderFunction(t *testing.T) {
 	if _, err := New(Theme{Blocks: []Block{{Name: "x"}}}); err == nil {
 		t.Error("a block needs Render")
 	}
-	if _, err := New(Theme{Blocks: []Block{{Render: func(map[string]any, templ.Component) templ.Component { return nil }}}}); err == nil {
+	if _, err := New(Theme{Blocks: []Block{{Render: func(Input) templ.Component { return nil }}}}); err == nil {
 		t.Error("a block needs a name")
 	}
 }
 
 func TestAThemeBlockReplacesACoreBlock(t *testing.T) {
-	custom := Block{Name: "section", Render: func(_ map[string]any, c templ.Component) templ.Component {
+	custom := Block{Name: "section", Render: func(in Input) templ.Component {
+		c := in.Children
 		return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 			_, _ = io.WriteString(w, "<aside>")
 			if err := c.Render(ctx, w); err != nil {
@@ -102,7 +103,7 @@ func TestAThemeBlockReplacesACoreBlock(t *testing.T) {
 }
 
 func failingBlock(render func() error) Block {
-	return Block{Name: "boom", Render: func(map[string]any, templ.Component) templ.Component {
+	return Block{Name: "boom", Render: func(Input) templ.Component {
 		return templ.ComponentFunc(func(context.Context, io.Writer) error { return render() })
 	}}
 }
@@ -155,21 +156,21 @@ func TestTextMarksNestInOrderAndUnsafeLinksLoseTheLink(t *testing.T) {
 func TestHeadingListAndCodeAttributes(t *testing.T) {
 	e := engineWith(t)
 	cases := map[string]string{
-		`{"type": "heading", "attrs": {"level": 3}}`:              "<h3></h3>",
-		`{"type": "heading", "attrs": {"level": 9}}`:              "<h6></h6>",
-		`{"type": "heading", "attrs": {"level": 0}}`:              "<h1></h1>",
-		`{"type": "heading", "attrs": {"level": "4"}}`:            "<h4></h4>",
-		`{"type": "heading"}`:                                     "<h1></h1>",
-		`{"type": "orderedList", "attrs": {"start": 5}}`:          `<ol start="5"></ol>`,
-		`{"type": "orderedList", "attrs": {"start": 1}}`:          "<ol></ol>",
-		`{"type": "orderedList", "attrs": {"start": 1.5}}`:        "<ol></ol>",
-		`{"type": "codeBlock", "attrs": {"language": "go"}}`:      `<pre><code class="language-go"></code></pre>`,
-		`{"type": "codeBlock", "attrs": {"language": ""}}`:        "<pre><code></code></pre>",
-		`{"type": "hardBreak"}`:                                   "<br>",
-		`{"type": "horizontalRule"}`:                              "<hr>",
-		`{"type": "section", "attrs": {"width": "wide", "x": 1}}`: `<div data-anchor="" data-background="paper" data-width="wide" data-block="section" data-label="Section" class="rubrel-block rubrel-block-section"></div>`,
-		`{"type": "columns", "attrs": {"stackOnMobile": false}}`:  `<div data-gap="medium" data-stack-on-mobile="false" data-block="columns" data-label="Columns" class="rubrel-block rubrel-block-columns"></div>`,
-		`{"type": "group", "attrs": {"padding": null}}`:           `<div data-padding="none" data-block="group" data-label="Group" class="rubrel-block rubrel-block-group"></div>`,
+		`{"type": "heading", "attrs": {"level": 3}}`:                                              "<h3></h3>",
+		`{"type": "heading", "attrs": {"level": 9}}`:                                              "<h6></h6>",
+		`{"type": "heading", "attrs": {"level": 0}}`:                                              "<h1></h1>",
+		`{"type": "heading", "attrs": {"level": "4"}}`:                                            "<h4></h4>",
+		`{"type": "heading"}`:                                                                     "<h1></h1>",
+		`{"type": "orderedList", "attrs": {"start": 5}}`:                                          `<ol start="5"></ol>`,
+		`{"type": "orderedList", "attrs": {"start": 1}}`:                                          "<ol></ol>",
+		`{"type": "orderedList", "attrs": {"start": 1.5}}`:                                        "<ol></ol>",
+		`{"type": "codeBlock", "attrs": {"language": "go"}}`:                                      `<pre><code class="language-go"></code></pre>`,
+		`{"type": "codeBlock", "attrs": {"language": ""}}`:                                        "<pre><code></code></pre>",
+		`{"type": "hardBreak"}`:                                                                   "<br>",
+		`{"type": "horizontalRule"}`:                                                              "<hr>",
+		`{"type": "section", "attrs": {"x": 1}, "classes": ["rubrel-align-wide"], "id": "intro"}`: `<div data-block="section" data-label="Section" class="rubrel-block rubrel-block-section rubrel-align-wide" id="intro"></div>`,
+		`{"type": "columns", "attrs": {"stackOnMobile": false}}`:                                  `<div data-stack-on-mobile="false" data-block="columns" data-label="Columns" class="rubrel-block rubrel-block-columns"></div>`,
+		`{"type": "group", "attrs": {"padding": null}}`:                                           `<div data-block="group" data-label="Group" class="rubrel-block rubrel-block-group"></div>`,
 	}
 	for node, want := range cases {
 		if got := renderBody(t, e, `{"b": {"type": "doc", "content": [`+node+`]}}`); got != want {
@@ -227,12 +228,12 @@ func TestDecoders(t *testing.T) {
 	}
 }
 
-func TestCoreBlocksAreTheLayoutBlocks(t *testing.T) {
+func TestCoreBlocksAreTheLayoutBlocksAndTheElementBlocks(t *testing.T) {
 	var names []string
 	for _, b := range CoreBlocks() {
 		names = append(names, b.Name)
 	}
-	if strings.Join(names, ",") != "column,columns,group,section" {
+	if strings.Join(names, ",") != "column,columns,group,section,buttons,table,details,button,spacer" {
 		t.Errorf("%v", names)
 	}
 }
@@ -259,4 +260,33 @@ func (f *failAfter) Write(p []byte) (int, error) {
 	}
 	f.n++
 	return len(p), nil
+}
+
+// Spec: ADR-0042. Go resolves each block's classes and HTML id; the engine prints them on the block's
+// root element, whatever the block.
+func TestResolvedClassesAndIDsAreCarriedByEveryBlock(t *testing.T) {
+	e := engineWith(t)
+	cases := map[string]string{
+		`{"type": "paragraph", "classes": ["a", "b"], "id": "p1"}`:                                                                                        `<p class="a b" id="p1"></p>`,
+		`{"type": "heading", "attrs": {"level": 3}, "classes": ["a"]}`:                                                                                    `<h3 class="a"></h3>`,
+		`{"type": "bulletList", "classes": ["a"]}`:                                                                                                        `<ul class="a"></ul>`,
+		`{"type": "orderedList", "attrs": {"start": 3}, "classes": ["a"], "id": "l"}`:                                                                     `<ol class="a" id="l" start="3"></ol>`,
+		`{"type": "orderedList", "classes": ["a"]}`:                                                                                                       `<ol class="a"></ol>`,
+		`{"type": "blockquote", "classes": ["a"]}`:                                                                                                        `<blockquote class="a"></blockquote>`,
+		`{"type": "codeBlock", "classes": ["a"]}`:                                                                                                         `<pre class="a"><code></code></pre>`,
+		`{"type": "codeBlock", "attrs": {"language": "go"}, "classes": ["a"], "id": "c"}`:                                                                 `<pre class="a" id="c"><code class="language-go"></code></pre>`,
+		`{"type": "group", "classes": ["rubrel-bg-ink"], "id": "g"}`:                                                                                      `<div data-block="group" data-label="Group" class="rubrel-block rubrel-block-group rubrel-bg-ink" id="g"></div>`,
+		`{"type": "spacer", "attrs": {"id": "s1", "height": "space-4"}, "classes": ["a"], "id": "x"}`:                                                     `<div data-block="spacer" data-id="s1" class="rubrel-block rubrel-block-spacer a" id="x" data-height="space-4" aria-hidden="true"></div>`,
+		`{"type": "spacer", "attrs": {"height": 3}}`:                                                                                                      `<div data-block="spacer" class="rubrel-block rubrel-block-spacer" data-height="3" aria-hidden="true"></div>`,
+		`{"type": "details", "attrs": {"summary": " More ", "open": true}, "classes": ["a"], "content": [{"type": "paragraph"}]}`:                         `<details data-block="details" class="rubrel-block rubrel-block-details a" open><summary>More</summary><p></p></details>`,
+		`{"type": "button", "attrs": {"url": "https://example.test", "newTab": true, "variant": "outline"}, "content": [{"type": "text", "text": "Go"}]}`: `<div data-block="button" class="rubrel-block rubrel-block-button" data-variant="outline"><a href="https://example.test" target="_blank" rel="noopener noreferrer">Go</a></div>`,
+		`{"type": "button", "attrs": {"url": "javascript:alert(1)", "newTab": true}, "content": [{"type": "text", "text": "Go"}]}`:                        `<div data-block="button" class="rubrel-block rubrel-block-button"><span>Go</span></div>`,
+		`{"type": "table", "attrs": {"caption": " C "}, "classes": ["a"], "content": [{"type": "tableRow", "content": [{"type": "tableCell", "content": [{"type": "text", "text": "h"}]}]}, {"type": "tableRow", "content": [{"type": "tableCell"}, {"type": "tableCell", "content": [{"type": "text", "text": "b"}]}]}]}`: `<table data-block="table" class="rubrel-block rubrel-block-table a"><caption>C</caption> <thead><tr><th scope="col">h</th><th scope="col"></th></tr></thead> <tbody><tr><td></td><td>b</td></tr></tbody></table>`,
+		`{"type": "table", "attrs": {"headerRow": false}, "content": []}`: `<table data-block="table" class="rubrel-block rubrel-block-table"><tbody></tbody></table>`,
+	}
+	for node, want := range cases {
+		if got := renderBody(t, e, `{"b": {"type": "doc", "content": [`+node+`]}}`); got != want {
+			t.Errorf("%s\n got %s\nwant %s", node, got, want)
+		}
+	}
 }

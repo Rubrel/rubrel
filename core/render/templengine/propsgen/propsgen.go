@@ -260,8 +260,8 @@ func (p {{$t}}Props) Attributes() templ.Attributes {
 
 // {{$t}}Block is the block as an engine registers it: rendered as a generic element unless the
 // theme gives it a component.
-var {{$t}}Block = {{$.Options.Engine}}Block{Name: {{quote .Name}}, Title: {{quote .Title}}, Render: func(attrs map[string]any, children templ.Component) templ.Component {
-	return {{$.Options.Engine}}Generic({{quote .Name}}, {{quote .Title}}, Decode{{$t}}Props(attrs).Attributes(), children)
+var {{$t}}Block = {{$.Options.Engine}}Block{Name: {{quote .Name}}, Title: {{quote .Title}}, Render: func(in {{$.Options.Engine}}Input) templ.Component {
+	return {{$.Options.Engine}}Generic({{quote .Name}}, {{quote .Title}}, Decode{{$t}}Props(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 {{end}}`))
 

@@ -3,7 +3,7 @@ title:
 ---
 <main>
   <article>
-    <section class="hero" data-full-width="false" data-tone="paper">
+    <section class="hero" data-full-width="false">
       <h2>
         "One"
       </h2>
@@ -11,7 +11,7 @@ title:
         "Here"
       </a>
     </section>
-    <section class="hero" data-full-width="false" data-tone="paper">
+    <section class="hero" data-full-width="false">
       <h2>
         "Two"
       </h2>
@@ -19,7 +19,7 @@ title:
         "Mail"
       </a>
     </section>
-    <section class="hero" data-full-width="false" data-tone="paper">
+    <section class="hero" data-full-width="false">
       <h2>
         "Three"
       </h2>

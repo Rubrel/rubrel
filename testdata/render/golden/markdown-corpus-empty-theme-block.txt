@@ -6,7 +6,7 @@ title: empty theme block
     <h1>
       "empty theme block"
     </h1>
-    <section class="hero" data-full-width="false" data-tone="paper">
+    <section class="hero" data-full-width="false">
       <h2>
       </h2>
     </section>

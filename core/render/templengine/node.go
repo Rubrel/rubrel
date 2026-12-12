@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strings"
 )
 
 // Node is a node of the stored block tree.
@@ -18,6 +19,35 @@ type Node struct {
 	Content []*Node        `json:"content,omitempty"`
 	Marks   []Mark         `json:"marks,omitempty"`
 	Text    string         `json:"text,omitempty"`
+	// Classes and ID are what Go's view builder resolved from the block's style attributes (ADR 0042):
+	// the engine prints them and computes nothing.
+	Classes []string `json:"classes,omitempty"`
+	ID      string   `json:"id,omitempty"`
+}
+
+// Style is the resolved style of a block: the classes and the HTML id its element carries.
+type Style struct {
+	Classes []string
+	ID      string
+}
+
+// Style returns the block's resolved style.
+func (n *Node) Style() Style { return Style{Classes: n.Classes, ID: n.ID} }
+
+// Class is the class attribute's value: the resolved classes, space separated.
+func (s Style) Class() string { return strings.Join(s.Classes, " ") }
+
+// ClassWith is the class attribute's value of an element that has classes of its own.
+func (s Style) ClassWith(own string) string {
+	if len(s.Classes) == 0 {
+		return own
+	}
+	return own + " " + s.Class()
+}
+
+func idOf(n *Node) string {
+	id, _ := n.Attrs["id"].(string)
+	return id
 }
 
 // Mark is an inline mark of a text node.

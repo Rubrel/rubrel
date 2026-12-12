@@ -41,7 +41,7 @@ func largePage(sections int) render.View {
 				map[string]any{"type": "column", "content": []any{p(fmt.Sprintf("Left column %d", i)), p("More text on the left.")}},
 				map[string]any{"type": "column", "content": []any{p(fmt.Sprintf("Right column %d", i))}},
 			}},
-			map[string]any{"type": "hero", "attrs": map[string]any{"headline": fmt.Sprintf("Hero %d", i), "tone": "paper"}},
+			map[string]any{"type": "hero", "attrs": map[string]any{"headline": fmt.Sprintf("Hero %d", i), "variant": "paper"}},
 			map[string]any{"type": "bulletList", "content": []any{item("First point"), item("Second point")}},
 		}})
 	}

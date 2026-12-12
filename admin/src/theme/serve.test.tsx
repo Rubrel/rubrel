@@ -44,7 +44,7 @@ describe("renderer protocol", () => {
     expect(out.id).toBe(7);
     expect(out.page.head.title).toBe("Earth <b>");
     expect(out.page.body).toBe(
-      '<main><article><h1>Earth &lt;b&gt;</h1><section class="hero" data-tone="paper" data-full-width="false"><h2>Hi</h2></section></article></main>',
+      '<main><article><h1>Earth &lt;b&gt;</h1><section class="hero" data-full-width="false"><h2>Hi</h2></section></article></main>',
     );
   });
 

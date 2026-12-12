@@ -3,7 +3,7 @@ title:
 ---
 <main>
   <article>
-    <section class="hero" data-full-width="false" data-tone="paper">
+    <section class="hero" data-full-width="false">
       <h2>
         "見出し — Заголовок"
       </h2>

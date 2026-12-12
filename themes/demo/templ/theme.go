@@ -23,8 +23,8 @@ func Theme() templengine.Theme {
 	return templengine.Theme{
 		Name:    Name,
 		Version: Version,
-		Blocks: []templengine.Block{{Name: "hero", Title: "Hero", Render: func(attrs map[string]any, _ templ.Component) templ.Component {
-			return Hero(DecodeHeroProps(attrs))
+		Blocks: []templengine.Block{{Name: "hero", Title: "Hero", Render: func(in templengine.Input) templ.Component {
+			return Hero(DecodeHeroProps(in.Attrs), in.Style, templengine.DecodeString(in.Attrs, "variant", ""))
 		}}},
 		Templates: map[string]templengine.Template{
 			"entry": {Body: Entry},

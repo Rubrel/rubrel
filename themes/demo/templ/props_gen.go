@@ -18,7 +18,6 @@ type HeroProps struct {
 	Intro     string // intro
 	CtaLabel  string // ctaLabel
 	CtaURL    string // ctaUrl
-	Tone      string // tone
 	FullWidth bool   // fullWidth
 }
 
@@ -30,7 +29,6 @@ func DecodeHeroProps(attrs map[string]any) HeroProps {
 		Intro:     templengine.DecodeString(attrs, "intro", ""),
 		CtaLabel:  templengine.DecodeString(attrs, "ctaLabel", ""),
 		CtaURL:    templengine.DecodeString(attrs, "ctaUrl", ""),
-		Tone:      templengine.DecodeString(attrs, "tone", "paper"),
 		FullWidth: templengine.DecodeBool(attrs, "fullWidth", false),
 	}
 }
@@ -42,13 +40,12 @@ func (p HeroProps) Attributes() templ.Attributes {
 		"data-intro":      p.Intro,
 		"data-cta-label":  p.CtaLabel,
 		"data-cta-url":    p.CtaURL,
-		"data-tone":       p.Tone,
 		"data-full-width": strconv.FormatBool(p.FullWidth),
 	}
 }
 
 // HeroBlock is the block as an engine registers it: rendered as a generic element unless the
 // theme gives it a component.
-var HeroBlock = templengine.Block{Name: "hero", Title: "Hero", Render: func(attrs map[string]any, children templ.Component) templ.Component {
-	return templengine.Generic("hero", "Hero", DecodeHeroProps(attrs).Attributes(), children)
+var HeroBlock = templengine.Block{Name: "hero", Title: "Hero", Render: func(in templengine.Input) templ.Component {
+	return templengine.Generic("hero", "Hero", DecodeHeroProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}

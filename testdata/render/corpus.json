@@ -426,8 +426,8 @@
                     "intro": "A short introduction.",
                     "ctaLabel": "Read more",
                     "ctaUrl": "https://example.com/start?a=1&b=2",
-                    "tone": "ink",
-                    "fullWidth": true
+                    "fullWidth": true,
+                    "variant": "ink"
                   }
                 }
               ]
@@ -947,7 +947,7 @@
                   "attrs": {
                     "id": "h1",
                     "headline": "One",
-                    "tone": "paper"
+                    "variant": "paper"
                   }
                 },
                 {
@@ -964,7 +964,7 @@
                   "attrs": {
                     "id": "h1",
                     "headline": "Two",
-                    "tone": "ink"
+                    "variant": "ink"
                   }
                 }
               ]
@@ -1053,9 +1053,13 @@
                   "type": "section",
                   "attrs": {
                     "id": "s",
-                    "background": "ink",
-                    "width": "wide",
-                    "anchor": "intro"
+                    "anchor": "intro",
+                    "style": {
+                      "color": {
+                        "background": "ink"
+                      }
+                    },
+                    "align": "wide"
                   },
                   "content": [
                     {
@@ -1106,7 +1110,11 @@
                 {
                   "type": "section",
                   "attrs": {
-                    "background": "cinnabar-soft"
+                    "style": {
+                      "color": {
+                        "background": "cinnabar-soft"
+                      }
+                    }
                   }
                 }
               ]
@@ -1146,7 +1154,14 @@
                 {
                   "type": "group",
                   "attrs": {
-                    "padding": "large"
+                    "style": {
+                      "spacing": {
+                        "padding": {
+                          "top": "space-6",
+                          "bottom": "space-6"
+                        }
+                      }
+                    }
                   },
                   "content": [
                     {
@@ -1206,8 +1221,12 @@
                 {
                   "type": "columns",
                   "attrs": {
-                    "gap": "large",
-                    "stackOnMobile": false
+                    "stackOnMobile": false,
+                    "style": {
+                      "spacing": {
+                        "blockGap": "space-6"
+                      }
+                    }
                   },
                   "content": [
                     {
@@ -1350,7 +1369,11 @@
                 {
                   "type": "section",
                   "attrs": {
-                    "background": "ink"
+                    "style": {
+                      "color": {
+                        "background": "ink"
+                      }
+                    }
                   },
                   "content": [
                     {

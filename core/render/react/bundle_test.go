@@ -62,7 +62,7 @@ func (a articles) Entries(_ context.Context, collection string, p content.QueryP
 }
 
 const helloFields = `{"title": "Earth <houses>", "body": {"type": "doc", "content": [
-	{"type": "section", "attrs": {"background": "ink"}, "content": [
+	{"type": "section", "attrs": {"style": {"color": {"background": "ink"}}}, "content": [
 		{"type": "hero", "attrs": {"headline": "Build", "ctaLabel": "Visit", "ctaUrl": "https://example.test/v"}},
 		{"type": "paragraph", "content": [{"type": "text", "text": "Raw & local", "marks": [{"type": "link", "attrs": {"href": "javascript:alert(1)"}}]}]}]}]}}`
 
@@ -79,8 +79,7 @@ func TestDemoThemePagesThroughTheSiteHandler(t *testing.T) {
 	for _, want := range []string{
 		"<title>Earth &lt;houses&gt;</title>",
 		"<h1>Earth &lt;houses&gt;</h1>",
-		`data-background="ink"`,
-		`<section class="hero" data-tone="paper" data-full-width="false"><h2>Build</h2><a href="https://example.test/v">Visit</a></section>`,
+		`<section class="hero" data-full-width="false"><h2>Build</h2><a href="https://example.test/v">Visit</a></section>`,
 		"<p>Raw &amp; local</p>",
 	} {
 		if !strings.Contains(body, want) {

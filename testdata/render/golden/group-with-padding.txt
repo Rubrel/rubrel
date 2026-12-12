@@ -3,7 +3,7 @@ title:
 ---
 <main>
   <article>
-    <div class="rubrel-block rubrel-block-group" data-block="group" data-label="Group" data-padding="large">
+    <div class="rubrel-block rubrel-block-group" data-block="group" data-label="Group">
       <p>
         "a"
       </p>
