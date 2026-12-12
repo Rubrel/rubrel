@@ -19,7 +19,9 @@ test("the hero shows as the theme renders it, without the editor's frame", async
   await expect(hero).toHaveCSS("border-top-style", "none");
   // The theme's stylesheet applies to the component: a column of flex items with the theme's padding.
   await expect(section).toHaveCSS("display", "flex");
-  await expect(section.locator("h2")).toHaveCSS("font-family", /Bodoni Moda/);
+  // The theme's sizes apply, not the editor's styles for its own headings and links (40px is the
+  // theme's `xl` at this width; the editor's title-2 is smaller).
+  await expect(section.locator("h2")).toHaveCSS("font-size", "40px");
 
   await hero.click();
   const inspector = page.getByRole("complementary", { name: "Hero settings" });
@@ -62,6 +64,8 @@ test("a link in a rendered block does not navigate", async ({ page }) => {
   await inspector.getByLabel("Button link").fill("https://example.test/visit");
   const link = hero.getByRole("link", { name: "Visit" });
   await expect(link).toHaveAttribute("href", "https://example.test/visit");
+  // The admin's link style (primary colour, underline) does not reach the theme's link.
+  await expect(link).toHaveCSS("text-decoration-line", "none");
   await expect(link).toHaveAttribute("tabindex", "-1");
   await link.click();
   expect(page.url()).toContain("/?demo=empty");
