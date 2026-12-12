@@ -16,7 +16,12 @@ export type Pattern = {
 
 type Lookup = (type: string) => BlockSchema | undefined;
 
-const STYLE_ATTRS: Record<string, string> = { style: "object", align: "string", className: "string" };
+const STYLE_ATTRS: Record<string, string> = {
+  style: "object",
+  align: "string",
+  className: "string",
+  variant: "string",
+};
 
 const NAME = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 

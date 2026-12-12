@@ -24,6 +24,7 @@ const CONTROLS: readonly ControlDef[] = [
 export function ColourPanel(props: PanelProps) {
   const { config, values, block } = props;
   const panel = usePanelState(props, CONTROLS);
+  if (!panel.any) return null;
   const palette = config.tokens.color ?? [];
   const feature = (id: string) => CONTROLS.find((control) => control.id === id)?.features[0] as Feature;
 

@@ -48,7 +48,8 @@ func TestStylesheetRules(t *testing.T) {
 		".rubrel-align-wide{max-inline-size:var(--rubrel-wide-size);margin-inline:auto}",
 		".rubrel-md-padding-top-space-8{padding-block-start:var(--rubrel-spacing-space-8)}",
 		".rubrel-lg-font-size-xl{font-size:var(--rubrel-font-size-xl)}",
-		".rubrel-block-button.rubrel-style-outline{border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}",
+		".rubrel-block-hero.rubrel-style-ink{color:var(--rubrel-color-paper);background-color:var(--rubrel-color-ink)}",
+		".rubrel-block-button.rubrel-style-outline{color:var(--rubrel-color-ink);background-color:var(--rubrel-color-paper);border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}",
 	} {
 		if !strings.Contains(css, rule) {
 			t.Errorf("missing %s", rule)

@@ -14,12 +14,6 @@
       "default": "",
       "x-rubrel-markdown": "linkUrl"
     },
-    "variant": {
-      "type": "string",
-      "title": "Style",
-      "enum": ["primary", "secondary", "outline"],
-      "default": "primary"
-    },
     "newTab": { "type": "boolean", "title": "Open in a new tab", "default": false }
   },
   "additionalProperties": false,

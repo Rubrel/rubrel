@@ -4,7 +4,7 @@ import { STYLE_PANEL_MODULES } from "../style-panels-module";
 import { BreakpointSwitcher } from "./style-controls";
 import { applyRenames, BASE, fromStored, toStored, type StyleValues } from "./style";
 import { styleFeatures, supportsOf, type Supports } from "./supports";
-import { isResponsive, type StylesConfig } from "./config";
+import { hasBlockStyles, isResponsive, type StylesConfig } from "./config";
 import type { BlockSchema } from "../schema";
 
 // The Styles tab of the inspector (ADR 0042, docs/specs/Block-styles.md section 8), a lazy chunk of
@@ -82,23 +82,26 @@ export function StylesPanel({
           ]}
         />
       )}
-      {STYLE_PANELS.filter((panel) => panel.features.some((feature) => features.has(feature))).map(
-        (panel) => (
-          <PanelHost
-            key={panel.id}
-            id={panel.id}
-            config={config}
-            block={block}
-            supports={supports}
-            values={values}
-            align={typeof attrs.align === "string" ? attrs.align : null}
-            breakpoint={responsive ? active : BASE}
-            onChange={({ style, align }) =>
-              update({ ...(style && { style: toStored(style) }), ...(align !== undefined && { align }) })
-            }
-          />
-        ),
-      )}
+      {STYLE_PANELS.filter((id) => id !== "styles" || hasBlockStyles(config, block)).map((id) => (
+        <PanelHost
+          key={id}
+          id={id}
+          config={config}
+          block={block}
+          supports={supports}
+          values={values}
+          align={typeof attrs.align === "string" ? attrs.align : null}
+          variant={typeof attrs.variant === "string" ? attrs.variant : null}
+          breakpoint={responsive ? active : BASE}
+          onChange={({ style, align, variant }) =>
+            update({
+              ...(style && { style: toStored(style) }),
+              ...(align !== undefined && { align }),
+              ...(variant !== undefined && { variant }),
+            })
+          }
+        />
+      ))}
     </div>
   );
 }

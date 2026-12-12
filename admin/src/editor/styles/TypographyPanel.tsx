@@ -71,6 +71,7 @@ function FamilySelect(props: {
 export function TypographyPanel(props: PanelProps) {
   const { config } = props;
   const panel = usePanelState(props, CONTROLS);
+  if (!panel.any) return null;
   const slider = (id: string, feature: Feature, scale: Scale) =>
     panel.shown(id) && (
       <TokenSlider

@@ -105,3 +105,7 @@ export const breakpointNames = (config: StylesConfig): string[] => config.breakp
 
 export const hasToken = (config: StylesConfig, scale: string, name: string): boolean =>
   config.tokens[scale]?.some((token) => token.name === name) ?? false;
+
+// Whether the theme gives a block styles to pick from (styles.json "blocks.<name>.styles").
+export const hasBlockStyles = (config: StylesConfig, block: string): boolean =>
+  (config.blocks[block]?.styles?.length ?? 0) > 0;

@@ -47,7 +47,9 @@ describe("demo theme patterns", () => {
 describe("pattern registration", () => {
   it("accepts a pattern of core and theme blocks", () => {
     const blocks = registry();
-    const registered = blocks.registerPattern(pattern([{ type: "hero", attrs: { tone: "ink" } }, p("Text")]));
+    const registered = blocks.registerPattern(
+      pattern([{ type: "hero", attrs: { variant: "ink" } }, p("Text")]),
+    );
     expect(registered.title).toBe("Pattern");
     expect(blocks.patterns()).toEqual([registered]);
   });
@@ -59,7 +61,19 @@ describe("pattern registration", () => {
       pattern([{ type: "column", content: [p("x")] }]),
       'can only be placed in "columns"',
     ],
-    ["a value outside the enum", pattern([{ type: "hero", attrs: { tone: "neon" } }]), 'invalid "tone"'],
+    [
+      "a value outside the enum",
+      pattern([
+        {
+          type: "columns",
+          content: [
+            { type: "column", attrs: { width: "9/9" }, content: [p("x")] },
+            { type: "column", content: [p("y")] },
+          ],
+        },
+      ]),
+      'invalid "width"',
+    ],
     ["an undeclared prop", pattern([{ type: "hero", attrs: { color: "red" } }]), 'invalid "color"'],
     [
       "a string too long",
