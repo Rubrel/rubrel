@@ -95,3 +95,60 @@ test("a section's width in the layout is a block alignment choice", async ({ pag
   await inspector.getByRole("button", { name: "Reset Block width" }).click();
   await expect(editor(page).locator('[data-block="section"]')).not.toHaveClass(/rubrel-align/);
 });
+
+test("padding per screen size: the switcher, the inherited value, markers and the canvas", async ({
+  page,
+}) => {
+  const inspector = await openGroupStyles(page);
+  const panel = inspector.getByRole("region", { name: "Dimensions" });
+  const padding = panel.getByRole("slider", { name: "Padding" });
+  await padding.fill("2");
+  await expect(padding).toHaveAttribute("aria-valuetext", "space-4, 1rem");
+
+  const switcher = inspector.getByRole("group", { name: "Screen size" });
+  await expect(switcher.getByRole("button", { name: "All sizes" })).toHaveAttribute("aria-pressed", "true");
+  await switcher.getByRole("button", { name: "Tablet, 48rem and up" }).click();
+  // The control shows what it inherits, and the canvas page takes the breakpoint's width.
+  await expect(padding).toHaveAttribute("aria-valuetext", "space-4 (from All sizes)");
+  await expect
+    .poll(() =>
+      page
+        .locator(".rubrel-page")
+        .evaluate((page) => (page as HTMLElement).style.getPropertyValue("--rubrel-page-width")),
+    )
+    .toBe("48rem");
+
+  await padding.fill("4");
+  const stored = JSON.parse((await group(page).getAttribute("data-style")) ?? "{}");
+  expect(stored.spacing.padding.top).toEqual({ base: "space-4", md: expect.stringMatching(/^space-/) });
+  // The canvas shows the value flat: a base class, never a breakpoint class.
+  await expect(group(page)).not.toHaveClass(/rubrel-md-/);
+  await expect(group(page)).toHaveClass(new RegExp(`rubrel-padding-top-${stored.spacing.padding.top.md}`));
+
+  // Back at All sizes: the base value, and a marker for the size that has its own.
+  await switcher.getByRole("button", { name: "All sizes" }).click();
+  await expect(padding).toHaveAttribute("aria-valuetext", /space-4, 1rem, also set at Tablet/);
+  await expect(group(page)).toHaveClass(/rubrel-padding-top-space-4/);
+
+  // Reset at a breakpoint removes only its key.
+  await switcher.getByRole("button", { name: "Tablet, 48rem and up" }).click();
+  await panel.getByRole("button", { name: "Reset Padding" }).click();
+  const after = JSON.parse((await group(page).getAttribute("data-style")) ?? "{}");
+  expect(after.spacing.padding.top).toBe("space-4");
+
+  const results = await new AxeBuilder({ page }).include(".rubrel-inspector").analyze();
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+});
+
+test("block width is only offered at All sizes", async ({ page }) => {
+  await page.goto("/?demo=empty");
+  await editor(page).click();
+  await page.keyboard.type("/section");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Edit Section settings" }).click();
+  const inspector = page.getByRole("complementary", { name: "Section settings" });
+  await inspector.getByRole("tab", { name: "Styles" }).click();
+  await expect(inspector.getByRole("radio", { name: "Wide" })).toBeVisible();
+  await inspector.getByRole("button", { name: "Tablet, 48rem and up" }).click();
+  await expect(inspector.getByRole("radio", { name: "Wide" })).toHaveCount(0);
+});

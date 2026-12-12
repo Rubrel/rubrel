@@ -16,4 +16,11 @@ describe("generateCss", () => {
   it("writes the demo theme's stylesheet byte for byte as Go does", () => {
     expect(generateCss(parseStylesConfig(stylesFile))).toBe(generated);
   });
+
+  it("leaves out every breakpoint rule in the editor's copy", () => {
+    const css = generateCss(parseStylesConfig(stylesFile), false);
+    expect(css).not.toContain("@media");
+    expect(css).toContain(".rubrel-padding-top-space-4");
+    expect(css).not.toContain(".rubrel-md-");
+  });
 });

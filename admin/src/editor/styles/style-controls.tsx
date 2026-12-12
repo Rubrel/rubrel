@@ -102,7 +102,11 @@ export function TokenSlider(props: {
         max={props.scale.length}
         step={1}
         value={index}
-        aria-valuetext={readout}
+        aria-valuetext={
+          props.markers && props.markers.length > 0
+            ? `${readout}, ${t("editor.styles.alsoAt", { sizes: props.markers.join(", ") })}`
+            : readout
+        }
         className="rubrel-range"
         onChange={(event) => {
           const step = Number(event.target.value);
@@ -156,6 +160,33 @@ export function Choice(props: {
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+export type BreakpointOption = { name: string; label: string; description: string };
+
+// The breakpoint switcher at the top of the Styles tab: "All sizes" and one entry per breakpoint of
+// the theme. A group of toggle buttons (one pressed), sticky while the panels scroll.
+export function BreakpointSwitcher(props: {
+  options: BreakpointOption[];
+  value: string;
+  onChange: (name: string) => void;
+}) {
+  return (
+    <div role="group" aria-label={t("editor.styles.screenSize")} className="rubrel-breakpoints">
+      {props.options.map((option) => (
+        <button
+          key={option.name}
+          type="button"
+          aria-pressed={props.value === option.name}
+          aria-label={option.description}
+          className="rubrel-choice"
+          onClick={() => props.onChange(option.name)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }

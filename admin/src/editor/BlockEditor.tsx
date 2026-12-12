@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { use, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { use, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -18,8 +18,8 @@ import { Appender } from "./BlockAppender";
 import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
 import { blockDragExtension } from "./drag-block";
-import { canvasStylesExtension, STYLES_REFRESH, type StylesRuntime } from "./canvas-styles";
-import { STYLE_CORE } from "./style-core-module";
+import { canvasStylesExtension, createStyleSource, type StyleSource } from "./canvas-styles";
+import { useThemeStyles } from "./use-theme-styles";
 import { CONTROLS } from "./controls-module";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
@@ -128,8 +128,10 @@ export default function BlockEditor({
   // The theme's styles, once loaded: the canvas reads them from this holder (its decorations), the
   // inspector from the state.
   // A plain holder, not a ref: the extensions are built while rendering.
-  const [styleSource] = useState<{ runtime: StylesRuntime | null }>(() => ({ runtime: null }));
-  const [styles, setStyles] = useState<StylesRuntime | null>(null);
+  const [styleSource] = useState<StyleSource>(createStyleSource);
+  // The breakpoint the canvas shows: its width and the styles resolved for it.
+  const [breakpoint, setBreakpointState] = useState("base");
+  const pageRef = useRef<HTMLDivElement>(null);
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry),
@@ -175,29 +177,7 @@ export default function BlockEditor({
   // read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
-  // The theme's style file and the code that reads it load once the editor is up; the canvas then
-  // gets the theme's stylesheet and the blocks their classes.
-  useEffect(() => {
-    if (!editor || !loadStyles) return;
-    let remove: (() => void) | undefined;
-    let current = true;
-    Promise.all([STYLE_CORE.load(), loadStyles()])
-      .then(([core, file]) => {
-        if (!current || editor.isDestroyed) return;
-        const config = core.parseStylesConfig(file);
-        remove = core.installSheet(core.generateCss(config));
-        const runtime = { config, resolve: core.resolveClasses };
-        styleSource.runtime = runtime;
-        setStyles(runtime);
-        editor.view.dispatch(editor.state.tr.setMeta(STYLES_REFRESH, true));
-      })
-      .catch(() => undefined);
-    return () => {
-      current = false;
-      remove?.();
-      styleSource.runtime = null;
-    };
-  }, [editor, loadStyles, styleSource]);
+  const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef);
 
   const toggleSettings = () => {
     setSettings(!settings);
@@ -274,7 +254,7 @@ export default function BlockEditor({
         )}
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
         <div className="rubrel-canvas">
-          <div className="rubrel-page">
+          <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
             <EditorContent editor={editor} className="rubrel-editor-frame" />
             {editor && (
               <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />
@@ -291,6 +271,8 @@ export default function BlockEditor({
               editor={editor}
               registry={registry}
               styles={styles}
+              breakpoint={breakpoint}
+              onBreakpoint={setBreakpointState}
               header={(title, titleId) =>
                 panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
               }

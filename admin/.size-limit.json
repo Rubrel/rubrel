@@ -45,9 +45,19 @@
     "limit": "4.1 kB"
   },
   {
-    "name": "Style panels of the Styles tab: shell, shared controls, Dimensions (lazy, prefetched when idle, brotli)",
+    "name": "Styles tab shell: breakpoint switcher, panel host (lazy, prefetched when idle, brotli)",
     "path": "dist/assets/StylesPanel-*.js",
-    "limit": "2.3 kB"
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Style controls shared by the panels: frame, token slider, choice, switcher (lazy, brotli)",
+    "path": "dist/assets/style-controls-*.js",
+    "limit": "1.1 kB"
+  },
+  {
+    "name": "Dimensions panel (lazy, brotli)",
+    "path": "dist/assets/DimensionsPanel-*.js",
+    "limit": "1.6 kB"
   },
   {
     "name": "Style code: theme style file reader, class resolver, canvas stylesheet (lazy, fetched when the editor is idle, brotli)",

@@ -70,3 +70,39 @@ export function withValue(
     Object.keys(perBreakpoint).length === 0 ? rest : [...rest, [feature, perBreakpoint]],
   );
 }
+
+// The value in force at a breakpoint and the key it comes from: the nearest key at or below it, going
+// down through `order` (base first, then the theme's breakpoints ascending). Null when none is set.
+export function valueAt(
+  perBreakpoint: Record<string, string> | undefined,
+  order: readonly string[],
+  breakpoint: string,
+): { value: string; origin: string } | null {
+  const from = order.indexOf(breakpoint);
+  for (let index = from < 0 ? 0 : from; index >= 0; index--) {
+    const origin = order[index] as string;
+    const value = perBreakpoint?.[origin];
+    if (value !== undefined) return { value, origin };
+  }
+  return null;
+}
+
+// The style with the theme's renames applied (ADR 0043: "Renames declared in `renamed` are applied
+// when content is read and when it is saved again"): breakpoint keys and token names. No chains: a
+// name is renamed once.
+export function applyRenames(
+  values: StyleValues,
+  renamed: { breakpoints: Record<string, string>; tokens: Record<string, string> },
+): StyleValues {
+  return Object.fromEntries(
+    Object.entries(values).map(([feature, perBreakpoint]) => [
+      feature,
+      Object.fromEntries(
+        Object.entries(perBreakpoint ?? {}).map(([bp, value]) => [
+          renamed.breakpoints[bp] ?? bp,
+          renamed.tokens[value] ?? value,
+        ]),
+      ),
+    ]),
+  );
+}

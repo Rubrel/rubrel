@@ -48,9 +48,9 @@ function writePresets(config: StylesConfig, breakpoint: string): string {
 
 // A theme default or block style as rules on a selector, base first, then each breakpoint in
 // ascending order inside its media query.
-function writeStyle(config: StylesConfig, selector: string, style: StyleValues): string {
+function writeStyle(config: StylesConfig, selector: string, style: StyleValues, media: boolean): string {
   let out = writeRules(selector, style, BASE);
-  for (const bp of config.breakpoints) {
+  for (const bp of media ? config.breakpoints : []) {
     const inner = writeRules(selector, style, bp.name);
     if (inner !== "") out += `@media (min-width:${bp.minWidth}){\n${inner}}\n`;
   }
@@ -74,23 +74,25 @@ function writeRules(selector: string, style: StyleValues, breakpoint: string): s
 
 const sorted = <T>(record: Record<string, T>) => Object.keys(record).sort();
 
-export function generateCss(config: StylesConfig): string {
+// `media: false` is the editor's copy: no breakpoint rules, since the canvas applies the values of the
+// active breakpoint as base classes and a media query would answer to the admin window's width.
+export function generateCss(config: StylesConfig, media = true): string {
   let css = `${LAYER_ORDER}\n@layer rubrel.defaults {\n${writeRoot(config)}`;
   for (const name of sorted(config.blocks)) {
     const style = config.blocks[name]?.style;
-    if (style) css += writeStyle(config, `.rubrel-block-${name}`, style);
+    if (style) css += writeStyle(config, `.rubrel-block-${name}`, style, media);
   }
   css += "}\n@layer rubrel.variants {\n";
   for (const name of sorted(config.blocks)) {
     for (const variant of config.blocks[name]?.styles ?? []) {
       if (variant.style)
-        css += writeStyle(config, `.rubrel-block-${name}.rubrel-style-${variant.name}`, variant.style);
+        css += writeStyle(config, `.rubrel-block-${name}.rubrel-style-${variant.name}`, variant.style, media);
     }
   }
   css += `}\n@layer rubrel.presets {\n${writePresets(config, BASE)}`;
   css += ".rubrel-align-wide{max-inline-size:var(--rubrel-wide-size);margin-inline:auto}\n";
   css += ".rubrel-align-full{max-inline-size:none}\n";
-  for (const bp of breakpointNames(config)) {
+  for (const bp of media ? breakpointNames(config) : []) {
     const minWidth = config.breakpoints.find((candidate) => candidate.name === bp)?.minWidth;
     css += `@media (min-width:${minWidth}){\n${writePresets(config, bp)}}\n`;
   }

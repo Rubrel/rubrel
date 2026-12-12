@@ -329,7 +329,8 @@ textarea.rubrel-input {
 
 .rubrel-page {
   position: relative;
-  max-inline-size: 42rem;
+  /* The breakpoint switcher sets --rubrel-page-width (the breakpoint's minimum width). */
+  max-inline-size: min(100%, var(--rubrel-page-width, 42rem));
   margin-inline: auto;
 }
 
@@ -908,4 +909,19 @@ textarea.rubrel-input {
   .rubrel-inspector {
     inline-size: 100%;
   }
+}
+
+/* The breakpoint switcher: stays at the top of the Styles tab while the panels scroll. */
+.rubrel-breakpoints {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-1);
+  background: var(--background);
+  padding-block: var(--space-2);
+}
+
+.rubrel-breakpoints .rubrel-choice {
+  flex: 1;
 }
