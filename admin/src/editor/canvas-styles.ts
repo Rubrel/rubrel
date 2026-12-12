@@ -13,8 +13,25 @@ import type { BlockRegistry } from "./registry";
 
 export type StylesRuntime = {
   config: StylesConfig;
-  resolve: (config: StylesConfig, block: string, attrs: Record<string, unknown>) => string[];
+  resolve: (config: StylesConfig, block: string, attrs: Record<string, unknown>, at?: string) => string[];
 };
+
+// What the canvas reads when it decorates: the theme's styles once loaded, and the breakpoint the
+// inspector's switcher is on ("base" is All sizes).
+export type StyleSource = {
+  runtime: StylesRuntime | null;
+  breakpoint: string;
+  update: (change: Partial<Pick<StyleSource, "runtime" | "breakpoint">>) => void;
+};
+
+export function createStyleSource(): StyleSource {
+  const source: StyleSource = {
+    runtime: null,
+    breakpoint: "base",
+    update: (change) => Object.assign(source, change),
+  };
+  return source;
+}
 
 export const STYLES_REFRESH = new PluginKey<DecorationSet>("canvasStyles");
 
@@ -35,11 +52,11 @@ function typedText(tr: Transaction): boolean {
   });
 }
 
-function decorate(doc: PMNode, registry: BlockRegistry, runtime: StylesRuntime): DecorationSet {
+function decorate(doc: PMNode, registry: BlockRegistry, runtime: StylesRuntime, at: string): DecorationSet {
   const decorations: Decoration[] = [];
   doc.descendants((node, pos) => {
     if (!registry.get(node.type.name)) return node.isBlock && !node.isTextblock;
-    const classes = runtime.resolve(runtime.config, node.type.name, node.attrs);
+    const classes = runtime.resolve(runtime.config, node.type.name, node.attrs, at);
     if (classes.length > 0)
       decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes.join(" ") }));
     return true;
@@ -47,7 +64,7 @@ function decorate(doc: PMNode, registry: BlockRegistry, runtime: StylesRuntime):
   return DecorationSet.create(doc, decorations);
 }
 
-export function canvasStylesExtension(registry: BlockRegistry, source: { runtime: StylesRuntime | null }) {
+export function canvasStylesExtension(registry: BlockRegistry, source: StyleSource) {
   return Extension.create({
     name: "canvasStyles",
     addProseMirrorPlugins() {
@@ -56,13 +73,15 @@ export function canvasStylesExtension(registry: BlockRegistry, source: { runtime
           key: STYLES_REFRESH,
           state: {
             init: (_config, state) =>
-              source.runtime ? decorate(state.doc, registry, source.runtime) : DecorationSet.empty,
+              source.runtime
+                ? decorate(state.doc, registry, source.runtime, source.breakpoint)
+                : DecorationSet.empty,
             apply(tr, set, _old, state) {
               if (!source.runtime) return DecorationSet.empty;
               if (!tr.docChanged && !tr.getMeta(STYLES_REFRESH)) return set;
               if (tr.docChanged && !tr.getMeta(STYLES_REFRESH) && typedText(tr))
                 return set.map(tr.mapping, tr.doc);
-              return decorate(state.doc, registry, source.runtime);
+              return decorate(state.doc, registry, source.runtime, source.breakpoint);
             },
           },
           props: { decorations: (state) => STYLES_REFRESH.getState(state) },

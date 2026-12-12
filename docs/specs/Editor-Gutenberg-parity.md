@@ -86,6 +86,7 @@ Notes on inline formatting (lot B):
 | Block styles and variations                                | Later   | Theme styles (ADR 0042, 0043); variations are patterns  |
 | Copy styles, paste styles                                  | Later   | Block options menu (ADR 0042)                           |
 | Spacing and dimensions panel (Dimensions)                  | Done    | Styles tab, theme presets (ADR 0042, 0043)              |
+| Values per screen size (breakpoint switcher)               | Done    | Styles tab, canvas follows the breakpoint (ADR 0042)    |
 | Border, radius and shadow panels                           | Later   | Styles tab, theme presets (ADR 0042, 0043)              |
 | HTML anchor, additional CSS classes                        | Later   | Advanced section, validated (ADR 0042)                  |
 | Per-breakpoint block styles (not in Gutenberg)             | Later   | Breakpoints from `styles.json` (ADR 0042, 0043)         |

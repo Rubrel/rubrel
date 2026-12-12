@@ -13,6 +13,7 @@ import type { BlockRegistry } from "./registry";
 import type { BlockSchema } from "./schema";
 import type { StylesConfig } from "./styles/config";
 import { STYLES } from "./styles-module";
+import { STYLE_PANEL_MODULES } from "./style-panels-module";
 import type { StylesRuntime } from "./canvas-styles";
 import { stylePanelsFor } from "./styles/panels";
 import { supportsOf } from "./styles/supports";
@@ -37,6 +38,8 @@ export function Inspector({
   editor,
   registry,
   styles: theme,
+  breakpoint,
+  onBreakpoint,
   header,
 }: {
   id: string;
@@ -44,13 +47,16 @@ export function Inspector({
   registry: BlockRegistry;
   // The theme's styles, once loaded; the Styles tab needs them.
   styles: StylesRuntime | null;
+  // The breakpoint the Styles tab edits, and how it changes.
+  breakpoint: string;
+  onBreakpoint: (name: string) => void;
   // The panel header with its close button (from the top bar's chunk); a plain title without it.
   header?: (title: string, titleId: string) => ReactNode | null;
 }) {
   const [tab, setTab] = useState<Tab>("settings");
   const tabsId = useId();
   const panels = STYLES.use();
-  useEffect(() => preloadWhenIdle(STYLES), []);
+  useEffect(() => preloadWhenIdle(STYLES, ...Object.values(STYLE_PANEL_MODULES)), []);
   const selected = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -92,6 +98,8 @@ export function Inspector({
                 <panels.StylesPanel
                   schema={selected.schema as BlockSchema}
                   config={theme.config}
+                  breakpoint={breakpoint}
+                  onBreakpoint={onBreakpoint}
                   attrs={selected.attrs}
                   update={update}
                 />

@@ -1,4 +1,18 @@
+import type { StylesConfig } from "./config";
+import type { StyleValues } from "./style";
 import type { Feature, Supports } from "./supports";
+
+// What every style panel receives from the Styles tab: the theme's styles, what the block supports,
+// its stored style flattened, the breakpoint edited ("base" is All sizes), and one way to write
+// changes (a new style, a new alignment, or both, in one undo step).
+export type PanelProps = {
+  config: StylesConfig;
+  supports: Supports;
+  values: StyleValues;
+  align: string | null;
+  breakpoint: string;
+  onChange: (change: { style?: StyleValues; align?: string | null }) => void;
+};
 
 // The panels of the inspector's Styles tab, in the order of docs/specs/Block-styles.md section 8,
 // with the features each one edits. A panel joins this list in the milestone that builds it, so a

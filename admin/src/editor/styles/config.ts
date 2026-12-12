@@ -10,6 +10,8 @@ export type Scale = readonly TokenEntry[];
 export type Variant = { name: string; title: string; default?: boolean; style?: StyleValues };
 export type BlockConfig = { supports?: unknown; style?: StyleValues; styles?: Variant[] };
 
+export type Renamed = { breakpoints: Record<string, string>; tokens: Record<string, string> };
+
 export type StylesConfig = {
   version: number;
   breakpoints: Breakpoint[];
@@ -19,6 +21,8 @@ export type StylesConfig = {
   custom: Record<string, boolean | string>;
   responsive: string[];
   panels: Record<string, string[]>;
+  // Old names to new ones, for content stored under an earlier version of the theme.
+  renamed: Renamed;
   blocks: Record<string, BlockConfig>;
 };
 
@@ -85,6 +89,10 @@ export function parseStylesConfig(raw: unknown): StylesConfig {
     custom: object(file.custom) as Record<string, boolean | string>,
     responsive: Array.isArray(file.responsive) ? (file.responsive as string[]) : [],
     panels: object(file.panels) as Record<string, string[]>,
+    renamed: {
+      breakpoints: object(object(file.renamed).breakpoints) as Record<string, string>,
+      tokens: object(object(file.renamed).tokens) as Record<string, string>,
+    },
     blocks,
   };
 }

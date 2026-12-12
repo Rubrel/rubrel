@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { t, type MessageKey } from "../../i18n";
-import type { Scale, StylesConfig } from "./config";
-import { Choice, PanelFrame, TokenSlider, type OptionalControl } from "./controls";
+import { breakpointNames, isResponsive, type Scale } from "./config";
+import { Choice, PanelFrame, TokenSlider, type Inherited, type OptionalControl } from "./style-controls";
 import { RULES } from "./rules";
-import { BASE, withValue, type StyleValues } from "./style";
-import type { Feature, Supports } from "./supports";
+import { BASE, valueAt, withValue } from "./style";
+import type { PanelProps } from "./panels";
+import type { Feature } from "./supports";
 
 // The Dimensions panel (ADR 0042, docs/specs/Block-styles.md section 8): padding, margin, block
 // gap, minimum height, width and the block's width in the layout. Spacing values are tokens of the
@@ -13,17 +14,6 @@ import type { Feature, Supports } from "./supports";
 const SIDES = ["top", "right", "bottom", "left"] as const;
 type Side = (typeof SIDES)[number];
 const WIDTHS = RULES["dimensions.width"]?.keywords ?? [];
-
-export type DimensionsProps = {
-  config: StylesConfig;
-  supports: Supports;
-  values: StyleValues;
-  align: string | null;
-  // The breakpoint edited; "base" means all sizes.
-  breakpoint?: string;
-  // The new style, the new alignment, or both, written together.
-  onChange: (change: { style?: StyleValues; align?: string | null }) => void;
-};
 
 type Control = "padding" | "margin" | "blockGap" | "minHeight" | "width" | "align";
 const LABELS: Record<Control, MessageKey> = {
@@ -46,17 +36,39 @@ const GROUP: Record<Control, string> = {
 
 const sideFeature = (group: "padding" | "margin", side: Side) => `spacing.${group}.${side}` as Feature;
 
-export function DimensionsPanel(props: DimensionsProps) {
-  const { config, supports, values, breakpoint = BASE } = props;
+export function DimensionsPanel(props: PanelProps) {
+  const { config, supports, values, breakpoint } = props;
   const [added, setAdded] = useState<ReadonlySet<Control>>(new Set());
   const valueOf = (feature: Feature) => values[feature]?.[breakpoint] ?? null;
   const sides = (group: "padding" | "margin") =>
     SIDES.filter((side) => supports.has(sideFeature(group, side)));
 
+  // Responsive editing (section 4): the value a control inherits and where it comes from, and the
+  // other breakpoints that have a value of their own.
+  const order = [BASE, ...breakpointNames(config)];
+  const sizeTitle = (name: string) =>
+    name === BASE
+      ? t("editor.styles.allSizes")
+      : (config.breakpoints.find((bp) => bp.name === name)?.title ?? name);
+  const inheritedOf = (feature: Feature): Inherited | undefined => {
+    if (breakpoint === BASE || valueOf(feature) !== null) return undefined;
+    const found = valueAt(values[feature], order, breakpoint);
+    return found
+      ? { value: found.value, origin: t("editor.styles.from", { origin: sizeTitle(found.origin) }) }
+      : undefined;
+  };
+  const markersOf = (features: Feature[]): string[] =>
+    order
+      .filter((name) => name !== BASE && name !== breakpoint)
+      .filter((name) => features.some((feature) => values[feature]?.[name] !== undefined))
+      .map(sizeTitle);
+  // A feature that is not responsive is edited at All sizes only.
+  const editableHere = (feature: Feature) => breakpoint === BASE || isResponsive(config, feature);
+
   const available = (control: Control): boolean => {
-    if (control === "padding" || control === "margin") return sides(control).length > 0;
-    if (control === "align") return supports.has("align.wide") || supports.has("align.full");
-    return supports.has(control === "blockGap" ? "spacing.blockGap" : (`dimensions.${control}` as Feature));
+    if (control === "align")
+      return breakpoint === BASE && (supports.has("align.wide") || supports.has("align.full"));
+    return featuresOf(control, supports).some(editableHere);
   };
   const hasValue = (control: Control): boolean => {
     if (control === "align") return props.align !== null;
@@ -100,14 +112,13 @@ export function DimensionsPanel(props: DimensionsProps) {
       return next;
     });
   };
+  // Reset all clears the values of this breakpoint only; the others keep theirs.
   const resetAll = () => {
-    const style = Object.fromEntries(
-      Object.entries(values).filter(
-        ([feature]) =>
-          !controls.some((c) => c !== "align" && featuresOf(c, supports).includes(feature as Feature)),
-      ),
-    );
-    props.onChange({ style, align: null });
+    const features = controls.flatMap((control) => featuresOf(control, supports));
+    props.onChange({
+      style: features.reduce((next, feature) => withValue(next, feature, breakpoint, null), values),
+      ...(breakpoint === BASE && { align: null }),
+    });
   };
 
   const spacing = config.tokens.spacing ?? [];
@@ -127,6 +138,8 @@ export function DimensionsPanel(props: DimensionsProps) {
               sides={sides(group)}
               scale={spacing}
               valueOf={(side) => valueOf(sideFeature(group, side))}
+              inheritedOf={(side) => inheritedOf(sideFeature(group, side))}
+              markers={markersOf(sides(group).map((side) => sideFeature(group, side)))}
               onChange={(chosen, value) =>
                 setMany(
                   chosen.map((side) => sideFeature(group, side)),
@@ -141,6 +154,8 @@ export function DimensionsPanel(props: DimensionsProps) {
           label={t(LABELS.blockGap)}
           scale={spacing}
           value={valueOf("spacing.blockGap")}
+          inherited={inheritedOf("spacing.blockGap")}
+          markers={markersOf(["spacing.blockGap"])}
           onChange={(value) => set("spacing.blockGap", value)}
         />
       )}
@@ -149,6 +164,8 @@ export function DimensionsPanel(props: DimensionsProps) {
           label={t(LABELS.minHeight)}
           scale={spacing}
           value={valueOf("dimensions.minHeight")}
+          inherited={inheritedOf("dimensions.minHeight")}
+          markers={markersOf(["dimensions.minHeight"])}
           onChange={(value) => set("dimensions.minHeight", value)}
         />
       )}
@@ -174,7 +191,7 @@ export function DimensionsPanel(props: DimensionsProps) {
   );
 }
 
-function featuresOf(control: Control, supports: Supports): Feature[] {
+function featuresOf(control: Control, supports: PanelProps["supports"]): Feature[] {
   const all: Feature[] = [
     ...SIDES.map((side) => sideFeature("padding", side)),
     ...SIDES.map((side) => sideFeature("margin", side)),
@@ -197,10 +214,14 @@ function SpacingControl(props: {
   sides: Side[];
   scale: Scale;
   valueOf: (side: Side) => string | null;
+  inheritedOf: (side: Side) => Inherited | undefined;
+  markers: string[];
   onChange: (sides: Side[], value: string | null) => void;
 }) {
   const current = props.sides.map((side) => props.valueOf(side));
   const same = current.every((value) => value === current[0]);
+  const inherited = props.sides.map((side) => props.inheritedOf(side));
+  const sameInherited = inherited.every((entry) => entry?.value === inherited[0]?.value);
   const [linked, setLinked] = useState(same);
   const single = props.sides.length === 1;
   return (
@@ -221,6 +242,8 @@ function SpacingControl(props: {
           scale={props.scale}
           value={same ? (current[0] ?? null) : null}
           mixed={!same}
+          inherited={current.every((value) => value === null) && sameInherited ? inherited[0] : undefined}
+          markers={props.markers}
           onChange={(value) => props.onChange(props.sides, value)}
         />
       ) : (
@@ -230,6 +253,7 @@ function SpacingControl(props: {
             label={`${props.label} ${t(`editor.styles.side.${side}`)}`}
             scale={props.scale}
             value={props.valueOf(side)}
+            inherited={props.inheritedOf(side)}
             onChange={(value) => props.onChange([side], value)}
           />
         ))

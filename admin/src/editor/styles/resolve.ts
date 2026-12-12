@@ -1,6 +1,6 @@
 import { breakpointNames, hasToken, isResponsive, type StylesConfig } from "./config";
 import { RULES } from "./rules";
-import { BASE, fromStored, type StyleValues } from "./style";
+import { applyRenames, BASE, fromStored, valueAt, type StyleValues } from "./style";
 import { FEATURES } from "./supports";
 import { NAME_PATTERN } from "./value";
 
@@ -46,13 +46,21 @@ const variantClass = (config: StylesConfig, block: string, variant: string | nul
 // The preset classes of a stored style: features in the inspector's order, base first, then the
 // breakpoints in the theme's ascending order. A breakpoint key counts only for a responsive feature
 // and a breakpoint the theme has.
-function presetClasses(config: StylesConfig, style: unknown): string[] {
-  const values: StyleValues = fromStored(style);
+// With `at`, the canvas form: the value in force at that breakpoint as one base class, no breakpoint
+// classes, because the editor's copy of the stylesheet has no media queries (section 4, "Editing per
+// breakpoint").
+function presetClasses(config: StylesConfig, style: unknown, at?: string): string[] {
+  const values: StyleValues = applyRenames(fromStored(style), config.renamed);
   const breakpoints = breakpointNames(config);
   return FEATURES.flatMap((feature) => {
     const perBreakpoint = values[feature];
     if (!perBreakpoint || !(feature in RULES)) return [];
     const styled = feature as keyof typeof RULES;
+    if (at !== undefined) {
+      const order = isResponsive(config, feature) ? [BASE, ...breakpoints] : [BASE];
+      const found = valueAt(perBreakpoint, order, order.includes(at) ? at : BASE);
+      return found && isPreset(config, styled, found.value) ? [presetClass(styled, BASE, found.value)] : [];
+    }
     const allowed = [BASE, ...(isResponsive(config, feature) ? breakpoints : [])];
     return allowed.flatMap((bp) => {
       const value = perBreakpoint[bp];
@@ -76,11 +84,16 @@ const ownClasses = (value: unknown, taken: string[]): string[] =>
 
 // The classes of a block, in a fixed order: its block style, its presets, its alignment, its own
 // classes. An unknown token, breakpoint or class is dropped, never written.
-export function resolveClasses(config: StylesConfig, block: string, attrs: BlockStyleAttrs): string[] {
+export function resolveClasses(
+  config: StylesConfig,
+  block: string,
+  attrs: BlockStyleAttrs,
+  at?: string,
+): string[] {
   const align = text(attrs.align);
   const classes = [
     ...variantClass(config, block, text(attrs.variant)),
-    ...presetClasses(config, attrs.style),
+    ...presetClasses(config, attrs.style, at),
     ...(align === "wide" || align === "full" ? [`rubrel-align-${align}`] : []),
   ];
   return [...classes, ...ownClasses(attrs.className, classes)];
