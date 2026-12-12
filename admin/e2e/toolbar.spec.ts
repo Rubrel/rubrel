@@ -34,6 +34,8 @@ test("the rail sits next to the selected block and stays put on the way to it", 
   await first.click();
   await expect(rail(page)).toHaveAccessibleName("Paragraph block tools");
   const down = page.getByRole("button", { name: "Move block down" });
+  // The rail has moved to the first block (in this short page, its old place is only pixels away).
+  await expect(page.getByRole("button", { name: "Move block up" })).toBeDisabled();
   const text = await boxOf(first);
   await expect(async () => {
     expect(Math.abs((await boxOf(rail(page))).y - text.y)).toBeLessThan(16);
