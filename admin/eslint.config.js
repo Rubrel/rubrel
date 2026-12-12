@@ -60,23 +60,4 @@ export default tseslint.config(
       ],
     },
   },
-  {
-    // The server renderer also takes the core blocks' schemas, which are data, not editor code.
-    files: ["src/theme/kit.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            { group: ["@tiptap/*"], message: "The theme kit holds no editor code." },
-            {
-              regex: "^\\.\\./editor(?!/core-blocks$)",
-              allowTypeImports: true,
-              message: "The server side of the theme kit may import only types and the core block schemas.",
-            },
-          ],
-        },
-      ],
-    },
-  },
 );

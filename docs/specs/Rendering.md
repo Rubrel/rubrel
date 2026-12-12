@@ -160,7 +160,7 @@ The theme kit builds the theme's CSS a second time for the editor: every rule is
 
 ### Device-size preview (F-EDIT-06)
 
-A preview panel shows the draft rendered by the site's engine, in an iframe at 390, 820 and 1280 px:
+A preview panel shows the draft rendered by the site's engine, in an iframe with one width per breakpoint of the theme (`Block-styles.md`): the usual device width (390, 820 or 1280 px) that falls in the breakpoint's range, or else its start. The panel and the inspector's breakpoint switcher choose the same one:
 
 - The iframe has `sandbox="allow-scripts"` and no `allow-same-origin`.
 - The page is reached with a signed preview token scoped to one entry revision, valid for minutes. The endpoint ignores the session cookie, which the browser may still send.
@@ -240,12 +240,14 @@ One pull request each, in order. Milestones 1 to 5 are editor work: they need no
 | 8 | React engine: renderer program, theme kit `server` build, supervisor, NDJSON protocol, permissions, clean environment, deadline and kill, `/ready` | The demo theme's pages are served as real HTML by React SSR | 6, ADR 0039 |
 | 9 | Degraded mode and full-page cache: stale copy, 503 page, metrics, restart backoff | With Node stopped, cached pages stay up and others show a clear 503 | 8, page cache (ADR 0012) |
 | 10 | Render benchmark and budgets in the harness | Nothing for editors; regressions are caught in CI | 8 |
-| 11 | Device preview: preview token, preview endpoint, sandboxed iframe at three widths; headless preview URL template | A Preview panel shows the draft at phone, tablet and desktop sizes (F-EDIT-06) | 8, ADR 0041 |
+| 11 | Device preview: preview token, preview endpoint, sandboxed iframe at one width per breakpoint; headless preview URL template | A Preview panel shows the draft at phone, tablet and desktop sizes (F-EDIT-06) | 8, ADR 0041 |
 | 12 | Cross-rendering corpus, Go normalizer, React goldens in `generate-check` | Nothing for editors; developers get a diff when an engine drifts | 8 |
 | 13 | templ engine: walker, props generated from block schemas, core blocks in templ passing the goldens | A site can switch the demo content to a templ theme and get the same HTML | 12 |
 | 14 | Demo theme in templ (hero included) and the cross-rendering gate on theme blocks | The demo theme renders without Node, identical to React | 13 |
 
 Each milestone ships with its tests and cites ADR 0007 and the ADR it implements.
+
+**Device preview (milestone 11).** Done: the server side (`core/preview`, `render.PreviewHandler`) and the editor's Device preview panel. No entry screen passes the editor its link minter yet.
 
 **Block styles (ADR 0042, `Block-styles.md` milestone 11).** Done once the two stacks are joined: the view builder annotates every block node with `classes` and `id` (`core/render/styles.go`, resolver in `core/styles/resolve.go`), both engines only print them, the page head links the content-hashed stylesheet and carries one `<style nonce>` of custom rules, and the cache key includes the style configuration version. The server loads `theme.json` and `styles.json` at startup and refuses an invalid theme before it listens. The goldens include styled blocks.
 
