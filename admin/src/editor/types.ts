@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { BlockProps } from "../theme";
+import type { PreviewMint } from "./preview-session";
 import type { BlockRegistry } from "./registry";
 
 // Our document type, kept independent from Tiptap's so callers never import @tiptap/*.
@@ -39,4 +40,7 @@ export type BlockEditorProps = {
   // Whether the actor holds `styles.manage` (ADR 0042): custom style values and additional CSS classes
   // are added or changed only then. Defaults to false; resetting them is always possible.
   canManageStyles?: boolean;
+  // Saves the draft and mints a device preview link (ADR 0041). Without it, as before an entry has a
+  // site to render it, the preview panel says so.
+  preview?: PreviewMint;
 };

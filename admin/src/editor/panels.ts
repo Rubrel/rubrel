@@ -3,6 +3,8 @@ import type { ComponentType } from "react";
 import type { MessageKey } from "../i18n";
 import type { BlockActions } from "./block-actions";
 import type { BlockMenuRequest } from "./BlockMenu";
+import type { StylesRuntime } from "./canvas-styles";
+import type { PreviewMint } from "./preview-session";
 import type { BlockRegistry } from "./registry";
 import type { ThemeCanvas } from "./types";
 
@@ -11,6 +13,12 @@ export type PanelProps = {
   registry: BlockRegistry;
   // The theme's components, once loaded (pattern previews).
   theme: () => ThemeCanvas | null;
+  // Mints a preview link, when the host can (device preview).
+  preview?: PreviewMint;
+  // The theme's styles and the breakpoint the canvas and the inspector are on (device preview).
+  styles: StylesRuntime | null;
+  breakpoint: string;
+  onBreakpoint: (name: string) => void;
   actions: BlockActions;
   // Closes the panel and returns focus to the text.
   close: () => void;
@@ -51,5 +59,12 @@ export const PANELS: readonly PanelDefinition[] = [
     shortcut: "Shift-Alt-o",
     aliases: ["Access-o"],
     load: () => import("./DocumentOverview"),
+  },
+  // Device preview (ADR 0041).
+  {
+    id: "preview",
+    label: "editor.preview.label",
+    closeLabel: "editor.preview.close",
+    load: () => import("./PreviewPanel"),
   },
 ];

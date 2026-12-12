@@ -1046,3 +1046,57 @@ textarea.rubrel-input {
   padding: var(--space-4);
   zoom: 0.3;
 }
+
+/* The device preview (ADR 0041): the panel widens, and the page keeps its device's width, scaled. */
+.rubrel-side-panel:has(> .rubrel-device) {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(40rem, 45vw);
+}
+
+@media (width < 48rem) {
+  .rubrel-side-panel:has(> .rubrel-device) {
+    inline-size: 100%;
+  }
+}
+
+.rubrel-device {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+}
+
+.rubrel-device-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.rubrel-device-sizes > button {
+  flex: 1;
+}
+
+/* The chosen size: an ink outline, doubled so it does not rest on colour alone. */
+.rubrel-device-sizes > [aria-pressed="true"] {
+  border-color: var(--foreground);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--foreground);
+}
+
+.rubrel-device-room {
+  position: relative;
+  border: var(--rule-width) solid var(--border);
+  flex: 1;
+  min-block-size: 20rem;
+  overflow: hidden;
+}
+
+.rubrel-device-frame {
+  position: absolute;
+  inset-block-start: 0;
+  /* No border: it would take from the width the page sees. */
+  border: 0;
+  background: var(--card);
+  transform-origin: top left;
+}

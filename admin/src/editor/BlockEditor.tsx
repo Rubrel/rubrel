@@ -122,6 +122,7 @@ export default function BlockEditor({
   loadStyles,
   loadTheme,
   canManageStyles,
+  preview,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -257,6 +258,10 @@ export default function BlockEditor({
             registry={registry}
             actions={actions}
             theme={() => themeViews.theme}
+            preview={preview}
+            styles={styles}
+            breakpoint={breakpoint}
+            onBreakpoint={setBreakpointState}
             close={close}
             openBlockMenu={setMenuRequest}
             header={panelHeader(topBar, t(panel.label), t(panel.closeLabel), close)}

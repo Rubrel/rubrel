@@ -70,6 +70,21 @@
     "limit": "5 kB"
   },
   {
+    "name": "Device preview panel: link refresh, device widths, scaled frame (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/PreviewPanel-*.js",
+    "limit": "1.35 kB"
+  },
+  {
+    "name": "Demo welcome page, the tour written as content (lazy, fetched when shown, brotli)",
+    "path": "dist/assets/welcome-document-*.js",
+    "limit": "1.4 kB"
+  },
+  {
+    "name": "Outline tab of the document overview: headings and figures (lazy, fetched with the tab, brotli)",
+    "path": "dist/assets/Outline-*.js",
+    "limit": "1.15 kB"
+  },
+  {
     "name": "Block inserter chunk (lazy, brotli)",
     "path": "dist/assets/Inserter-*.js",
     "limit": "3 kB"
