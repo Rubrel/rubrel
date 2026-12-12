@@ -499,3 +499,50 @@ func TestMemoryOfARunningPool(t *testing.T) {
 		t.Error("a cancelled context stops ps")
 	}
 }
+
+
+func TestStartFailsWithoutAPrivateFolder(t *testing.T) {
+	node := nodeBinary(t)
+	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	if _, err := Start(t.Context(), Config{Node: node, Bundle: "testdata/renderer.cjs", Theme: fixtureTheme, Logger: slog.New(slog.DiscardHandler)}); err == nil {
+		t.Error("no place to copy the bundle to")
+	}
+}
+
+func TestACloseReleasesRequestsWaitingForARenderer(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.Deadline = 10 * time.Second })
+	go func() { _, _ = e.Render(t.Context(), view("loop")) }() // holds the only process
+	eventually(t, func() bool { return len(e.slots) == 1 })
+	waiting := make(chan error, 1)
+	go func() { _, err := e.Render(t.Context(), view("entry")); waiting <- err }()
+	eventually(t, func() bool { return len(e.slots) == 2 })
+	go func() { _ = e.Close() }()
+	select {
+	case err := <-waiting:
+		if !errors.Is(err, render.ErrUnavailable) {
+			t.Errorf("a waiting request when the engine closes: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a waiting request must not outlive Close")
+	}
+}
+
+func TestADeadIdleProcessIsSkipped(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.Processes = 2 })
+	p := <-e.idle // one of the two idle processes dies on its own
+	p.kill("test")
+	<-p.done // really gone, still in the idle list
+	e.idle <- p
+	for range 4 {
+		eventually(t, func() bool { _, err := e.Render(t.Context(), view("entry")); return err == nil })
+	}
+}
+
+func TestAnIdleProcessWhoseInputBrokeIsReplaced(t *testing.T) {
+	e := startEngine(t, func(c *Config) { c.PingEvery = 30 * time.Millisecond })
+	p := <-e.idle
+	_ = p.stdin.Close() // the next ping cannot be written
+	e.idle <- p
+	eventually(t, func() bool { return p.dead() })
+	eventually(t, func() bool { _, err := e.Render(t.Context(), view("entry")); return err == nil })
+}
