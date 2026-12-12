@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -432,4 +433,57 @@ func TestAClosedEngineRefusesRenders(t *testing.T) {
 	if e.Ready(t.Context()) != "degraded" {
 		t.Error("a closed engine is not ready")
 	}
+}
+
+// A node that starts once and then refuses: a wrapper script with a flag file.
+func flakyNode(t *testing.T, failures int) string {
+	t.Helper()
+	real := nodeBinary(t)
+	dir := t.TempDir()
+	wrapper := filepath.Join(dir, "node")
+	script := fmt.Sprintf("#!/bin/sh\nn=$(cat %[1]s/count 2>/dev/null || echo 0)\necho $((n+1)) > %[1]s/count\n[ \"$n\" -ge %[2]d ] && exit 1\nexec %[3]s \"$@\"\n", dir, failures, real)
+	if err := os.WriteFile(wrapper, []byte(script), 0o700); err != nil { //nolint:gosec // G306: a wrapper that must be executable
+		t.Fatal(err)
+	}
+	return wrapper
+}
+
+func TestAPoolThatCannotCompleteStopsStartup(t *testing.T) {
+	node := flakyNode(t, 1) // the first process starts, the second does not
+	_, err := Start(t.Context(), Config{Node: node, Bundle: "testdata/renderer.cjs", Theme: fixtureTheme, Processes: 2, Logger: slog.New(slog.DiscardHandler)})
+	if err == nil {
+		t.Fatal("a pool that cannot complete must not start")
+	}
+}
+
+func TestCloseDuringRestartAttemptsAndBackoff(t *testing.T) {
+	for name, node := range map[string]string{"backoff after a crash": "", "respawn failing": "flaky"} {
+		t.Run(name, func(t *testing.T) {
+			if node == "flaky" {
+				node = flakyNode(t, 1) // the first start works, replacements do not
+			} else {
+				node = nodeBinary(t)
+			}
+			e := startEngine(t, func(c *Config) { c.Node = node; c.RestartBackoff = time.Hour })
+			_, _ = e.Render(t.Context(), view("exit")) // crash: the supervisor now waits out a long backoff
+			eventually(t, func() bool { return e.Status().Restarts == 1 })
+			done := make(chan struct{})
+			go func() { _ = e.Close(); close(done) }()
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				t.Fatal("Close must not wait for the backoff")
+			}
+		})
+	}
+}
+
+func TestAViewThatCannotBeEncodedIsAnError(t *testing.T) {
+	e := startEngine(t, nil)
+	v := view("entry")
+	v.Entry.Fields = []byte("{not json") // json.Marshal refuses it
+	if _, err := e.Render(t.Context(), v); !errors.Is(err, render.ErrUnavailable) {
+		t.Errorf("unencodable view: %v", err)
+	}
+	eventually(t, func() bool { _, err := e.Render(t.Context(), view("entry")); return err == nil }) // replaced
 }
