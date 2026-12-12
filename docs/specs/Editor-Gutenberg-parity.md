@@ -22,7 +22,7 @@ Lots of the current round, each one pull request on top of `feat/editor-workbenc
 | Links with a link popover (edit, open, remove)     | Done    | `Mod-k` or a click; URLs through `safeUrl` (note 2)  |
 | Text alignment (paragraph, heading)                | Done    | `data-align`, dropped from Markdown (note 3)        |
 | Highlight, subscript, superscript, keyboard input  | Later   | After B, if editors ask                             |
-| Text and background color, font size, font family  | Later   | Styles tab, theme presets (ADR 0042, 0043; note 4)  |
+| Text and background color, font size, font family  | Done    | Styles tab, theme presets (ADR 0042, 0043; note 4)  |
 | Drop cap                                           | Later   | Theme setting                                       |
 | Placeholder "Type / to choose a block"             | Done    | Current empty paragraph only (`block-appender.ts`)  |
 | Word count, character count, reading time, outline | Done    | Outline tab of the document overview, `Alt-Shift-o` |

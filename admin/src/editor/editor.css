@@ -925,3 +925,34 @@ textarea.rubrel-input {
 .rubrel-breakpoints .rubrel-choice {
   flex: 1;
 }
+
+/* The Colour panel: a swatch per palette entry, a ring on the chosen one, and the contrast warning. */
+.rubrel-swatch {
+  display: inline-flex;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 2px;
+}
+
+.rubrel-swatch[aria-checked="true"] {
+  border-color: var(--foreground);
+}
+
+.rubrel-swatch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-swatch > span {
+  display: block;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.rubrel-warning {
+  color: var(--destructive);
+  font-size: var(--text-sm);
+}

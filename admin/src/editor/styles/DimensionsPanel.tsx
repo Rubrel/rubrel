@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { t, type MessageKey } from "../../i18n";
-import { breakpointNames, isResponsive, type Scale } from "./config";
-import { Choice, PanelFrame, TokenSlider, type Inherited, type OptionalControl } from "./style-controls";
+import { t } from "../../i18n";
+import type { Scale } from "./config";
+import { type ControlDef, usePanelState } from "./panel-controls";
+import { Choice, PanelFrame, TokenSlider, type Inherited } from "./style-controls";
 import { RULES } from "./rules";
-import { BASE, valueAt, withValue } from "./style";
 import type { PanelProps } from "./panels";
 import type { Feature } from "./supports";
 
@@ -14,134 +14,75 @@ import type { Feature } from "./supports";
 const SIDES = ["top", "right", "bottom", "left"] as const;
 type Side = (typeof SIDES)[number];
 const WIDTHS = RULES["dimensions.width"]?.keywords ?? [];
-
-type Control = "padding" | "margin" | "blockGap" | "minHeight" | "width" | "align";
-const LABELS: Record<Control, MessageKey> = {
-  padding: "editor.styles.padding",
-  margin: "editor.styles.margin",
-  blockGap: "editor.styles.blockGap",
-  minHeight: "editor.styles.minHeight",
-  width: "editor.styles.width",
-  align: "editor.styles.align",
-};
-// The group of styles.json "panels" that lists a control's name, when the theme narrows the panel.
-const GROUP: Record<Control, string> = {
-  padding: "spacing",
-  margin: "spacing",
-  blockGap: "spacing",
-  minHeight: "dimensions",
-  width: "dimensions",
-  align: "align",
-};
-
 const sideFeature = (group: "padding" | "margin", side: Side) => `spacing.${group}.${side}` as Feature;
 
+const CONTROLS: readonly ControlDef[] = [
+  {
+    id: "padding",
+    label: "editor.styles.padding",
+    group: "spacing",
+    features: SIDES.map((s) => sideFeature("padding", s)),
+  },
+  {
+    id: "margin",
+    label: "editor.styles.margin",
+    group: "spacing",
+    features: SIDES.map((s) => sideFeature("margin", s)),
+  },
+  { id: "blockGap", label: "editor.styles.blockGap", group: "spacing", features: ["spacing.blockGap"] },
+  {
+    id: "minHeight",
+    label: "editor.styles.minHeight",
+    group: "dimensions",
+    features: ["dimensions.minHeight"],
+  },
+  { id: "width", label: "editor.styles.width", group: "dimensions", features: ["dimensions.width"] },
+  {
+    id: "align",
+    label: "editor.styles.align",
+    group: "align",
+    features: ["align.wide", "align.full"],
+    attr: "align",
+  },
+];
+
 export function DimensionsPanel(props: PanelProps) {
-  const { config, supports, values, breakpoint } = props;
-  const [added, setAdded] = useState<ReadonlySet<Control>>(new Set());
-  const valueOf = (feature: Feature) => values[feature]?.[breakpoint] ?? null;
+  const { config, supports } = props;
+  const panel = usePanelState(props, CONTROLS);
+  const spacing = config.tokens.spacing ?? [];
   const sides = (group: "padding" | "margin") =>
     SIDES.filter((side) => supports.has(sideFeature(group, side)));
-
-  // Responsive editing (section 4): the value a control inherits and where it comes from, and the
-  // other breakpoints that have a value of their own.
-  const order = [BASE, ...breakpointNames(config)];
-  const sizeTitle = (name: string) =>
-    name === BASE
-      ? t("editor.styles.allSizes")
-      : (config.breakpoints.find((bp) => bp.name === name)?.title ?? name);
-  const inheritedOf = (feature: Feature): Inherited | undefined => {
-    if (breakpoint === BASE || valueOf(feature) !== null) return undefined;
-    const found = valueAt(values[feature], order, breakpoint);
-    return found
-      ? { value: found.value, origin: t("editor.styles.from", { origin: sizeTitle(found.origin) }) }
-      : undefined;
-  };
-  const markersOf = (features: Feature[]): string[] =>
-    order
-      .filter((name) => name !== BASE && name !== breakpoint)
-      .filter((name) => features.some((feature) => values[feature]?.[name] !== undefined))
-      .map(sizeTitle);
-  // A feature that is not responsive is edited at All sizes only.
-  const editableHere = (feature: Feature) => breakpoint === BASE || isResponsive(config, feature);
-
-  const available = (control: Control): boolean => {
-    if (control === "align")
-      return breakpoint === BASE && (supports.has("align.wide") || supports.has("align.full"));
-    return featuresOf(control, supports).some(editableHere);
-  };
-  const hasValue = (control: Control): boolean => {
-    if (control === "align") return props.align !== null;
-    if (control === "padding" || control === "margin")
-      return sides(control).some((side) => valueOf(sideFeature(control, side)));
-    return (
-      valueOf(control === "blockGap" ? "spacing.blockGap" : (`dimensions.${control}` as Feature)) !== null
+  const single = (id: string, feature: Feature) =>
+    panel.shown(id) && (
+      <TokenSlider
+        label={panel.label(id)}
+        scale={spacing}
+        value={panel.valueOf(feature)}
+        inherited={panel.inheritedOf(feature)}
+        markers={panel.markersOf([feature])}
+        onChange={(value) => panel.setMany([feature], value)}
+      />
     );
-  };
-  // The theme's `panels` entry for a group lists the controls shown by default; no entry shows all.
-  const listed = (control: Control) =>
-    config.panels[GROUP[control]]?.includes(control) ?? !config.panels[GROUP[control]];
-  const shown = (control: Control) =>
-    available(control) && (listed(control) || hasValue(control) || added.has(control));
-
-  const set = (feature: Feature, value: string | null) =>
-    props.onChange({ style: withValue(values, feature, breakpoint, value) });
-  const setMany = (features: Feature[], value: string | null) =>
-    props.onChange({
-      style: features.reduce((next, feature) => withValue(next, feature, breakpoint, value), values),
-    });
-  const resetControl = (control: Control) => {
-    if (control === "align") return props.onChange({ align: null });
-    const features: Feature[] =
-      control === "padding" || control === "margin"
-        ? sides(control).map((side) => sideFeature(control, side))
-        : [control === "blockGap" ? "spacing.blockGap" : (`dimensions.${control}` as Feature)];
-    setMany(features, null);
-  };
-
-  const controls = (Object.keys(LABELS) as Control[]).filter(available);
-  const optional: OptionalControl[] = controls
-    .filter((control) => !listed(control))
-    .map((control) => ({ id: control, label: t(LABELS[control]), shown: shown(control) }));
-  const toggle = (id: string) => {
-    const control = id as Control;
-    if (shown(control)) resetControl(control);
-    setAdded((current) => {
-      const next = new Set(current);
-      if (!next.delete(control)) next.add(control);
-      return next;
-    });
-  };
-  // Reset all clears the values of this breakpoint only; the others keep theirs.
-  const resetAll = () => {
-    const features = controls.flatMap((control) => featuresOf(control, supports));
-    props.onChange({
-      style: features.reduce((next, feature) => withValue(next, feature, breakpoint, null), values),
-      ...(breakpoint === BASE && { align: null }),
-    });
-  };
-
-  const spacing = config.tokens.spacing ?? [];
   return (
     <PanelFrame
       title={t("editor.styles.dimensions")}
-      optional={optional}
-      onToggle={toggle}
-      onResetAll={resetAll}
+      optional={panel.optional}
+      onToggle={panel.toggle}
+      onResetAll={panel.resetAll}
     >
       {(["padding", "margin"] as const).map(
         (group) =>
-          shown(group) && (
+          panel.shown(group) && (
             <SpacingControl
               key={group}
-              label={t(LABELS[group])}
+              label={panel.label(group)}
               sides={sides(group)}
               scale={spacing}
-              valueOf={(side) => valueOf(sideFeature(group, side))}
-              inheritedOf={(side) => inheritedOf(sideFeature(group, side))}
-              markers={markersOf(sides(group).map((side) => sideFeature(group, side)))}
+              valueOf={(side) => panel.valueOf(sideFeature(group, side))}
+              inheritedOf={(side) => panel.inheritedOf(sideFeature(group, side))}
+              markers={panel.markersOf(panel.own(group))}
               onChange={(chosen, value) =>
-                setMany(
+                panel.setMany(
                   chosen.map((side) => sideFeature(group, side)),
                   value,
                 )
@@ -149,37 +90,19 @@ export function DimensionsPanel(props: PanelProps) {
             />
           ),
       )}
-      {shown("blockGap") && (
-        <TokenSlider
-          label={t(LABELS.blockGap)}
-          scale={spacing}
-          value={valueOf("spacing.blockGap")}
-          inherited={inheritedOf("spacing.blockGap")}
-          markers={markersOf(["spacing.blockGap"])}
-          onChange={(value) => set("spacing.blockGap", value)}
-        />
-      )}
-      {shown("minHeight") && (
-        <TokenSlider
-          label={t(LABELS.minHeight)}
-          scale={spacing}
-          value={valueOf("dimensions.minHeight")}
-          inherited={inheritedOf("dimensions.minHeight")}
-          markers={markersOf(["dimensions.minHeight"])}
-          onChange={(value) => set("dimensions.minHeight", value)}
-        />
-      )}
-      {shown("width") && (
+      {single("blockGap", "spacing.blockGap")}
+      {single("minHeight", "dimensions.minHeight")}
+      {panel.shown("width") && (
         <Choice
-          label={t(LABELS.width)}
+          label={panel.label("width")}
           options={WIDTHS.map((width) => ({ value: width, label: width }))}
-          value={valueOf("dimensions.width")}
-          onChange={(value) => set("dimensions.width", value)}
+          value={panel.valueOf("dimensions.width")}
+          onChange={(value) => panel.setMany(["dimensions.width"], value)}
         />
       )}
-      {shown("align") && (
+      {panel.shown("align") && (
         <Choice
-          label={t(LABELS.align)}
+          label={panel.label("align")}
           options={(["content", "wide", "full"] as const)
             .filter((align) => align === "content" || supports.has(`align.${align}` as Feature))
             .map((align) => ({ value: align, label: t(`editor.styles.align.${align}`) }))}
@@ -189,22 +112,6 @@ export function DimensionsPanel(props: PanelProps) {
       )}
     </PanelFrame>
   );
-}
-
-function featuresOf(control: Control, supports: PanelProps["supports"]): Feature[] {
-  const all: Feature[] = [
-    ...SIDES.map((side) => sideFeature("padding", side)),
-    ...SIDES.map((side) => sideFeature("margin", side)),
-    "spacing.blockGap",
-    "dimensions.minHeight",
-    "dimensions.width",
-  ];
-  const own = all.filter((feature) =>
-    control === "padding" || control === "margin"
-      ? feature.startsWith(`spacing.${control}.`)
-      : feature === (control === "blockGap" ? "spacing.blockGap" : `dimensions.${control}`),
-  );
-  return own.filter((feature) => supports.has(feature));
 }
 
 // Padding or margin: one slider for all supported sides while linked, one per side otherwise. The
