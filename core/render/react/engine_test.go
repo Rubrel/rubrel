@@ -500,7 +500,6 @@ func TestMemoryOfARunningPool(t *testing.T) {
 	}
 }
 
-
 func TestStartFailsWithoutAPrivateFolder(t *testing.T) {
 	node := nodeBinary(t)
 	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
