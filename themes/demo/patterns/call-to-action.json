@@ -2,7 +2,7 @@
   "name": "demo/call-to-action",
   "title": "Call to action",
   "category": "Calls to action",
-  "description": "A highlighted band that invites visitors to get in touch.",
+  "description": "A band that invites visitors to get in touch.",
   "content": [
     {
       "type": "section",

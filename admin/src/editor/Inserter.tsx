@@ -1,9 +1,20 @@
 import type { Editor } from "@tiptap/core";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { t } from "../i18n";
 import { insertBlocks, type InsertAt } from "./insert-blocks";
 import { blockGroups, filterPatterns, patternGroups, type InserterGroup } from "./inserter-items";
+import { lazyModule } from "./lazy-module";
 import type { PanelProps } from "./panels";
+import type PatternPreview from "./PatternPreview";
 import type { BlockRegistry } from "./registry";
 import { filterItems, slashItems, type SlashItem } from "./slash-menu";
 import { MenuOption } from "./SlashMenu";
@@ -11,7 +22,21 @@ import { MenuOption } from "./SlashMenu";
 // The inserter panel and the quick inserter of the block appender: one lazy chunk, loaded the
 // first time either opens. Both list the `/` menu's items (slash-menu.ts), so the three agree.
 
-type Entry = { key: string; title: string; description?: string; choose: () => void };
+type Entry = {
+  key: string;
+  title: string;
+  description?: string;
+  choose: () => void;
+  preview?: ReactNode;
+};
+
+// The previews of patterns (PatternPreview.tsx), fetched when the patterns are first listed.
+const PREVIEW = lazyModule(() => import("./PatternPreview"));
+
+function Preview(props: ComponentProps<typeof PatternPreview>) {
+  const preview = PREVIEW.use();
+  return preview ? <preview.default {...props} /> : null;
+}
 
 const blockEntries = (
   items: readonly SlashItem[],
@@ -101,7 +126,9 @@ function SearchList(props: {
                 title={entry.title}
                 description={entry.description}
                 onChoose={entry.choose}
-              />
+              >
+                {entry.preview}
+              </MenuOption>
             ))}
           </div>
         ))}
@@ -117,11 +144,12 @@ const tabClass = "rubrel-tab";
 
 // The inserter panel, like Gutenberg's: blocks by category and the theme's patterns, with a search.
 // A choice is inserted next to the current block and the panel stays open for the next one.
-export default function InserterPanel({ editor, registry, close }: PanelProps) {
+export default function InserterPanel({ editor, registry, theme, close }: PanelProps) {
   const id = useId();
   const [tab, setTab] = useState<Tab>("blocks");
   const [query, setQuery] = useState("");
   const items = useMemo(() => slashItems(registry), [registry]);
+  const loaded = theme();
   const groups =
     tab === "blocks"
       ? blockEntries(filterItems(items, query), (item) => insertBlocks(editor, registry, [item.content]))
@@ -131,6 +159,7 @@ export default function InserterPanel({ editor, registry, close }: PanelProps) {
             ...pattern,
             key: pattern.name,
             choose: () => insertBlocks(editor, registry, pattern.content),
+            preview: loaded && <Preview content={pattern.content} registry={registry} theme={loaded} />,
           })),
         }));
 

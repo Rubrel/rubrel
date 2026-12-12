@@ -79,7 +79,8 @@ Notes on inline formatting (lot B):
 | Gutenberg keyboard shortcuts and their help dialog         | Done    | Exact chords, Gutenberg's too (C1, C9, K1, note 4); help lazy |
 | Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`; `/` at a block start only (K1) |
 | Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
-| Pattern previews, drag from the inserter                   | Later   | Previews need the React SSR rendering (ADR 0007)        |
+| Pattern previews in the inserter                          | Done    | The theme's components and styles, in the browser (ADR 0041) |
+| Drag from the inserter                                    | Later   |                                                         |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
 | Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; move, group, remove (C2); menu, duplicate, copy, cut, drag (K3) |

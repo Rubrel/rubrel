@@ -256,6 +256,7 @@ export default function BlockEditor({
             editor={editor}
             registry={registry}
             actions={actions}
+            theme={() => themeViews.theme}
             close={close}
             openBlockMenu={setMenuRequest}
             header={panelHeader(topBar, t(panel.label), t(panel.closeLabel), close)}
