@@ -30,7 +30,7 @@ Timing: **PR** = on every pull request (and locally through `make check`); **Nig
 | Quality | Generated code up to date | go generate and TypeScript client generation, then git diff | No difference: nothing generated is edited by hand | PR | Yes |
 | Quality | Function complexity | gocognit (through golangci-lint), ESLint complexity rule | Cognitive complexity ≤ 15 per function | PR | Yes |
 | Tests | Go unit tests | go test -race | 100% green, zero data races | PR | Yes |
-| Tests | Coverage | go test -cover | ≥ 80% overall, ≥ 90% services, permissions and validation; never decreasing | PR | Yes |
+| Tests | Coverage | go test -cover | ≥ 80% overall, ≥ 90% services, permissions and validation; never decreasing; generated files (`*_templ.go`, `*_gen.go`) are left out | PR | Yes |
 | Tests | Integration | testcontainers-go (PostgreSQL + pgvector, Valkey) | 100% green | PR | Yes |
 | Tests | API contract | Schemathesis on the generated OpenAPI | No response outside the schema, no 500 error | PR | Yes |
 | Tests | Admin end to end | Playwright (persona journeys) | 100% green on Chromium, Firefox, WebKit | PR | Yes |

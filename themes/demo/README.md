@@ -17,3 +17,7 @@ private folder and runs it under `node --permission` (ADR 0039). It is a build o
 (`themes/*/server/` is ignored); `make theme-server` builds it, and the Go tests need it.
 Run the demo site with `RUBREL_THEME_DIR=themes/demo`. `RUBREL_NODE`, `RUBREL_RENDER_PROCESSES` and
 `RUBREL_RENDER_QUEUE` tune the Node pool.
+
+## templ version
+
+`themes/demo/templ` is the same theme in templ (ADR 0007): the page templates in `templates.templ`, compiled with the binary and rendered without Node. `RUBREL_RENDER_ENGINE=templ` renders the theme with it, whatever its manifest says, and a manifest with `"engine": "templ"` does so too. The React goldens in `testdata/render/golden` are the reference: `go test ./themes/demo/templ` renders the whole corpus and compares. After editing a `.templ` file, run `make generate`.

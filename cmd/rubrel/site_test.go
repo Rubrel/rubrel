@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -169,6 +170,39 @@ func TestReactThemeRefusesBadSettings(t *testing.T) {
 		maps.Copy(v, bad)
 		if _, err := siteHandler(t.Context(), env(v), false, noContent{}, nil); err == nil {
 			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+// A theme renders with its compiled-in templ version, without Node (ADR 0007).
+func TestTemplThemesRenderWithoutNode(t *testing.T) {
+	const demo = `{"name": "demo", "version": "0.1.0", "engine": "%s", "templates": {"home": {}, "404": {}}}`
+	for name, c := range map[string]struct {
+		manifest string
+		vars     map[string]string
+		err      string
+	}{
+		"manifest says templ":       {fmt.Sprintf(demo, "templ"), nil, ""},
+		"override on a react theme": {fmt.Sprintf(demo, "react"), map[string]string{engineEnv: "templ"}, ""},
+		"no such templ theme":       {`{"name": "other", "version": "1.0.0", "engine": "templ", "templates": {"home": {}}}`, nil, "no templ version"},
+		"version mismatch":          {`{"name": "demo", "version": "9.9.9", "engine": "templ", "templates": {"home": {}}}`, nil, "9.9.9"},
+	} {
+		vars := map[string]string{themeDirEnv: themeDir(t, c.manifest)}
+		maps.Copy(vars, c.vars)
+		s, err := siteHandler(t.Context(), env(vars), false, noContent{}, nil)
+		if c.err != "" {
+			if err == nil || !strings.Contains(err.Error(), c.err) {
+				t.Errorf("%s: %v", name, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		rec := httptest.NewRecorder()
+		s.handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<main><h1>Rubrel</h1></main>") || !strings.Contains(rec.Body.String(), "<title>Rubrel</title>") {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body)
 		}
 	}
 }
