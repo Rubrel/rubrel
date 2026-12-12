@@ -426,8 +426,8 @@
                     "intro": "A short introduction.",
                     "ctaLabel": "Read more",
                     "ctaUrl": "https://example.com/start?a=1&b=2",
-                    "tone": "ink",
-                    "fullWidth": true
+                    "fullWidth": true,
+                    "variant": "ink"
                   }
                 }
               ]
@@ -947,7 +947,7 @@
                   "attrs": {
                     "id": "h1",
                     "headline": "One",
-                    "tone": "paper"
+                    "variant": "paper"
                   }
                 },
                 {
@@ -964,7 +964,7 @@
                   "attrs": {
                     "id": "h1",
                     "headline": "Two",
-                    "tone": "ink"
+                    "variant": "ink"
                   }
                 }
               ]
@@ -1053,9 +1053,13 @@
                   "type": "section",
                   "attrs": {
                     "id": "s",
-                    "background": "ink",
-                    "width": "wide",
-                    "anchor": "intro"
+                    "anchor": "intro",
+                    "style": {
+                      "color": {
+                        "background": "ink"
+                      }
+                    },
+                    "align": "wide"
                   },
                   "content": [
                     {
@@ -1106,7 +1110,11 @@
                 {
                   "type": "section",
                   "attrs": {
-                    "background": "cinnabar-soft"
+                    "style": {
+                      "color": {
+                        "background": "cinnabar-soft"
+                      }
+                    }
                   }
                 }
               ]
@@ -1146,7 +1154,14 @@
                 {
                   "type": "group",
                   "attrs": {
-                    "padding": "large"
+                    "style": {
+                      "spacing": {
+                        "padding": {
+                          "top": "space-6",
+                          "bottom": "space-6"
+                        }
+                      }
+                    }
                   },
                   "content": [
                     {
@@ -1206,8 +1221,12 @@
                 {
                   "type": "columns",
                   "attrs": {
-                    "gap": "large",
-                    "stackOnMobile": false
+                    "stackOnMobile": false,
+                    "style": {
+                      "spacing": {
+                        "blockGap": "space-6"
+                      }
+                    }
                   },
                   "content": [
                     {
@@ -1350,7 +1369,11 @@
                 {
                   "type": "section",
                   "attrs": {
-                    "background": "ink"
+                    "style": {
+                      "color": {
+                        "background": "ink"
+                      }
+                    }
                   },
                   "content": [
                     {
@@ -2730,6 +2753,781 @@
                     {
                       "type": "text",
                       "text": "Paragraph 49"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: text blocks carry their presets",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "style": {
+                      "spacing": {
+                        "margin": {
+                          "top": "space-4",
+                          "bottom": "space-8"
+                        }
+                      },
+                      "typography": {
+                        "fontSize": {
+                          "base": "md",
+                          "lg": "xl"
+                        },
+                        "letterCase": "upper"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Paragraph"
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "attrs": {
+                    "level": 2,
+                    "anchor": "intro",
+                    "style": {
+                      "typography": {
+                        "fontFamily": "display",
+                        "lineHeight": "tight"
+                      },
+                      "color": {
+                        "text": "cinnabar",
+                        "link": "ink"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Heading"
+                    }
+                  ]
+                },
+                {
+                  "type": "bulletList",
+                  "attrs": {
+                    "style": {
+                      "spacing": {
+                        "padding": {
+                          "left": "space-4"
+                        }
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "one"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "orderedList",
+                  "attrs": {
+                    "start": 3,
+                    "style": {
+                      "border": {
+                        "width": "thin",
+                        "style": "dashed",
+                        "color": "ink",
+                        "radius": "sm"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "three"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "blockquote",
+                  "attrs": {
+                    "className": "pull quote",
+                    "style": {
+                      "shadow": "sm"
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "quoted"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "codeBlock",
+                  "attrs": {
+                    "language": "go",
+                    "style": {
+                      "typography": {
+                        "fontSize": "sm"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "x := 1"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: a section with responsive presets, alignment and an anchor",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "section",
+                  "attrs": {
+                    "anchor": "offer",
+                    "align": "wide",
+                    "className": "promo",
+                    "style": {
+                      "spacing": {
+                        "padding": {
+                          "top": {
+                            "base": "space-4",
+                            "md": "space-8",
+                            "lg": "space-9"
+                          }
+                        },
+                        "blockGap": "space-6"
+                      },
+                      "color": {
+                        "background": "ink",
+                        "text": "paper"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Inside"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: custom values the theme allows",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "group",
+                  "attrs": {
+                    "style": {
+                      "dimensions": {
+                        "minHeight": {
+                          "base": "20rem",
+                          "md": "30rem"
+                        },
+                        "width": "300px"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "a"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "attrs": {
+                    "style": {
+                      "dimensions": {
+                        "minHeight": "20rem"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "b"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: custom values the theme does not allow render nothing",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "group",
+                  "attrs": {
+                    "style": {
+                      "spacing": {
+                        "padding": {
+                          "top": "2rem"
+                        }
+                      },
+                      "color": {
+                        "background": "#0a5c7a"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "a"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: block styles and theme blocks",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Ink",
+                    "variant": "ink",
+                    "anchor": "top",
+                    "className": "big",
+                    "style": {
+                      "spacing": {
+                        "margin": {
+                          "top": "space-4"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Unknown style",
+                    "variant": "ghost"
+                  }
+                },
+                {
+                  "type": "buttons",
+                  "attrs": {
+                    "style": {
+                      "spacing": {
+                        "margin": {
+                          "top": "space-4"
+                        }
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "button",
+                      "attrs": {
+                        "url": "/a",
+                        "variant": "outline"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Outline"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "button",
+                      "attrs": {
+                        "url": "/b",
+                        "style": {
+                          "dimensions": {
+                            "width": "50%"
+                          }
+                        }
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Half"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: table, details and spacer",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "table",
+                  "attrs": {
+                    "caption": "Prices",
+                    "anchor": "prices",
+                    "style": {
+                      "spacing": {
+                        "margin": {
+                          "top": "space-6"
+                        }
+                      },
+                      "border": {
+                        "width": "thin"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "tableRow",
+                      "content": [
+                        {
+                          "type": "tableCell",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Name"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "tableCell",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Price"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tableRow",
+                      "content": [
+                        {
+                          "type": "tableCell",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Rubrel"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "tableCell",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Free"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "details",
+                  "attrs": {
+                    "summary": "More",
+                    "open": true,
+                    "className": "faq"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Hidden"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer",
+                  "attrs": {
+                    "height": "space-8",
+                    "style": {
+                      "spacing": {
+                        "margin": {
+                          "bottom": "space-2"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: stored classes and ids never reach an engine, and an anchor is unique",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "classes": [
+                    "evil"
+                  ],
+                  "id": "spoofed",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "x",
+                      "classes": [
+                        "evil"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "classes": [
+                    "rubrel-c-deadbeef"
+                  ],
+                  "attrs": {
+                    "anchor": "same"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "first"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "attrs": {
+                    "anchor": "same",
+                    "className": "Bad rubrel-x ok ok"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "second"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "styled: values the theme does not know are dropped",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "group",
+                  "attrs": {
+                    "style": {
+                      "spacing": {
+                        "padding": {
+                          "top": {
+                            "base": "space-99",
+                            "xl": "space-4",
+                            "md": "space-4"
+                          }
+                        }
+                      },
+                      "color": {
+                        "background": {
+                          "base": "paper",
+                          "md": "ink"
+                        }
+                      },
+                      "glow": "space-4"
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "x"
+                        }
+                      ]
                     }
                   ]
                 }

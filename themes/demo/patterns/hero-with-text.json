@@ -1,0 +1,22 @@
+{
+  "name": "demo/hero-with-text",
+  "title": "Hero with text",
+  "category": "Banners",
+  "description": "An opening banner followed by a short introduction.",
+  "content": [
+    {
+      "type": "hero",
+      "attrs": {
+        "headline": "Welcome to our studio",
+        "intro": "We design and build calm, fast websites.",
+        "ctaLabel": "See our work",
+        "ctaUrl": "/work",
+        "variant": "ink"
+      }
+    },
+    {
+      "type": "paragraph",
+      "content": [{ "type": "text", "text": "Tell visitors in a few sentences who you are and what you offer." }]
+    }
+  ]
+}

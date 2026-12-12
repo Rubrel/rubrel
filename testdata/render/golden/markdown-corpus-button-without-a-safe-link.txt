@@ -1,0 +1,15 @@
+status: 200
+title: button without a safe link
+---
+<main>
+  <article>
+    <h1>
+      "button without a safe link"
+    </h1>
+    <div class="rubrel-block rubrel-block-button" data-block="button">
+      <span>
+        "Join *us*"
+      </span>
+    </div>
+  </article>
+</main>

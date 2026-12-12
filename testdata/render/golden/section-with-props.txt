@@ -3,7 +3,7 @@ title:
 ---
 <main>
   <article>
-    <div class="rubrel-block rubrel-block-section" data-anchor="intro" data-background="ink" data-block="section" data-label="Section" data-width="wide">
+    <div class="rubrel-align-wide rubrel-bg-ink rubrel-block rubrel-block-section" data-block="section" data-label="Section" id="intro">
       <p>
         "inside"
       </p>

@@ -22,47 +22,88 @@ async function insertColumns(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("First");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Second");
 });
 
-test("the rail sits next to the selected block and stays put on the way to it", async ({ page }) => {
-  const first = editor(page).locator("p", { hasText: "First" });
-  await first.click();
-  await expect(rail(page)).toHaveAccessibleName("Paragraph block tools");
-  const down = page.getByRole("button", { name: "Move block down" });
-  const text = await boxOf(first);
+// The toolbar sits just above the block, like Gutenberg's, left-aligned with it.
+async function expectAbove(page: Page, block: Locator) {
   await expect(async () => {
-    expect(Math.abs((await boxOf(rail(page))).y - text.y)).toBeLessThan(16);
+    const bar = await boxOf(rail(page));
+    const text = await boxOf(block);
+    const gap = text.y - (bar.y + bar.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(16);
+    expect(Math.abs(bar.x - text.x)).toBeLessThan(8);
   }).toPass();
-  const before = await boxOf(down);
-  expect(before.x + before.width).toBeLessThanOrEqual(text.x);
+}
 
-  // A slow, realistic path from the text to the button: the rail must not move or vanish.
+test("the block toolbar sits above the selected block and stays put on the way to it", async ({ page }) => {
+  const second = editor(page).locator("p", { hasText: "Second" });
+  await second.click();
+  await expect(rail(page)).toHaveAccessibleName("Paragraph block tools");
+  await expectAbove(page, second);
+  const up = page.getByRole("button", { name: "Move block up" });
+  const text = await boxOf(second);
+  const before = await boxOf(up);
+
+  // A slow, realistic path from the text to the button: the toolbar must not move or vanish.
   await page.mouse.move(text.x + text.width / 2, text.y + 4);
   await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2, { steps: 30 });
-  expect(await boxOf(down)).toEqual(before);
+  expect(await boxOf(up)).toEqual(before);
   await page.mouse.down();
   await page.mouse.up();
   await expect(editor(page).locator("p")).toHaveText(["Second", "First"]);
-  await expect(page.getByRole("button", { name: "Move block down" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Move block up" })).toBeDisabled();
 });
 
-test("the rail follows a block deep in a long page", async ({ page }) => {
+test("the toolbar steps aside while typing and comes back when the pointer moves", async ({ page }) => {
+  const second = editor(page).locator("p", { hasText: "Second" });
+  // Away from the editor's centre, where the setup clicked: two quick clicks there select a word.
+  await second.click({ position: { x: 2, y: 4 } });
+  await page.keyboard.press("End");
+  await expect(rail(page)).toBeVisible();
+  await page.keyboard.type(" more");
+  await expect(rail(page)).toBeHidden();
+  await page.mouse.move(10, 10);
+  await expect(rail(page)).toBeVisible();
+  await expectAbove(page, second);
+});
+
+test("the block toolbar follows a block deep in a long page", async ({ page }) => {
   await page.goto("/?demo=large");
   const target = editor(page).locator("p", { hasText: "Left column 15" });
   // The editor redraws its blocks while it starts (ids are assigned): retry if the element goes.
   await expect(() => target.scrollIntoViewIfNeeded()).toPass();
   await target.click();
   await expect(rail(page)).toBeInViewport();
-  await expect(async () => {
-    expect(Math.abs((await boxOf(rail(page))).y - (await boxOf(target)).y)).toBeLessThan(16);
-  }).toPass();
+  await expectAbove(page, target);
   await expect(path(page)).toBeInViewport();
   await expect(path(page)).toHaveText(/Section›Columns›Column›Paragraph/);
+});
+
+test("on a block taller than the screen, the toolbar sticks to the top of the canvas", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto("/?demo=large");
+  const section = editor(page).locator('[data-block="section"]').nth(3);
+  const heading = section.locator("h2");
+  await expect(() => heading.scrollIntoViewIfNeeded()).toPass();
+  await heading.click();
+  await path(page).getByRole("button", { name: "Select Section" }).click();
+  // The path is in the footer now (K7): the wheel scrolls the canvas from over the canvas.
+  const over = await boxOf(page.locator(".rubrel-canvas"));
+  await page.mouse.move(over.x + over.width / 2, over.y + over.height / 2);
+  await page.mouse.wheel(0, 300);
+  // The canvas scrolls under the top bar: the toolbar stays at its top.
+  const canvas = await boxOf(page.locator(".rubrel-canvas"));
+  await expect(async () => {
+    const bar = await boxOf(rail(page));
+    expect(bar.y).toBeGreaterThanOrEqual(canvas.y);
+    expect(bar.y).toBeLessThan(canvas.y + 16);
+  }).toPass();
 });
 
 test("a column is selected by clicking its frame, the path or the parent button", async ({ page }) => {
@@ -77,8 +118,12 @@ test("a column is selected by clicking its frame, the path or the parent button"
 
   await path(page).getByRole("button", { name: "Select Columns" }).click();
   await expect(rail(page)).toHaveAccessibleName("Columns block tools");
-  await settings(page, "Columns").getByLabel("Gap").selectOption("large");
-  await expect(editor(page).locator('[data-block="columns"]')).toHaveAttribute("data-gap", "large");
+  const columns = settings(page, "Columns");
+  await columns.getByRole("tab", { name: "Styles" }).click();
+  await columns.getByRole("button", { name: "Dimensions options" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Block gap" }).click();
+  await columns.getByRole("slider", { name: "Block gap" }).fill("5");
+  await expect(editor(page).locator('[data-block="columns"]')).toHaveClass(/rubrel-gap-space-/);
 
   await editor(page).locator("p", { hasText: "In a column" }).click();
   await page.getByRole("button", { name: "Select parent block: Column" }).click();
@@ -115,7 +160,9 @@ test("the number of columns and their widths are chosen in the inspector, conten
 
   await settings(page, "Columns").getByRole("button", { name: "3", exact: true }).click();
   await expect(columns).toHaveCount(3);
-  const layout = settings(page, "Columns").getByRole("button", { name: "25 / 50 / 25" });
+  const layout = settings(page, "Columns").getByRole("button", {
+    name: "25 / 50 / 25",
+  });
   await layout.click();
   await expect(layout).toHaveAttribute("aria-pressed", "true");
   const [left, middle] = [await boxOf(columns.nth(0)), await boxOf(columns.nth(1))];
@@ -138,13 +185,33 @@ test("the inspector offers the parent's settings", async ({ page }) => {
   await expect(settings(page, "Section")).toBeVisible();
 });
 
-test("Alt+F10 moves focus to the rail, arrows move in it, Escape returns to the text", async ({ page }) => {
+test("Alt+F10 moves focus to the block toolbar, arrows move in it, Escape returns to the text", async ({
+  page,
+}) => {
+  // Hidden while typing, the toolbar comes back with Alt+F10 and takes the focus.
   await page.keyboard.press("Alt+F10");
+  await expect(page.getByRole("button", { name: "Paragraph: change block type" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("button", { name: "Drag to move block" })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("button", { name: "Move block up" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(editor(page).locator("p")).toHaveText(["Second", "First"]);
   await page.keyboard.press("Escape");
   await expect(editor(page)).toBeFocused();
+});
+
+// Spec: ADR-0037, parity review C7: nothing is selected before editors start editing.
+test("on first load no block is current until the text takes focus", async ({ page }) => {
+  await page.goto("/");
+  const content = page.getByRole("textbox", { name: "Content" });
+  await expect(content.locator("h1, h2").first()).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Block settings" })).toContainText(
+    "Select a block to edit its settings.",
+  );
+  await expect(content.locator(".rubrel-current-block")).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: /block tools$/ })).toBeHidden();
+  await content.locator("h1, h2").first().click();
+  await expect(content.locator(".rubrel-current-block")).toHaveCount(1);
+  await expect(page.getByRole("toolbar", { name: /block tools$/ })).toBeVisible();
 });

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:button",
+  "title": "Button",
+  "description": "A link shown as a button. Its label is typed in the block.",
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string",
+      "title": "Link",
+      "description": "Web, mail or relative address. Other addresses are never published.",
+      "format": "uri",
+      "maxLength": 2000,
+      "default": "",
+      "x-rubrel-markdown": "linkUrl"
+    },
+    "newTab": { "type": "boolean", "title": "Open in a new tab", "default": false }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "supports": { "spacing": { "padding": true }, "dimensions": { "width": true }, "typography": { "fontSize": true, "letterCase": true }, "color": { "text": true, "background": true }, "border": true, "shadow": true },
+    "name": "button",
+    "category": "layout",
+    "content": "text",
+    "parent": "buttons",
+    "hidden": true
+  }
+}

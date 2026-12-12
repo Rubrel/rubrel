@@ -25,6 +25,7 @@ var actions = map[Action]bool{Read: true, Create: true, Update: true, Publish: t
 var resources = map[string]bool{
 	"entries": true, "terms": true,
 	"assets": false, "users": false, "settings": false, "schema": false, "extensions": false, "agents": false,
+	"styles": false,
 }
 
 var qualifierPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -81,10 +82,11 @@ func (p Permission) ReadOnly() bool {
 }
 
 // ForbiddenToTokens reports whether MCP and agent tokens can never hold the permission: they can neither
-// publish, nor delete, nor touch users, settings, schema or extensions (ADR 0013, ADR 0016).
+// publish, nor delete, nor touch users, settings, schema, extensions or custom styles (ADR 0013,
+// ADR 0016, ADR 0042).
 func (p Permission) ForbiddenToTokens() bool {
 	switch p.Resource {
-	case "users", "settings", "schema", "extensions":
+	case "users", "settings", "schema", "extensions", "styles":
 		return true
 	}
 	return p.Action == Publish || p.Action == Delete

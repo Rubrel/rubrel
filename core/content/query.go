@@ -88,6 +88,8 @@ type QueryParams struct {
 	Include string
 	// Locale is a BCP 47 tag.
 	Locale string
+	// Resolve is a comma-separated list of what to compute beyond the stored data: "styles".
+	Resolve string
 	// PageSize is the number of entries per page, 0 for the default.
 	PageSize int
 	// After is the opaque cursor of the previous page.
@@ -155,6 +157,8 @@ type EntryQuery struct {
 	// Sort always has at least one key; the entry ID breaks ties, in ascending order.
 	Sort   []SortKey
 	Locale string
+	// Resolve is what the response computes beyond the stored data.
+	Resolve Resolve
 	// Limit is the number of entries to return.
 	Limit int
 	// After is the position of the last entry of the previous page, nil on the first page.
@@ -172,6 +176,7 @@ func parseQuery(collection string, fields schemaFields, p QueryParams, cursors c
 	projection := parseFields(p.Fields, fields, problems)
 	checkInclude(p.Include, problems)
 	checkLocale(p.Locale, problems)
+	q.Resolve = parseResolve(p.Resolve, problems)
 	q.Limit = pageSize(p.PageSize, problems)
 	if p.After != "" && len(problems.Issues) == 0 {
 		after, err := cursors.decode(p.After, q.Sort)
@@ -181,6 +186,34 @@ func parseQuery(collection string, fields schemaFields, p QueryParams, cursors c
 		q.After = after
 	}
 	return q, projection, problems.orNil()
+}
+
+// Resolve says what a response computes beyond the stored data (ADR 0011 amended by ADR 0042). Stored
+// data is always returned as it is; resolving only adds.
+type Resolve struct {
+	// Styles adds, for each block of the entry's documents, the classes, the HTML id and the CSS values
+	// the theme resolves from its style attributes.
+	Styles bool
+}
+
+// ParseResolve reads the resolve parameter: a comma-separated list, for now "styles" only. Anything
+// else is an invalid value, never ignored.
+func ParseResolve(raw string) (Resolve, error) {
+	problems := &QueryError{}
+	r := parseResolve(raw, problems)
+	return r, problems.orNil()
+}
+
+func parseResolve(raw string, problems *QueryError) Resolve {
+	var r Resolve
+	for i, name := range splitList(raw) {
+		if name != "styles" {
+			problems.add("/resolve/"+strconv.Itoa(i), CodeInvalidValue, "%q cannot be resolved: use styles", name)
+			continue
+		}
+		r.Styles = true
+	}
+	return r
 }
 
 func pageSize(size int, problems *QueryError) int {

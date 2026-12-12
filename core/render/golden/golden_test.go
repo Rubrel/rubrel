@@ -1,10 +1,12 @@
 package golden
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/rubrel/rubrel/core/render"
 )
@@ -119,6 +121,108 @@ func TestEveryCaseHasItsGoldenAndNothingElse(t *testing.T) {
 		rel, _ := filepath.Rel("../../..", f)
 		if !want[filepath.ToSlash(rel)] {
 			t.Errorf("%s belongs to no case", rel)
+		}
+	}
+}
+
+// Spec: ADR-0042 (milestone 11). The corpus holds stored documents; Load resolves their styles with
+// the code the view builder runs, so every engine is compared on the same classes, ids and rules.
+func TestTheCorpusIsResolvedByTheViewBuilderCode(t *testing.T) {
+	cases, err := Load(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]Case{}
+	for _, c := range cases {
+		byName[c.Name] = c
+		if c.View.Styles == nil || !strings.HasPrefix(c.View.Styles.Stylesheet, "/_rubrel/theme/styles.") {
+			t.Errorf("%s: the stylesheet is on every page: %+v", c.Name, c.View.Styles)
+		}
+	}
+	if got := byName["styled: custom values the theme allows"].View.Styles.Custom; len(got) != 3 {
+		t.Errorf("three distinct custom values, each rule once: %v", got)
+	}
+	if got := byName["styled: custom values the theme does not allow render nothing"].View.Styles.Custom; len(got) != 0 {
+		t.Errorf("a custom value the theme refuses has no rule: %v", got)
+	}
+	expectInFields(t, byName)
+	expectNoSpoofing(t, byName)
+}
+
+func expectInFields(t *testing.T, byName map[string]Case) {
+	t.Helper()
+	for name, want := range map[string][]string{
+		"styled: a section with responsive presets, alignment and an anchor": {"rubrel-md-padding-top-space-8", "rubrel-lg-padding-top-space-9", "rubrel-align-wide", `"id":"offer"`, "promo"},
+		"styled: text blocks carry their presets":                            {"rubrel-margin-top-space-4", "rubrel-lg-font-size-xl", "pull", "quote"},
+		"styled: block styles and theme blocks":                              {"rubrel-style-ink", "rubrel-style-outline", "rubrel-width-50"},
+	} {
+		fields := string(byName[name].View.Entry.Fields)
+		for _, s := range want {
+			if !strings.Contains(fields, s) {
+				t.Errorf("%s: no %q in %s", name, s, fields)
+			}
+		}
+	}
+}
+
+func expectNoSpoofing(t *testing.T, byName map[string]Case) {
+	t.Helper()
+	spoof := string(byName["styled: stored classes and ids never reach an engine, and an anchor is unique"].View.Entry.Fields)
+	if !strings.Contains(spoof, `"classes":["ok"]`) {
+		t.Errorf("a bad class name, the reserved prefix and a repeat are dropped: %s", spoof)
+	}
+	for _, forbidden := range []string{"evil", "spoofed", "deadbeef"} {
+		if strings.Contains(spoof, forbidden) {
+			t.Errorf("%q came through: %s", forbidden, spoof)
+		}
+	}
+	if strings.Count(spoof, `"id":"same"`) != 1 {
+		t.Errorf("an anchor is unique in the entry: %s", spoof)
+	}
+}
+
+func TestLoadRefusesAThemeThatDoesNotLoad(t *testing.T) {
+	if err := resolveStyles(fstest.MapFS{}, nil); err == nil {
+		t.Error("a repository without the demo theme has no corpus")
+	}
+}
+
+// copyRepo is the files Load reads, in memory, so a test can break one.
+func copyRepo(t *testing.T) fstest.MapFS {
+	t.Helper()
+	out := fstest.MapFS{}
+	for _, name := range []string{CorpusPath, MarkdownPath, "themes/demo/theme.json", "themes/demo/styles.json"} {
+		raw, err := fs.ReadFile(repo, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[name] = &fstest.MapFile{Data: raw}
+	}
+	_ = fs.WalkDir(repo, "themes/demo/blocks", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			raw, _ := fs.ReadFile(repo, p)
+			out[p] = &fstest.MapFile{Data: raw}
+		}
+		return nil
+	})
+	return out
+}
+
+func TestLoadNamesWhatIsBroken(t *testing.T) {
+	if _, err := Load(copyRepo(t)); err != nil {
+		t.Fatalf("the copy loads: %v", err)
+	}
+	for name, edit := range map[string]func(fstest.MapFS){
+		"no corpus":       func(m fstest.MapFS) { delete(m, CorpusPath) },
+		"no markdown":     func(m fstest.MapFS) { delete(m, MarkdownPath) },
+		"no manifest":     func(m fstest.MapFS) { delete(m, "themes/demo/theme.json") },
+		"bad styles file": func(m fstest.MapFS) { m["themes/demo/styles.json"] = &fstest.MapFile{Data: []byte(`{"version": 9}`)} },
+		"bad corpus":      func(m fstest.MapFS) { m[CorpusPath] = &fstest.MapFile{Data: []byte(`{"cases": [{"nope": 1}]}`)} },
+	} {
+		m := copyRepo(t)
+		edit(m)
+		if _, err := Load(m); err == nil {
+			t.Errorf("%s: Load() = nil, want an error", name)
 		}
 	}
 }

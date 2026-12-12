@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:buttons",
+  "title": "Buttons",
+  "description": "One or more call-to-action links shown as buttons.",
+  "type": "object",
+  "properties": {
+    "justification": {
+      "type": "string",
+      "title": "Justification",
+      "enum": ["start", "center", "end", "space-between"],
+      "default": "start"
+    },
+    "orientation": {
+      "type": "string",
+      "title": "Orientation",
+      "enum": ["horizontal", "vertical"],
+      "default": "horizontal"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "buttons", "category": "layout", "content": { "only": ["button"], "min": 1 },
+    "supports": { "spacing": { "margin": true, "blockGap": true } }
+  }
+}

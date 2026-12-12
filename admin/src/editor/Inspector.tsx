@@ -1,181 +1,198 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useId } from "react";
-import { t } from "../i18n";
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { plural, t } from "../i18n";
 import { blockLabel } from "./block-label";
-import { LayoutControls } from "./LayoutControls";
-import { fieldsFor, selectedBlock, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
+import { editingStarted } from "./current-block";
+import { SchemaForm } from "./InspectorForm";
+import { updateAttributes } from "./inspector-update";
+import { preloadWhenIdle } from "./lazy-module";
+import { locateBlock } from "./move-block";
+import { selectedBlock, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema } from "./schema";
+import type { StylesConfig } from "./styles/config";
+import { ADVANCED } from "./advanced-module";
+import { STYLES } from "./styles-module";
+import { STYLE_PANEL_MODULES } from "./style-panels-module";
+import type { StylesRuntime } from "./canvas-styles";
+import { hasStylesTab } from "./styles/panels";
+
+import { tabForKey } from "./styles/panels";
+
+type Tab = "settings" | "styles";
+const TABS: { id: Tab; label: "editor.inspector.section" | "editor.inspector.styles" }[] = [
+  { id: "settings", label: "editor.inspector.section" },
+  { id: "styles", label: "editor.inspector.styles" },
+];
 
 const signature = (block: SelectedBlock | null) =>
   block && JSON.stringify([block.pos, block.type, block.parent?.pos, block.children, block.attrs]);
 const sameBlock = (a: SelectedBlock | null, b: SelectedBlock | null) => signature(a) === signature(b);
 
-const inputClass = "mt-1 w-full rounded-sm border border-input bg-background px-2 py-1.5";
-
-function Control({
-  field,
-  value,
-  onChange,
+// Settings sidebar of the selected block, like Gutenberg's: one control per schema property. A lazy
+// chunk of its own (inspector-module.ts). A block with style features (ADR 0042) gets two tabs,
+// Settings and Styles; the Styles tab's panels are a second lazy chunk, prefetched when idle.
+export function Inspector({
+  id,
+  editor,
+  registry,
+  styles: theme,
+  breakpoint,
+  onBreakpoint,
+  header,
 }: {
-  field: Field;
-  value: unknown;
-  onChange: (raw: string | boolean) => void;
+  id: string;
+  editor: Editor;
+  registry: BlockRegistry;
+  // The theme's styles, once loaded; the Styles tab needs them.
+  styles: StylesRuntime | null;
+  // The breakpoint the Styles tab edits, and how it changes.
+  breakpoint: string;
+  onBreakpoint: (name: string) => void;
+  // The panel header with its close button (from the top bar's chunk); a plain title without it.
+  header?: (title: string, titleId: string) => ReactNode | null;
 }) {
-  const id = useId();
-  const helpId = field.help ? `${id}-help` : undefined;
-  const { property } = field;
-  const common = { id, "aria-describedby": helpId, required: field.required };
-  let control;
-  if (field.control === "checkbox") {
-    control = (
-      <input
-        {...common}
-        type="checkbox"
-        checked={value === true}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-    );
-  } else if (field.control === "select") {
-    control = (
-      <select
-        {...common}
-        className={inputClass}
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {property.enum?.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    );
-  } else if (field.control === "textarea") {
-    control = (
-      <textarea
-        {...common}
-        className={inputClass}
-        rows={3}
-        maxLength={property.maxLength}
-        minLength={property.minLength}
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-      />
+  const [tab, setTab] = useState<Tab>("settings");
+  const tabsId = useId();
+  const panels = STYLES.use();
+  useEffect(() => preloadWhenIdle(STYLES, ...Object.values(STYLE_PANEL_MODULES)), []);
+  const selected = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? selectedBlock(current.state, registry) : null,
+    equalityFn: sameBlock,
+  });
+
+  // Several blocks selected: their settings differ, so none are shown (as in Gutenberg).
+  const range = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? (locateBlock(current.state, registry)?.count ?? 0) : 0,
+  });
+  const title =
+    selected && !range
+      ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
+      : t("editor.inspector.title");
+  let body;
+  if (!selected || range) {
+    body = (
+      <p className="rubrel-panel-body text-muted-foreground">
+        {range ? plural("editor.inspector.range", range) : t("editor.inspector.empty")}
+      </p>
     );
   } else {
-    control = (
-      <input
-        {...common}
-        className={inputClass}
-        type={field.control}
-        maxLength={property.maxLength}
-        minLength={property.minLength}
-        min={property.minimum}
-        max={property.maximum}
-        step={property.type === "integer" ? 1 : undefined}
-        pattern={property.pattern}
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    const update = (patch: Record<string, unknown>) => updateAttributes(editor, selected, patch);
+    const settings = (
+      <SettingsSection editor={editor} registry={registry} selected={selected} config={theme?.config} />
+    );
+    const styled = selected.schema && theme && hasStylesTab(theme.config, selected.schema, selected.type);
+    body = styled ? (
+      <div>
+        <InspectorTabs id={tabsId} tab={tab} onChange={setTab} />
+        <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
+          {tab === "settings"
+            ? settings
+            : panels && (
+                <panels.StylesPanel
+                  schema={selected.schema as BlockSchema}
+                  block={selected.type}
+                  config={theme.config}
+                  breakpoint={breakpoint}
+                  onBreakpoint={onBreakpoint}
+                  attrs={selected.attrs}
+                  update={update}
+                  canManage={theme.canManage}
+                />
+              )}
+        </div>
+      </div>
+    ) : (
+      settings
     );
   }
+
   return (
-    <div
-      className={field.control === "checkbox" ? "flex flex-row-reverse items-center justify-end gap-2" : ""}
-    >
-      <label htmlFor={id} className="font-medium">
-        {field.label}
-      </label>
-      {control}
-      {field.help && (
-        <p id={helpId} className="mt-1 text-sm text-muted-foreground">
-          {field.help}
-        </p>
+    <aside id={id} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
+      {header?.(title, "rubrel-inspector-title") ?? (
+        <h2 id="rubrel-inspector-title" className="rubrel-panel-header rubrel-panel-title">
+          {title}
+        </h2>
       )}
+      {body}
+    </aside>
+  );
+}
+
+// The Settings and Styles tabs (WAI-ARIA tabs, activated on focus): one tab stop, the arrow keys,
+// Home and End move between them. The chosen tab stays while other blocks are selected.
+function InspectorTabs({ id, tab, onChange }: { id: string; tab: Tab; onChange: (tab: Tab) => void }) {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = tabForKey(TABS, tab, event.key);
+    if (!target) return;
+    event.preventDefault();
+    onChange(target);
+    document.getElementById(`${id}-${target}`)?.focus();
+  };
+  return (
+    <div role="tablist" aria-label={t("editor.inspector.tabs")} className="rubrel-tabs" onKeyDown={onKeyDown}>
+      {TABS.map((item) => (
+        <button
+          key={item.id}
+          id={`${id}-${item.id}`}
+          type="button"
+          role="tab"
+          aria-selected={tab === item.id}
+          aria-controls={`${id}-panel`}
+          tabIndex={tab === item.id ? 0 : -1}
+          className="rubrel-tab"
+          onClick={() => onChange(item.id)}
+        >
+          {t(item.label)}
+        </button>
+      ))}
     </div>
   );
 }
 
-function SchemaForm(props: {
+// The Settings tab: the schema form, then the way back to the parent block.
+function SettingsSection(props: {
   editor: Editor;
   registry: BlockRegistry;
   selected: SelectedBlock;
-  schema: BlockSchema;
+  config: StylesConfig | undefined;
 }) {
-  const { editor, registry, selected, schema } = props;
-  const update = (key: string, value: unknown) => {
-    editor
-      .chain()
-      .command(({ tr }) => {
-        tr.setNodeMarkup(selected.pos, undefined, { ...selected.attrs, [key]: value });
-        return true;
-      })
-      .run();
-  };
+  const { editor, registry, selected, config } = props;
+  const parent = selected.parent;
+  const advanced = ADVANCED.use();
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
-      <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
-      {fieldsFor(schema).map((field) => (
-        <Control
-          key={`${selected.pos}-${field.key}`}
-          field={field}
-          value={selected.attrs[field.key]}
-          onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-        />
-      ))}
-    </form>
-  );
-}
-
-// Settings sidebar of the selected block, like Gutenberg's: one control per schema property.
-export function Inspector({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
-  const selected = useEditorState({
-    editor,
-    selector: ({ editor: current }) => selectedBlock(current.state, registry),
-    equalityFn: sameBlock,
-  });
-
-  const title = selected
-    ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
-    : t("editor.inspector.title");
-  let body;
-  if (!selected) {
-    body = <p className="mt-3 text-muted-foreground">{t("editor.inspector.empty")}</p>;
-  } else {
-    const parent = selected.parent;
-    body = (
-      <div className="mt-3 flex flex-col items-stretch gap-4">
+    <details open className="rubrel-section">
+      <summary>{t("editor.inspector.section")}</summary>
+      <div className="flex flex-col items-stretch gap-4">
         {selected.schema ? (
-          <SchemaForm editor={editor} registry={registry} selected={selected} schema={selected.schema} />
+          <SchemaForm
+            editor={editor}
+            registry={registry}
+            selected={selected}
+            schema={selected.schema}
+            config={config}
+          />
         ) : (
           <p className="text-muted-foreground">
             {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
           </p>
         )}
+        {advanced && <advanced.AdvancedSection editor={editor} selected={selected} />}
         {parent && (
           <button
             type="button"
-            className="self-start rounded-sm border border-input px-3 py-1.5 hover:bg-accent"
+            className="rubrel-button-secondary self-start"
             onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
           >
             {t("editor.inspector.parent", { block: parent.schema.title })}
           </button>
         )}
       </div>
-    );
-  }
-
-  return (
-    <aside
-      aria-labelledby="rubrel-inspector-title"
-      className="self-start rounded-sm border border-border bg-card p-4 lg:sticky lg:top-0"
-    >
-      <h2 id="rubrel-inspector-title" className="font-semibold">
-        {title}
-      </h2>
-      {body}
-    </aside>
+    </details>
   );
 }

@@ -100,12 +100,90 @@ func (w Writer) block(n Node, depth int) string {
 		return "---"
 	}
 	b, known := w.Blocks.Lookup(n.Type)
-	if known && !b.Container {
-		return leaf(b, n.Attrs)
+	if !known {
+		// A block the theme no longer declares is read as layout, so its text is not lost.
+		return w.blocks(n.Content, depth)
 	}
-	// Layout reads in document order: a container is its children, one after another. An unknown
-	// type (a block the theme no longer declares) is treated the same, so its text is not lost.
-	return w.blocks(n.Content, depth)
+	switch b.Content {
+	case blocks.ContentNone:
+		return leaf(b, n.Attrs, "")
+	case blocks.ContentText:
+		return leaf(b, n.Attrs, plainText(n.Content))
+	case blocks.ContentTable:
+		return join(leaf(b, n.Attrs, ""), table(n.Content, boolAttr(n.Attrs, "headerRow", true)))
+	}
+	// Layout reads in document order: a container is its children, one after another.
+	return join(leaf(b, n.Attrs, ""), w.blocks(n.Content, depth))
+}
+
+func join(parts ...string) string {
+	var kept []string
+	for _, p := range parts {
+		kept = appendNonEmpty(kept, p)
+	}
+	return strings.Join(kept, "\n\n")
+}
+
+func plainText(nodes []Node) string {
+	var b strings.Builder
+	for _, n := range nodes {
+		b.WriteString(n.Text)
+	}
+	return trim(b.String())
+}
+
+func boolAttr(attrs map[string]any, key string, fallback bool) bool {
+	if v, ok := attrs[key].(bool); ok {
+		return v
+	}
+	return fallback
+}
+
+// table writes a GFM table. GFM always has a header line: without a header row it is left empty. Rows
+// with fewer cells than the widest are padded, as the editor does.
+func table(rows []Node, headerRow bool) string {
+	cells := make([][]string, 0, len(rows))
+	width := 1
+	for _, row := range rows {
+		line := make([]string, 0, len(row.Content))
+		for _, c := range row.Content {
+			line = append(line, cell(inline(c.Content)))
+		}
+		width = max(width, len(line))
+		cells = append(cells, line)
+	}
+	write := func(row []string) string {
+		out := make([]string, width)
+		for i := range out {
+			if i < len(row) {
+				out[i] = row[i]
+			}
+		}
+		return "| " + strings.Join(out, " | ") + " |"
+	}
+	var head []string
+	if headerRow && len(cells) > 0 {
+		head, cells = cells[0], cells[1:]
+	}
+	rule := make([]string, width)
+	for i := range rule {
+		rule[i] = "---"
+	}
+	lines := []string{write(head), write(rule)}
+	for _, row := range cells {
+		lines = append(lines, write(row))
+	}
+	return strings.Join(lines, "\n")
+}
+
+var (
+	cellBreak = regexp.MustCompile(` *(\\| {2})?\n *`)
+)
+
+// cell is one line: pipes are escaped, line breaks become <br>.
+func cell(markdown string) string {
+	markdown = strings.ReplaceAll(trim(markdown), "|", `\|`)
+	return cellBreak.ReplaceAllString(markdown, "<br>")
 }
 
 // list writes items on consecutive lines, as the editor does; an item's other blocks are indented
@@ -181,9 +259,9 @@ func codeBlock(n Node) string {
 var languagePattern = regexp.MustCompile(`^[A-Za-z0-9_+.#-]{1,40}$`)
 
 // leaf writes a leaf block through the Markdown roles of its props, as the editor's leafMarkdown does.
-func leaf(b blocks.Block, attrs map[string]any) string {
+func leaf(b blocks.Block, attrs map[string]any, label string) string {
 	var parts []string
-	var label, url string
+	var url string
 	for _, p := range b.Markdown {
 		value, _ := attrs[p.Name].(string)
 		value = trim(value)
@@ -195,14 +273,20 @@ func leaf(b blocks.Block, attrs map[string]any) string {
 			parts = append(parts, "## "+escapeProp(value))
 		case blocks.RoleParagraph:
 			parts = append(parts, escapeProp(value))
+		case blocks.RoleStrong:
+			parts = append(parts, "**"+escapeProp(value)+"**")
 		case blocks.RoleLinkLabel:
 			label = value
 		case blocks.RoleLinkURL:
 			url = SafeURL(value)
 		}
 	}
-	if label != "" && url != "" {
+	switch {
+	case label == "":
+	case url != "":
 		parts = append(parts, "["+escapeProp(label)+"](<"+encodeDestination(url)+">)")
+	case b.Content == blocks.ContentText:
+		parts = append(parts, escapeProp(label)) // a block's own text is kept without a safe URL
 	}
 	return strings.Join(parts, "\n\n")
 }

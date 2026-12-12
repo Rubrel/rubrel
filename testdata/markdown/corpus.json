@@ -20,7 +20,11 @@
           {
             "type": "section",
             "attrs": {
-              "background": "ink"
+              "style": {
+                "color": {
+                  "background": "ink"
+                }
+              }
             },
             "content": [
               {
@@ -30,7 +34,7 @@
                   "intro": "Raw and local.",
                   "ctaLabel": "Visit",
                   "ctaUrl": "https://example.test/visit",
-                  "tone": "ink"
+                  "variant": "ink"
                 }
               },
               {
@@ -962,7 +966,7 @@
               "headline": "Hi",
               "ctaLabel": "Go",
               "ctaUrl": "data:text/html,x",
-              "tone": "ink"
+              "variant": "ink"
             }
           }
         ]
@@ -1143,9 +1147,7 @@
           }
         ]
       },
-      "markdown": "go [\\[br\\]](</a(b)>) [sp](<https://x.test/a%20b>)",
-      "typescript": "[go](javascript:alert(1)) [\\[br\\]](/a(b)) [sp](https://x.test/a b)",
-      "why": "Go drops javascript: links (the safeUrl rules) and writes destinations with spaces or parentheses between angle brackets."
+      "markdown": "go [\\[br\\]](</a(b)>) [sp](<https://x.test/a%20b>)"
     },
     {
       "name": "code fence inside code",
@@ -1276,6 +1278,258 @@
       "markdown": "a b",
       "typescript": "a\nb",
       "why": "A newline in a text node is a soft break, read as a space: Go writes a space so the next line cannot start a block."
+    },
+    {
+      "name": "button with a safe link",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "button",
+            "attrs": {
+              "url": "https://example.test/a"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Join us"
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "[Join us](<https://example.test/a>)"
+    },
+    {
+      "name": "button without a safe link",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "button",
+            "attrs": {
+              "url": "javascript:alert(1)"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Join *us*"
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "Join \\*us\\*"
+    },
+    {
+      "name": "buttons group",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "buttons",
+            "content": [
+              {
+                "type": "button",
+                "attrs": {
+                  "url": "/a"
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "One"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "attrs": {
+                  "url": "/b"
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Two"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "[One](</a>)\n\n[Two](</b>)"
+    },
+    {
+      "name": "details with a summary",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "details",
+            "attrs": {
+              "summary": "More | info"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hidden"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "**More \\| info**\n\nHidden"
+    },
+    {
+      "name": "spacer leaves nothing",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "a"
+              }
+            ]
+          },
+          {
+            "type": "spacer",
+            "attrs": {
+              "height": "space-4"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "b"
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "a\n\nb"
+    },
+    {
+      "name": "table with a header row",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "table",
+            "attrs": {
+              "headerRow": true,
+              "caption": "Prices"
+            },
+            "content": [
+              {
+                "type": "tableRow",
+                "content": [
+                  {
+                    "type": "tableCell",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Name"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "tableCell",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "a|b"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "tableRow",
+                "content": [
+                  {
+                    "type": "tableCell",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "x"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "tableCell",
+                    "content": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "Prices\n\n| Name | a\\|b |\n| --- | --- |\n| x |  |"
+    },
+    {
+      "name": "table without a header row, ragged",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "table",
+            "attrs": {
+              "headerRow": false
+            },
+            "content": [
+              {
+                "type": "tableRow",
+                "content": [
+                  {
+                    "type": "tableCell",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "x"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "tableRow",
+                "content": [
+                  {
+                    "type": "tableCell",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "y"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "tableCell",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "z"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "|  |  |\n| --- | --- |\n| x |  |\n| y | z |"
     }
   ]
 }

@@ -62,7 +62,7 @@ func (a articles) Entries(_ context.Context, collection string, p content.QueryP
 }
 
 const helloFields = `{"title": "Earth <houses>", "body": {"type": "doc", "content": [
-	{"type": "section", "attrs": {"background": "ink"}, "content": [
+	{"type": "section", "attrs": {"style": {"color": {"background": "ink"}}}, "content": [
 		{"type": "hero", "attrs": {"headline": "Build", "ctaLabel": "Visit", "ctaUrl": "https://example.test/v"}},
 		{"type": "paragraph", "content": [{"type": "text", "text": "Raw & local", "marks": [{"type": "link", "attrs": {"href": "javascript:alert(1)"}}]}]}]}]}}`
 
@@ -72,15 +72,20 @@ func TestDemoThemePagesThroughTheSiteHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	site := &render.Site{Builder: &render.Builder{Content: articles{helloFields}, Manifest: manifest}, Engine: e, Mode: render.Public}
+	themeStyles, err := render.LoadStyles(os.DirFS("../../../themes/demo"), manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	site := &render.Site{Builder: &render.Builder{Content: articles{helloFields}, Manifest: manifest, Styles: themeStyles}, Engine: e, Mode: render.Public}
 	rec := httptest.NewRecorder()
 	site.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/blog/hello", nil))
 	body := rec.Body.String()
 	for _, want := range []string{
 		"<title>Earth &lt;houses&gt;</title>",
 		"<h1>Earth &lt;houses&gt;</h1>",
-		`data-background="ink"`,
-		`<section class="hero" data-tone="paper" data-full-width="false"><h2>Build</h2><a href="https://example.test/v">Visit</a></section>`,
+		`class="rubrel-block rubrel-block-section rubrel-bg-ink"`,
+		`<link rel="stylesheet" href="` + themeStyles.Sheet.URL() + `">`,
+		`<section class="hero rubrel-block-hero" data-full-width="false"><h2>Build</h2><a href="https://example.test/v">Visit</a></section>`,
 		"<p>Raw &amp; local</p>",
 	} {
 		if !strings.Contains(body, want) {

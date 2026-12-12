@@ -1,6 +1,6 @@
 # Core block schemas
 
-The layout blocks every Rubrel site has (ADR 0037). One JSON Schema per block: the editor node,
+The layout and content blocks every Rubrel site has (ADR 0037). One JSON Schema per block: the editor node,
 the inspector form, API validation, Markdown rules and help all derive from these files. The Go
 side embeds them from here; the admin imports them at build time.
 
@@ -9,3 +9,43 @@ gives the props of every child (`columns` offers 50 / 50, 33 / 67, 25 / 50 / 25â
 them in the inspector next to a control for the number of children, bounded by
 `x-rubrel.content.min` and `max`. Removing children never drops their content: it moves into the
 last remaining child.
+
+## Schema vocabulary
+
+Every keyword below is checked when a block registers (`admin/src/editor/schema.ts`): an unknown one
+is an error, never silently ignored.
+
+`x-rubrel.content` says what a block holds:
+
+- `"none"` (default): a leaf, edited only through the inspector (spacer, theme hero).
+- `"blocks"`: any blocks (group, section, column, details).
+- `{ "only": [...], "min", "max" }`: only the listed block types, within bounds (columns, buttons).
+- `"text"`: one line of plain text typed in the block itself, without formatting (a button label).
+  Enter starts a new block of the same type after it; Backspace in an empty one removes it.
+- `"table"`: rows of cells holding formatted text (table). Rows and cells are parts of the table,
+  not blocks: no id, no inspector, no rail. A table block may declare a boolean `headerRow` prop:
+  the first row then renders as `<thead>` with `<th scope="col">`.
+
+`x-rubrel.supports` lists the style features a block takes (ADR 0042): `spacing`, `dimensions`,
+`typography`, `textAlign`, `color`, `border`, `shadow`, `align`, `anchor` and `className`. A key is
+`true`, `false`, a list of its sub-keys (`"margin": ["top", "bottom"]`) or an object of them. Every
+block takes additional CSS classes unless it says `"className": false`; every other feature is off
+unless declared. Go reads it in `core/styles` (an unknown feature is an error) and a theme's
+`styles.json` may only narrow it. The editor reads it from milestone 3 of `docs/specs/Block-styles.md`.
+
+`x-rubrel-token` on a string prop takes its choices from a scale of the theme's `styles.json` (`spacing`,
+`color`, `fontSize`â€¦) instead of an `enum`: the inspector lists the scale's tokens, so the scale has one
+source (the spacer's `height` is a step of the spacing scale). A `default` must be a token of the scale.
+The ad hoc style props of the first layout blocks moved to supports (`group.padding` and
+`columns.gap` to `spacing`, `section.background` to `color`, `section.width` to `align`,
+`section.anchor` to `anchor`): they are not in production, so no data migration was needed.
+
+`x-rubrel-markdown` gives a prop a role in the block's Markdown export; unmarked props are not
+exported, and a leaf block with no marked prop is left out of the Markdown entirely (spacer):
+
+- `heading`: a `##` heading; `paragraph`: a paragraph; `strong`: a bold line (details summary).
+- `linkLabel` and `linkUrl`: a link, its URL filtered by `safeUrl`. A `"text"` block's own text is
+  the link label (button); without a safe URL, the label is exported alone.
+
+Props with `"format": "uri"` are filtered by `safeUrl` everywhere: when pasted HTML is parsed, in the
+editor's DOM, in server rendering and in Markdown. The inspector warns when a typed link would be left out.

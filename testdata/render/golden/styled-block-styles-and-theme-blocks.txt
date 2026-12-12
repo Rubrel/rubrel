@@ -1,0 +1,29 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="big hero rubrel-block-hero rubrel-margin-top-space-4 rubrel-style-ink" data-full-width="false" data-variant="ink" id="top">
+      <h2>
+        "Ink"
+      </h2>
+    </section>
+    <section class="hero rubrel-block-hero" data-full-width="false" data-variant="ghost">
+      <h2>
+        "Unknown style"
+      </h2>
+    </section>
+    <div class="rubrel-block rubrel-block-buttons rubrel-margin-top-space-4" data-block="buttons" data-justification="start" data-label="Buttons" data-orientation="horizontal">
+      <div class="rubrel-block rubrel-block-button rubrel-style-outline" data-block="button" data-variant="outline">
+        <a href="/a">
+          "Outline"
+        </a>
+      </div>
+      <div class="rubrel-block rubrel-block-button rubrel-width-50" data-block="button">
+        <a href="/b">
+          "Half"
+        </a>
+      </div>
+    </div>
+  </article>
+</main>

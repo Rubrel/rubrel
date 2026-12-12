@@ -1,0 +1,26 @@
+{
+  "name": "demo/call-to-action",
+  "title": "Call to action",
+  "category": "Calls to action",
+  "description": "A highlighted band that invites visitors to get in touch.",
+  "content": [
+    {
+      "type": "section",
+      "attrs": { "align": "wide", "style": { "color": { "background": "cinnabar-soft" } } },
+      "content": [
+        { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Ready to start?" }] },
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Tell us about your project and we will answer within two days. " },
+            {
+              "type": "text",
+              "text": "Contact us",
+              "marks": [{ "type": "link", "attrs": { "href": "/contact" } }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

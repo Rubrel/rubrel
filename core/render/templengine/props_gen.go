@@ -10,6 +10,64 @@ import (
 
 var _ = strconv.Itoa
 
+// ButtonProps are the props of the "button" block, with their defaults filled in.
+type ButtonProps struct {
+	URL    string // url
+	NewTab bool   // newTab
+}
+
+// DecodeButtonProps reads a "button" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeButtonProps(attrs map[string]any) ButtonProps {
+	return ButtonProps{
+		URL:    DecodeString(attrs, "url", ""),
+		NewTab: DecodeBool(attrs, "newTab", false),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders.
+func (p ButtonProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-url":     p.URL,
+		"data-new-tab": strconv.FormatBool(p.NewTab),
+	}
+}
+
+// ButtonBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var ButtonBlock = Block{Name: "button", Title: "Button", Render: func(in Input) templ.Component {
+	return Generic("button", "Button", DecodeButtonProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// ButtonsProps are the props of the "buttons" block, with their defaults filled in.
+type ButtonsProps struct {
+	Justification string // justification
+	Orientation   string // orientation
+}
+
+// DecodeButtonsProps reads a "buttons" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeButtonsProps(attrs map[string]any) ButtonsProps {
+	return ButtonsProps{
+		Justification: DecodeString(attrs, "justification", "start"),
+		Orientation:   DecodeString(attrs, "orientation", "horizontal"),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders.
+func (p ButtonsProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-justification": p.Justification,
+		"data-orientation":   p.Orientation,
+	}
+}
+
+// ButtonsBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var ButtonsBlock = Block{Name: "buttons", Title: "Buttons", Render: func(in Input) templ.Component {
+	return Generic("buttons", "Buttons", DecodeButtonsProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
 // ColumnProps are the props of the "column" block, with their defaults filled in.
 type ColumnProps struct {
 	Width string // width
@@ -32,21 +90,19 @@ func (p ColumnProps) Attributes() templ.Attributes {
 
 // ColumnBlock is the block as an engine registers it: rendered as a generic element unless the
 // theme gives it a component.
-var ColumnBlock = Block{Name: "column", Title: "Column", Render: func(attrs map[string]any, children templ.Component) templ.Component {
-	return Generic("column", "Column", DecodeColumnProps(attrs).Attributes(), children)
+var ColumnBlock = Block{Name: "column", Title: "Column", Render: func(in Input) templ.Component {
+	return Generic("column", "Column", DecodeColumnProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
 // ColumnsProps are the props of the "columns" block, with their defaults filled in.
 type ColumnsProps struct {
-	Gap           string // gap
-	StackOnMobile bool   // stackOnMobile
+	StackOnMobile bool // stackOnMobile
 }
 
 // DecodeColumnsProps reads a "columns" block's attrs: a prop that is missing, null or of the wrong
 // type has its default.
 func DecodeColumnsProps(attrs map[string]any) ColumnsProps {
 	return ColumnsProps{
-		Gap:           DecodeString(attrs, "gap", "medium"),
 		StackOnMobile: DecodeBool(attrs, "stackOnMobile", true),
 	}
 }
@@ -54,71 +110,138 @@ func DecodeColumnsProps(attrs map[string]any) ColumnsProps {
 // Attributes are the data attributes a block without a component renders.
 func (p ColumnsProps) Attributes() templ.Attributes {
 	return templ.Attributes{
-		"data-gap":             p.Gap,
 		"data-stack-on-mobile": strconv.FormatBool(p.StackOnMobile),
 	}
 }
 
 // ColumnsBlock is the block as an engine registers it: rendered as a generic element unless the
 // theme gives it a component.
-var ColumnsBlock = Block{Name: "columns", Title: "Columns", Render: func(attrs map[string]any, children templ.Component) templ.Component {
-	return Generic("columns", "Columns", DecodeColumnsProps(attrs).Attributes(), children)
+var ColumnsBlock = Block{Name: "columns", Title: "Columns", Render: func(in Input) templ.Component {
+	return Generic("columns", "Columns", DecodeColumnsProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// DetailsProps are the props of the "details" block, with their defaults filled in.
+type DetailsProps struct {
+	Summary string // summary
+	Open    bool   // open
+}
+
+// DecodeDetailsProps reads a "details" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeDetailsProps(attrs map[string]any) DetailsProps {
+	return DetailsProps{
+		Summary: DecodeString(attrs, "summary", ""),
+		Open:    DecodeBool(attrs, "open", false),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders.
+func (p DetailsProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-summary": p.Summary,
+		"data-open":    strconv.FormatBool(p.Open),
+	}
+}
+
+// DetailsBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var DetailsBlock = Block{Name: "details", Title: "Details", Render: func(in Input) templ.Component {
+	return Generic("details", "Details", DecodeDetailsProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
 // GroupProps are the props of the "group" block, with their defaults filled in.
 type GroupProps struct {
-	Padding string // padding
 }
 
 // DecodeGroupProps reads a "group" block's attrs: a prop that is missing, null or of the wrong
 // type has its default.
 func DecodeGroupProps(attrs map[string]any) GroupProps {
-	return GroupProps{
-		Padding: DecodeString(attrs, "padding", "none"),
-	}
+	return GroupProps{}
 }
 
 // Attributes are the data attributes a block without a component renders.
 func (p GroupProps) Attributes() templ.Attributes {
-	return templ.Attributes{
-		"data-padding": p.Padding,
-	}
+	return templ.Attributes{}
 }
 
 // GroupBlock is the block as an engine registers it: rendered as a generic element unless the
 // theme gives it a component.
-var GroupBlock = Block{Name: "group", Title: "Group", Render: func(attrs map[string]any, children templ.Component) templ.Component {
-	return Generic("group", "Group", DecodeGroupProps(attrs).Attributes(), children)
+var GroupBlock = Block{Name: "group", Title: "Group", Render: func(in Input) templ.Component {
+	return Generic("group", "Group", DecodeGroupProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
 // SectionProps are the props of the "section" block, with their defaults filled in.
 type SectionProps struct {
-	Background string // background
-	Width      string // width
-	Anchor     string // anchor
 }
 
 // DecodeSectionProps reads a "section" block's attrs: a prop that is missing, null or of the wrong
 // type has its default.
 func DecodeSectionProps(attrs map[string]any) SectionProps {
-	return SectionProps{
-		Background: DecodeString(attrs, "background", "paper"),
-		Width:      DecodeString(attrs, "width", "content"),
-		Anchor:     DecodeString(attrs, "anchor", ""),
-	}
+	return SectionProps{}
 }
 
 // Attributes are the data attributes a block without a component renders.
 func (p SectionProps) Attributes() templ.Attributes {
-	return templ.Attributes{
-		"data-background": p.Background,
-		"data-width":      p.Width,
-		"data-anchor":     p.Anchor,
-	}
+	return templ.Attributes{}
 }
 
 // SectionBlock is the block as an engine registers it: rendered as a generic element unless the
 // theme gives it a component.
-var SectionBlock = Block{Name: "section", Title: "Section", Render: func(attrs map[string]any, children templ.Component) templ.Component {
-	return Generic("section", "Section", DecodeSectionProps(attrs).Attributes(), children)
+var SectionBlock = Block{Name: "section", Title: "Section", Render: func(in Input) templ.Component {
+	return Generic("section", "Section", DecodeSectionProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// SpacerProps are the props of the "spacer" block, with their defaults filled in.
+type SpacerProps struct {
+	Height string // height
+}
+
+// DecodeSpacerProps reads a "spacer" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeSpacerProps(attrs map[string]any) SpacerProps {
+	return SpacerProps{
+		Height: DecodeString(attrs, "height", "space-8"),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders.
+func (p SpacerProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-height": p.Height,
+	}
+}
+
+// SpacerBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var SpacerBlock = Block{Name: "spacer", Title: "Spacer", Render: func(in Input) templ.Component {
+	return Generic("spacer", "Spacer", DecodeSpacerProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// TableProps are the props of the "table" block, with their defaults filled in.
+type TableProps struct {
+	HeaderRow bool   // headerRow
+	Caption   string // caption
+}
+
+// DecodeTableProps reads a "table" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeTableProps(attrs map[string]any) TableProps {
+	return TableProps{
+		HeaderRow: DecodeBool(attrs, "headerRow", true),
+		Caption:   DecodeString(attrs, "caption", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders.
+func (p TableProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-header-row": strconv.FormatBool(p.HeaderRow),
+		"data-caption":    p.Caption,
+	}
+}
+
+// TableBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var TableBlock = Block{Name: "table", Title: "Table", Render: func(in Input) templ.Component {
+	return Generic("table", "Table", DecodeTableProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}

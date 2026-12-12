@@ -1,11 +1,21 @@
+/* The cascade layers of the theme's stylesheet (ADR 0042), declared first so their order holds
+   whichever stylesheet the page loads first. The frame's own margin and padding sit in the lowest, so
+   a block's spacing presets win; unlayered rules would beat every layer. */
+@layer rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+
 /* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
    large documents stay fast (ADR 0037). Theme tokens only. */
 .rubrel-editor .rubrel-block {
   position: relative;
-  margin-block: var(--space-2);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
+}
+
+@layer rubrel.theme {
+  .rubrel-editor .rubrel-block {
+    margin-block: var(--space-2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+  }
 }
 
 .rubrel-editor .rubrel-block::before {
@@ -28,17 +38,10 @@
 /* Columns: a column with a width takes that share of the row (gaps included, so the shares of a
    full layout add up exactly); auto columns split what is left. */
 .rubrel-editor .rubrel-block-columns {
-  --columns-gap: var(--space-4);
+  /* The gap is the block gap preset (--rubrel-block-gap, set with its class) or this default. */
+  --columns-gap: var(--rubrel-block-gap, var(--space-4));
   display: flex;
   gap: var(--columns-gap);
-}
-
-.rubrel-editor .rubrel-block-columns[data-gap="small"] {
-  --columns-gap: var(--space-2);
-}
-
-.rubrel-editor .rubrel-block-columns[data-gap="large"] {
-  --columns-gap: var(--space-6);
 }
 
 .rubrel-editor .rubrel-block-column {
@@ -71,55 +74,372 @@
   --share: 0.75;
 }
 
-.rubrel-editor .rubrel-block-section[data-background="ink"] {
-  background: var(--foreground);
-  color: var(--background);
-}
-
-.rubrel-editor .rubrel-block-section[data-background="cinnabar-soft"] {
-  background: var(--accent);
-}
-
 .rubrel-editor .rubrel-block-hero {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-/* Editor frame: the block rail lives in the left gutter, the block path sticks to the bottom. */
-.rubrel-editor-frame {
-  position: relative;
+/* Workspace, like Gutenberg's: it fills its host (which gives it a height), the top bar above,
+   then the side panel, the canvas and the inspector, each scrolling on its own. */
+.rubrel-workspace {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.rubrel-workspace-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* Side panels and the settings sidebar (K11): one width (the inspector's token), a sticky header
+   with the title and a close button, then the panel's content. */
+.rubrel-side-panel,
+.rubrel-inspector {
+  flex: none;
+  inline-size: var(--inspector-width);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--card);
 }
 
-.rubrel-editor-frame:focus-within {
+.rubrel-side-panel {
+  border-inline-end: var(--rule-width) solid var(--border);
+}
+
+.rubrel-inspector {
+  border-inline-start: var(--rule-width) solid var(--border);
+}
+
+.rubrel-side-panel > :not(.rubrel-panel-header),
+.rubrel-inspector > :not(.rubrel-panel-header) {
+  padding: var(--space-4);
+}
+
+.rubrel-panel-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--topbar-height);
+  margin: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4) var(--space-2);
+  border-block-end: var(--rule-width) solid var(--border);
+  background: var(--card);
+}
+
+.rubrel-panel-title {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabs (the inserter, the document overview): text tabs over a rule, the selected one marked in
+   cinnabar underneath. */
+.rubrel-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.rubrel-tab {
+  flex: 1;
+  min-block-size: var(--control-height);
+  margin-block-end: calc(-1 * var(--rule-width));
+  padding-inline: var(--space-3);
+  border-block-end: 2px solid transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.rubrel-tab:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.rubrel-tab[aria-selected="true"] {
+  border-block-end-color: var(--primary);
+  color: var(--foreground);
+}
+
+.rubrel-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Fields: shadcn's input and select, on the theme's tokens. */
+.rubrel-input {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--text-body);
+}
+
+.rubrel-input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.rubrel-input:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
-.rubrel-editor-frame > .rubrel-editor {
-  padding-inline-start: var(--space-8);
+select.rubrel-input {
+  cursor: pointer;
 }
 
-.rubrel-rail-host {
+textarea.rubrel-input {
+  padding-block: var(--space-2);
+}
+
+.rubrel-button-secondary {
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: var(--text-body);
+}
+
+.rubrel-button-secondary:hover {
+  background: var(--muted);
+}
+
+.rubrel-button-secondary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Collapsible sections (the settings, the outline), opened by default: the chevron turns. */
+.rubrel-section + .rubrel-section {
+  border-block-start: var(--rule-width) solid var(--border);
+  padding-block-start: var(--space-3);
+}
+
+.rubrel-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--control-height);
+  margin-block-end: var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: var(--text-body);
+  font-weight: 600;
+  list-style: none;
+}
+
+.rubrel-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rubrel-section > summary::after {
+  content: "";
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  margin-inline-end: var(--space-2);
+  border-block-end: 1.5px solid currentcolor;
+  border-inline-end: 1.5px solid currentcolor;
+  rotate: 45deg;
+  transition: rotate 120ms ease-out;
+}
+
+.rubrel-section:not([open]) > summary::after {
+  rotate: -45deg;
+}
+
+.rubrel-section > summary:hover {
+  color: var(--primary);
+}
+
+.rubrel-section > summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubrel-section > summary::after {
+    transition: none;
+  }
+}
+
+/* The page keeps its width when a panel opens: where the page (42rem plus the canvas padding) and
+   the open sidebars (20rem each) do not fit side by side, a panel opens over the canvas instead of
+   squeezing it. Small screens get the inspector over the canvas too. */
+@media (width < 84rem) {
+  .rubrel-workspace-body:has(> .rubrel-inspector) > .rubrel-side-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-overlay);
+  }
+}
+
+@media (width < 64rem) {
+  .rubrel-side-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-overlay);
+  }
+}
+
+@media (width < 48rem) {
+  .rubrel-inspector {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 30;
+    max-inline-size: 100%;
+    box-shadow: var(--shadow-overlay);
+  }
+}
+
+/* The canvas scrolls the page; the page keeps one width, centred, whatever panel is open (it only
+   narrows on screens too small for it). */
+.rubrel-canvas {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-y: auto;
+  background: var(--card);
+  padding: var(--space-6) var(--space-4) 0;
+}
+
+.rubrel-page {
+  position: relative;
+  /* The breakpoint switcher sets --rubrel-page-width (the breakpoint's minimum width). */
+  max-inline-size: min(100%, var(--rubrel-page-width, 42rem));
+  margin-inline: auto;
+}
+
+/* Editor frame: the block toolbar floats above the current block. The page is the canvas itself,
+   paper without a card or a ring around it, as Gutenberg's (K7); the current block's outline shows
+   where the focus is. */
+.rubrel-editor-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100%;
+}
+
+/* Room above the first block for its toolbar, which sits above the current block. */
+.rubrel-editor-frame > .rubrel-editor {
+  padding-block-start: var(--space-8);
+}
+
+.rubrel-toolbar-host {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: var(--space-1);
+  inset-inline-start: 0;
   z-index: 10;
 }
 
-.rubrel-rail {
+.rubrel-block-toolbar {
+  visibility: hidden;
+  inline-size: max-content;
+}
+
+.rubrel-add-below {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* A 24 px target (WCAG 2.5.8) around a 16 px disc: the disc fits the gap between two blocks and
+     the leading of their lines, so it never covers their text (K7). */
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  border-radius: 9999px;
   visibility: hidden;
 }
 
-.rubrel-path-host {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 10;
+.rubrel-add-below > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.rubrel-add-below:hover > span {
+  background: var(--cinabre-strong);
+}
+
+.rubrel-add-below:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0;
+}
+
+.rubrel-add-below:disabled > span {
+  opacity: 0.4;
+}
+
+/* The footer under the canvas (K7): the block path, Document first. */
+.rubrel-block-path {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border-block-start: var(--rule-width) solid var(--border);
+  background: var(--card);
+  font-size: var(--text-label);
+}
+
+.rubrel-path-item {
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted-foreground);
+}
+
+.rubrel-path-item:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.rubrel-path-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-path-item[aria-current="true"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.rubrel-path-separator {
+  color: var(--muted-foreground);
 }
 
 /* The block the toolbar and the inspector act on. */
@@ -176,4 +496,491 @@
   padding: var(--space-3);
   font-family: var(--font-mono);
   font-size: var(--text-code);
+}
+
+/* Document overview (lot D): blocks of a multi-block selection, list view rows and drop marks. */
+.rubrel-editor .rubrel-range-block {
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.rubrel-tree {
+  max-block-size: calc(100vh - 14rem);
+}
+
+.rubrel-tree-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.rubrel-tree-drop-before {
+  box-shadow: inset 0 2px 0 var(--ring);
+}
+
+.rubrel-tree-drop-after {
+  box-shadow: inset 0 -2px 0 var(--ring);
+}
+
+/* Content blocks (lot E): table, buttons, details, spacer. */
+.rubrel-editor .rubrel-block-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.rubrel-editor .rubrel-block-table td {
+  border: 1px solid var(--border);
+  padding: var(--space-1) var(--space-2);
+  vertical-align: top;
+  min-inline-size: var(--space-8);
+}
+
+.rubrel-editor .rubrel-block-table[data-header-row="true"] tr:first-child td {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.rubrel-editor .rubrel-block-table:not([data-caption=""])::after {
+  content: attr(data-caption);
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-overline);
+  text-align: center;
+}
+
+.rubrel-editor .rubrel-block-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rubrel-editor .rubrel-block-buttons[data-justification="center"] {
+  justify-content: center;
+}
+
+.rubrel-editor .rubrel-block-buttons[data-justification="end"] {
+  justify-content: flex-end;
+}
+
+.rubrel-editor .rubrel-block-buttons[data-justification="space-between"] {
+  justify-content: space-between;
+}
+
+.rubrel-editor .rubrel-block-buttons[data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* A button looks like a button; its label is typed in it. */
+/* The button's own look sits in the lowest layer, so its block styles and presets win. */
+@layer rubrel.theme {
+  .rubrel-editor .rubrel-block-button {
+    margin: 0;
+    min-inline-size: var(--space-9);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 500;
+  }
+}
+
+.rubrel-editor .rubrel-block-button::before {
+  content: none;
+}
+
+/* Details: always open while editing; the summary is shown above the content. */
+.rubrel-editor .rubrel-block-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.rubrel-editor .rubrel-block-details::after {
+  content: "▸ " attr(data-summary);
+  order: -1;
+  margin-block-end: var(--space-2);
+  font-weight: 600;
+}
+
+.rubrel-editor .rubrel-block-spacer {
+  --spacer: var(--space-8);
+  block-size: calc(var(--spacer) + 2 * var(--space-3));
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-4"] {
+  --spacer: var(--space-4);
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-6"] {
+  --spacer: var(--space-6);
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-7"] {
+  --spacer: var(--space-7);
+}
+
+.rubrel-editor .rubrel-block-spacer[data-height="space-9"] {
+  --spacer: var(--space-9);
+}
+
+/* Inserter (lot C): placeholder of the current empty paragraph, "+" of empty containers. */
+.rubrel-editor .rubrel-placeholder::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  block-size: 0;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.rubrel-editor .rubrel-appender {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-block-start: var(--space-2);
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rubrel-editor .rubrel-appender::before {
+  content: "+";
+}
+
+.rubrel-editor .rubrel-appender:hover {
+  background: var(--accent);
+}
+
+/* Inline formatting (lot B): links stay visible after the preflight reset, alignment is data-align. */
+.rubrel-editor a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rubrel-editor .rubrel-link-target {
+  background: var(--accent);
+}
+
+.rubrel-editor code {
+  border-radius: var(--radius-xs);
+  background: var(--muted);
+  padding-inline: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+}
+
+.rubrel-editor pre code {
+  background: none;
+  padding: 0;
+}
+
+.rubrel-editor [data-align="left"] {
+  text-align: left;
+}
+
+.rubrel-editor [data-align="center"] {
+  text-align: center;
+}
+
+.rubrel-editor [data-align="right"] {
+  text-align: right;
+}
+
+/* An open menu of the block toolbar goes over the block path stuck to the bottom of the editor. */
+.rubrel-toolbar-host:has([role="menu"]) {
+  z-index: 20;
+}
+
+/* K3: the row's options button shows for the pointer and on the current or focused row. */
+.rubrel-tree-options {
+  visibility: hidden;
+}
+
+.rubrel-tree-row:hover .rubrel-tree-options,
+.rubrel-tree-row:focus-visible .rubrel-tree-options,
+.rubrel-tree-row:focus-within .rubrel-tree-options,
+.rubrel-tree-row[aria-selected="true"] .rubrel-tree-options {
+  visibility: visible;
+}
+
+/* K3: what just happened ("Copied 2 blocks"), at the foot of the screen for a few seconds. */
+.rubrel-status {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline-start: 50%;
+  z-index: 60;
+  translate: -50% 0;
+  border-radius: var(--radius-sm);
+  background: var(--foreground);
+  color: var(--background);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Always in the page, so screen readers hear the message it receives, but nothing shows empty. */
+.rubrel-status:empty {
+  padding: 0;
+}
+
+/* Top bar (K2), laid out as Gutenberg's header: tools on the left, the entry's title in the middle,
+   the settings toggle and the options on the right. Groups are set apart by space, not rules. One
+   control height and icon size throughout; states change colours only, so nothing moves on hover. */
+.rubrel-top-bar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+  block-size: var(--topbar-height);
+  padding-inline: var(--space-3);
+  background: var(--card);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.rubrel-top-bar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rubrel-top-bar-end {
+  justify-self: end;
+}
+
+.rubrel-top-bar-title {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rubrel-bar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.rubrel-bar-button:hover {
+  background: var(--muted);
+}
+
+.rubrel-bar-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* A pressed toggle (settings, the document overview) is ink on paper reversed. */
+.rubrel-bar-button[aria-pressed="true"],
+.rubrel-bar-button[aria-expanded="true"] {
+  background: var(--foreground);
+  color: var(--card);
+}
+
+/* The inserter is the bar's one primary control, pressed or not. */
+.rubrel-bar-button-primary,
+.rubrel-bar-button-primary[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.rubrel-bar-button-primary:hover {
+  background: var(--cinabre-strong);
+}
+
+.rubrel-bar-button[aria-disabled="true"] {
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Tooltip of a top bar control: its name and chord, after a short hover or at once on keyboard
+   focus. The gap above it is padding, so the pointer can move onto it (WCAG 1.4.13). */
+.rubrel-tip-host {
+  position: relative;
+  display: inline-flex;
+}
+
+.rubrel-tip {
+  position: absolute;
+  inset-block-start: 100%;
+  z-index: 60;
+  padding-block-start: var(--space-2);
+  visibility: hidden;
+  /* No fade: shown or not, after the delay (a half-faded tip would also fail contrast). */
+  transition: visibility 0s;
+}
+
+.rubrel-tip[data-align="center"] {
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.rubrel-tip[data-align="start"] {
+  inset-inline-start: 0;
+}
+
+.rubrel-tip[data-align="end"] {
+  inset-inline-end: 0;
+}
+
+.rubrel-tip-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--card);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.rubrel-tip-box kbd {
+  font-family: inherit;
+}
+
+.rubrel-tip-host:hover .rubrel-tip {
+  visibility: visible;
+  transition-delay: 500ms;
+}
+
+.rubrel-tip-host:has(:focus-visible) .rubrel-tip {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.rubrel-tip-host[data-dismissed] .rubrel-tip,
+.rubrel-tip-host:has([aria-expanded="true"]) .rubrel-tip {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubrel-bar-button {
+    transition: none;
+  }
+}
+
+/* Drag feedback (K7): the dragged blocks dim in place; a chip with their name follows the pointer. */
+.rubrel-editor .rubrel-drag-source {
+  opacity: 0.4;
+}
+
+.rubrel-drag-chip {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--card);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+/* On a phone a panel takes the whole width over the canvas, as Gutenberg's, rather than leaving a
+   sliver of the page beside it. */
+@media (width < 30rem) {
+  .rubrel-side-panel,
+  .rubrel-inspector {
+    inline-size: 100%;
+  }
+}
+
+/* The breakpoint switcher: stays at the top of the Styles tab while the panels scroll. */
+.rubrel-breakpoints {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-1);
+  background: var(--background);
+  padding-block: var(--space-2);
+}
+
+.rubrel-breakpoints .rubrel-choice {
+  flex: 1;
+}
+
+/* The Colour panel: a swatch per palette entry, a ring on the chosen one, and the contrast warning. */
+.rubrel-swatch {
+  display: inline-flex;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 2px;
+}
+
+.rubrel-swatch[aria-checked="true"] {
+  border-color: var(--foreground);
+}
+
+.rubrel-swatch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-swatch > span {
+  display: block;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.rubrel-warning {
+  color: var(--destructive);
+  font-size: var(--text-sm);
+}
+
+/* The Styles panel: a grid of block styles, each a thumbnail drawn by the theme's stylesheet. */
+.rubrel-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-2);
+}
+
+.rubrel-variant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: var(--space-1);
+  text-align: center;
+}
+
+.rubrel-variant[aria-checked="true"] {
+  border-color: var(--foreground);
+}
+
+.rubrel-variant:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-variant-thumb {
+  display: block;
+  min-block-size: 2.5rem;
+  margin: 0;
+  border: 1px solid var(--border);
+  padding: var(--space-2);
+  pointer-events: none;
 }

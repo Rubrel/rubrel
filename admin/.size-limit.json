@@ -10,6 +10,131 @@
     "limit": "150 kB"
   },
   {
+    "name": "Demo editor setup: block registry, theme blocks and patterns (lazy, brotli)",
+    "path": "dist/assets/DemoEditor-*.js",
+    "limit": "6 kB"
+  },
+  {
+    "name": "Document overview panel (lazy, brotli)",
+    "path": "dist/assets/DocumentOverview-*.js",
+    "limit": "5 kB"
+  },
+  {
+    "name": "Block inserter chunk (lazy, brotli)",
+    "path": "dist/assets/Inserter-*.js",
+    "limit": "3 kB"
+  },
+  {
+    "name": "Block options menu chunk (lazy, brotli)",
+    "path": "dist/assets/BlockMenuList-*.js",
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "Keyboard shortcuts help chunk (lazy, brotli)",
+    "path": "dist/assets/ShortcutsDialog-*.js",
+    "limit": "1.5 kB"
+  },
+  {
+    "name": "Editor controls: text controls, toolbar menus, link popover (lazy, brotli)",
+    "path": "dist/assets/controls-*.js",
+    "limit": "4.2 kB"
+  },
+  {
+    "name": "Inspector: settings sidebar, its form, layout and table controls, Settings and Styles tabs (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/Inspector-*.js",
+    "limit": "4.1 kB"
+  },
+  {
+    "name": "Advanced section of the Settings tab: anchor and classes (lazy, brotli)",
+    "path": "dist/assets/AdvancedSection-*.js",
+    "limit": "0.96 kB"
+  },
+  {
+    "name": "Styles tab shell: breakpoint switcher, panel host (lazy, prefetched when idle, brotli)",
+    "path": "dist/assets/StylesPanel-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Style controls shared by the panels: frame, token slider, choice, switcher (lazy, brotli)",
+    "path": "dist/assets/style-controls-*.js",
+    "limit": "1.1 kB"
+  },
+  {
+    "name": "Dimensions panel (lazy, brotli)",
+    "path": "dist/assets/DimensionsPanel-*.js",
+    "limit": "1.6 kB"
+  },
+  {
+    "name": "Styles (block styles) panel (lazy, brotli)",
+    "path": "dist/assets/VariantsPanel-*.js",
+    "limit": "0.55 kB"
+  },
+  {
+    "name": "Style panel logic shared by the panels: shown controls, resets, inherited values (lazy, brotli)",
+    "path": "dist/assets/panel-controls-*.js",
+    "limit": "0.85 kB"
+  },
+  {
+    "name": "Colour panel (lazy, brotli)",
+    "path": "dist/assets/ColourPanel-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Typography panel (lazy, brotli)",
+    "path": "dist/assets/TypographyPanel-*.js",
+    "limit": "0.85 kB"
+  },
+  {
+    "name": "Colour swatches shared by the Colour and Border panels (lazy, brotli)",
+    "path": "dist/assets/swatches-*.js",
+    "limit": "0.5 kB"
+  },
+  {
+    "name": "Border panel (lazy, brotli)",
+    "path": "dist/assets/BorderPanel-*.js",
+    "limit": "0.62 kB"
+  },
+  {
+    "name": "Shadow panel (lazy, brotli)",
+    "path": "dist/assets/ShadowPanel-*.js",
+    "limit": "0.4 kB"
+  },
+  {
+    "name": "Custom values panel (lazy, brotli)",
+    "path": "dist/assets/CustomPanel-*.js",
+    "limit": "1.15 kB"
+  },
+  {
+    "name": "Style file reader shared by the style code and the panels (lazy, brotli)",
+    "path": "dist/assets/config-*.js",
+    "limit": "0.72 kB"
+  },
+  {
+    "name": "Style code: theme style file reader, class resolver, canvas stylesheet (lazy, fetched when the editor is idle, brotli)",
+    "path": "dist/assets/style-core-*.js",
+    "limit": "1.9 kB"
+  },
+  {
+    "name": "Demo theme style file, styles.json (lazy, brotli)",
+    "path": "dist/assets/styles-*.js",
+    "limit": "0.7 kB"
+  },
+  {
+    "name": "Editor top bar, with its Lucide icons (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/TopBar-*.js",
+    "limit": "3.5 kB"
+  },
+  {
+    "name": "Markdown for copy and paste: marked and the serializer (lazy, preloaded when idle, brotli)",
+    "path": "dist/assets/markdown-*.js",
+    "limit": "17.5 kB"
+  },
+  {
+    "name": "Editor options menu chunk (lazy, brotli)",
+    "path": "dist/assets/EditorOptionsMenu-*.js",
+    "limit": "1 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

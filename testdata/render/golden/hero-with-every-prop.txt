@@ -3,7 +3,7 @@ title:
 ---
 <main>
   <article>
-    <section class="hero" data-full-width="true" data-tone="ink">
+    <section class="hero rubrel-block-hero rubrel-style-ink" data-full-width="true" data-variant="ink">
       <h2>
         "Welcome"
       </h2>

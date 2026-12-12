@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 
 test("the inspector edits the selected block's props", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("/hero");
   await page.keyboard.press("Enter");
@@ -15,14 +15,12 @@ test("the inspector edits the selected block's props", async ({ page }) => {
   await expect(inspector).toBeVisible();
 
   await inspector.getByLabel("Headline").fill("Build with earth");
-  await inspector.getByLabel("Tone").selectOption("ink");
   await inspector.getByLabel("Full width").check();
   await expect(inspector.getByLabel("Introduction")).toHaveAccessibleDescription(
     "One or two sentences under the headline.",
   );
 
   await expect(hero).toHaveAttribute("data-headline", "Build with earth");
-  await expect(hero).toHaveAttribute("data-tone", "ink");
   await expect(hero).toHaveAttribute("data-full-width", "true");
   await expect(hero).toContainText("Build with earth");
 });

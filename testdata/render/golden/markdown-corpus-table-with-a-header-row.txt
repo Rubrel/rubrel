@@ -1,0 +1,34 @@
+status: 200
+title: table with a header row
+---
+<main>
+  <article>
+    <h1>
+      "table with a header row"
+    </h1>
+    <table class="rubrel-block rubrel-block-table" data-block="table">
+      <caption>
+        "Prices"
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            "Name"
+          </th>
+          <th scope="col">
+            "a|b"
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            "x"
+          </td>
+          <td>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+</main>

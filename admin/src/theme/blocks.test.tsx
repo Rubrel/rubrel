@@ -19,6 +19,8 @@ const DIFFERENCES: Record<string, string> = {
   "every mark":
     "Links on the public site are plain <a href>: no target=_blank (the visitor decides), no blanket nofollow on the site's own links.",
   "link around marks": "Same: plain links.",
+  "layout and theme blocks in reading order":
+    "The editor writes a block's stored style as data-style, to read it back when HTML is pasted; the public site prints the classes Go resolved from it instead (ADR 0042).",
   "unsafe and unusual links":
     "An unsafe link keeps its text and loses the link, instead of an <a> with an empty href.",
 };

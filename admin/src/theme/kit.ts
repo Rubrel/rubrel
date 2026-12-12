@@ -6,6 +6,10 @@ import type { BlockProps } from "./types";
 export type Node = {
   type: string;
   attrs?: Record<string, unknown>;
+  // Written by Go's view builder (core/render): the block's resolved style classes and HTML id
+  // (ADR 0042). Engines print them as they are and never compute them.
+  classes?: string[];
+  id?: string;
   content?: Node[];
   marks?: { type: string; attrs?: Record<string, unknown> }[];
   text?: string;

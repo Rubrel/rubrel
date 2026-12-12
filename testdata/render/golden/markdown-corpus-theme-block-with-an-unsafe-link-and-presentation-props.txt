@@ -6,7 +6,7 @@ title: theme block with an unsafe link and presentation props
     <h1>
       "theme block with an unsafe link and presentation props"
     </h1>
-    <section class="hero" data-full-width="false" data-tone="ink">
+    <section class="hero rubrel-block-hero rubrel-style-ink" data-full-width="false" data-variant="ink">
       <h2>
         "Hi"
       </h2>

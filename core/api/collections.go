@@ -7,6 +7,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/styles"
 )
 
 // Handlers serves the API from the content service. Their inputs and outputs follow the HTTP
@@ -14,11 +15,26 @@ import (
 type Handlers struct {
 	content  *content.Service
 	authz    capability.Authorizer
+	styles   *styles.Config
+	sheet    styles.Stylesheet
 	previews Previewer
 }
 
 // HandlerOption configures the handlers.
 type HandlerOption func(*Handlers)
+
+// WithStyles turns on the guard of block styles (ADR 0042): a write is checked against the theme's
+// configuration, and custom values and additional classes need the `styles.manage` permission. Without
+// it, no theme is loaded and the style attributes of blocks are not checked. The same configuration
+// answers `resolve=styles` and GET /theme/styles.
+func WithStyles(config *styles.Config) HandlerOption {
+	return func(h *Handlers) {
+		h.styles = config
+		if config != nil {
+			h.sheet = styles.Generate(config)
+		}
+	}
+}
 
 // WithPreviews turns on preview links (ADR 0041). Without it, the route answers 404.
 func WithPreviews(p Previewer) HandlerOption { return func(h *Handlers) { h.previews = p } }

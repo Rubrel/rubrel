@@ -26,7 +26,6 @@ describe("fieldsFor", () => {
       ["intro", "textarea", false],
       ["ctaLabel", "text", false],
       ["ctaUrl", "url", false],
-      ["tone", "select", false],
       ["fullWidth", "checkbox", false],
     ]);
   });

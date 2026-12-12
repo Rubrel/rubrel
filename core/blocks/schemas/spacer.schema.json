@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:spacer",
+  "title": "Spacer",
+  "description": "Empty space between blocks, from the theme's spacing scale.",
+  "type": "object",
+  "properties": {
+    "height": {
+      "type": "string",
+      "title": "Height",
+      "description": "A step of the theme's spacing scale.",
+      "x-rubrel-token": "spacing",
+      "default": "space-8"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "spacer", "category": "layout", "content": "none",
+    "supports": { "spacing": { "margin": ["top", "bottom"] }, "align": ["wide", "full"] }
+  }
+}

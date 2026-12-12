@@ -25,8 +25,15 @@ export type View = {
   };
 };
 
-// A block's component receives its props, defaults filled in, and its children for a container.
-export type BlockProps = { attrs: Record<string, unknown>; children?: ReactNode };
+// A block's component receives its props, defaults filled in, and its children for a container. Go
+// resolves the block's style classes and HTML id (ADR 0042): the component prints them on its root
+// element, next to its own classes, and computes nothing.
+export type BlockProps = {
+  attrs: Record<string, unknown>;
+  children?: ReactNode;
+  className?: string;
+  id?: string;
+};
 
 export type Head = { title: string; meta?: { name: string; content: string }[] };
 

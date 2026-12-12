@@ -48,6 +48,8 @@ type site struct {
 	// entry reader in, which only it has.
 	preview   *render.PreviewHandler
 	previewer *render.Previewer
+	// styles is the theme's block style configuration (ADR 0042), nil for a theme without a style file.
+	styles *render.Styles
 }
 
 // siteHandler returns the theme's pages, or a zero site when no theme is configured. A headless theme
@@ -70,8 +72,14 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	if err != nil {
 		return site{}, err
 	}
-	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest}, Mode: render.Public, Markdown: writer, Cache: cache}
-	out := site{handler: pages, close: func() {}}
+	// A style file with a mistake stops the server before it listens, whatever the engine: the error
+	// names the file and the path of every problem (ADR 0043).
+	themeStyles, err := render.LoadStyles(os.DirFS(dir), manifest)
+	if err != nil {
+		return site{}, err
+	}
+	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest, Styles: themeStyles}, Mode: render.Public, Markdown: writer, Cache: cache}
+	out := site{handler: pages, close: func() {}, styles: themeStyles}
 	switch {
 	case override == "debug" && development:
 		pages.Engine, pages.Mode = debug.Engine{}, render.Preview

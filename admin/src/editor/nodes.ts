@@ -1,11 +1,17 @@
-import { mergeAttributes, Node, type Attributes } from "@tiptap/core";
-import { leafMarkdown } from "./block-markdown";
+import { mergeAttributes, Node, type Attributes, type JSONContent } from "@tiptap/core";
+import { blockMarkdown } from "./block-markdown";
+import { safeUrl } from "./safe-url";
+import { styleAttributes } from "./style-attrs";
 import type { BlockSchema, PropertySchema } from "./schema";
+import { TABLE_ROW } from "./table-content";
+import type { BlockDocument } from "./types";
 
 const dataAttribute = (key: string) => `data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 
 function coerce(property: PropertySchema, raw: string | null): unknown {
   if (raw === null) return property.default ?? null;
+  // Pasted HTML is untrusted: a link prop only keeps a web, mail or relative address.
+  if (property.format === "uri") return safeUrl(raw) ?? property.default ?? null;
   if (property.type === "boolean") return raw === "true";
   if (property.type === "number" || property.type === "integer") {
     const value = Number(raw);
@@ -21,8 +27,10 @@ function attributesFrom(schema: BlockSchema): Attributes {
       {
         default: property.default ?? null,
         parseHTML: (element: HTMLElement) => coerce(property, element.getAttribute(dataAttribute(key))),
-        renderHTML: (attrs: Record<string, unknown>) =>
-          attrs[key] === null || attrs[key] === undefined ? {} : { [dataAttribute(key)]: String(attrs[key]) },
+        renderHTML: (attrs: Record<string, unknown>) => {
+          const value = property.format === "uri" ? safeUrl(attrs[key]) : attrs[key];
+          return value === null || value === undefined ? {} : { [dataAttribute(key)]: String(value) };
+        },
       },
     ]),
   );
@@ -32,12 +40,14 @@ export function contentExpression(schema: BlockSchema): string | undefined {
   const content = schema["x-rubrel"].content ?? "none";
   if (content === "none") return undefined;
   if (content === "blocks") return "block+";
+  if (content === "text") return "text*";
+  if (content === "table") return `${TABLE_ROW}+`;
   const types = content.only.length === 1 ? content.only[0] : `(${content.only.join(" | ")})`;
   return `${types}{${content.min ?? 1},${content.max ?? ""}}`;
 }
 
 // Text shown for a leaf block inside the editor: its first non-empty string prop.
-function summary(schema: BlockSchema, attrs: Record<string, unknown>): string {
+export function summary(schema: BlockSchema, attrs: Record<string, unknown>): string {
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     if (property.type === "string" && !property.enum && typeof attrs[key] === "string" && attrs[key] !== "") {
       return attrs[key];
@@ -55,24 +65,33 @@ export function nodeFromBlock(schema: BlockSchema): Node {
     "data-label": schema.title,
     class: `rubrel-block rubrel-block-${meta.name}`,
   };
+  const kind = meta.content ?? "none";
+  // The editor shows a table as a table, so columns line up while editing.
+  const parseRules =
+    kind === "table"
+      ? [{ tag: `div[data-block="${meta.name}"]`, contentElement: "tbody" }, { tag: "table" }]
+      : [{ tag: `div[data-block="${meta.name}"]` }];
   return Node.create({
     name: meta.name,
     group: meta.parent ? undefined : "block",
     content,
+    // A typed label (button) is plain text: a link or a format inside it would make no sense.
+    marks: kind === "text" ? "" : undefined,
     atom: content === undefined,
     defining: content !== undefined,
     isolating: content !== undefined,
     draggable: true,
     selectable: true,
-    addAttributes: () => attributesFrom(schema),
-    parseHTML: () => [{ tag: `div[data-block="${meta.name}"]` }],
+    addAttributes: () => ({ ...attributesFrom(schema), ...styleAttributes(schema) }),
+    parseHTML: () => parseRules,
     // Layout reads in document order in Markdown: a container is its children, one after another.
     renderMarkdown: (node, helpers) =>
-      content === undefined
-        ? leafMarkdown(schema, node.attrs ?? {})
-        : helpers.renderChildren(node.content ?? [], "\n\n"),
+      blockMarkdown(schema, node as BlockDocument, (nodes, separator) =>
+        helpers.renderChildren(nodes as JSONContent[], separator),
+      ),
     renderHTML: ({ node, HTMLAttributes }) => {
       const attrs = mergeAttributes(HTMLAttributes, base);
+      if (kind === "table") return ["div", attrs, ["table", ["tbody", 0]]];
       if (content !== undefined) return ["div", attrs, 0];
       return ["div", attrs, ["span", { class: "rubrel-block-summary" }, summary(schema, node.attrs)]];
     },

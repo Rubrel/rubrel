@@ -1,0 +1,30 @@
+{
+  "name": "demo/two-column-feature",
+  "title": "Two-column feature",
+  "category": "Features",
+  "description": "Two features side by side, each with a title and a short text.",
+  "content": [
+    {
+      "type": "columns",
+      "attrs": { "style": { "spacing": { "blockGap": "space-6" } } },
+      "content": [
+        {
+          "type": "column",
+          "attrs": { "width": "1/2" },
+          "content": [
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "First feature" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Say what it does and why it matters." }] }
+          ]
+        },
+        {
+          "type": "column",
+          "attrs": { "width": "1/2" },
+          "content": [
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Second feature" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Say what it does and why it matters." }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

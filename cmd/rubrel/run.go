@@ -70,24 +70,46 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if cursorKey == "" {
 		slog.Warn(cursorKeyEnv + " is not set: pagination cursors stop working when the server restarts")
 	}
-	// Pages are cached by tag and purged once a write has committed (ADR 0012).
-	cache := pagecache.New(pagecache.Config{})
-	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
-	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
+	cfg, closeSite, err := assemble(ctx, getenv, db, cursorKey, open)
 	if err != nil {
 		return err
 	}
-	if pages.close != nil {
-		defer pages.close()
-	}
-	cfg.Site, cfg.Checks = pages.handler, pages.checks
-	attachPreview(&cfg, pages, getenv(previewKeyEnv))
+	defer closeSite()
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return err
 	}
 	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix)
 	return server.Serve(ctx, listener, server.Handler(cfg))
+}
+
+// assemble wires everything the server serves: the API on its services, the theme's pages and the
+// styles that both read, and the device preview. The returned function stops what the theme started.
+func assemble(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool) (server.Config, func(), error) {
+	// Pages are cached by tag and purged once a write has committed (ADR 0012).
+	cache := pagecache.New(pagecache.Config{})
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
+	if err != nil {
+		return server.Config{}, nil, err
+	}
+	cfg.Site, cfg.Checks = pages.handler, pages.checks
+	attachStyles(&cfg, pages)
+	attachPreview(&cfg, pages, getenv(previewKeyEnv))
+	return cfg, func() {
+		if pages.close != nil {
+			pages.close()
+		}
+	}, nil
+}
+
+// attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against
+// it, so the `styles.manage` guard acts on real content, and `resolve=styles` and /theme/styles answer
+// with it. A theme without a style file leaves the guard off, as it has nothing to check against.
+func attachStyles(cfg *server.Config, pages site) {
+	if pages.styles != nil {
+		cfg.Styles = pages.styles.Config
+	}
 }
 
 // previewKeyEnv signs preview links. Unset, a random key is used and links stop working at restart,

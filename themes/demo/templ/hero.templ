@@ -4,12 +4,22 @@ import (
 	"strconv"
 
 	"github.com/rubrel/rubrel/core/render/markdown"
+	"github.com/rubrel/rubrel/core/render/templengine"
 )
 
 // Hero is the demo theme's hero block, as admin/src/demo-theme/Hero.tsx draws it: a headline, an
 // optional introduction, and a call to action when it has both a safe link and a label.
-templ Hero(p HeroProps) {
-	<section class="hero" data-tone={ p.Tone } data-full-width={ strconv.FormatBool(p.FullWidth) }>
+templ Hero(p HeroProps, s templengine.Style, variant string) {
+	<section
+		class={ s.ClassWith("hero") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		if variant != "" {
+			data-variant={ variant }
+		}
+		data-full-width={ strconv.FormatBool(p.FullWidth) }
+	>
 		<h2>{ p.Headline }</h2>
 		if p.Intro != "" {
 			<p>{ p.Intro }</p>

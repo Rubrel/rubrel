@@ -21,11 +21,28 @@ import (
 // maxDepth is how deep the walker goes: deeper nodes are left out, as in the other engines.
 const maxDepth = 64
 
-// Block is a block type the walker renders: Render gets the block's attrs and its rendered children.
+// Block is a block type the walker renders.
 type Block struct {
 	Name   string
 	Title  string
-	Render func(attrs map[string]any, children templ.Component) templ.Component
+	Render func(in Input) templ.Component
+}
+
+// Input is what a block's Render gets: the block's attrs, the style Go resolved for it (its classes
+// and HTML id, printed on its root element as they are), and its rendered children.
+type Input struct {
+	Node     *Node
+	Attrs    map[string]any
+	Style    Style
+	Children templ.Component
+
+	walker *Walker
+	depth  int
+}
+
+// Nodes renders nodes inside the block, such as the inline content of a table cell.
+func (in Input) Nodes(nodes []*Node) templ.Component {
+	return list(in.walker.children(nodes, in.depth+1))
 }
 
 // Walker renders block documents. A theme's templates receive one.
@@ -55,11 +72,11 @@ func (w *Walker) block(n *Node, depth int) templ.Component {
 	case "text":
 		return text(n)
 	case "paragraph":
-		return paragraph(kids())
+		return paragraph(n.Style(), kids())
 	case "blockquote":
-		return blockquote(kids())
+		return blockquote(n.Style(), kids())
 	case "bulletList":
-		return bulletList(kids())
+		return bulletList(n.Style(), kids())
 	case "listItem":
 		return listItem(kids())
 	case "hardBreak":
@@ -67,23 +84,23 @@ func (w *Walker) block(n *Node, depth int) templ.Component {
 	case "horizontalRule":
 		return rule()
 	case "heading":
-		return heading(int(math.Min(math.Max(number(n.Attrs["level"], 1), 1), 6)), kids())
+		return heading(n.Style(), int(math.Min(math.Max(number(n.Attrs["level"], 1), 1), 6)), kids())
 	case "orderedList":
 		start := number(n.Attrs["start"], 1)
 		if start != math.Trunc(start) {
 			start = 1
 		}
-		return orderedList(int(start), kids())
+		return orderedList(n.Style(), int(start), kids())
 	case "codeBlock":
 		language, _ := n.Attrs["language"].(string)
-		return codeBlock(language, kids())
+		return codeBlock(n.Style(), language, kids())
 	}
 	b, ok := w.blocks[n.Type]
 	if !ok {
 		// An unknown type (a block the theme no longer declares) keeps its children.
 		return list(kids())
 	}
-	return failures(n, b.Render(n.Attrs, list(kids())))
+	return failures(n, b.Render(Input{Node: n, Attrs: n.Attrs, Style: n.Style(), Children: list(kids()), walker: w, depth: depth}))
 }
 
 // number reads a numeric attr the way JavaScript's Number() does for the values a document holds.

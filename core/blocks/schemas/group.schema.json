@@ -4,9 +4,10 @@
   "title": "Group",
   "description": "Keeps blocks together, to move or style them as one.",
   "type": "object",
-  "properties": {
-    "padding": { "type": "string", "title": "Padding", "enum": ["none", "small", "large"], "default": "none" }
-  },
+  "properties": {},
   "additionalProperties": false,
-  "x-rubrel": { "name": "group", "category": "layout", "content": "blocks" }
+  "x-rubrel": {
+    "name": "group", "category": "layout", "content": "blocks",
+    "supports": { "spacing": true, "dimensions": { "minHeight": true }, "typography": { "fontSize": true }, "color": true, "border": true, "shadow": true, "align": ["wide", "full"], "anchor": true }
+  }
 }

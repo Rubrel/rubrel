@@ -18,6 +18,7 @@ import (
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/styles"
 )
 
 // Config is what the server needs.
@@ -27,6 +28,8 @@ type Config struct {
 	Authenticate func(http.Handler) http.Handler
 	// Authorizer checks the actor's permissions; nil denies every request (ADR 0013).
 	Authorizer capability.Authorizer
+	// Styles is the theme's style configuration; when set, writes are checked against it (ADR 0042).
+	Styles *styles.Config
 	// Site serves the theme's pages on every path outside the API; nil serves no pages (no theme, or
 	// a headless one). It sits outside authentication: pages carry no API token.
 	Site http.Handler
@@ -44,7 +47,7 @@ type Config struct {
 // panic recovery, security and cache headers, then authentication, then its route.
 func Handler(cfg Config) http.Handler {
 	mux := http.NewServeMux()
-	var options []api.HandlerOption
+	options := []api.HandlerOption{api.WithStyles(cfg.Styles)}
 	if cfg.Previews != nil {
 		options = append(options, api.WithPreviews(cfg.Previews))
 	}

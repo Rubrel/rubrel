@@ -1,0 +1,74 @@
+[
+  {
+    "breakpoint": "base",
+    "class": "rubrel-c-b6be2790",
+    "css": "@layer rubrel.custom{.rubrel-c-b6be2790{min-block-size:20rem}}",
+    "feature": "dimensions.minHeight",
+    "media": true,
+    "value": "20rem"
+  },
+  {
+    "breakpoint": "md",
+    "class": "rubrel-c-18c3374b",
+    "css": "@layer rubrel.custom{@media (min-width:48rem){.rubrel-c-18c3374b{min-block-size:30rem}}}",
+    "feature": "dimensions.minHeight",
+    "media": true,
+    "value": "30rem"
+  },
+  {
+    "breakpoint": "md",
+    "class": "rubrel-c-18c3374b",
+    "css": "@layer rubrel.custom{.rubrel-c-18c3374b{min-block-size:30rem}}",
+    "feature": "dimensions.minHeight",
+    "media": false,
+    "value": "30rem"
+  },
+  {
+    "breakpoint": "base",
+    "class": "rubrel-c-43e1a1c4",
+    "css": "@layer rubrel.custom{.rubrel-c-43e1a1c4{inline-size:300px}}",
+    "feature": "dimensions.width",
+    "media": true,
+    "value": "300px"
+  },
+  {
+    "breakpoint": "base",
+    "class": "rubrel-c-ac3fe32a",
+    "css": "@layer rubrel.custom{.rubrel-c-ac3fe32a{min-block-size:0}}",
+    "feature": "dimensions.minHeight",
+    "media": true,
+    "value": "-0"
+  },
+  {
+    "breakpoint": "base",
+    "class": "",
+    "css": "",
+    "feature": "spacing.padding.top",
+    "media": true,
+    "value": "2rem"
+  },
+  {
+    "breakpoint": "base",
+    "class": "",
+    "css": "",
+    "feature": "color.text",
+    "media": true,
+    "value": "#ABC"
+  },
+  {
+    "breakpoint": "base",
+    "class": "",
+    "css": "",
+    "feature": "dimensions.minHeight",
+    "media": true,
+    "value": "space-4"
+  },
+  {
+    "breakpoint": "base",
+    "class": "",
+    "css": "",
+    "feature": "dimensions.minHeight",
+    "media": true,
+    "value": "calc(1px)"
+  }
+]

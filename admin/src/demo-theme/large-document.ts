@@ -3,7 +3,7 @@ import type { BlockDocument } from "../editor";
 const p = (text: string): BlockDocument => ({ type: "paragraph", content: [{ type: "text", text }] });
 
 // A long page for the latency gate (ADR 0037 spike criterion 7): `sections` sections, each with a
-// heading, text, two columns of text, a theme block and a list. Ten blocks per section.
+// heading, text, two columns of text, a theme block, a table, two buttons and a list.
 export function largeDocument(sections = 20): BlockDocument {
   const content: BlockDocument[] = [];
   for (let i = 1; i <= sections; i++) {
@@ -19,7 +19,27 @@ export function largeDocument(sections = 20): BlockDocument {
             { type: "column", content: [p(`Right column ${i}`)] },
           ],
         },
-        { type: "hero", attrs: { headline: `Hero ${i}`, tone: "paper" } },
+        { type: "hero", attrs: { headline: `Hero ${i}` } },
+        // Lot E blocks: a table and buttons, whose text is edited in place.
+        {
+          type: "table",
+          content: [
+            ["Item", "Price"],
+            [`Brick ${i}`, "2"],
+            ["Lime", "3"],
+          ].map((cells) => ({
+            type: "tableRow",
+            content: cells.map((text) => ({ type: "tableCell", content: [{ type: "text", text }] })),
+          })),
+        },
+        {
+          type: "buttons",
+          content: ["Visit", "Read more"].map((label) => ({
+            type: "button",
+            attrs: { url: "/visit" },
+            content: [{ type: "text", text: label }],
+          })),
+        },
         {
           type: "bulletList",
           content: [
