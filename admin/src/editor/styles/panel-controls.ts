@@ -89,6 +89,7 @@ export function usePanelState(props: PanelProps, defs: readonly ControlDef[]) {
 
   const label = (id: string) => t(defs.find((def) => def.id === id)?.label ?? "editor.styles.padding");
   return {
+    any: usable.length > 0,
     label,
     shown,
     optional,

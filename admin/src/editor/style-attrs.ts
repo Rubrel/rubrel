@@ -60,6 +60,18 @@ export function styleAttributes(schema: BlockSchema): Attributes {
         attrs.align ? { "data-align-width": String(attrs.align) } : {},
     };
   }
+  // A block that supports styles can take one of the theme's block styles (section 2).
+  if (schema["x-rubrel"].supports !== undefined) {
+    attributes.variant = {
+      default: null,
+      parseHTML: (element: HTMLElement) => {
+        const variant = element.getAttribute("data-variant");
+        return variant && NAME_PATTERN.test(variant) ? variant : null;
+      },
+      renderHTML: (attrs: Record<string, unknown>) =>
+        attrs.variant ? { "data-variant": String(attrs.variant) } : {},
+    };
+  }
   if (supports.has("className")) {
     attributes.className = {
       default: null,

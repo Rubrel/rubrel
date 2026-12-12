@@ -7,7 +7,8 @@
 }
 }
 @layer rubrel.variants {
-.rubrel-block-button.rubrel-style-outline{border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}
+.rubrel-block-button.rubrel-style-outline{color:var(--rubrel-color-ink);background-color:var(--rubrel-color-paper);border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}
+.rubrel-block-hero.rubrel-style-ink{color:var(--rubrel-color-paper);background-color:var(--rubrel-color-ink)}
 }
 @layer rubrel.presets {
 .rubrel-padding-top-space-2{padding-block-start:var(--rubrel-spacing-space-2)}

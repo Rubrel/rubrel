@@ -12,6 +12,7 @@ const CONTROLS: readonly ControlDef[] = [
 
 export function ShadowPanel(props: PanelProps) {
   const panel = usePanelState(props, CONTROLS);
+  if (!panel.any) return null;
   return (
     <PanelFrame
       title={t("editor.styles.shadow")}

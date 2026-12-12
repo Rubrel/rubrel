@@ -20,6 +20,7 @@ const STYLES = RULES["border.style"]?.keywords ?? [];
 export function BorderPanel(props: PanelProps) {
   const { config, supports, values } = props;
   const panel = usePanelState(props, CONTROLS);
+  if (!panel.any) return null;
   // A width on its own draws nothing (the CSS default style is none): choosing a width also picks
   // a solid line when the block takes a style and has none yet.
   const setWidth = (value: string | null) =>

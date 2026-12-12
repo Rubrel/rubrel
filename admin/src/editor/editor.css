@@ -572,30 +572,22 @@ textarea.rubrel-input {
 }
 
 /* A button looks like a button; its label is typed in it. */
-.rubrel-editor .rubrel-block-button {
-  margin: 0;
-  min-inline-size: var(--space-9);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-4);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 500;
+/* The button's own look sits in the lowest layer, so its block styles and presets win. */
+@layer rubrel.theme {
+  .rubrel-editor .rubrel-block-button {
+    margin: 0;
+    min-inline-size: var(--space-9);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 500;
+  }
 }
 
 .rubrel-editor .rubrel-block-button::before {
   content: none;
-}
-
-.rubrel-editor .rubrel-block-button[data-variant="secondary"] {
-  border-color: var(--secondary);
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-}
-
-.rubrel-editor .rubrel-block-button[data-variant="outline"] {
-  background: transparent;
-  color: var(--foreground);
 }
 
 /* Details: always open while editing; the summary is shown above the content. */
@@ -955,4 +947,40 @@ textarea.rubrel-input {
 .rubrel-warning {
   color: var(--destructive);
   font-size: var(--text-sm);
+}
+
+/* The Styles panel: a grid of block styles, each a thumbnail drawn by the theme's stylesheet. */
+.rubrel-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-2);
+}
+
+.rubrel-variant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: var(--space-1);
+  text-align: center;
+}
+
+.rubrel-variant[aria-checked="true"] {
+  border-color: var(--foreground);
+}
+
+.rubrel-variant:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-variant-thumb {
+  display: block;
+  min-block-size: 2.5rem;
+  margin: 0;
+  border: 1px solid var(--border);
+  padding: var(--space-2);
+  pointer-events: none;
 }

@@ -49,6 +49,7 @@ const CONTROLS: readonly ControlDef[] = [
 export function DimensionsPanel(props: PanelProps) {
   const { config, supports } = props;
   const panel = usePanelState(props, CONTROLS);
+  if (!panel.any) return null;
   const spacing = config.tokens.spacing ?? [];
   const sides = (group: "padding" | "margin") =>
     SIDES.filter((side) => supports.has(sideFeature(group, side)));

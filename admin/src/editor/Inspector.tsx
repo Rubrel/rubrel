@@ -15,8 +15,7 @@ import type { StylesConfig } from "./styles/config";
 import { STYLES } from "./styles-module";
 import { STYLE_PANEL_MODULES } from "./style-panels-module";
 import type { StylesRuntime } from "./canvas-styles";
-import { stylePanelsFor } from "./styles/panels";
-import { supportsOf } from "./styles/supports";
+import { hasStylesTab } from "./styles/panels";
 
 import { tabForKey } from "./styles/panels";
 
@@ -86,8 +85,7 @@ export function Inspector({
     const settings = (
       <SettingsSection editor={editor} registry={registry} selected={selected} config={theme?.config} />
     );
-    const styled = theme && selected.schema && stylePanelsFor(supportsOf(selected.schema)).length > 0;
-    // A block with no style panel shows its settings without tabs.
+    const styled = selected.schema && theme && hasStylesTab(theme.config, selected.schema, selected.type);
     body = styled ? (
       <div>
         <InspectorTabs id={tabsId} tab={tab} onChange={setTab} />

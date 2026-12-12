@@ -23,7 +23,6 @@ test("Enter inserts the theme block with its schema defaults", async ({ page }) 
   await page.keyboard.press("Enter");
   await expect(menu(page)).toBeHidden();
   const hero = editor(page).locator('[data-block="hero"]');
-  await expect(hero).toHaveAttribute("data-tone", "paper");
   await expect(hero).toHaveAttribute("data-id", /.+/);
 });
 

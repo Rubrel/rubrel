@@ -157,10 +157,13 @@ test("buttons: labels typed in place, Enter adds a button, links checked by safe
   await expect(button.first()).not.toHaveAttribute("data-url");
   await link.fill("https://example.test/visit");
   await expect(link).not.toHaveAttribute("aria-invalid");
-  await settings.getByLabel("Style").selectOption("outline");
   await settings.getByLabel("Open in a new tab").check();
   await expect(button.first()).toHaveAttribute("data-url", "https://example.test/visit");
-  await expect(button.first()).toHaveAttribute("data-variant", "outline");
+  // The button's style is picked in the Styles tab, from the theme's block styles.
+  await settings.getByRole("tab", { name: "Styles" }).click();
+  await settings.getByRole("radio", { name: /Outline/ }).click();
+  await expect(button.first()).toHaveClass(/rubrel-style-outline/);
+  await settings.getByRole("tab", { name: "Settings" }).click();
   await expect(button.first()).toHaveAttribute("data-new-tab", "true");
 
   // Keyboard: from the second label to its link field with Tab.

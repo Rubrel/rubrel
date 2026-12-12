@@ -60,6 +60,11 @@
     "limit": "1.6 kB"
   },
   {
+    "name": "Styles (block styles) panel (lazy, brotli)",
+    "path": "dist/assets/VariantsPanel-*.js",
+    "limit": "0.55 kB"
+  },
+  {
     "name": "Style panel logic shared by the panels: shown controls, resets, inherited values (lazy, brotli)",
     "path": "dist/assets/panel-controls-*.js",
     "limit": "0.85 kB"
@@ -88,6 +93,11 @@
     "name": "Shadow panel (lazy, brotli)",
     "path": "dist/assets/ShadowPanel-*.js",
     "limit": "0.4 kB"
+  },
+  {
+    "name": "Style file reader shared by the style code and the panels (lazy, brotli)",
+    "path": "dist/assets/config-*.js",
+    "limit": "0.72 kB"
   },
   {
     "name": "Style code: theme style file reader, class resolver, canvas stylesheet (lazy, fetched when the editor is idle, brotli)",

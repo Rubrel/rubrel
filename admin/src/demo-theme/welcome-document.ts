@@ -41,7 +41,7 @@ export function welcomeDocument(): BlockDocument {
         bold("block"),
         ": this paragraph, the heading above, the columns and the table below. Click any of them and its toolbar appears just above it; its settings open on the right.",
       ),
-      { type: "hero", attrs: { headline: "Write once, publish everywhere", tone: "paper" } },
+      { type: "hero", attrs: { headline: "Write once, publish everywhere" } },
       h(2, "Blocks you already know"),
       p(
         "Text blocks keep the shortcuts you are used to: type ",

@@ -1,6 +1,6 @@
 import type { StylesConfig } from "./config";
 import type { StyleValues } from "./style";
-import type { Feature, Supports } from "./supports";
+import { styleFeatures, supportsOf, type Supports } from "./supports";
 
 // What every style panel receives from the Styles tab: the theme's styles, what the block supports,
 // its stored style flattened, the breakpoint edited ("base" is All sizes), and one way to write
@@ -12,51 +12,34 @@ export type PanelProps = {
   supports: Supports;
   values: StyleValues;
   align: string | null;
+  // The block style chosen (null: the theme's default one).
+  variant: string | null;
   breakpoint: string;
-  onChange: (change: { style?: StyleValues; align?: string | null }) => void;
+  onChange: (change: { style?: StyleValues; align?: string | null; variant?: string | null }) => void;
 };
 
-// The panels of the inspector's Styles tab, in the order of docs/specs/Block-styles.md section 8,
-// with the features each one edits. A panel joins this list in the milestone that builds it, so a
-// block shows its Styles tab only once it has something to show (milestone 3 adds Dimensions).
-export type StylePanel = { id: string; features: readonly Feature[] };
-
-export const STYLE_PANELS: readonly StylePanel[] = [
-  { id: "colour", features: ["color.text", "color.background", "color.link"] },
-  {
-    id: "typography",
-    features: [
-      "typography.fontSize",
-      "typography.lineHeight",
-      "typography.fontFamily",
-      "typography.letterCase",
-    ],
-  },
-  {
-    id: "dimensions",
-    features: [
-      "spacing.padding.top",
-      "spacing.padding.right",
-      "spacing.padding.bottom",
-      "spacing.padding.left",
-      "spacing.margin.top",
-      "spacing.margin.right",
-      "spacing.margin.bottom",
-      "spacing.margin.left",
-      "spacing.blockGap",
-      "dimensions.minHeight",
-      "dimensions.width",
-      "align.wide",
-      "align.full",
-    ],
-  },
-  { id: "border", features: ["border.width", "border.style", "border.color", "border.radius"] },
-  { id: "shadow", features: ["shadow"] },
+// The panels of the inspector's Styles tab, in the order of docs/specs/Block-styles.md section 8.
+// A panel decides for itself whether the block has anything for it (it renders nothing when none of
+// its controls is supported), so this list holds names only, and the inspector chunk does not carry
+// the feature lists.
+export const STYLE_PANELS: readonly string[] = [
+  "styles",
+  "colour",
+  "typography",
+  "dimensions",
+  "border",
+  "shadow",
 ];
 
-// The panels that apply to a block: those editing at least one feature it supports.
-export const stylePanelsFor = (supports: Supports, panels = STYLE_PANELS): StylePanel[] =>
-  panels.filter((panel) => panel.features.some((feature) => supports.has(feature)));
+// Whether a block has a Styles tab: the theme's styles are loaded and the block either supports a
+// style feature (every one belongs to a panel) or has block styles of the theme's.
+export const hasStylesTab = (
+  config: StylesConfig | undefined,
+  schema: { "x-rubrel": { supports?: unknown } },
+  block: string,
+): boolean =>
+  !!config &&
+  (styleFeatures(supportsOf(schema)).length > 0 || (config.blocks[block]?.styles?.length ?? 0) > 0);
 
 // The tab a key moves to in a WAI-ARIA tab list (arrows wrap, Home and End go to the ends), or
 // undefined for any other key.

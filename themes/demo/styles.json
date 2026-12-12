@@ -44,13 +44,13 @@
       "supports": { "shadow": false },
       "styles": [
         { "name": "fill", "title": "Fill", "default": true },
-        { "name": "outline", "title": "Outline", "style": { "border": { "width": "thin", "style": "solid", "color": "ink" } } }
+        { "name": "outline", "title": "Outline", "style": { "border": { "width": "thin", "style": "solid", "color": "ink" }, "color": { "text": "ink", "background": "paper" } } }
       ]
     },
     "hero": {
       "styles": [
         { "name": "paper", "title": "Paper", "default": true },
-        { "name": "ink", "title": "Ink" }
+        { "name": "ink", "title": "Ink", "style": { "color": { "text": "paper", "background": "ink" } } }
       ]
     },
     "section": {
