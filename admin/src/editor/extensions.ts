@@ -2,9 +2,11 @@ import type { Extensions } from "@tiptap/core";
 import UniqueID from "@tiptap/extension-unique-id";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
+import { SafeLink } from "./link";
 import { MarkdownPaste } from "./markdown-paste";
 import { nodeFromBlock } from "./nodes";
 import { assertResolvable, type BlockRegistry } from "./registry";
+import { TextAlign } from "./text-align";
 
 // Block-level node types that carry a stable id (ADR 0037, ADR 0024): AI provenance and
 // comments are attached to these ids, so they must survive edits, drag and drop and undo.
@@ -25,8 +27,11 @@ export function coreExtensions(registry: BlockRegistry): Extensions {
   const blocks = registry.list();
   return [
     // The drop indicator uses the focus ring color, so drop targets are easy to see.
-    StarterKit.configure({ link: { openOnClick: false }, dropcursor: { color: "var(--ring)", width: 2 } }),
+    StarterKit.configure({ link: false, dropcursor: { color: "var(--ring)", width: 2 } }),
     Markdown,
+    // Inline formatting (lot B): links held to safeUrl, text alignment as data-align.
+    SafeLink,
+    TextAlign,
     ...blocks.map(nodeFromBlock),
     UniqueID.configure({ types: [...IDENTIFIED_BLOCKS, ...blocks.map((schema) => schema["x-rubrel"].name)] }),
   ];
