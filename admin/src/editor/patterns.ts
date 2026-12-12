@@ -35,15 +35,13 @@ const validNumber = (property: PropertySchema, value: unknown) =>
   value >= (property.minimum ?? -Infinity) &&
   value <= (property.maximum ?? Infinity);
 
+const safeLinks = (node: BlockDocument) =>
+  (node.marks ?? []).every((mark) => mark.type !== "link" || safeUrl(mark.attrs?.href) !== null);
+
 // Rich text is a list of text nodes, its links held to safeUrl like those of the document. Checked here
 // rather than with the reader of rich text, which this chunk does not carry.
 const validRich = (value: unknown) =>
-  Array.isArray(value) &&
-  value.every(
-    (node: BlockDocument | null) =>
-      node?.type === "text" &&
-      (node.marks ?? []).every((mark) => mark.type !== "link" || safeUrl(mark.attrs?.href) !== null),
-  );
+  Array.isArray(value) && value.every((node: BlockDocument) => node?.type === "text" && safeLinks(node));
 
 const validString = (property: PropertySchema, value: unknown) =>
   typeof value === "string" &&
@@ -108,9 +106,7 @@ function checkNode(
   const schema = lookup(node.type);
   if (!schema && !core.has(node.type)) fail(name, `unknown block type "${node.type}"`);
   if (schema) checkBlock(name, schema, node, parent);
-  for (const mark of node.marks ?? []) {
-    if (mark.type === "link" && safeUrl(mark.attrs?.href) === null) fail(name, "a link has an unsafe URL");
-  }
+  if (!safeLinks(node)) fail(name, "a link has an unsafe URL");
   if (node.content !== undefined && !Array.isArray(node.content))
     fail(name, `"${node.type}" content must be an array`);
   node.content?.forEach((child) => checkNode(name, child, node.type, lookup, core));
