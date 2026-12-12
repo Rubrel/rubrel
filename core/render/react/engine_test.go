@@ -487,3 +487,15 @@ func TestAViewThatCannotBeEncodedIsAnError(t *testing.T) {
 	}
 	eventually(t, func() bool { _, err := e.Render(t.Context(), view("entry")); return err == nil }) // replaced
 }
+func TestMemoryOfARunningPool(t *testing.T) {
+	e := startEngine(t, nil)
+	sizes, err := e.MemoryKB(t.Context())
+	if err != nil || len(sizes) != 1 || sizes[0] < 1024 {
+		t.Errorf("memory: %v %v", sizes, err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := e.MemoryKB(ctx); err == nil {
+		t.Error("a cancelled context stops ps")
+	}
+}
