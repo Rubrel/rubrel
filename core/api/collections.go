@@ -12,16 +12,27 @@ import (
 // Handlers serves the API from the content service. Their inputs and outputs follow the HTTP
 // adapter's conventions through struct tags only: path, query, Body.
 type Handlers struct {
-	content *content.Service
-	authz   capability.Authorizer
+	content  *content.Service
+	authz    capability.Authorizer
+	previews Previewer
 }
 
+// HandlerOption configures the handlers.
+type HandlerOption func(*Handlers)
+
+// WithPreviews turns on preview links (ADR 0041). Without it, the route answers 404.
+func WithPreviews(p Previewer) HandlerOption { return func(h *Handlers) { h.previews = p } }
+
 // NewHandlers returns the API handlers. A nil authz denies every request (ADR 0013).
-func NewHandlers(service *content.Service, authz capability.Authorizer) *Handlers {
+func NewHandlers(service *content.Service, authz capability.Authorizer, options ...HandlerOption) *Handlers {
 	if authz == nil {
 		authz = DenyAll{}
 	}
-	return &Handlers{content: service, authz: authz}
+	h := &Handlers{content: service, authz: authz}
+	for _, o := range options {
+		o(h)
+	}
+	return h
 }
 
 // Collection is a collection as the API returns it.

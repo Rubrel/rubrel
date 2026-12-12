@@ -157,3 +157,26 @@ func TestReadyReportsTheChecks(t *testing.T) {
 		t.Errorf("only GET and HEAD: %d", rec.Code)
 	}
 }
+
+// /preview/<token> reaches the preview handler without authentication; everything else is untouched.
+func TestPreviewPagesAreReachedByTheirTokenAlone(t *testing.T) {
+	authenticated := 0
+	authenticate := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			authenticated++
+			next.ServeHTTP(w, r)
+		})
+	}
+	preview := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "draft "+r.URL.Path) })
+	site := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "page") })
+	h := Handler(Config{Authenticate: authenticate, Site: site, Preview: preview})
+	if rec := serve(h, http.MethodGet, "/preview/abc.def"); rec.Body.String() != "draft /preview/abc.def" || authenticated != 0 {
+		t.Errorf("%d %s, %d authenticated", rec.Code, rec.Body, authenticated)
+	}
+	if rec := serve(h, http.MethodGet, "/blog/x"); rec.Body.String() != "page" {
+		t.Errorf("%s", rec.Body)
+	}
+	if rec := serve(h, http.MethodGet, "/api/v1/nowhere"); authenticated != 1 || rec.Header().Get("Content-Type") != "application/problem+json" {
+		t.Errorf("the API stays authenticated: %d", authenticated)
+	}
+}

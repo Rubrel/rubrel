@@ -44,6 +44,10 @@ type site struct {
 	handler http.Handler
 	checks  map[string]func(context.Context) string
 	close   func()
+	// preview serves /preview/<token> and previewer makes the links; run wires the signer and the
+	// entry reader in, which only it has.
+	preview   *render.PreviewHandler
+	previewer *render.Previewer
 }
 
 // siteHandler returns the theme's pages, or a zero site when no theme is configured. A headless theme
@@ -93,6 +97,11 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 		out.close = func() { _ = engine.Close() }
 	default:
 		return site{}, fmt.Errorf("theme %s: has the unknown engine %q", manifest.Name, manifest.Engine)
+	}
+	out.previewer = &render.Previewer{Builder: pages.Builder}
+	if pages.Engine != nil {
+		// The preview renders drafts: its own site in preview mode, with no cache, on the same engine.
+		out.preview = &render.PreviewHandler{Site: &render.Site{Builder: pages.Builder, Engine: pages.Engine, Mode: render.Preview, Markdown: writer}}
 	}
 	return out, nil
 }

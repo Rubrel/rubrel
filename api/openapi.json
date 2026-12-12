@@ -140,6 +140,25 @@
         ],
         "type": "object"
       },
+      "EntryPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "description": "The link works until then, and only while the entry is unchanged: refresh after an edit.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "Where the device preview opens the draft: this server's /preview/ page, or the headless front end's preview URL.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "InvalidField": {
         "additionalProperties": false,
         "properties": {
@@ -1355,6 +1374,99 @@
           }
         },
         "summary": "Replace an entry's data",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/preview": {
+      "post": {
+        "operationId": "createEntryPreview",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create a short-lived link that shows the entry's draft in the theme",
         "tags": [
           "Entries"
         ]

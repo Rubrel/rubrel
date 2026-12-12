@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/rubrel/rubrel/core/render"
+	"github.com/rubrel/rubrel/core/server"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -204,5 +206,27 @@ func TestTemplThemesRenderWithoutNode(t *testing.T) {
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<main><h1>Rubrel</h1></main>") || !strings.Contains(rec.Body.String(), "<title>Rubrel</title>") {
 			t.Errorf("%s: %d %s", name, rec.Code, rec.Body)
 		}
+	}
+}
+
+// The device preview is wired for a theme with an engine, and links work for a headless one (ADR 0041).
+func TestAttachPreview(t *testing.T) {
+	var cfg server.Config
+	attachPreview(&cfg, site{}, "key")
+	if cfg.Preview != nil || cfg.Previews != nil {
+		t.Error("no theme, no preview")
+	}
+	builder := &render.Builder{Manifest: &render.Manifest{Name: "front", Version: "1", Engine: render.EngineHeadless, Preview: "https://f.test/p?t={token}&p={path}",
+		Templates: map[string]render.Template{"entry": {}}}, Content: noContent{}}
+	s := site{previewer: &render.Previewer{Builder: builder}}
+	attachPreview(&cfg, s, "key")
+	if cfg.Preview != nil || cfg.Previews == nil {
+		t.Fatal("a headless theme has links but no preview page")
+	}
+	engine := &render.PreviewHandler{Site: &render.Site{Builder: builder}}
+	s.preview = engine
+	attachPreview(&cfg, s, "")
+	if cfg.Preview == nil || engine.Signer == nil {
+		t.Error("an engine theme serves its preview pages")
 	}
 }
