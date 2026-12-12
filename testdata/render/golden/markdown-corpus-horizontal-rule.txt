@@ -1,0 +1,17 @@
+status: 200
+title: horizontal rule
+---
+<main>
+  <article>
+    <h1>
+      "horizontal rule"
+    </h1>
+    <p>
+      "a"
+    </p>
+    <hr>
+    <p>
+      "b"
+    </p>
+  </article>
+</main>
