@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/rubrel/rubrel/core/blocks"
 )
 
 // Spec: ADR-0022, ADR-0038.
@@ -95,4 +97,17 @@ func FuzzDocument(f *testing.F) {
 			t.Fatalf("a link appeared from nowhere: %q", got)
 		}
 	})
+}
+
+// Spec: ADR-0040, ADR-0022. A rich prop is inline Markdown, under a heading marker when it is one.
+func TestRichPartFollowsItsRole(t *testing.T) {
+	value := []any{map[string]any{"type": "text", "text": "a *b*"}}
+	for role, want := range map[string]string{blocks.RoleHeading: `## a \*b\*`, blocks.RoleParagraph: `a \*b\*`} {
+		if got := richPart(role, value); got != want {
+			t.Errorf("%s: %q, want %q", role, got, want)
+		}
+	}
+	if got := richPart(blocks.RoleHeading, []any{}); got != "" {
+		t.Errorf("empty text has no heading: %q", got)
+	}
 }
