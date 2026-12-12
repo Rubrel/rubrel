@@ -67,12 +67,27 @@
   {
     "name": "Colour panel (lazy, brotli)",
     "path": "dist/assets/ColourPanel-*.js",
-    "limit": "1.25 kB"
+    "limit": "0.9 kB"
   },
   {
     "name": "Typography panel (lazy, brotli)",
     "path": "dist/assets/TypographyPanel-*.js",
     "limit": "0.85 kB"
+  },
+  {
+    "name": "Colour swatches shared by the Colour and Border panels (lazy, brotli)",
+    "path": "dist/assets/swatches-*.js",
+    "limit": "0.5 kB"
+  },
+  {
+    "name": "Border panel (lazy, brotli)",
+    "path": "dist/assets/BorderPanel-*.js",
+    "limit": "0.62 kB"
+  },
+  {
+    "name": "Shadow panel (lazy, brotli)",
+    "path": "dist/assets/ShadowPanel-*.js",
+    "limit": "0.4 kB"
   },
   {
     "name": "Style code: theme style file reader, class resolver, canvas stylesheet (lazy, fetched when the editor is idle, brotli)",

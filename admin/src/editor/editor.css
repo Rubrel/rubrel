@@ -7,13 +7,13 @@
    large documents stay fast (ADR 0037). Theme tokens only. */
 .rubrel-editor .rubrel-block {
   position: relative;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
 }
 
 @layer rubrel.theme {
   .rubrel-editor .rubrel-block {
     margin-block: var(--space-2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
     padding: var(--space-3);
   }
 }

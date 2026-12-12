@@ -50,6 +50,8 @@ export const STYLE_PANELS: readonly StylePanel[] = [
       "align.full",
     ],
   },
+  { id: "border", features: ["border.width", "border.style", "border.color", "border.radius"] },
+  { id: "shadow", features: ["shadow"] },
 ];
 
 // The panels that apply to a block: those editing at least one feature it supports.

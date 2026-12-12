@@ -1,21 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { editor, group, openGroupStyles } from "./styles-helpers";
 
 // Spec: ADR-0042, milestone 5 of docs/specs/Block-styles.md: the Colour and Typography panels.
-const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
-const group = (page: Page) => editor(page).locator('[data-block="group"]');
-
-async function openGroupStyles(page: Page) {
-  await page.goto("/?demo=empty");
-  await editor(page).click();
-  await page.keyboard.type("/group");
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Edit Group settings" }).click();
-  const inspector = page.getByRole("complementary", { name: "Group settings" });
-  await inspector.getByRole("tab", { name: "Styles" }).click();
-  return inspector;
-}
-
 test("colours come from the palette; the canvas shows them; low contrast is announced", async ({ page }) => {
   const inspector = await openGroupStyles(page);
   const panel = inspector.getByRole("region", { name: "Colour" });
