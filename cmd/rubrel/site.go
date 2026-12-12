@@ -16,6 +16,8 @@ import (
 	"github.com/rubrel/rubrel/core/render/markdown"
 	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/render/react"
+	"github.com/rubrel/rubrel/core/render/templengine"
+	demotempl "github.com/rubrel/rubrel/themes/demo/templ"
 )
 
 // Site configuration (rendering plan, milestone 6).
@@ -25,7 +27,9 @@ const (
 	themeDirEnv = "RUBREL_THEME_DIR"
 	// engineEnv set to "debug" renders pages with the debug engine, whatever the theme's engine. It is
 	// accepted only in local development (RUBREL_API_UNAUTHENTICATED=allow on a loopback address),
-	// where pages are previews: drafts are shown and failures are explained.
+	// where pages are previews: drafts are shown and failures are explained. Set to "templ" it renders
+	// the theme with its templ version, when the binary has one (a theme whose manifest says "templ"
+	// does so without it).
 	engineEnv = "RUBREL_RENDER_ENGINE"
 	// nodeEnv is the node binary of a React theme; unset, the first node on PATH is used.
 	nodeEnv = "RUBREL_NODE"
@@ -68,8 +72,14 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	case override == "debug" && development:
 		pages.Engine, pages.Mode = debug.Engine{}, render.Preview
 		slog.Warn("pages are rendered by the debug engine, drafts included (" + engineEnv + "=debug)")
+	case override == "templ" || (override == "" && manifest.Engine == render.EngineTempl):
+		engine, err := templEngine(manifest)
+		if err != nil {
+			return site{}, err
+		}
+		pages.Engine = engine
 	case override != "":
-		return site{}, fmt.Errorf("%s must be empty, or debug in local development (%s=allow), not %q", engineEnv, unauthenticatedEnv, override)
+		return site{}, fmt.Errorf("%s must be empty, templ, or debug in local development (%s=allow), not %q", engineEnv, unauthenticatedEnv, override)
 	case manifest.Engine == render.EngineHeadless:
 		// Its front end serves the pages; Rubrel still answers their Markdown (rendering plan, section 4).
 		slog.Info("headless theme: pages are served by its front end, Markdown by Rubrel", "theme", manifest.Name)
@@ -82,9 +92,29 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 		out.checks = map[string]func(context.Context) string{"renderer": engine.Ready}
 		out.close = func() { _ = engine.Close() }
 	default:
-		return site{}, fmt.Errorf("theme %s: the %s engine is not available yet (rendering plan, milestone 13)", manifest.Name, manifest.Engine)
+		return site{}, fmt.Errorf("theme %s: has the unknown engine %q", manifest.Name, manifest.Engine)
 	}
 	return out, nil
+}
+
+// templThemes are the templ themes compiled into the binary, by theme name: a templ theme is Go code,
+// not a folder of files (ADR 0007).
+var templThemes = map[string]func() templengine.Theme{
+	demotempl.Name: demotempl.Theme,
+}
+
+// templEngine makes the engine of a theme's compiled-in templ version. The version must be the
+// manifest's: a page cache key carries it.
+func templEngine(manifest *render.Manifest) (render.Engine, error) {
+	theme, ok := templThemes[manifest.Name]
+	if !ok {
+		return nil, fmt.Errorf("theme %s has no templ version in this binary", manifest.Name)
+	}
+	t := theme()
+	if t.Version != manifest.Version {
+		return nil, fmt.Errorf("theme %s: the manifest says version %s, the compiled-in templ theme is %s", manifest.Name, manifest.Version, t.Version)
+	}
+	return templengine.New(t)
 }
 
 // startReact starts the Node renderers of a React theme from its server bundle.
