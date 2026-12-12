@@ -12,6 +12,7 @@ import { selectedBlock, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema } from "./schema";
 import type { StylesConfig } from "./styles/config";
+import { ADVANCED } from "./advanced-module";
 import { STYLES } from "./styles-module";
 import { STYLE_PANEL_MODULES } from "./style-panels-module";
 import type { StylesRuntime } from "./canvas-styles";
@@ -162,6 +163,7 @@ function SettingsSection(props: {
 }) {
   const { editor, registry, selected, config } = props;
   const parent = selected.parent;
+  const advanced = ADVANCED.use();
   return (
     <details open className="rubrel-section">
       <summary>{t("editor.inspector.section")}</summary>
@@ -179,6 +181,7 @@ function SettingsSection(props: {
             {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
           </p>
         )}
+        {advanced && <advanced.AdvancedSection editor={editor} selected={selected} />}
         {parent && (
           <button
             type="button"

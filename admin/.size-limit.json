@@ -45,6 +45,11 @@
     "limit": "4.1 kB"
   },
   {
+    "name": "Advanced section of the Settings tab: anchor and classes (lazy, brotli)",
+    "path": "dist/assets/AdvancedSection-*.js",
+    "limit": "0.96 kB"
+  },
+  {
     "name": "Styles tab shell: breakpoint switcher, panel host (lazy, prefetched when idle, brotli)",
     "path": "dist/assets/StylesPanel-*.js",
     "limit": "0.9 kB"
