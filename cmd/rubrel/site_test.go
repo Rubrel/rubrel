@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/server"
 	"maps"
@@ -228,5 +229,83 @@ func TestAttachPreview(t *testing.T) {
 	attachPreview(&cfg, s, "")
 	if cfg.Preview == nil || engine.Signer == nil {
 		t.Error("an engine theme serves its preview pages")
+	}
+}
+
+// The theme's style file is loaded at startup (ADR 0042, ADR 0043): the API is checked against it, the
+// pages link its stylesheet, which is served under its hashed URL, and a file with a mistake stops the
+// server before it listens.
+const demoThemeDir = "../../themes/demo"
+
+func demoSite(t *testing.T) site {
+	t.Helper()
+	s, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: demoThemeDir, engineEnv: "templ"}), false, noContent{}, nil)
+	if err != nil || s.styles == nil {
+		t.Fatalf("%v %v", s.styles, err)
+	}
+	return s
+}
+
+func TestTheThemesStylesAreLoadedAtStartup(t *testing.T) {
+	s := demoSite(t)
+	cfg := server.Config{Authorizer: api.AllowAll{}, Site: s.handler}
+	attachStyles(&cfg, s)
+	if cfg.Styles != s.styles.Config {
+		t.Fatal("the API checks writes against the theme's styles")
+	}
+	h := server.Handler(cfg)
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec
+	}
+	sheet := s.styles.Sheet.URL()
+	if rec := get(sheet); rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" ||
+		!strings.Contains(rec.Body.String(), "@layer rubrel.theme") {
+		t.Errorf("the stylesheet: %d %v", rec.Code, rec.Header())
+	}
+	if rec := get(strings.Replace(sheet, "styles.", "styles.0", 1)); rec.Code != http.StatusNotFound || strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {
+		t.Errorf("a hash that is not the stylesheet's is no stylesheet: %d %v", rec.Code, rec.Header())
+	}
+	if rec := get("/"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<link rel="stylesheet" href="`+sheet+`">`) ||
+		!strings.Contains(rec.Header().Get("Content-Security-Policy"), "style-src 'self' 'nonce-") {
+		t.Errorf("the page links the stylesheet: %d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+	if rec := get("/api/v1/theme/styles"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"stylesheet":"`+sheet+`"`) {
+		t.Errorf("headless clients read the styles: %d %s", rec.Code, rec.Body)
+	}
+	var plain server.Config
+	attachStyles(&plain, site{})
+	if plain.Styles != nil {
+		t.Error("a theme without styles leaves the guard off")
+	}
+}
+
+func TestAThemeWithAnInvalidStyleFileDoesNotStart(t *testing.T) {
+	dir := themeDir(t, `{"name": "front", "version": "1.0.0", "engine": "headless", "styles": "styles.json"}`)
+	if _, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}, nil); err == nil || !strings.Contains(err.Error(), "styles.json") {
+		t.Errorf("a missing style file: %v", err)
+	}
+	bad := `{"version": 1, "layout": {"content": "40rem", "wide": "70rem"}, "tokens": {"spacing": {"space-4": "1rem; color: red"}, "color": {"ink": "#111"}}}`
+	if err := os.WriteFile(filepath.Join(dir, "styles.json"), []byte(bad), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}, nil)
+	if err == nil || !strings.Contains(err.Error(), "theme front") || !strings.Contains(err.Error(), "styles.json: /tokens/spacing/space-4") {
+		t.Errorf("the message names the theme, the file and the path: %v", err)
+	}
+}
+
+// Needs PostgreSQL: serve opens the database first.
+func TestServeRefusesAThemeWithAnInvalidStyleFile(t *testing.T) {
+	dir := themeDir(t, `{"name": "front", "version": "1.0.0", "engine": "headless", "styles": "styles.json"}`)
+	if err := os.WriteFile(filepath.Join(dir, "styles.json"), []byte(`{"version": 7}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	vars := map[string]string{databaseURLEnv: testDatabaseURL(t), addrEnv: "127.0.0.1:0", themeDirEnv: dir}
+	if err := run(ctx, nil, env(vars), nil); err == nil || !strings.Contains(err.Error(), "theme front: styles.json") {
+		t.Errorf("serve refuses the theme before it listens: %v", err)
 	}
 }
