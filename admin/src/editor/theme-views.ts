@@ -1,8 +1,8 @@
 import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView, NodeView } from "@tiptap/pm/view";
 import type { ComponentType } from "react";
-import type { BlockProps } from "../theme";
-import type { BlockSchema } from "./schema";
+import type { BlockProps, RegionProps } from "../theme";
+import { hasInlineProps, type BlockSchema } from "./schema";
 import type { ThemeCanvas } from "./types";
 
 // Theme blocks in the canvas (ADR 0041): a leaf block of the theme is shown by the theme's own React
@@ -14,10 +14,18 @@ import type { ThemeCanvas } from "./types";
 
 export type BlockHandle = { update: (node: PMNode) => void; unmount: () => void };
 
+// What an editable region needs of its block: the editor's view and the block's place in it.
+export type RegionHost = { view: EditorView; getPos: () => number | undefined };
+
+// The editable region of the inline props (theme-region.tsx), a lazy chunk of its own.
+export type RegionComponent = ComponentType<RegionProps & { host: RegionHost }>;
+
 export type MountInput = {
   node: PMNode;
   schema: BlockSchema;
   Component: ComponentType<BlockProps>;
+  // The region of the block's inline props; missing when the block has none.
+  Region?: RegionComponent;
   view: EditorView;
   getPos: () => number | undefined;
   // The component failed (true) or works again (false): the block shows its summary and its frame, or
@@ -27,29 +35,40 @@ export type MountInput = {
 
 export type CanvasModule = {
   mountBlock: (container: HTMLElement, input: MountInput) => BlockHandle;
-  installCss: (css: string) => () => void;
 };
 
 // What the node views read: the canvas code and the theme, once loaded, and the views waiting for them.
 export type ThemeViews = {
   canvas: CanvasModule | null;
   theme: ThemeCanvas | null;
+  region: RegionComponent | null;
   views: Set<ThemeBlockView>;
-  ready: (canvas: CanvasModule, theme: ThemeCanvas) => void;
+  ready: (canvas: CanvasModule, theme: ThemeCanvas, region: RegionComponent | null) => void;
 };
 
 export function createThemeViews(): ThemeViews {
   const holder: ThemeViews = {
     canvas: null,
     theme: null,
+    region: null,
     views: new Set(),
-    ready(canvas, theme) {
+    ready(canvas, theme, region) {
       holder.canvas = canvas;
       holder.theme = theme;
+      holder.region = region;
       holder.views.forEach((view) => view.mount());
+      new Set([...holder.views].map((view) => view.view)).forEach(refresh);
     },
   };
   return holder;
+}
+
+// What reads whether blocks are rendered (the inspector shows the props typed in place only while they are not)
+// follows editor transactions: a transaction that changes nothing tells it to look again.
+function refresh(view: EditorView) {
+  queueMicrotask(() => {
+    if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta("rubrel-theme-refresh", true));
+  });
 }
 
 // The frame the block has while the theme renders it: the dashed rule and the label of the summary go.
@@ -72,7 +91,7 @@ class ThemeBlockView implements NodeView {
 
   constructor(
     private node: PMNode,
-    private view: EditorView,
+    readonly view: EditorView,
     private getPos: () => number | undefined,
     private schema: BlockSchema,
     private source: ThemeViews,
@@ -91,6 +110,10 @@ class ThemeBlockView implements NodeView {
   mount() {
     const Component = this.source.theme?.components[this.node.type.name];
     if (this.handle || !this.source.canvas || !Component) return;
+    // Without the region code its inline props would have no place to be typed: the block keeps its
+    // summary, and the inspector keeps those props.
+    const Region = this.source.region ?? undefined;
+    if (hasInlineProps(this.schema) && !Region) return;
     const holder = document.createElement("div");
     holder.className = "rubrel-block-render";
     this.dom.replaceChildren(holder);
@@ -99,9 +122,13 @@ class ThemeBlockView implements NodeView {
       node: this.node,
       schema: this.schema,
       Component,
+      Region,
       view: this.view,
       getPos: this.getPos,
-      onFailedChange: (failed) => this.dom.classList.toggle(RENDERED, !failed),
+      onFailedChange: (failed) => {
+        this.dom.classList.toggle(RENDERED, !failed);
+        refresh(this.view);
+      },
     });
   }
 
@@ -125,6 +152,11 @@ class ThemeBlockView implements NodeView {
       if (!names.has(name) && !FRAME_ATTRIBUTES.has(name)) this.dom.removeAttribute(name);
     }
     this.written = names;
+  }
+
+  // Events inside an editable region are the region's: the editor leaves them alone.
+  stopEvent(event: Event) {
+    return event.target instanceof Element && event.target.closest("[data-rubrel-region]") !== null;
   }
 
   destroy() {

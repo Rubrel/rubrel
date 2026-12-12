@@ -17,6 +17,7 @@ require (
 	github.com/tus/tusd/v2 v2.10.4
 	golang.org/x/exp v0.0.0-20260813180055-c1d0aacb2297
 	golang.org/x/image v0.49.0
+	golang.org/x/text v0.45.0
 )
 
 require (
@@ -25,5 +26,4 @@ require (
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/tus/lockfile v1.2.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/text v0.45.0 // indirect
 )

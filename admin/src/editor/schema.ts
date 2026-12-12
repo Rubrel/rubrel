@@ -17,7 +17,17 @@ export type PropertySchema = {
   "x-rubrel-token"?: string;
   // Role of the prop in the block's Markdown export; unmarked props are not exported.
   "x-rubrel-markdown"?: MarkdownRole;
+  // The prop is typed in the canvas, inside the block's rendering, and leaves the inspector (ADR 0040):
+  // "text" is plain text on one line.
+  "x-rubrel-inline"?: InlineKind;
 };
+
+export const INLINE_KINDS = ["text"] as const;
+export type InlineKind = (typeof INLINE_KINDS)[number];
+
+// Whether the block has props typed in the canvas.
+export const hasInlineProps = (schema: BlockSchema): boolean =>
+  Object.values(schema.properties ?? {}).some((property) => property["x-rubrel-inline"] !== undefined);
 
 export const MARKDOWN_ROLES = ["heading", "paragraph", "strong", "linkLabel", "linkUrl"] as const;
 export type MarkdownRole = (typeof MARKDOWN_ROLES)[number];
@@ -76,6 +86,7 @@ const PROPERTY_KEYS = new Set([
   "x-rubrel-widget",
   "x-rubrel-token",
   "x-rubrel-markdown",
+  "x-rubrel-inline",
 ]);
 
 function fail(id: string, message: string): never {
@@ -94,6 +105,21 @@ function checkProperty(id: string, key: string, raw: unknown): void {
   if (role !== undefined && !(MARKDOWN_ROLES as readonly unknown[]).includes(role)) {
     fail(id, `property "${key}" has an unknown Markdown role`);
   }
+  checkInline(id, key, property);
+}
+
+// A prop typed in the canvas is one line of text: a string with no choices, no link and no textarea
+// (ADR 0040). Anything else has no region to be typed in.
+function checkInline(id: string, key: string, property: Record<string, unknown>): void {
+  const kind = property["x-rubrel-inline"];
+  if (kind === undefined) return;
+  if (!(INLINE_KINDS as readonly unknown[]).includes(kind)) {
+    fail(id, `property "${key}" has an unknown x-rubrel-inline value`);
+  }
+  if (property.type !== "string" || property.enum || property.format || property["x-rubrel-token"]) {
+    fail(id, `property "${key}": x-rubrel-inline "text" needs a string with no enum, format or token`);
+  }
+  if (property["x-rubrel-widget"]) fail(id, `property "${key}": x-rubrel-inline replaces x-rubrel-widget`);
 }
 
 function checkContent(id: string, content: unknown): void {

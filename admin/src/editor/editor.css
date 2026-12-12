@@ -44,6 +44,26 @@
   content: none;
 }
 
+/* The regions of a theme block's props typed in place (ADR 0040): the theme's own element, with a
+   hint where they are, a ring when they have the focus, and their label as a placeholder when empty. */
+.rubrel-editor [data-rubrel-region] {
+  cursor: text;
+  outline-offset: 2px;
+}
+
+.rubrel-editor [data-rubrel-region]:hover {
+  outline: 1px dashed var(--border);
+}
+
+.rubrel-editor [data-rubrel-region]:focus {
+  outline: 2px solid var(--ring);
+}
+
+.rubrel-editor [data-rubrel-region]:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.55;
+}
+
 /* Containers are selected by clicking their frame or their label. */
 .rubrel-editor .rubrel-block:not(.rubrel-block-hero)::before {
   cursor: pointer;

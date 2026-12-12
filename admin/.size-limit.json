@@ -20,6 +20,16 @@
     "limit": "1.2 kB"
   },
   {
+    "name": "Theme stylesheet scoper: nesting under the canvas, in a cascade layer (lazy, fetched with the canvas, brotli)",
+    "path": "dist/assets/theme-css-*.js",
+    "limit": "0.7 kB"
+  },
+  {
+    "name": "Editable regions of props typed in place: plain text (lazy, fetched with the canvas when a block has inline props, brotli)",
+    "path": "dist/assets/theme-region-*.js",
+    "limit": "1.4 kB"
+  },
+  {
     "name": "Theme kit: block context and static EditableText, shared by the canvas and the theme's components (lazy, brotli)",
     "path": "dist/assets/theme-????????.js",
     "limit": "0.4 kB"

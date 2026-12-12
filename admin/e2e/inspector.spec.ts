@@ -14,7 +14,8 @@ test("the inspector edits the selected block's props", async ({ page }) => {
   const inspector = page.getByRole("complementary", { name: "Hero settings" });
   await expect(inspector).toBeVisible();
 
-  await inspector.getByLabel("Headline").fill("Build with earth");
+  // The headline is typed in the hero itself (ADR 0040); the other props are in the inspector.
+  await editor(page).getByRole("textbox", { name: "Headline" }).fill("Build with earth");
   await inspector.getByLabel("Full width").check();
   await expect(inspector.getByLabel("Introduction")).toHaveAccessibleDescription(
     "One or two sentences under the headline.",
