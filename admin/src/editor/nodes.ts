@@ -1,6 +1,7 @@
 import { mergeAttributes, Node, type Attributes, type JSONContent } from "@tiptap/core";
 import { blockMarkdown } from "./block-markdown";
 import { safeUrl } from "./safe-url";
+import { styleAttributes } from "./style-attrs";
 import type { BlockSchema, PropertySchema } from "./schema";
 import { TABLE_ROW } from "./table-content";
 import type { BlockDocument } from "./types";
@@ -81,7 +82,7 @@ export function nodeFromBlock(schema: BlockSchema): Node {
     isolating: content !== undefined,
     draggable: true,
     selectable: true,
-    addAttributes: () => attributesFrom(schema),
+    addAttributes: () => ({ ...attributesFrom(schema), ...styleAttributes(schema) }),
     parseHTML: () => parseRules,
     // Layout reads in document order in Markdown: a container is its children, one after another.
     renderMarkdown: (node, helpers) =>

@@ -1,13 +1,19 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { plural, t } from "../i18n";
 import { blockLabel } from "./block-label";
 import { editingStarted } from "./current-block";
 import { SchemaForm } from "./InspectorForm";
+import { updateAttributes } from "./inspector-update";
+import { preloadWhenIdle } from "./lazy-module";
 import { locateBlock } from "./move-block";
 import { selectedBlock, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
+import type { BlockSchema } from "./schema";
+import type { StylesConfig } from "./styles/config";
+import { STYLES } from "./styles-module";
+import type { StylesRuntime } from "./canvas-styles";
 import { stylePanelsFor } from "./styles/panels";
 import { supportsOf } from "./styles/supports";
 
@@ -30,16 +36,21 @@ export function Inspector({
   id,
   editor,
   registry,
+  styles: theme,
   header,
 }: {
   id: string;
   editor: Editor;
   registry: BlockRegistry;
+  // The theme's styles, once loaded; the Styles tab needs them.
+  styles: StylesRuntime | null;
   // The panel header with its close button (from the top bar's chunk); a plain title without it.
   header?: (title: string, titleId: string) => ReactNode | null;
 }) {
   const [tab, setTab] = useState<Tab>("settings");
   const tabsId = useId();
+  const panels = STYLES.use();
+  useEffect(() => preloadWhenIdle(STYLES), []);
   const selected = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -65,37 +76,26 @@ export function Inspector({
       </p>
     );
   } else {
-    const parent = selected.parent;
+    const update = (patch: Record<string, unknown>) => updateAttributes(editor, selected, patch);
     const settings = (
-      <details open className="rubrel-section">
-        <summary>{t("editor.inspector.section")}</summary>
-        <div className="flex flex-col items-stretch gap-4">
-          {selected.schema ? (
-            <SchemaForm editor={editor} registry={registry} selected={selected} schema={selected.schema} />
-          ) : (
-            <p className="text-muted-foreground">
-              {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
-            </p>
-          )}
-          {parent && (
-            <button
-              type="button"
-              className="rubrel-button-secondary self-start"
-              onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
-            >
-              {t("editor.inspector.parent", { block: parent.schema.title })}
-            </button>
-          )}
-        </div>
-      </details>
+      <SettingsSection editor={editor} registry={registry} selected={selected} config={theme?.config} />
     );
-    const styled = selected.schema && stylePanelsFor(supportsOf(selected.schema)).length > 0;
+    const styled = theme && selected.schema && stylePanelsFor(supportsOf(selected.schema)).length > 0;
     // A block with no style panel shows its settings without tabs.
     body = styled ? (
       <div>
         <InspectorTabs id={tabsId} tab={tab} onChange={setTab} />
         <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
-          {tab === "settings" ? settings : null}
+          {tab === "settings"
+            ? settings
+            : panels && (
+                <panels.StylesPanel
+                  schema={selected.schema as BlockSchema}
+                  config={theme.config}
+                  attrs={selected.attrs}
+                  update={update}
+                />
+              )}
         </div>
       </div>
     ) : (
@@ -143,5 +143,45 @@ function InspectorTabs({ id, tab, onChange }: { id: string; tab: Tab; onChange: 
         </button>
       ))}
     </div>
+  );
+}
+
+// The Settings tab: the schema form, then the way back to the parent block.
+function SettingsSection(props: {
+  editor: Editor;
+  registry: BlockRegistry;
+  selected: SelectedBlock;
+  config: StylesConfig | undefined;
+}) {
+  const { editor, registry, selected, config } = props;
+  const parent = selected.parent;
+  return (
+    <details open className="rubrel-section">
+      <summary>{t("editor.inspector.section")}</summary>
+      <div className="flex flex-col items-stretch gap-4">
+        {selected.schema ? (
+          <SchemaForm
+            editor={editor}
+            registry={registry}
+            selected={selected}
+            schema={selected.schema}
+            config={config}
+          />
+        ) : (
+          <p className="text-muted-foreground">
+            {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
+          </p>
+        )}
+        {parent && (
+          <button
+            type="button"
+            className="rubrel-button-secondary self-start"
+            onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
+          >
+            {t("editor.inspector.parent", { block: parent.schema.title })}
+          </button>
+        )}
+      </div>
+    </details>
   );
 }

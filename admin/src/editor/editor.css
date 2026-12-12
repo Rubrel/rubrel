@@ -1,11 +1,21 @@
+/* The cascade layers of the theme's stylesheet (ADR 0042), declared first so their order holds
+   whichever stylesheet the page loads first. The frame's own margin and padding sit in the lowest, so
+   a block's spacing presets win; unlayered rules would beat every layer. */
+@layer rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+
 /* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
    large documents stay fast (ADR 0037). Theme tokens only. */
 .rubrel-editor .rubrel-block {
   position: relative;
-  margin-block: var(--space-2);
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  padding: var(--space-3);
+}
+
+@layer rubrel.theme {
+  .rubrel-editor .rubrel-block {
+    margin-block: var(--space-2);
+    padding: var(--space-3);
+  }
 }
 
 .rubrel-editor .rubrel-block::before {
@@ -28,17 +38,10 @@
 /* Columns: a column with a width takes that share of the row (gaps included, so the shares of a
    full layout add up exactly); auto columns split what is left. */
 .rubrel-editor .rubrel-block-columns {
-  --columns-gap: var(--space-4);
+  /* The gap is the block gap preset (--rubrel-block-gap, set with its class) or this default. */
+  --columns-gap: var(--rubrel-block-gap, var(--space-4));
   display: flex;
   gap: var(--columns-gap);
-}
-
-.rubrel-editor .rubrel-block-columns[data-gap="small"] {
-  --columns-gap: var(--space-2);
-}
-
-.rubrel-editor .rubrel-block-columns[data-gap="large"] {
-  --columns-gap: var(--space-6);
 }
 
 .rubrel-editor .rubrel-block-column {
@@ -69,15 +72,6 @@
 
 .rubrel-editor .rubrel-block-column[data-width="3/4"] {
   --share: 0.75;
-}
-
-.rubrel-editor .rubrel-block-section[data-background="ink"] {
-  background: var(--foreground);
-  color: var(--background);
-}
-
-.rubrel-editor .rubrel-block-section[data-background="cinnabar-soft"] {
-  background: var(--accent);
 }
 
 .rubrel-editor .rubrel-block-hero {

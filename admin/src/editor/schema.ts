@@ -13,6 +13,8 @@ export type PropertySchema = {
   pattern?: string;
   format?: "uri";
   "x-rubrel-widget"?: "textarea";
+  // The prop's choices are the tokens of a scale of the theme's styles.json ("spacing"), not an enum.
+  "x-rubrel-token"?: string;
   // Role of the prop in the block's Markdown export; unmarked props are not exported.
   "x-rubrel-markdown"?: MarkdownRole;
 };
@@ -72,6 +74,7 @@ const PROPERTY_KEYS = new Set([
   "pattern",
   "format",
   "x-rubrel-widget",
+  "x-rubrel-token",
   "x-rubrel-markdown",
 ]);
 

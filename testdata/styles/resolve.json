@@ -1,0 +1,85 @@
+{
+  "description": "Resolved classes of a block (ADR 0042, docs/specs/Block-styles.md section 5), for the demo theme (themes/demo/styles.json). The TypeScript resolver (admin/src/editor/styles/resolve.ts) reads this file; the Go view builder (milestone 11) will too, so both lists stay identical.",
+  "theme": "themes/demo/styles.json",
+  "cases": [
+    { "name": "nothing stored, nothing rendered", "block": "group", "attrs": {}, "classes": [] },
+    {
+      "name": "a plain value is short for base",
+      "block": "group",
+      "attrs": { "style": { "spacing": { "padding": { "top": "space-4" } } } },
+      "classes": ["rubrel-padding-top-space-4"]
+    },
+    {
+      "name": "breakpoints come after base, in the theme's order, for responsive features",
+      "block": "section",
+      "attrs": { "style": { "spacing": { "padding": { "top": { "md": "space-8", "base": "space-4" } } } } },
+      "classes": ["rubrel-padding-top-space-4", "rubrel-md-padding-top-space-8"]
+    },
+    {
+      "name": "features come in the inspector's order, whatever the stored order",
+      "block": "group",
+      "attrs": { "style": { "color": { "background": "paper" }, "spacing": { "blockGap": "space-6", "padding": { "left": "space-2" } } } },
+      "classes": ["rubrel-padding-left-space-2", "rubrel-gap-space-6", "rubrel-bg-paper"]
+    },
+    {
+      "name": "a feature the theme does not make responsive ignores its breakpoint keys",
+      "block": "group",
+      "attrs": { "style": { "color": { "background": { "base": "paper", "md": "ink" } } } },
+      "classes": ["rubrel-bg-paper"]
+    },
+    {
+      "name": "unknown tokens and unknown breakpoints are dropped",
+      "block": "group",
+      "attrs": { "style": { "spacing": { "padding": { "top": { "base": "space-99", "xl": "space-4", "md": "space-4" } } } } },
+      "classes": ["rubrel-md-padding-top-space-4"]
+    },
+    {
+      "name": "keywords: width drops its percent sign",
+      "block": "button",
+      "attrs": { "style": { "dimensions": { "width": "50%" } } },
+      "classes": ["rubrel-width-50"]
+    },
+    {
+      "name": "a custom value renders nothing until custom values exist",
+      "block": "group",
+      "attrs": { "style": { "dimensions": { "minHeight": "24rem" } } },
+      "classes": []
+    },
+    {
+      "name": "block style, alignment and own classes",
+      "block": "button",
+      "attrs": { "variant": "outline", "className": "promo  cta", "align": "wide" },
+      "classes": ["rubrel-style-outline", "rubrel-align-wide", "promo", "cta"]
+    },
+    {
+      "name": "a block style the theme does not have renders as the default",
+      "block": "button",
+      "attrs": { "variant": "ghost" },
+      "classes": []
+    },
+    {
+      "name": "classes are checked again at render: bad names, the rubrel- prefix and duplicates are dropped",
+      "block": "group",
+      "attrs": { "className": "Bad rubrel-x ok ok" },
+      "classes": ["ok"]
+    },
+    {
+      "name": "only the first four classes are kept",
+      "block": "group",
+      "attrs": { "className": "a b c d e" },
+      "classes": ["a", "b", "c", "d"]
+    },
+    {
+      "name": "alignment other than wide or full renders nothing",
+      "block": "section",
+      "attrs": { "align": "content" },
+      "classes": []
+    },
+    {
+      "name": "a stored style that is not an object, or holds non-features, renders nothing",
+      "block": "group",
+      "attrs": { "style": { "glow": "space-4", "spacing": 3 } },
+      "classes": []
+    }
+  ]
+}

@@ -1,13 +1,14 @@
 import type { Editor } from "@tiptap/core";
-import { NodeSelection } from "@tiptap/pm/state";
 import { useId } from "react";
 import { t } from "../i18n";
+import { updateAttributes } from "./inspector-update";
 import { LayoutControls } from "./LayoutControls";
 import { safeUrl } from "./safe-url";
 import { TableControls } from "./TableControls";
 import { fieldsFor, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema } from "./schema";
+import type { StylesConfig } from "./styles/config";
 
 // The form of the inspector, one control per schema property (lazy, in the controls chunk: the
 // inspector's frame is in the editor chunk and shows it once loaded).
@@ -24,10 +25,13 @@ function linkCheck(field: Field, value: unknown, id: string, helpId: string | un
 function Control({
   field,
   value,
+  options,
   onChange,
 }: {
   field: Field;
   value: unknown;
+  // The choices of a select: the prop's enum, or the tokens of its scale.
+  options: readonly (string | number)[];
   onChange: (raw: string | boolean) => void;
 }) {
   const id = useId();
@@ -52,7 +56,7 @@ function Control({
         value={String(value ?? "")}
         onChange={(e) => onChange(e.target.value)}
       >
-        {property.enum?.map((option) => (
+        {options.map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
@@ -110,26 +114,27 @@ function Control({
   );
 }
 
+// The choices of a select prop: its enum, or the tokens of its scale. Until the theme's styles have
+// loaded, and for a stored token the theme no longer has, the current value stays in the list.
+function optionsOf(field: Field, config: StylesConfig | undefined, current: unknown): (string | number)[] {
+  const scale = field.property["x-rubrel-token"];
+  if (!scale) return field.property.enum ?? [];
+  const names = (config?.tokens[scale] ?? []).map((token) => token.name);
+  return typeof current === "string" && current !== "" && !names.includes(current)
+    ? [current, ...names]
+    : names;
+}
+
 export function SchemaForm(props: {
   editor: Editor;
   registry: BlockRegistry;
   selected: SelectedBlock;
   schema: BlockSchema;
+  // The theme's style file, for props whose choices are the tokens of a scale (x-rubrel-token).
+  config?: StylesConfig;
 }) {
-  const { editor, registry, selected, schema } = props;
-  const update = (key: string, value: unknown) => {
-    editor
-      .chain()
-      .command(({ tr }) => {
-        // A selected container stays selected: mapping would drop the selection into its text, and
-        // the field being typed in would vanish after one keystroke.
-        const reselect = tr.selection instanceof NodeSelection && tr.selection.from === selected.pos;
-        tr.setNodeMarkup(selected.pos, undefined, { ...selected.attrs, [key]: value });
-        if (reselect) tr.setSelection(NodeSelection.create(tr.doc, selected.pos));
-        return true;
-      })
-      .run();
-  };
+  const { editor, registry, selected, schema, config } = props;
+  const update = (key: string, value: unknown) => updateAttributes(editor, selected, { [key]: value });
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
       <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
@@ -138,6 +143,7 @@ export function SchemaForm(props: {
         <Control
           key={`${selected.pos}-${field.key}`}
           field={field}
+          options={optionsOf(field, config, selected.attrs[field.key])}
           value={selected.attrs[field.key]}
           onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
         />

@@ -72,9 +72,9 @@ describe("pattern registration", () => {
       'invalid "ctaUrl"',
     ],
     [
-      "a prop that breaks its pattern",
-      pattern([{ type: "section", attrs: { anchor: "Not OK" }, content: [p("x")] }]),
-      'invalid "anchor"',
+      "a style attribute of the wrong type",
+      pattern([{ type: "section", attrs: { style: "space-4" }, content: [p("x")] }]),
+      'invalid "style"',
     ],
     [
       "too few children",

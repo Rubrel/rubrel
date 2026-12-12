@@ -1,0 +1,87 @@
+import { breakpointNames, hasToken, isResponsive, type StylesConfig } from "./config";
+import { RULES } from "./rules";
+import { BASE, fromStored, type StyleValues } from "./style";
+import { FEATURES } from "./supports";
+import { NAME_PATTERN } from "./value";
+
+// The TypeScript twin of the view builder's resolver (docs/specs/Block-styles.md section 5): a block's
+// stored attributes become the class list its element carries. Nothing renders as a style attribute.
+// The Go twin (milestone 11) reads the same corpus, testdata/styles/resolve.json.
+
+export const CLASS_NAME_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/;
+const MAX_CLASSES = 4;
+
+// The class a preset value renders as (core/styles.PresetClass): "rubrel-padding-top-space-4",
+// "rubrel-md-padding-top-space-8", "rubrel-width-50".
+export function presetClass(feature: keyof typeof RULES, breakpoint: string, value: string): string {
+  const name = value.replace(/%$/, "");
+  const stem = (RULES[feature] as NonNullable<(typeof RULES)[typeof feature]>).stem;
+  return breakpoint === BASE ? `rubrel-${stem}-${name}` : `rubrel-${breakpoint}-${stem}-${name}`;
+}
+
+// Whether a stored value is a preset of this theme for the feature: a token of its scale or one of
+// its keywords. Custom values (milestone 9) and unknown names are not, and render as nothing.
+export function isPreset(config: StylesConfig, feature: keyof typeof RULES, value: string): boolean {
+  const rule = RULES[feature];
+  if (!rule) return false;
+  return rule.scale ? hasToken(config, rule.scale, value) : (rule.keywords?.includes(value) ?? false);
+}
+
+export type BlockStyleAttrs = {
+  style?: unknown;
+  variant?: unknown;
+  className?: unknown;
+  align?: unknown;
+};
+
+const text = (value: unknown): string | null => (typeof value === "string" ? value : null);
+
+const variantClass = (config: StylesConfig, block: string, variant: string | null): string[] =>
+  variant &&
+  NAME_PATTERN.test(variant) &&
+  config.blocks[block]?.styles?.some((style) => style.name === variant)
+    ? [`rubrel-style-${variant}`]
+    : [];
+
+// The preset classes of a stored style: features in the inspector's order, base first, then the
+// breakpoints in the theme's ascending order. A breakpoint key counts only for a responsive feature
+// and a breakpoint the theme has.
+function presetClasses(config: StylesConfig, style: unknown): string[] {
+  const values: StyleValues = fromStored(style);
+  const breakpoints = breakpointNames(config);
+  return FEATURES.flatMap((feature) => {
+    const perBreakpoint = values[feature];
+    if (!perBreakpoint || !(feature in RULES)) return [];
+    const styled = feature as keyof typeof RULES;
+    const allowed = [BASE, ...(isResponsive(config, feature) ? breakpoints : [])];
+    return allowed.flatMap((bp) => {
+      const value = perBreakpoint[bp];
+      return value !== undefined && isPreset(config, styled, value) ? [presetClass(styled, bp, value)] : [];
+    });
+  });
+}
+
+const ownClasses = (value: unknown, taken: string[]): string[] =>
+  (text(value) ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, MAX_CLASSES)
+    .filter(
+      (name, index, all) =>
+        CLASS_NAME_PATTERN.test(name) &&
+        !name.startsWith("rubrel-") &&
+        all.indexOf(name) === index &&
+        !taken.includes(name),
+    );
+
+// The classes of a block, in a fixed order: its block style, its presets, its alignment, its own
+// classes. An unknown token, breakpoint or class is dropped, never written.
+export function resolveClasses(config: StylesConfig, block: string, attrs: BlockStyleAttrs): string[] {
+  const align = text(attrs.align);
+  const classes = [
+    ...variantClass(config, block, text(attrs.variant)),
+    ...presetClasses(config, attrs.style),
+    ...(align === "wide" || align === "full" ? [`rubrel-align-${align}`] : []),
+  ];
+  return [...classes, ...ownClasses(attrs.className, classes)];
+}

@@ -22,7 +22,11 @@ describe("stylePanelsFor", () => {
     expect(stylePanelsFor(parseSupports({ spacing: true }), [dimensions])).toEqual([dimensions]);
     expect(stylePanelsFor(parseSupports({ anchor: true }), [dimensions])).toEqual([]);
   });
-  it("shows no Styles tab before a panel exists", () => {
-    expect(stylePanelsFor(parseSupports({ spacing: true, color: true }))).toEqual([]);
+  it("shows Dimensions for the spacing, dimension and alignment features, and nothing else", () => {
+    expect(stylePanelsFor(parseSupports({ spacing: true })).map((panel) => panel.id)).toEqual(["dimensions"]);
+    expect(stylePanelsFor(parseSupports({ align: ["wide"] })).map((panel) => panel.id)).toEqual([
+      "dimensions",
+    ]);
+    expect(stylePanelsFor(parseSupports({ color: true, shadow: true }))).toEqual([]);
   });
 });

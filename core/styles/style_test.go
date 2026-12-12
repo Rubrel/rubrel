@@ -144,3 +144,19 @@ func TestCustomSwitches(t *testing.T) {
 		t.Error("shadows never take custom values")
 	}
 }
+
+func TestBlockSupportsChecksTokenProps(t *testing.T) {
+	ok := `{"x-rubrel": {"name": "spacer"}, "properties": {"height": {"type": "string", "x-rubrel-token": "spacing"}}}`
+	if _, _, err := BlockSupports([]byte(ok)); err != nil {
+		t.Fatalf("a spacing token prop is valid: %v", err)
+	}
+	for name, schema := range map[string]string{
+		"unknown scale": `{"x-rubrel": {"name": "x"}, "properties": {"h": {"type": "string", "x-rubrel-token": "weight"}}}`,
+		"not a string":  `{"x-rubrel": {"name": "x"}, "properties": {"h": {"type": "number", "x-rubrel-token": "spacing"}}}`,
+		"with an enum":  `{"x-rubrel": {"name": "x"}, "properties": {"h": {"type": "string", "enum": ["a"], "x-rubrel-token": "spacing"}}}`,
+	} {
+		if _, _, err := BlockSupports([]byte(schema)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

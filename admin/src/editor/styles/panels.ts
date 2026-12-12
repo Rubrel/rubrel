@@ -2,10 +2,29 @@ import type { Feature, Supports } from "./supports";
 
 // The panels of the inspector's Styles tab, in the order of docs/specs/Block-styles.md section 8,
 // with the features each one edits. A panel joins this list in the milestone that builds it, so a
-// block shows its Styles tab only once it has something to show (milestone 1 adds none).
+// block shows its Styles tab only once it has something to show (milestone 3 adds Dimensions).
 export type StylePanel = { id: string; features: readonly Feature[] };
 
-export const STYLE_PANELS: readonly StylePanel[] = [];
+export const STYLE_PANELS: readonly StylePanel[] = [
+  {
+    id: "dimensions",
+    features: [
+      "spacing.padding.top",
+      "spacing.padding.right",
+      "spacing.padding.bottom",
+      "spacing.padding.left",
+      "spacing.margin.top",
+      "spacing.margin.right",
+      "spacing.margin.bottom",
+      "spacing.margin.left",
+      "spacing.blockGap",
+      "dimensions.minHeight",
+      "dimensions.width",
+      "align.wide",
+      "align.full",
+    ],
+  },
+];
 
 // The panels that apply to a block: those editing at least one feature it supports.
 export const stylePanelsFor = (supports: Supports, panels = STYLE_PANELS): StylePanel[] =>

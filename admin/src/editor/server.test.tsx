@@ -17,7 +17,7 @@ const page: BlockDocument = {
     { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Earth houses" }] },
     {
       type: "section",
-      attrs: { background: "ink" },
+      attrs: { style: { color: { background: "ink" } } },
       content: [
         {
           type: "hero",

@@ -45,6 +45,21 @@
     "limit": "4.1 kB"
   },
   {
+    "name": "Style panels of the Styles tab: shell, shared controls, Dimensions (lazy, prefetched when idle, brotli)",
+    "path": "dist/assets/StylesPanel-*.js",
+    "limit": "2.3 kB"
+  },
+  {
+    "name": "Style code: theme style file reader, class resolver, canvas stylesheet (lazy, fetched when the editor is idle, brotli)",
+    "path": "dist/assets/style-core-*.js",
+    "limit": "1.9 kB"
+  },
+  {
+    "name": "Demo theme style file, styles.json (lazy, brotli)",
+    "path": "dist/assets/styles-*.js",
+    "limit": "0.7 kB"
+  },
+  {
     "name": "Editor top bar, with its Lucide icons (lazy, fetched with the editor, brotli)",
     "path": "dist/assets/TopBar-*.js",
     "limit": "3.5 kB"

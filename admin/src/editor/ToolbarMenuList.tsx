@@ -75,9 +75,9 @@ export function ToolbarMenuList(props: {
         <button
           key={item.id}
           type="button"
-          role={role}
+          role={item.action ? "menuitem" : role}
           tabIndex={-1}
-          aria-checked={item.checked === true}
+          aria-checked={item.action ? undefined : item.checked === true}
           aria-keyshortcuts={item.shortcut ? ariaShortcut(item.shortcut) : undefined}
           className={itemClass}
           onMouseDown={(event) => event.preventDefault()}
