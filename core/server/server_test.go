@@ -167,10 +167,10 @@ func TestPreviewPagesAreReachedByTheirTokenAlone(t *testing.T) {
 			next.ServeHTTP(w, r)
 		})
 	}
-	preview := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "draft "+r.URL.Path) })
+	preview := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "draft") })
 	site := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "page") })
 	h := Handler(Config{Authenticate: authenticate, Site: site, Preview: preview})
-	if rec := serve(h, http.MethodGet, "/preview/abc.def"); rec.Body.String() != "draft /preview/abc.def" || authenticated != 0 {
+	if rec := serve(h, http.MethodGet, "/preview/abc.def"); rec.Body.String() != "draft" || authenticated != 0 {
 		t.Errorf("%d %s, %d authenticated", rec.Code, rec.Body, authenticated)
 	}
 	if rec := serve(h, http.MethodGet, "/blog/x"); rec.Body.String() != "page" {

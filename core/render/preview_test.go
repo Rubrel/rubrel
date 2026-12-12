@@ -74,6 +74,14 @@ func (f previewFixture) token(collection, id string) string {
 	panic("no such entry")
 }
 
+// expect checks the status of an entry's preview and a text of its body.
+func (f previewFixture) expect(t *testing.T, collection, id string, status int, text string) {
+	t.Helper()
+	if rec := f.get(http.MethodGet, f.token(collection, id), nil); rec.Code != status || !strings.Contains(rec.Body.String(), text) {
+		t.Errorf("%d %s, want %d with %q", rec.Code, rec.Body, status, text)
+	}
+}
+
 func TestAPreviewShowsTheDraftOfOneEntry(t *testing.T) {
 	f := newPreview(t)
 	rec := f.get(http.MethodGet, f.token("articles", "a2"), nil) // a2 is a draft
@@ -142,18 +150,12 @@ func TestAnExpiredPreviewIsGone(t *testing.T) {
 func TestPreviewFailuresAreExplainedToThePreviewer(t *testing.T) {
 	f := newPreview(t)
 	f.handler.Site.Engine = EngineFunc(func(context.Context, View) (Page, error) { return Page{}, ErrUnavailable })
-	if rec := f.get(http.MethodGet, f.token("articles", "a2"), nil); rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "not responding") {
-		t.Errorf("%d %s", rec.Code, rec.Body)
-	}
+	f.expect(t, "articles", "a2", http.StatusServiceUnavailable, "not responding")
 	// An entry whose collection has no page.
 	f.content.entries = append(f.content.entries, content.Entry{ID: "p1", Collection: "pages", Slug: "x", Locale: "en", Status: "draft", UpdatedAt: time.Unix(5, 0)})
-	if rec := f.get(http.MethodGet, f.token("pages", "p1"), nil); rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "no URL pattern") {
-		t.Errorf("%d %s", rec.Code, rec.Body)
-	}
+	f.expect(t, "pages", "p1", http.StatusNotFound, "no URL pattern")
 	f.content.err = errors.New("database down")
-	if rec := f.get(http.MethodGet, f.token("articles", "a2"), nil); rec.Code != http.StatusInternalServerError {
-		t.Errorf("%d %s", rec.Code, rec.Body)
-	}
+	f.expect(t, "articles", "a2", http.StatusInternalServerError, "")
 }
 
 func TestForEntryErrors(t *testing.T) {
