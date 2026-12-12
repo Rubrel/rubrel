@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Spec: ADR-0037 spike criterion 7: a 200-block page with nested columns stays fluid.
 // Latency is measured inside the page, from each keydown to the next animation frame, so the
@@ -6,11 +6,8 @@ import { expect, test } from "@playwright/test";
 const P95_BUDGET_MS = 50;
 const KEYSTROKES = 120;
 
-test("typing in a column of a 200-block page stays under the latency budget", async ({ page }) => {
-  await page.goto("/?demo=large");
+async function typingLatency(page: Page, title: string) {
   const editor = page.getByRole("textbox", { name: "Content" });
-  await expect(editor.locator('[data-block="section"]')).toHaveCount(20);
-
   // The middle of the page, inside a column inside a section.
   await editor.locator('[data-block="column"] p', { hasText: "Left column 10" }).click();
   await page.keyboard.press("End");
@@ -43,7 +40,26 @@ test("typing in a column of a 200-block page stays under the latency budget", as
     description: `median ${median.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms`,
   });
   console.log(
-    `editor input latency: median ${median.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms (${samples.length} samples)`,
+    `${title}: median ${median.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms (${samples.length} samples)`,
   );
   expect(p95).toBeLessThan(P95_BUDGET_MS);
+}
+
+test("typing in a column of a 200-block page stays under the latency budget", async ({ page }) => {
+  await page.goto("/?demo=large");
+  await expect(page.getByRole("textbox", { name: "Content" }).locator('[data-block="section"]')).toHaveCount(
+    20,
+  );
+  await typingLatency(page, "editor input latency");
+});
+
+// The list view follows the document while it is typed in: it must not cost a frame.
+test("typing with the document overview open stays under the latency budget", async ({ page }) => {
+  await page.goto("/?demo=large");
+  await expect(page.getByRole("textbox", { name: "Content" }).locator('[data-block="section"]')).toHaveCount(
+    20,
+  );
+  await page.getByRole("button", { name: "Document overview" }).click();
+  await expect(page.getByRole("tree", { name: "Document blocks" }).getByRole("treeitem")).toHaveCount(221);
+  await typingLatency(page, "editor input latency, document overview open");
 });

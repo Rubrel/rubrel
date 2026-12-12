@@ -10,6 +10,11 @@
     "limit": "150 kB"
   },
   {
+    "name": "Document overview panel (lazy, brotli)",
+    "path": "dist/assets/DocumentOverview-*.js",
+    "limit": "5 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"
