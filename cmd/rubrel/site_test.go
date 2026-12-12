@@ -148,7 +148,7 @@ func usableNode(t *testing.T) string {
 func TestReactThemeStartsItsPool(t *testing.T) {
 	node, dir := usableNode(t), fixtureTheme(t)
 	vars := map[string]string{themeDirEnv: dir, nodeEnv: node, processesEnv: "1", queueEnv: "2"}
-	s, err := siteHandler(t.Context(), env(vars), false, noContent{})
+	s, err := siteHandler(t.Context(), env(vars), false, noContent{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestReactThemeRefusesBadSettings(t *testing.T) {
 	} {
 		v := map[string]string{themeDirEnv: dir, nodeEnv: node}
 		maps.Copy(v, bad)
-		if _, err := siteHandler(t.Context(), env(v), false, noContent{}); err == nil {
+		if _, err := siteHandler(t.Context(), env(v), false, noContent{}, nil); err == nil {
 			t.Errorf("%s: expected an error", name)
 		}
 	}
