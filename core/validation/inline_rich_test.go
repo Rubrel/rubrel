@@ -6,6 +6,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/richtext"
 	"github.com/rubrel/rubrel/core/validation"
 )
 
@@ -91,4 +92,69 @@ func TestRichPropDeclarationsAreChecked(t *testing.T) {
 			t.Errorf("%s: Compile() = %v, want ErrInvalidSchema", name, err)
 		}
 	}
+}
+
+// The schema's href pattern is what guards writes through the API: it accepts an address exactly when
+// SafeURL does and the address is already in its stored (trimmed) form.
+func checkHref(t testing.TB, schema *validation.Schema, href string) {
+	t.Helper()
+	doc, err := json.Marshal([]richtext.Node{{Type: "text", Text: "x", Marks: []richtext.Mark{{Type: "link", Attrs: &richtext.Attrs{Href: href}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Invalid UTF-8 does not survive encoding: judge what the validator really reads.
+	var sent []richtext.Node
+	if err := json.Unmarshal(doc, &sent); err != nil {
+		t.Fatal(err)
+	}
+	href = sent[0].Marks[0].Attrs.Href
+	stored, safe := richtext.SafeURL(href)
+	want := safe && stored == href
+	if err := schema.Validate(doc); (err == nil) != want {
+		t.Errorf("Validate(href %q) = %v, want valid %v", href, err, want)
+	}
+}
+
+func urlCorpus(t testing.TB) []string {
+	t.Helper()
+	raw, err := os.ReadFile("../richtext/testdata/corpus.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var corpus struct {
+		URLs [][2]any `json:"urls"`
+	}
+	if err := json.Unmarshal(raw, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	urls := []string{"/docs ", "/a b", " #a", "#a ", "#a "}
+	for _, c := range corpus.URLs {
+		url, _ := c[0].(string)
+		urls = append(urls, url)
+	}
+	return urls
+}
+
+func richOnly(t testing.TB) *validation.Schema {
+	t.Helper()
+	schema, err := validation.Compile([]byte(`{"$ref": "urn:rubrel:schema:inline-rich"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return schema
+}
+
+func TestRichSchemaHoldsLinksToSafeURL(t *testing.T) {
+	schema := richOnly(t)
+	for _, url := range urlCorpus(t) {
+		checkHref(t, schema, url)
+	}
+}
+
+func FuzzRichSchemaHref(f *testing.F) {
+	for _, url := range urlCorpus(f) {
+		f.Add(url)
+	}
+	schema := richOnly(f)
+	f.Fuzz(func(t *testing.T, href string) { checkHref(t, schema, href) })
 }
