@@ -1,0 +1,71 @@
+import { format, type Values } from "../i18n";
+
+// The admin screens' messages, in a catalog of their own so the entry chunk does not carry them.
+// English by default (ADR 0036); another language is a catalog with the same keys.
+export const en = {
+  "session.loading": "Loading…",
+  "session.expired": "Your session has ended. Sign in again to keep your changes.",
+  "session.signOut": "Sign out",
+  "session.discard": "Leave without saving",
+  "session.unreachable": "The server cannot be reached.",
+  "signIn.title": "Sign in",
+  "signIn.token": "API token",
+  "signIn.help": "Run “rubrel admin <email>” on the server to get one. It is not kept by the browser.",
+  "signIn.submit": "Sign in",
+  "signIn.refused": "This token does not open the admin. Check it and try again.",
+  "signIn.limited": "Too many failed sign-ins. Try again later.",
+  "signIn.cookie":
+    "The browser did not keep the session cookie. Open the admin over HTTPS, or use Chrome or Firefox on localhost.",
+  "nav.label": "Main",
+  "nav.skip": "Skip to content",
+  "nav.collections": "Collections",
+  "common.retry": "Try again",
+  "common.cancel": "Cancel",
+  "common.name": "Name",
+  "common.slug": "Slug",
+  "common.slug.help": "Lowercase letters, digits and hyphens. It names the address.",
+  "collections.title": "Collections",
+  "collections.new": "New collection",
+  "collections.empty": "No collection yet. A collection is a kind of content, such as articles.",
+  "collections.handle": "Handle",
+  "collections.handle.help": "Lowercase letters, digits and hyphens. It cannot be changed later.",
+  "collections.url": "URL pattern",
+  "collections.url.help":
+    "Where entries are published, with {slug}. Without it, entries have no page and no preview.",
+  "collections.icon": "Icon",
+  "collections.icon.help": "Name of a Lucide icon, optional.",
+  "collections.sort": "Sorting",
+  "collections.sort.date": "By date",
+  "collections.sort.manual": "Manual",
+  "collections.sort.tree": "As a tree",
+  "collections.create": "Create collection",
+  "collections.fields": "New entries have a title and a content field written with the block editor.",
+  "schema.title": "Title",
+  "schema.content": "Content",
+  "entries.new": "New entry",
+  "entries.empty": "No entry yet in this collection.",
+  "entries.title": "Title",
+  "entries.untitled": "Untitled",
+  "entries.status": "Status",
+  "entries.updated": "Modified",
+  "entries.create": "Create draft",
+  "entries.more": "Load more",
+  "status.draft": "Draft",
+  "status.published": "Published",
+  "editor.back": "Back to {collection}",
+  "editor.details": "Entry fields",
+  "editor.unsupported":
+    "This entry holds content this editor cannot show, so it is not opened: saving it here would lose it.",
+  "editor.otherFields": "Other fields, kept as they are: {fields}.",
+  "save.saved": "Saved",
+  "save.unsaved": "Unsaved changes",
+  "save.saving": "Saving…",
+  "save.failed": "Not saved",
+  "save.retry": "Save again",
+  "save.leave": "The last changes are not saved. Leave anyway?",
+  "errors.field": "{field}: {detail}",
+};
+
+export type AdminKey = keyof typeof en;
+
+export const m = (key: AdminKey, values?: Values) => format(en[key], values);

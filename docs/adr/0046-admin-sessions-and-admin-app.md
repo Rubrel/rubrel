@@ -54,6 +54,24 @@ API as any other client:
 
 To revisit when Laravel Go routing lands.
 
+### Serving
+
+- The admin is served by the Go binary at `/admin/`, from files embedded in it: `make build` copies the
+  built app into `core/adminui/dist` before compiling. A plain `go build` still works; that binary says
+  the admin is not in it. The path is reserved: a site page cannot use it.
+- The same Vite build serves the demo (at the root, with no server) and the admin, with relative asset
+  URLs. Screens are hash routes, so the server has one page. The page carries a content security
+  policy that allows its own scripts only.
+- The screens are lazy chunks with their own size budgets; the entry chunk's budgets are unchanged.
+
+### Components and schema
+
+- The screens use native controls on the design tokens. shadcn/ui is not initialized in the repository
+  yet (ADR 0028); it comes with the first component native HTML does not give (command palette, data
+  table).
+- A collection made in the admin gets a schema with a `title` and a block document field (an object
+  whose `type` is the constant `doc`). The entry screen derives its form from the schema.
+
 ## Differences from ADR 0013
 
 | ADR 0013 | Here | Why |
@@ -69,4 +87,7 @@ To revisit when Laravel Go routing lands.
   reverse proxy, every client shares the proxy's address until trusted forwarding headers exist.
 - `Secure` cookies need HTTPS. Chrome and Firefox also accept them on `http://localhost` and
   `http://127.0.0.1`; Safari does not.
+- The admin editor has the core blocks only. An entry that holds another block is not opened, so that
+  saving cannot drop it; theme blocks come once themes serve their admin assets.
+- Saving is last write wins: there is no lock or revision check yet (F-EDIT-04, F-EDIT-05).
 - Authentication, sessions and a migration are sensitive zones (AGENTS.md): human review required.

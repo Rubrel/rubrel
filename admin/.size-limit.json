@@ -5,6 +5,26 @@
     "limit": "65 kB"
   },
   {
+    "name": "Admin screens: sign-in, shell, collections and entry list (lazy, at /admin/, brotli)",
+    "path": "dist/assets/AdminApp-*.js",
+    "limit": "6 kB"
+  },
+  {
+    "name": "Admin entry editor: fields, autosave, preview link (lazy, fetched when an entry opens, brotli)",
+    "path": "dist/assets/EntryEditor-*.js",
+    "limit": "2.5 kB"
+  },
+  {
+    "name": "Admin screens' stylesheet (lazy, brotli)",
+    "path": "dist/assets/AdminApp-*.css",
+    "limit": "1.6 kB"
+  },
+  {
+    "name": "Editor interface and block registry, shared by the demo and the admin (lazy, brotli)",
+    "path": "dist/assets/editor-*.js",
+    "limit": "4.2 kB"
+  },
+  {
     "name": "Block editor chunk (lazy, brotli)",
     "path": "dist/assets/BlockEditor-*.js",
     "limit": "150 kB"
@@ -12,7 +32,7 @@
   {
     "name": "Demo editor setup: block registry, theme blocks and patterns (lazy, brotli)",
     "path": "dist/assets/DemoEditor-*.js",
-    "limit": "6 kB"
+    "limit": "2 kB"
   },
   {
     "name": "Theme blocks in the canvas: node views' renderer, error boundary, scoped theme CSS (lazy, fetched with the editor, brotli)",

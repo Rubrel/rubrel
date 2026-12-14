@@ -180,3 +180,18 @@ func TestPreviewPagesAreReachedByTheirTokenAlone(t *testing.T) {
 		t.Errorf("the API stays authenticated: %d", authenticated)
 	}
 }
+
+// ADR 0046: the admin is served at /admin, ahead of the site; the API keeps its own routes.
+func TestAdminIsServedAheadOfTheSite(t *testing.T) {
+	name := func(s string) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(s)) })
+	}
+	h := Handler(Config{Site: name("site"), Admin: name("admin")})
+	for path, want := range map[string]string{"/admin": "admin", "/admin/assets/a.js": "admin", "/administration": "site", "/": "site"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+		if rec.Body.String() != want {
+			t.Errorf("%s = %q, want %q", path, rec.Body, want)
+		}
+	}
+}

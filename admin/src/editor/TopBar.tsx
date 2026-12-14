@@ -161,7 +161,7 @@ export type TopBarProps = {
   settingsShortcut: string;
   onToggleSettings: () => void;
   onHelp: () => void;
-} & Pick<BlockEditorProps, "title" | "back">;
+} & Pick<BlockEditorProps, "title" | "back" | "actions">;
 
 export default function TopBar(props: TopBarProps) {
   const { editor, panels, open } = props;
@@ -222,6 +222,7 @@ export default function TopBar(props: TopBarProps) {
         <span />
       )}
       <div className="rubrel-top-bar-group rubrel-top-bar-end">
+        {props.actions}
         {panel("preview")}
         <BarButton
           label={t("editor.topBar.settings")}

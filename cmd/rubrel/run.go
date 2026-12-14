@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 
+	"github.com/rubrel/rubrel/core/adminui"
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
@@ -94,6 +95,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		return server.Config{}, nil, err
 	}
 	cfg.Site, cfg.Checks = pages.handler, pages.checks
+	cfg.Admin = adminui.Handler(adminui.Files())
 	attachSessions(&cfg, db)
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))

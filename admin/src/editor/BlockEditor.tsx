@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { use, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { use, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -123,6 +123,9 @@ export default function BlockEditor({
   loadTheme,
   canManageStyles,
   preview,
+  header,
+  actions: hostActions,
+  onContentError,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -186,6 +189,19 @@ export default function BlockEditor({
   // read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
+  // Content the schema refuses is dropped by the editor without a word: tell the host instead. Only
+  // what the editor opened with is checked: later values come from the editor itself.
+  const [opened] = useState(value);
+  const contentError = useEffectEvent(() => onContentError?.());
+  useEffect(() => {
+    if (!editor) return;
+    try {
+      editor.schema.nodeFromJSON(opened).check();
+    } catch {
+      contentError();
+    }
+  }, [editor, opened]);
+
   useThemeCanvas(themeViews, registry, loadTheme);
   const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
 
@@ -244,6 +260,7 @@ export default function BlockEditor({
           onHelp={() => setHelp(true)}
           title={title}
           back={back}
+          actions={hostActions}
         />
       ) : (
         // Holds the bar's place should its chunk fail to load (it normally comes with the editor).
@@ -270,6 +287,7 @@ export default function BlockEditor({
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
         <div className="rubrel-canvas">
           <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
+            {header}
             <EditorContent editor={editor} className="rubrel-editor-frame" />
             {editor && (
               <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />

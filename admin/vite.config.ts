@@ -1,9 +1,23 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
+// `vite preview` serves the admin where the Go binary does, at /admin/ (the end-to-end tests use it).
+const adminPath: Plugin = {
+  name: "rubrel-admin-path",
+  configurePreviewServer(server) {
+    server.middlewares.use((request, _, next) => {
+      request.url = request.url?.replace(/^\/admin\//, "/");
+      next();
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // Relative: the same build answers at / (the demo) and under /admin/ (the Go binary).
+  base: "./",
+  plugins: [react(), tailwindcss(), adminPath],
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
   },
