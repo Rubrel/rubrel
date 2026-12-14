@@ -1,0 +1,59 @@
+import { useEffect, useState } from "react";
+
+// Hash routes: the server has one page to serve, /admin/, whatever the screen.
+
+export type Route =
+  | { screen: "collections" }
+  | { screen: "newCollection" }
+  | { screen: "entries"; collection: string }
+  | { screen: "entry"; collection: string; id: string };
+
+export function routeOf(hash: string): Route {
+  const [first, collection, id] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  if (first === "new-collection") return { screen: "newCollection" };
+  if (first !== "collections" || !collection) return { screen: "collections" };
+  return id ? { screen: "entry", collection, id } : { screen: "entries", collection };
+}
+
+export const href = {
+  collections: "#/collections",
+  newCollection: "#/new-collection",
+  entries: (collection: string) => `#/collections/${encodeURIComponent(collection)}`,
+  entry: (collection: string, id: string) =>
+    `#/collections/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`,
+};
+
+export const go = (to: string) => window.location.assign(to);
+
+// A screen with unsaved work asks to be saved before it is left; false keeps it.
+let guard: (() => Promise<boolean>) | undefined;
+
+export function guardLeave(next: () => Promise<boolean>) {
+  guard = next;
+  return () => {
+    if (guard === next) guard = undefined;
+  };
+}
+
+export const mayLeave = () => guard?.() ?? Promise.resolve(true);
+
+export function useRoute(): Route {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    let current = window.location.hash;
+    const onChange = async () => {
+      const next = window.location.hash;
+      if (next === current) return;
+      if (await mayLeave()) {
+        current = next;
+        setHash(next);
+      } else {
+        // replaceState fires no hashchange.
+        window.history.replaceState(null, "", current || href.collections);
+      }
+    };
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return routeOf(hash);
+}

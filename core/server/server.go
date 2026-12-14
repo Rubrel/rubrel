@@ -41,6 +41,8 @@ type Config struct {
 	// links.
 	Preview  http.Handler
 	Previews api.Previewer
+	// Admin serves the admin app at /admin and under it (ADR 0046); nil serves none.
+	Admin http.Handler
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
 	// each returns "ok", "degraded" (still serving, with less) or "down".
 	Checks map[string]func(context.Context) string
@@ -68,6 +70,9 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Preview != nil {
 		routes = withPreview(routes, cfg.Preview) // ahead of the site, whose catch-all would take it
 	}
+	if cfg.Admin != nil {
+		routes = withAdmin(routes, cfg.Admin) // ahead of the site too
+	}
 	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)))))
 }
 
@@ -77,6 +82,17 @@ func withPreview(next, preview http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/preview/") {
 			preview.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// withAdmin sends /admin and /admin/… to the admin app: its files are public, its data is not.
+func withAdmin(next, admin http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/admin" || strings.HasPrefix(r.URL.Path, "/admin/") {
+			admin.ServeHTTP(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)

@@ -123,6 +123,9 @@ export default function BlockEditor({
   loadTheme,
   canManageStyles,
   preview,
+  header,
+  actions: hostActions,
+  onContentError,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -186,6 +189,18 @@ export default function BlockEditor({
   // read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
+  // Content the schema refuses is dropped by the editor without a word: tell the host instead.
+  useEffect(() => {
+    if (!editor) return;
+    try {
+      editor.schema.nodeFromJSON(value).check();
+    } catch {
+      onContentError?.();
+    }
+    // Only what the editor opened with: later values come from the editor itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
+
   useThemeCanvas(themeViews, registry, loadTheme);
   const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
 
@@ -244,6 +259,7 @@ export default function BlockEditor({
           onHelp={() => setHelp(true)}
           title={title}
           back={back}
+          actions={hostActions}
         />
       ) : (
         // Holds the bar's place should its chunk fail to load (it normally comes with the editor).
@@ -270,6 +286,7 @@ export default function BlockEditor({
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
         <div className="rubrel-canvas">
           <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
+            {header}
             <EditorContent editor={editor} className="rubrel-editor-frame" />
             {editor && (
               <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />

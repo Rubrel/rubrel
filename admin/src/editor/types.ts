@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { BlockProps } from "../theme";
 import type { PreviewMint } from "./preview-session";
 import type { BlockRegistry } from "./registry";
@@ -29,6 +29,13 @@ export type BlockEditorProps = {
   registry: BlockRegistry;
   // The entry's title, shown in the middle of the top bar.
   title?: string;
+  // What the host shows at the head of the page, above the content (an entry's title and fields).
+  header?: ReactNode;
+  // The host's controls at the end of the top bar (save state, publish actions).
+  actions?: ReactNode;
+  // Called when `value` holds content this editor cannot show (an unknown block): it would be lost on
+  // the next save, so the host must not offer to edit it.
+  onContentError?: () => void;
   // Where "back" goes (the list of entries) and its accessible name; no back button without it.
   back?: { href: string; label: string };
   // The theme's styles.json (ADR 0043), loaded on demand: the editor fetches it with its style code

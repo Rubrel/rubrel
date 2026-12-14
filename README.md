@@ -74,6 +74,21 @@ docker run -d --name rubrel-test-pg -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGR
 export RUBREL_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:55432/rubrel_test?sslmode=disable"
 ```
 
+### Trying the admin
+
+```bash
+docker run -d --name rubrel-dev-admin -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=rubrel \
+  -p 127.0.0.1:55470:5432 pgvector/pgvector:pg18
+export RUBREL_DATABASE_URL="postgres://postgres@127.0.0.1:55470/rubrel?sslmode=disable"
+make build                                  # the binary, with the admin inside
+./bin/rubrel admin you@example.com          # prints your API token, once
+RUBREL_THEME_DIR=themes/demo ./bin/rubrel   # the theme gives entries their pages and their preview
+```
+
+Open <http://127.0.0.1:8080/admin/> in Chrome or Firefox and sign in with the token (Safari refuses the
+`Secure` session cookie over plain HTTP, ADR 0046). The demo editor still runs with no server:
+`cd admin && npm run build && npx vite preview`.
+
 | Location | Role |
 | --- | --- |
 | `harness/` | Harness thresholds and allowlists (protected zone: tighten yes, loosen never without Olivier) |

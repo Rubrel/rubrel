@@ -1,3 +1,6 @@
 @import "tailwindcss";
 /* Single source: generated from design/design-system/tokens.json by tools/gen_theme.py. */
 @import "../theme/rubrel.css";
+/* The admin's screens style themselves (admin/admin.css, its own chunk): their words add no utility to
+   the entry's stylesheet. */
+@source not "./admin";
