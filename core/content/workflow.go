@@ -254,8 +254,10 @@ func (s *Service) transition(ctx context.Context, collection, id string, st step
 	if _, err := s.Entry(ctx, collection, id); err != nil {
 		return Entry{}, err
 	}
+	refused := false // recorded once the locked transaction has ended
 	e, err := s.repo.ChangeEntry(ctx, id, func(e Entry) (Entry, audit.Event, error) {
 		if err := permit(ctx, e.Collection, st.needs(e), e.AuthorID); err != nil {
+			refused = st.needs(e) == capability.Publish
 			return e, audit.Event{}, err
 		}
 		if t.Revision != 0 && t.Revision != e.Revision {
@@ -270,6 +272,9 @@ func (s *Service) transition(ctx context.Context, collection, id string, st step
 		}
 		return e, event(ctx, st.action, e.Collection, e.ID, detailOf(e)), nil
 	})
+	if refused {
+		s.Refused(ctx, collection, id, st.action)
+	}
 	return rulesOf(ctx, collection).entry(e), s.visibilityChanged(err, e)
 }
 

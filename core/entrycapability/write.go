@@ -1,6 +1,7 @@
 package entrycapability
 
-// Writes by AI are drafts (ADR 0008): nothing here sets a status, and only a draft is ever changed.
+// Writes by AI are drafts (ADR 0008): nothing here sets a status, and only a draft is ever changed. A
+// draft may have an older revision online: a write does not touch it (ADR 0044).
 
 import (
 	"context"
@@ -15,13 +16,9 @@ import (
 	"github.com/rubrel/rubrel/core/validation"
 )
 
-// statusDraft is the status content.Service gives a new entry.
-const statusDraft = "draft"
-
-// editableByAI is the seam of the publication workflow (F-EDIT-03): only a draft is changed in place.
-// An entry in any other state needs a draft revision or a suggestion (F-IA-02), which does not exist
-// yet, so it is refused.
-func editableByAI(e content.Entry) bool { return e.Status == statusDraft }
+// editableByAI is the rule of the publication workflow (F-EDIT-03): only a draft is changed in place.
+// An entry in any other state needs a suggestion (F-IA-02), which does not exist yet, so it is refused.
+func editableByAI(e content.Entry) bool { return e.Status == content.Draft }
 
 type createArguments struct {
 	Slug   string          `json:"slug"`
@@ -82,7 +79,10 @@ func (c *Catalog) update(ctx context.Context, collection string, in updateArgume
 	if err := c.checkStyles(stored.Data, data); err != nil {
 		return summary{}, err
 	}
-	e, err := c.Content.UpdateEntry(ctx, content.Entry{Collection: collection, ID: in.ID, Slug: in.Slug, Data: data})
+	// Conditional in the statement that writes: an entry published, sent to review or changed since it was
+	// read is left as it is.
+	e, err := c.Content.UpdateEntryIf(ctx, content.Entry{Collection: collection, ID: in.ID, Slug: in.Slug, Data: data},
+		content.Expect{Status: content.Draft, Revision: stored.Revision})
 	if err != nil {
 		return summary{}, r.redact(err)
 	}

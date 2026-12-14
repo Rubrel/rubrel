@@ -167,6 +167,7 @@ func serverConfig(db *database.Pool, cursorKey string, open bool, options ...con
 		return cfg
 	}
 	store := authpg.NewStore(db)
+	content.WithRefusalLog(store)(cfg.Content)
 	cfg.Authenticate = server.Authentication(auth.NewService(store, permission.NewService(store)))
 	cfg.Authorizer = server.Authorizer()
 	return cfg

@@ -322,27 +322,29 @@ func TestRefusals(t *testing.T) {
 	}
 }
 
-// ADR 0045: an own scope only allows creating, whatever surface calls: the principal alone authorizes
-// here, as it would for an agent.
-func TestOwnScopeOnlyCreates(t *testing.T) {
+// ADR 0013, ADR 0045: an own scope reaches the caller's entries and no other, whatever surface calls:
+// the principal alone authorizes here, as it would for an agent.
+func TestOwnScopeReachesOwnEntriesOnly(t *testing.T) {
 	f := newFixture(t)
-	id := f.must(f.as(admin()), "blogPosts.createDraft", `{"slug":"a","data":{"title":"A"}}`)["id"].(string)
+	foreign := f.must(f.as(admin()), "blogPosts.createDraft", `{"slug":"a","data":{"title":"A"}}`)
 	own := permission.Role{Grants: grants("blog-posts", capability.Read, capability.Create, capability.Update)}
 	for i := range own.Grants {
 		own.Grants[i].Scope = permission.Own
 	}
-	ctx := f.as(own)
+	ctx := auth.WithPrincipal(t.Context(), auth.UserPrincipal("u2", permission.Compile(own)))
+	mine := f.must(ctx, "blogPosts.createDraft", `{"slug":"b","data":{"title":"B"}}`)
+	id, at := foreign["id"].(string), foreign["updatedAt"].(string)
 	for call, args := range map[string]string{
-		"blogPosts.list":        `{}`,
 		"blogPosts.get":         `{"id":"` + id + `"}`,
-		"blogPosts.updateDraft": `{"id":"` + id + `","updatedAt":"2000-01-01T00:00:00Z","data":{}}`,
+		"blogPosts.updateDraft": `{"id":"` + id + `","updatedAt":"` + at + `","data":{"title":"taken"}}`,
 	} {
-		if _, err := f.invoke(ctx, call, args); !errors.Is(err, capability.ErrForbidden) {
-			t.Errorf("%s: %v", call, err)
+		if _, err := f.invoke(ctx, call, args); !errors.Is(err, content.ErrNotFound) {
+			t.Errorf("%s of another author's entry: %v", call, err)
 		}
 	}
-	f.must(ctx, "blogPosts.createDraft", `{"slug":"b","data":{"title":"B"}}`)
-	if got := asJSON(t, f.must(ctx, "site.listCollections", `{}`)); !strings.Contains(got, `"actions":["create"]`) {
-		t.Errorf("collections = %s", got)
+	list := asJSON(t, f.must(ctx, "blogPosts.list", `{}`))
+	if !strings.Contains(list, mine["id"].(string)) || strings.Contains(list, id) {
+		t.Errorf("list = %s", list)
 	}
+	f.must(ctx, "blogPosts.updateDraft", `{"id":"`+mine["id"].(string)+`","updatedAt":"`+mine["updatedAt"].(string)+`","data":{"title":"C"}}`)
 }

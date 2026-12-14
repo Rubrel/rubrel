@@ -65,7 +65,7 @@ The content service applies ADR 0013 to the principal of the request, so REST, t
 
 ### Audit
 
-Every write of an entry and every transition appends its line in the same transaction. A write made by the server itself, or with the API open for local development, is audited as `user/system`; revisions back-filled by the migration are authored `user/migration`. Autosaves are audited when an author's autosave is first created, not on each overwrite.
+Every write of an entry and every transition appends its line in the same transaction. A refused attempt to publish, schedule or unpublish, or to archive an entry that is online, is audited with the outcome `refused`. A write made by the server itself, or with the API open for local development, is audited as `user/system`; revisions back-filled by the migration are authored `user/migration`. Autosaves are audited when an author's autosave is first created, not on each overwrite.
 
 ## Rejected options
 

@@ -33,7 +33,7 @@ The client may do what the token permits, within these rules:
 
 - publish, delete, settings, users, schema, extensions and custom styles are never available;
 - a role's hidden fields are neither returned nor described, and its read-only fields are not written;
-- a permission with the `own` scope only allows creating: entries do not record an author yet;
+- a permission with the `own` scope reaches the entries the token's user authored;
 - public read tokens are refused.
 
 ## 3. Configure the client
@@ -68,6 +68,9 @@ Collections give the tools: each one, as its handle in camelCase (`blog-posts` g
 | `<collection>.get` | One entry: its fields and the Markdown of its text. |
 | `<collection>.createDraft` | A new draft. |
 | `<collection>.updateDraft` | Changes top-level fields of a draft. It needs the `updatedAt` read before; `null` removes a field. |
+| `<collection>.submit` | Sends a draft to review, for someone who may publish it. |
+| `<collection>.returnToDraft`, `<collection>.unarchive` | Makes an entry in review, or an archived one, a draft again. |
+| `<collection>.listRevisions`, `<collection>.compareRevisions` | The revisions of an entry and what differs between them. |
 
 A tool your token may not use is not listed. Errors are the Problem Details of the API
 ([ADR 0011](adr/0011-api-query-grammar-and-error-format.md)).

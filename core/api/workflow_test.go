@@ -32,6 +32,8 @@ type publisher struct {
 	admin, agent, public string
 	// exec arranges what no route does.
 	exec func(statement string)
+	// refusals counts the refused attempts in the audit log.
+	refusals func() int
 }
 
 func newPublisher(t *testing.T, config *styles.Config) *publisher {
@@ -78,8 +80,13 @@ func newPublisher(t *testing.T, config *styles.Config) *publisher {
 		}
 		return secret.Reveal()
 	}
-	service := content.NewService(postgres.NewRepository(db))
-	p := &publisher{t: t, exec: func(statement string) {
+	service := content.NewService(postgres.NewRepository(db), content.WithRefusalLog(store))
+	p := &publisher{t: t, refusals: func() (n int) {
+		if err := db.QueryRow(t.Context(), `SELECT count(*) FROM audit_log WHERE detail->>'outcome' = 'refused'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}, exec: func(statement string) {
 		if _, err := db.Exec(t.Context(), statement); err != nil {
 			t.Fatal(err)
 		}
@@ -141,6 +148,11 @@ func TestAgentsAndPublicTokensCannotPublishOrSeeDrafts(t *testing.T) {
 		{http.MethodDelete, "", ""},
 	} {
 		p.expect(p.agent, attempt[0], entry+attempt[1], attempt[2], http.StatusForbidden)
+	}
+	// ADR 0013: the attempts to publish are in the audit log. Publish, schedule, unpublish and cancel are
+	// refused at the door, archiving an online entry by the service.
+	if got := p.refusals(); got != 5 {
+		t.Errorf("refusals in the audit log = %d, want 5", got)
 	}
 	p.expect("", http.MethodPost, entry+"/publish", `{"revision": 2}`, http.StatusUnauthorized)
 	// The person approves what they read, revision 1: the agent's edit does not ride along.

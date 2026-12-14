@@ -88,7 +88,7 @@ func newSite(t *testing.T, limits Limits) *site {
 	}
 	s.cfg = Config{
 		Tokens: s.tokens, Audit: s.audit, Limits: limits, Version: "test",
-		Capabilities:   &entrycapability.Catalog{Content: s.content, Markdown: markdown.Writer{Blocks: registry}},
+		Capabilities:   &entrycapability.Catalog{Content: s.content, Markdown: markdown.Writer{Blocks: registry}, Workflow: s.content},
 		AllowedOrigins: []string{"https://app.example"},
 	}
 	server := httptest.NewServer(New(s.cfg))
@@ -206,7 +206,8 @@ func TestRoundTrip(t *testing.T) {
 	if v := session.InitializeResult().ProtocolVersion; v != "2026-07-28" {
 		t.Errorf("protocol version = %s, want 2026-07-28 (ADR 0020)", v)
 	}
-	want := "articles.createDraft articles.get articles.list articles.updateDraft site.listCollections"
+	want := "articles.compareRevisions articles.createDraft articles.get articles.list articles.listRevisions " +
+		"articles.returnToDraft articles.submit articles.unarchive articles.updateDraft site.listCollections"
 	if got := tools(t, session); got != want {
 		t.Fatalf("tools = %q", got)
 	}
@@ -278,9 +279,11 @@ func TestToolsFollowThePermissions(t *testing.T) {
 		kind auth.Kind
 		want string
 	}{
-		"reader":    {role("reader", permission.All, capability.Read), auth.Personal, "articles.get articles.list site.listCollections"},
-		"own scope": {role("own", permission.Own, capability.Read, capability.Create, capability.Update), auth.Personal, "articles.createDraft"},
-		"nothing":   {role("nothing", permission.All), auth.Personal, ""},
+		"reader": {role("reader", permission.All, capability.Read), auth.Personal,
+			"articles.compareRevisions articles.get articles.list articles.listRevisions site.listCollections"},
+		"own scope": {role("own", permission.Own, capability.Read, capability.Create), auth.Personal,
+			"articles.compareRevisions articles.createDraft articles.get articles.list articles.listRevisions site.listCollections"},
+		"nothing": {role("nothing", permission.All), auth.Personal, ""},
 	}
 	for name, c := range cases {
 		session := s.connect(s.token(c.role.Handle+"@example.com", c.role, c.kind))
@@ -298,6 +301,37 @@ func TestToolsFollowThePermissions(t *testing.T) {
 	}
 	if _, err := reader.ListPrompts(t.Context(), nil); err == nil {
 		t.Error("a method outside tools was answered")
+	}
+}
+
+// ADR 0016, ADR 0044: a token whose owner may publish gets no tool that takes content online or offline,
+// and naming one anyway changes nothing.
+func TestPublishingIsNeverATool(t *testing.T) {
+	s := newSite(t, Limits{})
+	session := s.connect(s.token("admin@example.com", permission.Role{}, auth.Personal))
+	created, failed := call(t, session, "articles.createDraft", map[string]any{"slug": "a", "data": map[string]any{"title": "A"}})
+	if failed {
+		t.Fatalf("created = %v", created)
+	}
+	id := created["id"].(string)
+	listed := tools(t, session)
+	for _, name := range []string{"publish", "schedule", "unpublish", "cancelSchedule", "archive", "restoreRevision", "autosave"} {
+		if strings.Contains(listed, "articles."+name) {
+			t.Errorf("%s is a tool", name)
+		}
+		if _, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+			Name: "articles." + name, Arguments: map[string]any{"id": id, "revision": 1},
+		}); err == nil {
+			t.Errorf("%s was called", name)
+		}
+	}
+	entry, err := s.content.Entry(t.Context(), "articles", id)
+	if err != nil || entry.Live() || entry.Status != content.Draft {
+		t.Fatalf("entry = %+v %v", entry, err)
+	}
+	// What a token may do in the workflow: hand the draft to someone who publishes.
+	if got, failed := call(t, session, "articles.submit", map[string]any{"id": id}); failed || got["status"] != "in_review" {
+		t.Fatalf("submit = %v", got)
 	}
 }
 

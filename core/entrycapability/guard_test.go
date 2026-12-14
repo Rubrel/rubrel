@@ -96,6 +96,48 @@ func (b *broken) Entry(ctx context.Context, collection, id string) (content.Entr
 	return e, err
 }
 
+// raced changes the entry between the check of a write and the write itself.
+type raced struct {
+	entrycapability.Content
+	after func(content.Entry)
+}
+
+func (r *raced) Entry(ctx context.Context, collection, id string) (content.Entry, error) {
+	e, err := r.Content.Entry(ctx, collection, id)
+	if err == nil {
+		r.after(e)
+	}
+	return e, err
+}
+
+// F-EDIT-03, ADR 0044: the write is conditional on the draft that was checked, so an entry that a person
+// publishes or sends to review in between is left as it is.
+func TestAnEntryThatMovedOnIsNotWritten(t *testing.T) {
+	f := newFixture(t)
+	ctx := f.as(admin())
+	for slug, move := range map[string]func(context.Context, string, string, content.Transition) (content.Entry, error){
+		"published": f.service.Publish,
+		"in-review": f.service.Submit,
+	} {
+		created := f.must(ctx, "blogPosts.createDraft", `{"slug":"`+slug+`","data":{"title":"A"}}`)
+		id := created["id"].(string)
+		f.catalog.Content = &raced{Content: f.service, after: func(e content.Entry) {
+			if _, err := move(ctx, "blog-posts", e.ID, content.Transition{}); err != nil {
+				t.Fatal(err)
+			}
+		}}
+		_, err := f.invoke(ctx, "blogPosts.updateDraft", `{"id":"`+id+`","updatedAt":"`+created["updatedAt"].(string)+`","data":{"title":"B"}}`)
+		if !errors.Is(err, content.ErrConflict) {
+			t.Errorf("%s: %v", slug, err)
+		}
+		f.catalog.Content = f.service
+		stored, err := f.service.Entry(ctx, "blog-posts", id)
+		if err != nil || !strings.Contains(string(stored.Data), `"A"`) {
+			t.Errorf("%s: %s %v", slug, stored.Data, err)
+		}
+	}
+}
+
 // Only a draft is changed (ADR 0008): the seam of the publication workflow.
 func TestOnlyDraftsChange(t *testing.T) {
 	f := newFixture(t)

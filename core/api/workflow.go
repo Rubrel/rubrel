@@ -63,6 +63,9 @@ type transitionFunc func(ctx context.Context, collection, id string, t content.T
 
 func (h *Handlers) transition(ctx context.Context, path EntryPath, action capability.Action, t content.Transition, do transitionFunc) (*EntryOutput, error) {
 	if err := h.authorize(ctx, entriesPermission(path.Collection, action)); err != nil {
+		if action == capability.Publish {
+			h.content.Refused(ctx, path.Collection, path.ID, "entries.publication")
+		}
 		return nil, err
 	}
 	return entryOutput(ctx)(do(ctx, path.Collection, path.ID, t))

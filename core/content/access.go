@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
@@ -70,6 +71,28 @@ func ownReads(ctx context.Context, collection string) string {
 		return p.UserID()
 	}
 	return ""
+}
+
+// Recorder appends a line to the audit log outside of a write.
+type Recorder interface {
+	Record(ctx context.Context, e audit.Event) error
+}
+
+// WithRefusalLog records the attempts to publish that were refused (ADR 0013).
+func WithRefusalLog(r Recorder) Option {
+	return func(s *Service) { s.refusals = r }
+}
+
+// Refused records that the caller of ctx was refused action on an entry. A line that cannot be written
+// is logged: the refusal stands either way.
+func (s *Service) Refused(ctx context.Context, collection, id, action string) {
+	if s.refusals == nil {
+		return
+	}
+	line := event(ctx, action, collection, id, map[string]any{"outcome": "refused"})
+	if err := s.refusals.Record(context.WithoutCancel(ctx), line); err != nil {
+		slog.ErrorContext(ctx, "audit a refused attempt", "action", action, "error", err)
+	}
 }
 
 // event is the audit line of a write on an entry.

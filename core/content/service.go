@@ -33,6 +33,7 @@ type Service struct {
 	cursors cursorSigner
 
 	onChange func(Change)
+	refusals Recorder
 	now      func() time.Time
 
 	mu      sync.RWMutex

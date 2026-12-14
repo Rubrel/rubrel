@@ -1,5 +1,6 @@
 // Package entrycapability declares the content capabilities in the registry (ADR 0014, F-IA-06): listing
-// collections, listing and reading entries, creating and updating drafts. It knows no surface: the MCP
+// collections, listing and reading entries, creating and updating drafts, plus those of the publication
+// workflow (core/publishing). It knows no surface: the MCP
 // server, agents and whatever comes next are generated from what it registers.
 //
 // Permissions are per collection, so the capabilities are generated per collection and follow the
@@ -10,6 +11,7 @@ package entrycapability
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -18,6 +20,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/publishing"
 	"github.com/rubrel/rubrel/core/render/markdown"
 	"github.com/rubrel/rubrel/core/styles"
 )
@@ -30,7 +33,7 @@ type Content interface {
 	Entries(ctx context.Context, collection string, p content.QueryParams) (content.Page, error)
 	Entry(ctx context.Context, collection, id string) (content.Entry, error)
 	CreateEntry(ctx context.Context, e content.Entry) (content.Entry, error)
-	UpdateEntry(ctx context.Context, e content.Entry) (content.Entry, error)
+	UpdateEntryIf(ctx context.Context, e content.Entry, expect content.Expect) (content.Entry, error)
 }
 
 // Catalog builds the registry of the site's content capabilities. It is safe for concurrent use.
@@ -40,6 +43,9 @@ type Catalog struct {
 	Markdown markdown.Writer
 	// Styles is the theme's style configuration (ADR 0042), nil without a theme that has one.
 	Styles *styles.Config
+	// Workflow, when set, declares the publication capabilities of every collection (ADR 0044). The
+	// registry keeps what takes content online or offline away from MCP and agents (ADR 0016).
+	Workflow *content.Service
 
 	mu       sync.Mutex
 	key      string
@@ -80,11 +86,25 @@ func (c *Catalog) build(ctx context.Context, collections []content.Collection) (
 			continue
 		}
 		listed = append(listed, col)
+		if err := c.registerWorkflow(registry, col.Handle); err != nil {
+			slog.WarnContext(ctx, "publication capabilities left out", "collection", col.Handle, "error", err)
+		}
 	}
 	if len(listed) == 0 {
 		return registry, nil
 	}
 	return registry, registry.Register(c.listCollections(listed))
+}
+
+func (c *Catalog) registerWorkflow(registry *capability.Registry, collection string) error {
+	if c.Workflow == nil {
+		return nil
+	}
+	var guard content.WriteGuard
+	if c.Styles != nil {
+		guard = func(_ context.Context, stored, next json.RawMessage) error { return c.checkStyles(stored, next) }
+	}
+	return publishing.Register(registry, c.Workflow, collection, guard)
 }
 
 // register declares the four capabilities of one collection, all or none: a definition that cannot be

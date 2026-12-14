@@ -50,7 +50,7 @@ func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool
 	cfg.MCP = mcpserver.New(mcpserver.Config{
 		Tokens:         auth.NewService(store, permission.NewService(store)),
 		Audit:          store,
-		Capabilities:   &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles},
+		Capabilities:   &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content},
 		AllowedOrigins: splitOrigins(getenv(mcpOriginsEnv)),
 		Version:        version.String(),
 	})

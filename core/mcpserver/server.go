@@ -25,7 +25,6 @@ import (
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
-	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/problem"
 )
 
@@ -172,8 +171,7 @@ func refuse(w http.ResponseWriter, r *http.Request, err error) {
 	_ = json.NewEncoder(w).Encode(p)
 }
 
-// toolAuthorizer is what a token may do through MCP: no more than through the API, and less where the
-// rule cannot be checked.
+// toolAuthorizer is what a token may do through MCP: no more than through the API.
 type toolAuthorizer struct{ principal *auth.Principal }
 
 // Authorize implements capability.Authorizer.
@@ -182,9 +180,8 @@ func (a toolAuthorizer) Authorize(_ context.Context, p capability.Permission) er
 	if p.ForbiddenToTokens() {
 		return capability.ErrForbidden
 	}
-	scope, ok := a.principal.Scope(p)
-	// Entries have no author yet, so an own scope cannot be checked on an existing one: refused.
-	if !ok || (scope == permission.Own && p.Action != capability.Create) {
+	// An own scope is applied by the content service, which knows each entry's author.
+	if !a.principal.Allows(p) {
 		return capability.ErrForbidden
 	}
 	return nil

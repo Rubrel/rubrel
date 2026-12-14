@@ -31,12 +31,10 @@ func caller(ctx context.Context) (*auth.Principal, error) {
 	return p, nil
 }
 
-// holds reports whether the caller may take an action on a collection's entries. Entries record no
-// author yet, so an own scope cannot be checked on an existing one: it only allows creating (ADR 0045).
-// The check is here, not only in a surface, so that every surface gets it.
+// holds reports whether the caller may take an action on a collection's entries, with any scope: the
+// content service limits an own scope to the caller's entries (ADR 0013).
 func holds(p *auth.Principal, collection string, action capability.Action) bool {
-	scope, ok := p.Scope(entries(collection, action))
-	return ok && (scope == permission.All || action == capability.Create)
+	return p.Allows(entries(collection, action))
 }
 
 // rulesFor returns the field rules of a caller who may take every one of the actions.
