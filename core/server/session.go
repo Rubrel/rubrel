@@ -1,0 +1,195 @@
+package server
+
+import (
+	"encoding/json"
+	"errors"
+	"math"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/rubrel/rubrel/core/api/humaapi"
+	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/problem"
+)
+
+// Admin sessions over HTTP (ADR 0046). /api/v1/session is the admin's own route, not part of the public
+// API: POST signs in with a token, GET describes the session, DELETE signs out. On every other API
+// route a request without an Authorization header may carry the session cookie instead; one that
+// changes something must then repeat the session's CSRF value and come from this origin.
+
+const (
+	sessionPath = humaapi.Prefix + "/session"
+	// sessionCookie has the __Host- prefix: browsers only accept it Secure, for this host and Path=/.
+	sessionCookie = "__Host-rubrel_session"
+	csrfHeader    = "X-CSRF-Token"
+	maxSignInBody = 4 << 10
+)
+
+// SessionView is what the admin learns about its session. It never holds a token.
+type SessionView struct {
+	User struct {
+		ID    string `json:"id"`
+		Email string `json:"email"`
+		Name  string `json:"name"`
+	} `json:"user"`
+	CSRF      string    `json:"csrf_token"`
+	ExpiresAt time.Time `json:"expires_at"`
+	// Permissions decide what the admin offers; the API checks every request whatever they say.
+	Permissions struct {
+		ManageSchema bool `json:"manage_schema"`
+		ManageStyles bool `json:"manage_styles"`
+	} `json:"permissions"`
+}
+
+func viewOf(s auth.Session) SessionView {
+	var v SessionView
+	v.User.ID, v.User.Email, v.User.Name = s.Principal.UserID(), s.Email, s.Name
+	v.CSRF, v.ExpiresAt = s.CSRF, s.ExpiresAt
+	v.Permissions.ManageSchema = s.Principal.Allows(capability.Permission{Resource: "schema", Action: capability.Manage})
+	v.Permissions.ManageStyles = s.Principal.Allows(capability.Permission{Resource: "styles", Action: capability.Manage})
+	return v
+}
+
+// sessionGate authenticates API requests by their session cookie.
+type sessionGate struct {
+	sessions *auth.Sessions
+	origin   *http.CrossOriginProtection
+	next     http.Handler
+}
+
+func withSessions(next http.Handler, sessions *auth.Sessions) http.Handler {
+	return sessionGate{sessions: sessions, origin: http.NewCrossOriginProtection(), next: next}
+}
+
+func (g sessionGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.URL.Path == sessionPath:
+		g.serveSession(w, r)
+	case r.Header.Get("Authorization") != "" || cookieOf(r) == "":
+		g.next.ServeHTTP(w, r) // a token, or nobody: the token middleware and the Authorizer decide
+	default:
+		g.serveWithCookie(w, r)
+	}
+}
+
+func (g sessionGate) serveWithCookie(w http.ResponseWriter, r *http.Request) {
+	session, ok := g.resume(w, r)
+	if !ok || !g.sameOrigin(w, r, session) {
+		return
+	}
+	g.next.ServeHTTP(w, r.WithContext(auth.WithPrincipal(r.Context(), session.Principal)))
+}
+
+// resume opens the request's session, or writes the refusal.
+func (g sessionGate) resume(w http.ResponseWriter, r *http.Request) (auth.Session, bool) {
+	session, err := g.sessions.Resume(r.Context(), cookieOf(r), auth.RemoteAddr(r))
+	switch {
+	case errors.Is(err, auth.ErrNoSession):
+		clearCookie(w)
+		writeProblem(w, r, problem.New(problem.Unauthenticated, "Sign in again: the session has ended."))
+	case err != nil:
+		writeProblem(w, r, err)
+	}
+	return session, err == nil
+}
+
+// sameOrigin checks a request that changes something against cross-site forgery: its origin, and the
+// CSRF value only a page of this origin can read.
+func (g sessionGate) sameOrigin(w http.ResponseWriter, r *http.Request, s auth.Session) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
+		return true
+	}
+	if g.origin.Check(r) == nil && s.ChecksCSRF(r.Header.Get(csrfHeader)) {
+		return true
+	}
+	writeProblem(w, r, problem.New(problem.Forbidden, "The request lacks the session's CSRF token or comes from another site."))
+	return false
+}
+
+func (g sessionGate) serveSession(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodPost:
+		g.signIn(w, r)
+	case http.MethodGet, http.MethodHead:
+		if session, ok := g.require(w, r); ok {
+			writeJSON(w, viewOf(session))
+		}
+	case http.MethodDelete:
+		g.signOut(w, r)
+	default:
+		writeProblem(w, r, problem.New(problem.NotFound, "No such route."))
+	}
+}
+
+// require is resume for a route that needs a session.
+func (g sessionGate) require(w http.ResponseWriter, r *http.Request) (auth.Session, bool) {
+	if cookieOf(r) == "" {
+		writeProblem(w, r, problem.New(problem.Unauthenticated, ""))
+		return auth.Session{}, false
+	}
+	return g.resume(w, r)
+}
+
+func (g sessionGate) signIn(w http.ResponseWriter, r *http.Request) {
+	// A form on another site can send neither this content type without a preflight nor this origin.
+	if g.origin.Check(r) != nil || r.Header.Get("Content-Type") != "application/json" {
+		writeProblem(w, r, problem.New(problem.Forbidden, "Sign in from the admin."))
+		return
+	}
+	var body struct {
+		Token string `json:"token"`
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSignInBody)).Decode(&body) != nil {
+		writeProblem(w, r, problem.New(problem.MalformedRequest, `Send {"token": "…"}.`))
+		return
+	}
+	secret, session, err := g.sessions.SignIn(r.Context(), body.Token, auth.RemoteAddr(r))
+	var limited auth.RateLimitError
+	switch {
+	case errors.As(err, &limited):
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(limited.RetryAfter.Seconds()))))
+		writeProblem(w, r, problem.New(problem.RateLimited, "Too many failed sign-ins. Try again later."))
+	case errors.Is(err, auth.ErrInvalidToken):
+		writeProblem(w, r, problem.New(problem.Unauthenticated, "This token does not open the admin."))
+	case err != nil:
+		writeProblem(w, r, err)
+	default:
+		http.SetCookie(w, cookie(secret, int(time.Until(session.ExpiresAt).Seconds())))
+		writeJSON(w, viewOf(session))
+	}
+}
+
+func (g sessionGate) signOut(w http.ResponseWriter, r *http.Request) {
+	session, ok := g.require(w, r)
+	if !ok || !g.sameOrigin(w, r, session) {
+		return
+	}
+	if err := g.sessions.SignOut(r.Context(), cookieOf(r), session); err != nil {
+		writeProblem(w, r, err)
+		return
+	}
+	clearCookie(w)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func cookieOf(r *http.Request) string {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+func cookie(value string, maxAge int) *http.Cookie {
+	return &http.Cookie{Name: sessionCookie, Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
+}
+
+func clearCookie(w http.ResponseWriter) { http.SetCookie(w, cookie("", -1)) }
+
+func writeJSON(w http.ResponseWriter, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(body)
+}
