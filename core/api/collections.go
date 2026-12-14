@@ -7,6 +7,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/model"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -60,6 +61,8 @@ type Collection struct {
 	Sort          string          `json:"sort" doc:"date, manual or tree."`
 	SchemaVersion int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
 	Schema        json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
+	Model         *model.Model    `json:"model,omitempty" doc:"The fields of the current schema, field sets included, without those hidden from you (single collection only)."`
+	Definition    *model.Model    `json:"definition,omitempty" doc:"The model as written, to edit it; for whoever manages the schema (single collection only)."`
 	ReadOnly      []string        `json:"read_only_fields,omitempty" doc:"Fields you may read but not write (single collection only)."`
 	CanPublish    bool            `json:"can_publish,omitempty" doc:"You may publish its entries, your own at least (single collection only)."`
 	CreatedAt     time.Time       `json:"created_at"`
@@ -130,10 +133,18 @@ func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*Co
 	out := &CollectionOutput{Body: collectionOf(c)}
 	// Hidden fields do not exist for the caller (ADR 0013). Whoever manages the schema gets all of it:
 	// a redacted one, sent back, would drop them.
+	definition, err := h.content.Definition(ctx, handle)
+	if err != nil {
+		return nil, Problem(ctx, err)
+	}
 	out.Body.Schema = rev.Schema
 	if h.authz.Authorize(ctx, manageSchema) != nil {
 		out.Body.Schema = content.VisibleSchema(ctx, handle, rev.Schema)
+		definition.Fields = definition.Fields.Without(content.HiddenFields(ctx, handle))
+	} else {
+		out.Body.Definition = &definition.Source
 	}
+	out.Body.Model = &definition.Fields
 	out.Body.ReadOnly = content.ReadOnlyFields(ctx, handle)
 	out.Body.CanPublish = h.authz.Authorize(ctx, entriesPermission(handle, capability.Publish)) == nil
 	return out, nil
@@ -147,7 +158,8 @@ type CreateCollectionInput struct {
 		URLPattern string          `json:"url_pattern,omitempty"`
 		Icon       string          `json:"icon,omitempty"`
 		Sort       string          `json:"sort,omitempty" doc:"date (default), manual or tree."`
-		Schema     json.RawMessage `json:"schema" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1."`
+		Schema     json.RawMessage `json:"schema,omitempty" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model."`
+		Model      *model.Model    `json:"model,omitempty" doc:"The fields as a content model, compiled into the schema."`
 	}
 }
 
@@ -158,7 +170,15 @@ func (h *Handlers) CreateCollection(ctx context.Context, in *CreateCollectionInp
 	}
 	b := in.Body
 	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort)}
-	if _, err := h.content.CreateCollection(ctx, c, b.Schema); err != nil {
+	schema := b.Schema
+	if b.Model != nil {
+		compiled, err := h.content.CompileModel(ctx, *b.Model)
+		if err != nil {
+			return nil, Problem(ctx, err)
+		}
+		schema = compiled
+	}
+	if _, err := h.content.CreateCollection(ctx, c, schema); err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return h.collectionWithSchema(ctx, b.Handle)
@@ -215,18 +235,27 @@ func (h *Handlers) DeleteCollection(ctx context.Context, in *CollectionPath) (*s
 type ReviseSchemaInput struct {
 	CollectionPath
 	Body struct {
-		BasedOn int             `json:"based_on" doc:"Schema version the change was made from; a stale version is a 409."`
-		Schema  json.RawMessage `json:"schema" doc:"The new JSON Schema 2020-12."`
+		BasedOn    int                 `json:"based_on" doc:"Schema version the change was made from; a stale version is a 409."`
+		Schema     json.RawMessage     `json:"schema" doc:"The new JSON Schema 2020-12."`
+		Migrations []content.Migration `json:"migrations,omitempty" doc:"What becomes of the stored data the change would lose."`
 	}
 }
 
-// ReviseSchema publishes a new schema version (F-CONT-09). Existing entries keep their version.
+// ReviseSchema publishes a new schema version (F-CONT-09). Entries no migration rewrites keep their
+// version; a change that would lose stored data is a 409.
 func (h *Handlers) ReviseSchema(ctx context.Context, in *ReviseSchemaInput) (*CollectionOutput, error) {
+	return h.changeSchema(ctx, in.Collection, func() (content.SchemaRevision, error) {
+		return h.content.ReviseSchema(ctx, in.Collection, in.Body.BasedOn, in.Body.Schema, in.Body.Migrations...)
+	})
+}
+
+// changeSchema authorizes a change of schema, makes it and returns the collection after it.
+func (h *Handlers) changeSchema(ctx context.Context, collection string, change func() (content.SchemaRevision, error)) (*CollectionOutput, error) {
 	if err := h.authorize(ctx, manageSchema); err != nil {
 		return nil, err
 	}
-	if _, err := h.content.ReviseSchema(ctx, in.Collection, in.Body.BasedOn, in.Body.Schema); err != nil {
+	if _, err := change(); err != nil {
 		return nil, Problem(ctx, err)
 	}
-	return h.collectionWithSchema(ctx, in.Collection)
+	return h.collectionWithSchema(ctx, collection)
 }
