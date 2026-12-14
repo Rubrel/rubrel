@@ -105,6 +105,9 @@ func (c *Catalog) describe(ctx context.Context, handle string, r rules) (collect
 		return collectionInfo{}, err
 	}
 	schema, err := r.schema(revision.Schema)
+	if err == nil && !r.hidden(content.SEOField) {
+		schema = content.SchemaWithSEO(schema)
+	}
 	return collectionInfo{
 		Handle: col.Handle, Name: col.Name, ToolPrefix: Prefix(col.Handle),
 		SchemaVersion: revision.Version, Schema: schema, ReadOnlyFields: r.readOnly(),

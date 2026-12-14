@@ -67,6 +67,32 @@ func validateData(schema compiledSchema, data json.RawMessage) error {
 	return merged(schema.validator.Validate(rest), under("/"+SEOField, seoSchema.Validate(seo)))
 }
 
+// SchemaWithSEO is a collection's JSON Schema with the SEO field that validateData accepts next to it,
+// for whoever is told what an entry's data may hold. A collection that declares its own property of
+// that name, and a schema that is not an object, are returned as they are.
+func SchemaWithSEO(schema json.RawMessage) json.RawMessage {
+	var root, properties map[string]json.RawMessage
+	if json.Unmarshal(schema, &root) != nil || root == nil {
+		return schema
+	}
+	_ = json.Unmarshal(root["properties"], &properties) // a schema without properties declares none
+	if _, own := properties[SEOField]; own {
+		return schema
+	}
+	if properties == nil {
+		properties = map[string]json.RawMessage{}
+	}
+	var field map[string]json.RawMessage
+	_ = json.Unmarshal(seoSchemaJSON, &field) // compiled above, so it decodes
+	// Inside another schema they would name a document of its own.
+	delete(field, "$schema")
+	delete(field, "$id")
+	properties[SEOField], _ = json.Marshal(field) // decoded values always encode
+	root["properties"], _ = json.Marshal(properties)
+	out, _ := json.Marshal(root)
+	return out
+}
+
 // under puts the paths of a validation error below prefix.
 func under(prefix string, err error) error {
 	var invalid *validation.Error
