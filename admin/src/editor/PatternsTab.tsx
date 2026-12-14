@@ -37,11 +37,12 @@ export default function PatternsTab(props: {
   insert: (pattern: Pattern) => void;
   onEscape: () => void;
 }) {
-  const { registry, theme } = props;
+  const { registry, theme, styles } = props;
+  const patterns = registry.patterns();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
-  const categories = patternGroups(registry.patterns()).map((group) => group.label);
-  const found = filterPatterns(registry.patterns(), query).filter(
+  const categories = patternGroups(patterns).map((group) => group.label);
+  const found = filterPatterns(patterns, query).filter(
     (pattern) => category === null || pattern.category === category,
   );
   const groups = patternGroups(found).map((group) => ({
@@ -51,7 +52,7 @@ export default function PatternsTab(props: {
       key: pattern.name,
       choose: () => props.insert(pattern),
       preview: theme && (
-        <Preview content={pattern.content} registry={registry} theme={theme} styles={props.styles} />
+        <Preview content={pattern.content} registry={registry} theme={theme} styles={styles} />
       ),
     })),
   }));
@@ -60,7 +61,6 @@ export default function PatternsTab(props: {
       label={t("editor.inserter.patterns")}
       empty={t("editor.inserter.noPatterns")}
       variant="card"
-      autoFocus={false}
       groups={groups}
       query={query}
       onQuery={setQuery}

@@ -1,5 +1,4 @@
-import { Command as Cmdk } from "cmdk";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState, type KeyboardEvent } from "react";
 import { Modal } from "../../editor/Modal";
 import { useLoad } from "../load";
 import {
@@ -14,7 +13,7 @@ import {
 import { s } from "./messages";
 import type { ToolsProps } from "./Tools";
 
-// Spec: F-RECH-01, ADR 0056: search and actions across the admin, on shadcn's Command (cmdk).
+// Spec: F-RECH-01, ADR 0056: search and actions across the admin.
 
 // The content matching what is typed, asked for after a pause; a late answer to an older word is dropped.
 function useContent(typed: string, search: (typed: string) => Promise<Found>) {
@@ -41,17 +40,93 @@ function useContent(typed: string, search: (typed: string) => Promise<Found>) {
   };
 }
 
-function Group(props: { title: string; commands: Command[]; onRun: (command: Command) => void }) {
-  if (props.commands.length === 0) return null;
+type Group = { title: string; commands: Command[] };
+
+// A search box driving a grouped listbox (WAI-ARIA combobox): the focus stays in the box, the arrows
+// move the active option, round the ends, and Enter runs it. Escape is the dialog's.
+function Combobox(props: {
+  typed: string;
+  onTyped: (typed: string) => void;
+  groups: Group[];
+  onRun: (command: Command) => void;
+  onClose: () => void;
+}) {
+  const id = useId();
+  const [active, setActive] = useState(0);
+  const commands = props.groups.flatMap((group) => group.commands);
+  const current = Math.max(0, Math.min(active, commands.length - 1));
+  const optionId = (index: number) => `${id}-${index}`;
+  useEffect(() => {
+    document.getElementById(`${id}-${current}`)?.scrollIntoView({ block: "nearest" });
+  }, [id, current]);
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (step && commands.length) {
+      event.preventDefault();
+      setActive((current + step + commands.length) % commands.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const command = commands[current];
+      if (command) props.onRun(command);
+    }
+  };
+  let index = 0;
   return (
-    <Cmdk.Group heading={props.title}>
-      {props.commands.map((command) => (
-        <Cmdk.Item key={command.id} value={command.id} onSelect={() => props.onRun(command)}>
-          <span>{command.label}</span>
-          {command.hint && <span className="shell-hint">{command.hint}</span>}
-        </Cmdk.Item>
-      ))}
-    </Cmdk.Group>
+    <>
+      <div className="shell-palette-head">
+        <input
+          type="text"
+          role="combobox"
+          aria-label={s("palette.input")}
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls={`${id}-list`}
+          aria-activedescendant={commands.length ? optionId(current) : undefined}
+          className="shell-input"
+          placeholder={s("palette.input")}
+          autoComplete="off"
+          spellCheck={false}
+          value={props.typed}
+          onChange={(event) => {
+            props.onTyped(event.target.value);
+            setActive(0);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <button type="button" className="admin-button" onClick={props.onClose}>
+          {s("palette.close")}
+        </button>
+      </div>
+      <div id={`${id}-list`} role="listbox" aria-label={s("palette.label")} className="shell-list">
+        {props.groups.map((group) =>
+          group.commands.length === 0 ? null : (
+            <div key={group.title} role="group" aria-label={group.title}>
+              <div aria-hidden="true" className="shell-heading">
+                {group.title}
+              </div>
+              {group.commands.map((command) => {
+                const at = index++;
+                return (
+                  <div
+                    key={command.id}
+                    id={optionId(at)}
+                    role="option"
+                    aria-selected={at === current}
+                    className="shell-option"
+                    onPointerMove={() => setActive(at)}
+                    onClick={() => props.onRun(command)}
+                  >
+                    <span>{command.label}</span>
+                    {command.hint && <span className="shell-hint">{command.hint}</span>}
+                  </div>
+                );
+              })}
+            </div>
+          ),
+        )}
+      </div>
+    </>
   );
 }
 
@@ -76,25 +151,18 @@ export default function Palette(props: Props) {
   };
   return (
     <Modal className="shell-palette" label={s("palette.label")} onClose={props.onClose}>
-      <Cmdk label={s("palette.input")} shouldFilter={false} loop>
-        <div className="shell-palette-head">
-          <Cmdk.Input
-            className="shell-input"
-            placeholder={s("palette.input")}
-            value={typed}
-            onValueChange={setTyped}
-          />
-          <button type="button" className="admin-button" onClick={props.onClose}>
-            {s("palette.close")}
-          </button>
-        </div>
-        <Cmdk.List className="shell-list" label={s("palette.label")}>
-          {!busy && <Cmdk.Empty className="shell-empty">{s("palette.empty")}</Cmdk.Empty>}
-          <Group title={s("palette.content")} commands={found.results} onRun={run} />
-          <Group title={s("palette.go")} commands={go} onRun={run} />
-          <Group title={s("palette.actions")} commands={actions} onRun={run} />
-        </Cmdk.List>
-      </Cmdk>
+      <Combobox
+        typed={typed}
+        onTyped={setTyped}
+        groups={[
+          { title: s("palette.content"), commands: found.results },
+          { title: s("palette.go"), commands: go },
+          { title: s("palette.actions"), commands: actions },
+        ]}
+        onRun={run}
+        onClose={props.onClose}
+      />
+      {!busy && count === 0 && <p className="shell-empty">{s("palette.empty")}</p>}
       <p role="status" className="shell-status">
         {busy ? s("palette.searching") : typed ? s("palette.found", { count }) : ""}
         {(found.failed || !!load.error) && ` ${s("palette.failed")}`}

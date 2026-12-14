@@ -60,14 +60,14 @@
   padding: var(--space-2);
 }
 
-.shell-list [cmdk-group-heading] {
+.shell-heading {
   padding: var(--space-2) var(--space-3) var(--space-1);
   font-size: var(--text-caption);
   font-weight: 500;
   color: var(--muted-foreground);
 }
 
-.shell-list [cmdk-item] {
+.shell-option {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
@@ -79,7 +79,7 @@
   border-radius: var(--radius);
 }
 
-.shell-list [cmdk-item][data-selected="true"] {
+.shell-option[aria-selected="true"] {
   background: var(--accent);
   color: var(--accent-foreground);
   outline: 2px solid var(--ring);

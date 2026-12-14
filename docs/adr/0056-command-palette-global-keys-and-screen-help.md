@@ -28,14 +28,16 @@ gives the admin that registry, and nothing is exposed to it yet except the publi
 - **Help.** Each screen has a short text under the key `help.<screen>`, shown with the keyboard
   shortcuts (`Mod-/` or `Shift-Alt-h`), the keys named for the platform. In the editor's text the same
   chords open the editor's own sheet.
-- **cmdk.** The palette uses `Command` of cmdk (MIT), the component shadcn/ui builds on, in a native
-  dialog. It is a chunk of its own, fetched on first use.
+- **No cmdk, for now.** ADR 0028 and the design system name shadcn `Command` (cmdk). cmdk depends on
+  Radix Dialog, which brings `tslib`, under 0BSD: not on the licence allowlist, a protected file. The
+  palette is a small WAI-ARIA combobox in a native dialog instead. Adding 0BSD to the allowlist (it is
+  as permissive as ISC) would let cmdk replace it.
 
 ## Consequences
 
 - Content search costs one request per collection, and finds text in titles only. A global search route
   (and the hybrid search of F-RECH-02) replaces it when it exists.
-- cmdk brings Radix Dialog, which is not used: the palette chunk is about 17 kB (brotli).
+- The palette matches labels by the words typed, without the fuzzy ranking cmdk would give.
 - On screens under 24rem the editor's top bar has no palette button; the way back leads to a screen
   that has one.
 - The help texts are in the admin. F-AIDE-02 (modules and site overrides) will serve them from the

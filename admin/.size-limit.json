@@ -530,9 +530,9 @@
     "limit": "2 kB"
   },
   {
-    "name": "Admin command palette, with cmdk (lazy, fetched when first opened, brotli)",
+    "name": "Admin command palette (lazy, fetched when first opened, brotli)",
     "path": "dist/assets/Palette-*.js",
-    "limit": "17.5 kB"
+    "limit": "2.5 kB"
   },
   {
     "name": "Admin contextual help of a screen (lazy, fetched when opened, brotli)",

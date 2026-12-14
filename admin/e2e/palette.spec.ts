@@ -31,6 +31,19 @@ test("F-RECH-01: content, screens and actions are reached from the keyboard", as
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Harbour notes");
 });
 
+test("F-RECH-01: the arrows move through the results, round the ends", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("option", { name: "Open Articles" })).toBeVisible();
+  const selected = page.getByRole("option", { selected: true });
+  await expect(selected).toHaveText("Collections");
+  await page.keyboard.press("ArrowUp");
+  await expect(selected).toHaveText("Sign out");
+  await expect(selected).toBeInViewport();
+  await page.keyboard.press("ArrowDown");
+  await expect(selected).toHaveText("Collections");
+});
+
 test("F-RECH-01: a new entry's title takes the focus", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: /^Search/ }).click();

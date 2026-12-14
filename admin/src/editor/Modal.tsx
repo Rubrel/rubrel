@@ -13,7 +13,7 @@ export function Modal(props: {
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialog.current?.showModal();
-    // A field comes first: showModal would pick a focusable wrapper before it.
+    // A dialog with a field starts in it, not on whatever focusable comes first.
     dialog.current?.querySelector("input")?.focus();
     return () => previous?.focus();
   }, []);
