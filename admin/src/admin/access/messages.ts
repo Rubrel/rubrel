@@ -130,7 +130,7 @@ export const en = {
   "action.manage": "Manage",
   "resource.assets": "Media",
   "resource.users": "Users and roles",
-  "resource.settings": "Settings",
+  "resource.settings": "Settings, search, redirects",
   "resource.schema": "Collections and fields",
   "resource.extensions": "Extensions",
   "resource.agents": "Agents",

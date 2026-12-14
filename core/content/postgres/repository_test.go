@@ -9,7 +9,9 @@ import (
 
 	"github.com/rubrel/rubrel/core/audit"
 
+	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/permission"
 )
 
 // Integration tests of the PostgreSQL repository (F-CONT-01, F-CONT-09). They need
@@ -283,4 +285,46 @@ func revise(repo *Repository, collection string, basedOn int, schema json.RawMes
 		return content.SchemaRevision{}, err
 	}
 	return all[0], nil
+}
+
+// F-USR-01, F-USR-03: a change of the collections that cannot give its grants or cannot be audited
+// does not happen.
+func TestCollectionChangesAreAllOrNothing(t *testing.T) {
+	db := testDB(t)
+	repo := NewRepository(db)
+	ctx := t.Context()
+	newCollection(t, repo, "kept")
+	grant := []content.RoleGrant{{Role: "editor", Scope: permission.All,
+		Permission: capability.Permission{Resource: "entries", Qualifier: "new", Action: capability.Read}}}
+	line := audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.change"}
+	create := func(grants []content.RoleGrant) error {
+		_, err := repo.CreateCollection(ctx, content.Collection{Handle: "new", Name: "New"}, emptySchema, grants, line)
+		return err
+	}
+	drop := func(table string) {
+		if _, err := db.Exec(ctx, "ALTER TABLE "+table+" RENAME TO "+table+"_away"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	drop("audit_log")
+	if create(grant) == nil {
+		t.Error("created without its audit line")
+	}
+	if _, err := repo.UpdateCollection(ctx, content.Collection{Handle: "kept", Name: "Renamed"}, line); err == nil {
+		t.Error("updated without its audit line")
+	}
+	if repo.DeleteCollection(ctx, "kept", line) == nil {
+		t.Error("deleted without its audit line")
+	}
+	drop("permissions")
+	if create(grant) == nil {
+		t.Error("created without its grants")
+	}
+	if repo.DeleteCollection(ctx, "kept", line) == nil {
+		t.Error("deleted and left its grants")
+	}
+	all, err := repo.Collections(ctx)
+	if err != nil || len(all) != 1 || all[0].Name != "Name of kept" {
+		t.Fatalf("Collections() = %+v, %v; want the one, unchanged", all, err)
+	}
 }
