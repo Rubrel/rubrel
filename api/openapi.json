@@ -93,6 +93,10 @@
       "Collection": {
         "additionalProperties": false,
         "properties": {
+          "can_publish": {
+            "description": "You may publish its entries, your own at least (single collection only).",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -796,6 +800,32 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdateEntryInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The entry's fields, validated against the collection's current JSON Schema."
+          },
+          "locale": {
+            "description": "BCP 47 tag. Default: en on creation; absent on update keeps it.",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision the data was edited from: the update answers 409, and writes nothing, if the entry changed since. Absent replaces whatever is stored.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "slug": {
+            "description": "Lowercase slug, unique per collection and locale. Required on creation; absent on update keeps it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
         "type": "object"
       }
     }
@@ -1774,7 +1804,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EntryBody"
+                "$ref": "#/components/schemas/UpdateEntryInputBody"
               }
             }
           },

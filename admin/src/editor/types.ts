@@ -23,6 +23,8 @@ export type ThemeCanvas = {
 export type BlockEditorProps = {
   value: BlockDocument;
   onChange: (value: BlockDocument) => void;
+  // The text may be read and not changed, such as a field the actor's role may not write.
+  readOnly?: boolean;
   // Accessible name of the editing area.
   label: string;
   // Blocks available in this editor, core layout blocks and theme blocks included.

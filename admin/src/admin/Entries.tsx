@@ -98,6 +98,7 @@ function EntryTable({ listing }: { listing: Listing }) {
               </th>
               <td>
                 <StatusBadge status={entry.status} />
+                {entry.has_unpublished_changes && <span className="admin-data">{m("entries.online")}</span>}
               </td>
               <td>{entry.updated_at && date.format(new Date(entry.updated_at))}</td>
             </tr>

@@ -310,3 +310,26 @@ func TestFieldRulesOnTheAPI(t *testing.T) {
 	}
 	p.expect(p.admin, http.MethodPut, entry, `{"data": {"title": "Other"}}`, http.StatusForbidden)
 }
+
+// F-EDIT-04, ADR-0044: a save that names the revision it was edited from is not last-write-wins, and
+// the admin learns what it may offer: the state of a listed entry and whether it may publish.
+func TestASaveNamesTheRevisionItWasEditedFrom(t *testing.T) {
+	p := newPublisher(t, nil)
+	entry := p.create("a", "One")
+	p.expect(p.admin, http.MethodPut, entry, `{"revision": 1, "data": {"title": "Two"}}`, http.StatusOK)
+	p.expect(p.admin, http.MethodPut, entry, `{"revision": 1, "data": {"title": "Late"}}`, http.StatusConflict)
+	p.expect(p.admin, http.MethodPost, entry+"/publish", `{"revision": 2}`, http.StatusOK)
+	p.expect(p.admin, http.MethodPut, entry, `{"revision": 2, "data": {"title": "Three"}}`, http.StatusOK)
+
+	list := p.expect(p.admin, http.MethodGet, newsPath+"?fields=slug,status,title", "", http.StatusOK)["entries"].([]any)
+	listed := list[0].(map[string]any)
+	if listed["status"] != "published" || listed["has_unpublished_changes"] != true || titleOf(listed) != "Three" {
+		t.Errorf("listed = %v", listed)
+	}
+	collection := func(token string) map[string]any {
+		return p.expect(token, http.MethodGet, "/api/v1/collections/news", "", http.StatusOK)
+	}
+	if got := collection(p.admin); got["can_publish"] != true {
+		t.Errorf("collection of an administrator = %v", got)
+	}
+}

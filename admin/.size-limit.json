@@ -20,6 +20,41 @@
     "limit": "1.6 kB"
   },
   {
+    "name": "Admin entry session: saving from a revision, conflicts, workflow calls (lazy, fetched with an entry, brotli)",
+    "path": "dist/assets/entry-session-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin autosave, shared by the entry session and the revision comparison (lazy, brotli)",
+    "path": "dist/assets/autosave-*.js",
+    "limit": "0.5 kB"
+  },
+  {
+    "name": "Admin publication dialog and revision history (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/PublishDialog-*.js",
+    "limit": "2 kB"
+  },
+  {
+    "name": "Admin conflict notice (lazy, fetched on a conflicting save, brotli)",
+    "path": "dist/assets/ConflictNotice-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin comparison table and workflow words, shared by the dialog and the notice (lazy, brotli)",
+    "path": "dist/assets/workflow-*.js",
+    "limit": "1.45 kB"
+  },
+  {
+    "name": "Admin workflow stylesheet (lazy, brotli)",
+    "path": "dist/assets/workflow-*.css",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Demo theme editor setup, shared by the demo and the admin of a demo site (lazy, brotli)",
+    "path": "dist/assets/setup-*.js",
+    "limit": "1.35 kB"
+  },
+  {
     "name": "Editor interface and block registry, shared by the demo and the admin (lazy, brotli)",
     "path": "dist/assets/editor-*.js",
     "limit": "4.2 kB"

@@ -61,6 +61,7 @@ type Collection struct {
 	SchemaVersion int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
 	Schema        json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
 	ReadOnly      []string        `json:"read_only_fields,omitempty" doc:"Fields you may read but not write (single collection only)."`
+	CanPublish    bool            `json:"can_publish,omitempty" doc:"You may publish its entries, your own at least (single collection only)."`
 	CreatedAt     time.Time       `json:"created_at"`
 	UpdatedAt     time.Time       `json:"updated_at"`
 }
@@ -134,6 +135,7 @@ func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*Co
 		out.Body.Schema = content.VisibleSchema(ctx, handle, rev.Schema)
 	}
 	out.Body.ReadOnly = content.ReadOnlyFields(ctx, handle)
+	out.Body.CanPublish = h.authz.Authorize(ctx, entriesPermission(handle, capability.Publish)) == nil
 	return out, nil
 }
 

@@ -50,6 +50,8 @@ type site struct {
 	previewer *render.Previewer
 	// styles is the theme's block style configuration (ADR 0042), nil for a theme without a style file.
 	styles *render.Styles
+	// theme is the name in the theme's manifest.
+	theme string
 	// markdown writes block documents with the blocks of the core and of the theme.
 	markdown *markdown.Writer
 }
@@ -81,7 +83,7 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 		return site{}, err
 	}
 	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest, Styles: themeStyles}, Mode: render.Public, Markdown: writer, Cache: cache}
-	out := site{handler: pages, close: func() {}, styles: themeStyles}
+	out := site{handler: pages, close: func() {}, styles: themeStyles, theme: manifest.Name}
 	out.markdown = writer
 	switch {
 	case override == "debug" && development:

@@ -87,7 +87,11 @@ To revisit when Laravel Go routing lands.
   reverse proxy, every client shares the proxy's address until trusted forwarding headers exist.
 - `Secure` cookies need HTTPS. Chrome and Firefox also accept them on `http://localhost` and
   `http://127.0.0.1`; Safari does not.
-- The admin editor has the core blocks only. An entry that holds another block is not opened, so that
-  saving cannot drop it; theme blocks come once themes serve their admin assets.
-- Saving is last write wins: there is no lock or revision check yet (F-EDIT-04, F-EDIT-05).
+- Themes do not serve their admin code yet. The admin is built with the demo theme's: the session names
+  the active theme, and a site that runs `demo` gets its blocks, patterns, style file and stylesheets, the
+  files the public site serves (ADR 0047). Any other theme gets the core blocks, and an entry that holds
+  another block is not opened, so that saving cannot drop it.
+- Every save names the revision it was made from (ADR 0044). On a conflict the text stays on screen and
+  is not saved until the person keeps theirs or loads the other one, theirs then being kept in the history.
+  There is no lock: two people writing learn of each other at save time (F-EDIT-05).
 - Authentication, sessions and a migration are sensitive zones (AGENTS.md): human review required.

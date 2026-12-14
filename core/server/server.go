@@ -32,6 +32,8 @@ type Config struct {
 	Authorizer capability.Authorizer
 	// Sessions signs admin users in with a cookie (ADR 0046); nil has no sign-in.
 	Sessions *auth.Sessions
+	// Theme is the name of the active theme, "" without one; the admin's session names it.
+	Theme string
 	// Styles is the theme's style configuration; when set, writes are checked against it (ADR 0042).
 	Styles *styles.Config
 	// Site serves the theme's pages on every path outside the API; nil serves no pages (no theme, or
@@ -65,7 +67,7 @@ func Handler(cfg Config) http.Handler {
 		routes = cfg.Authenticate(routes)
 	}
 	if cfg.Sessions != nil {
-		routes = withSessions(routes, cfg.Sessions) // ahead of the token middleware
+		routes = withSessions(routes, cfg.Sessions, cfg.Theme) // ahead of the token middleware
 	}
 	if cfg.Site != nil {
 		routes = withSite(routes, cfg.Site)

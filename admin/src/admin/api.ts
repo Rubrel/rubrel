@@ -6,6 +6,8 @@ export const API = "/api/v1";
 export type Session = {
   user: { id: string; email: string; name: string };
   csrf_token: string;
+  // The active theme's name, absent without one.
+  theme?: string;
   permissions: { manage_schema: boolean; manage_styles: boolean };
 };
 
@@ -16,6 +18,8 @@ export type Collection = {
   icon?: string;
   sort: string;
   schema?: unknown;
+  read_only_fields?: string[];
+  can_publish?: boolean;
 };
 
 export type Entry = {
@@ -25,6 +29,12 @@ export type Entry = {
   status?: string;
   data?: Record<string, unknown>;
   updated_at?: string;
+  // Where the entry stands in the publication workflow (ADR 0044).
+  revision?: number;
+  published_revision?: number;
+  publish_at?: string;
+  unpublish_at?: string;
+  has_unpublished_changes?: boolean;
 };
 
 export type FieldProblem = { pointer: string; detail: string };

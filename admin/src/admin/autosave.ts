@@ -22,6 +22,7 @@ export function createAutosave<T>(initial: T, save: (value: T) => Promise<unknow
   let state: SaveState = { status: "saved" };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | undefined;
+  let held = false;
   const listeners = new Set<() => void>();
 
   const publish = (next: SaveState) => {
@@ -32,7 +33,7 @@ export function createAutosave<T>(initial: T, save: (value: T) => Promise<unknow
 
   // Saves until the server holds what is on screen, or a save fails.
   const run = async () => {
-    while (dirty()) {
+    while (!held && dirty()) {
       const value = latest;
       publish({ status: "saving" });
       try {
@@ -43,7 +44,7 @@ export function createAutosave<T>(initial: T, save: (value: T) => Promise<unknow
       }
       stored = canonical(value);
     }
-    publish({ status: "saved" });
+    if (!held) publish({ status: "saved" });
   };
 
   // True once nothing is left to save.
@@ -61,9 +62,18 @@ export function createAutosave<T>(initial: T, save: (value: T) => Promise<unknow
     change(value: T) {
       latest = value;
       clearTimeout(timer);
+      if (held) return;
       if (!dirty() && !running) return publish({ status: "saved" });
       if (!running) publish({ status: "unsaved" });
       timer = setTimeout(() => void flush(), AUTOSAVE_DELAY_MS);
+    },
+    // Stops saving, keeping what is typed, until a person has settled a conflict.
+    hold: () => void (held = true),
+    release: () => void (held = false),
+    // Gives the unsaved changes up.
+    discard() {
+      stored = canonical(latest);
+      publish({ status: "saved" });
     },
     dirty,
     value: () => latest,

@@ -34,7 +34,9 @@ type SessionView struct {
 		Email string `json:"email"`
 		Name  string `json:"name"`
 	} `json:"user"`
-	CSRF      string    `json:"csrf_token"`
+	CSRF string `json:"csrf_token"`
+	// Theme is the name of the active theme: the admin loads that theme's blocks and styles.
+	Theme     string    `json:"theme,omitempty"`
 	ExpiresAt time.Time `json:"expires_at"`
 	// Permissions decide what the admin offers; the API checks every request whatever they say.
 	Permissions struct {
@@ -43,8 +45,8 @@ type SessionView struct {
 	} `json:"permissions"`
 }
 
-func viewOf(s auth.Session) SessionView {
-	var v SessionView
+func (g sessionGate) viewOf(s auth.Session) SessionView {
+	v := SessionView{Theme: g.theme}
 	v.User.ID, v.User.Email, v.User.Name = s.Principal.UserID(), s.Email, s.Name
 	v.CSRF, v.ExpiresAt = s.CSRF, s.ExpiresAt
 	v.Permissions.ManageSchema = s.Principal.Allows(capability.Permission{Resource: "schema", Action: capability.Manage})
@@ -56,11 +58,12 @@ func viewOf(s auth.Session) SessionView {
 type sessionGate struct {
 	sessions *auth.Sessions
 	origin   *http.CrossOriginProtection
+	theme    string
 	next     http.Handler
 }
 
-func withSessions(next http.Handler, sessions *auth.Sessions) http.Handler {
-	return sessionGate{sessions: sessions, origin: http.NewCrossOriginProtection(), next: next}
+func withSessions(next http.Handler, sessions *auth.Sessions, theme string) http.Handler {
+	return sessionGate{sessions: sessions, theme: theme, origin: http.NewCrossOriginProtection(), next: next}
 }
 
 func (g sessionGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -114,7 +117,7 @@ func (g sessionGate) serveSession(w http.ResponseWriter, r *http.Request) {
 		g.signIn(w, r)
 	case http.MethodGet, http.MethodHead:
 		if session, ok := g.require(w, r); ok {
-			writeJSON(w, viewOf(session))
+			writeJSON(w, g.viewOf(session))
 		}
 	case http.MethodDelete:
 		g.signOut(w, r)
@@ -157,7 +160,7 @@ func (g sessionGate) signIn(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, err)
 	default:
 		http.SetCookie(w, cookie(secret, int(time.Until(session.ExpiresAt).Seconds())))
-		writeJSON(w, viewOf(session))
+		writeJSON(w, g.viewOf(session))
 	}
 }
 

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { createBlockRegistry, LazyBlockEditor, type BlockDocument, type PreviewLink } from "../editor";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { LazyBlockEditor, type BlockDocument, type PreviewLink } from "../editor";
 import { collectionPath, entryPath, request, type Collection, type Entry } from "./api";
-import { createAutosave, type Autosave } from "./autosave";
+import type { Autosave } from "./autosave";
+import type { createEntrySession, Draft, EntrySession } from "./entry-session";
 import { useLoad, messagesOf } from "./load";
 import { m } from "./messages";
 import { guardLeave, href } from "./router";
@@ -13,34 +14,40 @@ import {
   type EntrySchema,
   type ScalarField,
 } from "./schema";
+import { siteTheme, type SiteTheme } from "./site-theme";
 import { StatusBadge } from "./StatusBadge";
 import { Heading, Labelled, Pending, TextField } from "./ui";
 
 // Spec: F-EDIT-01, F-EDIT-04, F-EDIT-06, ADR-0037, ADR-0046: one entry, edited with the block editor,
 // saved as it is typed and previewed in the site's theme.
 
-// The core blocks. A theme's own blocks come to the admin once themes serve their admin assets; until
-// then an entry that holds one is not opened, so that saving cannot drop it.
-const registry = createBlockRegistry();
+// Publishing, history and the conflict notice are chunks of their own, fetched when first needed.
+const PublishDialog = lazy(() => import("./PublishDialog"));
+const ConflictNotice = lazy(() => import("./ConflictNotice"));
 
-type Draft = { slug: string; data: Record<string, unknown> };
-type Loaded = { collection: Collection; entry: Entry; shape: EntryShape };
+type Loaded = {
+  collection: Collection;
+  entry: Entry;
+  shape: EntryShape;
+  theme: SiteTheme;
+  // How an entry is saved and published, a chunk fetched with the entry.
+  open: typeof createEntrySession;
+};
 
-async function loadEntry(collection: string, id: string): Promise<Loaded> {
-  const [found, entry] = await Promise.all([
+async function loadEntry(collection: string, id: string, themeName?: string): Promise<Loaded> {
+  const [found, entry, theme, { createEntrySession: open }] = await Promise.all([
     request<Collection>("GET", collectionPath(collection)),
     request<Entry>("GET", entryPath(collection, id)),
+    siteTheme(themeName),
+    import("./entry-session"),
   ]);
-  return { collection: found, entry, shape: shapeOf(found.schema as EntrySchema) };
+  return { collection: found, entry, theme, open, shape: shapeOf(found.schema as EntrySchema) };
 }
 
-// The draft being edited, its autosave, and what makes leaving safe.
-function useDraft(collection: string, entry: Entry) {
-  const [autosave] = useState(() =>
-    createAutosave<Draft>({ slug: entry.slug ?? "", data: entry.data ?? {} }, (value) =>
-      request("PUT", entryPath(collection, entry.id), value),
-    ),
-  );
+// The entry being edited, its autosave, and what makes leaving safe.
+function useDraft({ collection, entry, open }: Loaded) {
+  const [session] = useState(() => open(collection.handle, entry, collection.read_only_fields));
+  const { autosave } = session;
   useEffect(() => {
     const unload = (event: BeforeUnloadEvent) => {
       if (autosave.dirty()) event.preventDefault();
@@ -58,32 +65,45 @@ function useDraft(collection: string, entry: Entry) {
   }, [autosave]);
   const change = (patch: Draft["data"], slug = autosave.value().slug) =>
     autosave.change({ slug, data: { ...autosave.value().data, ...patch } });
-  return { autosave, change };
+  return { session, autosave, change };
 }
 
 const useSaveState = (autosave: Autosave<Draft>) =>
   useSyncExternalStore(autosave.subscribe, autosave.state, autosave.state);
 
-// The top bar's end: the save state and the entry's status. The publish actions (F-EDIT-03) go here.
-function EntryActions({ autosave, status }: { autosave: Autosave<Draft>; status?: string }) {
-  const state = useSaveState(autosave);
+// The top bar's end: the save state, the entry's status and the way to publish it.
+function EntryActions({ session, onPublish }: { session: EntrySession; onPublish: () => void }) {
+  const state = useSaveState(session.autosave);
+  const { entry } = useSyncExternalStore(session.subscribe, session.view);
   return (
     <div className="admin-entry-actions">
       <span role="status" className="admin-save" data-state={state.status}>
         {m(`save.${state.status}`)}
       </span>
       {state.status === "failed" && (
-        <button type="button" className="admin-button" onClick={() => void autosave.flush()}>
+        <button type="button" className="admin-button" onClick={() => void session.autosave.flush()}>
           {m("save.retry")}
         </button>
       )}
-      <StatusBadge status={status} />
+      <StatusBadge status={entry.status} />
+      <button type="button" className="admin-button admin-primary" onClick={onPublish}>
+        {m("editor.publish")}
+      </button>
     </div>
   );
 }
 
-function SaveProblem({ autosave }: { autosave: Autosave<Draft> }) {
-  const state = useSaveState(autosave);
+// What stops the draft from being saved: someone else's save, or what the server refused.
+function SaveProblem({ session, onReload }: { session: EntrySession; onReload: () => void }) {
+  const state = useSaveState(session.autosave);
+  const { theirs } = useSyncExternalStore(session.subscribe, session.view);
+  if (theirs) {
+    return (
+      <Suspense>
+        <ConflictNotice session={session} theirs={theirs} onReload={onReload} />
+      </Suspense>
+    );
+  }
   if (state.status !== "failed") return null;
   return (
     <div role="alert" className="admin-problem">
@@ -94,7 +114,14 @@ function SaveProblem({ autosave }: { autosave: Autosave<Draft> }) {
   );
 }
 
-function ScalarControl(props: { field: ScalarField; initial: unknown; onValue: (value: unknown) => void }) {
+type ControlProps = {
+  field: ScalarField;
+  initial: unknown;
+  disabled: boolean;
+  onValue: (value: unknown) => void;
+};
+
+function ScalarControl(props: ControlProps) {
   const { field } = props;
   const [value, setValue] = useState(props.initial);
   const set = (raw: string | boolean) => {
@@ -104,8 +131,9 @@ function ScalarControl(props: { field: ScalarField; initial: unknown; onValue: (
   };
   return (
     <Labelled label={field.label} help={field.help}>
-      {(control) =>
-        field.kind === "boolean" ? (
+      {(labelled) => {
+        const control = { ...labelled, disabled: props.disabled };
+        return field.kind === "boolean" ? (
           <input
             {...control}
             type="checkbox"
@@ -135,16 +163,21 @@ function ScalarControl(props: { field: ScalarField; initial: unknown; onValue: (
             value={String(value ?? "")}
             onChange={(e) => set(e.target.value)}
           />
-        )
-      }
+        );
+      }}
     </Labelled>
   );
 }
 
-type FieldsProps = { shape: EntryShape; initial: Draft; change: ReturnType<typeof useDraft>["change"] };
+type FieldsProps = {
+  shape: EntryShape;
+  initial: Draft;
+  readOnly: string[];
+  change: ReturnType<typeof useDraft>["change"];
+};
 
 // The slug and the fields that are neither the title nor the document.
-function Fields({ shape, initial, change }: FieldsProps) {
+function Fields({ shape, initial, readOnly, change }: FieldsProps) {
   const [slug, setSlug] = useState(initial.slug);
   return (
     <details className="admin-fields" open={!shape.document}>
@@ -163,6 +196,7 @@ function Fields({ shape, initial, change }: FieldsProps) {
           key={field.key}
           field={field}
           initial={initial.data[field.key]}
+          disabled={readOnly.includes(field.key)}
           onValue={(value) => change({ [field.key]: value })}
         />
       ))}
@@ -180,10 +214,14 @@ function toContent(event: KeyboardEvent) {
   document.querySelector<HTMLElement>(".rubrel-editor")?.focus();
 }
 
-function Workspace({ loaded, canManageStyles }: { loaded: Loaded; canManageStyles: boolean }) {
-  const { collection, entry, shape } = loaded;
-  const { autosave, change } = useDraft(collection.handle, entry);
+type WorkspaceProps = { loaded: Loaded; canManageStyles: boolean; onReload: () => void };
+
+function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
+  const { collection, entry, shape, theme } = loaded;
+  const { session, autosave, change } = useDraft(loaded);
+  const [publishing, setPublishing] = useState(false);
   const [initial] = useState(() => autosave.value());
+  const readOnly = collection.read_only_fields ?? [];
   const titleKey = shape.title?.key;
   const [title, setTitle] = useState(() => String((titleKey && initial.data[titleKey]) ?? ""));
   const [unsupported, setUnsupported] = useState(false);
@@ -204,6 +242,7 @@ function Workspace({ loaded, canManageStyles }: { loaded: Loaded; canManageStyle
           aria-label={shape.title?.label}
           placeholder={shape.title?.label}
           value={title}
+          readOnly={readOnly.includes(titleKey)}
           onKeyDown={toContent}
           onChange={(event) => {
             setTitle(event.target.value);
@@ -211,11 +250,25 @@ function Workspace({ loaded, canManageStyles }: { loaded: Loaded; canManageStyle
           }}
         />
       )}
-      <Fields shape={shape} initial={initial} change={change} />
-      <SaveProblem autosave={autosave} />
+      <Fields shape={shape} initial={initial} readOnly={readOnly} change={change} />
+      {shape.document && readOnly.includes(shape.document) && (
+        <p className="admin-help">{m("editor.readOnly")}</p>
+      )}
+      <SaveProblem session={session} onReload={onReload} />
     </div>
   );
   const heading = title || entry.slug || m("entries.untitled");
+  const actions = <EntryActions session={session} onPublish={() => setPublishing(true)} />;
+  const dialog = publishing && (
+    <Suspense>
+      <PublishDialog
+        session={session}
+        canPublish={!!collection.can_publish}
+        onClose={() => setPublishing(false)}
+        onReload={onReload}
+      />
+    </Suspense>
+  );
   if (unsupported || !shape.document) {
     return (
       <main className="admin-plain">
@@ -227,8 +280,9 @@ function Workspace({ loaded, canManageStyles }: { loaded: Loaded; canManageStyle
           </p>
         ) : (
           <>
-            <EntryActions autosave={autosave} status={entry.status} />
+            {actions}
             {header}
+            {dialog}
           </>
         )}
       </main>
@@ -251,24 +305,34 @@ function Workspace({ loaded, canManageStyles }: { loaded: Loaded; canManageStyle
           if (touched.current) change({ [documentKey]: value });
         }}
         onContentError={() => setUnsupported(true)}
+        readOnly={readOnly.includes(documentKey)}
         label={m("schema.content")}
-        registry={registry}
+        registry={theme.registry}
+        loadStyles={theme.loadStyles}
+        loadTheme={theme.loadTheme}
         title={heading}
         back={back}
         header={header}
-        actions={<EntryActions autosave={autosave} status={entry.status} />}
+        actions={actions}
         canManageStyles={canManageStyles}
         preview={async () => {
           if (!(await autosave.flush())) throw new Error("the draft is not saved");
-          return request<PreviewLink>("POST", `${entryPath(collection.handle, entry.id)}/preview`);
+          return request<PreviewLink>("POST", `${session.path}/preview`);
         }}
       />
+      {dialog}
     </main>
   );
 }
 
-export default function EntryEditor(props: { collection: string; id: string; canManageStyles: boolean }) {
-  const load = useLoad(`${props.collection}/${props.id}`, () => loadEntry(props.collection, props.id));
+type Props = { collection: string; id: string; theme?: string; canManageStyles: boolean };
+
+export default function EntryEditor(props: Props) {
+  // A new attempt opens the entry afresh, after a restore or a conflict.
+  const [attempt, setAttempt] = useState(0);
+  const load = useLoad(`${props.collection}/${props.id}/${attempt}`, () =>
+    loadEntry(props.collection, props.id, props.theme),
+  );
   if (!load.data) {
     return (
       <main className="admin-plain">
@@ -277,5 +341,11 @@ export default function EntryEditor(props: { collection: string; id: string; can
       </main>
     );
   }
-  return <Workspace loaded={load.data} canManageStyles={props.canManageStyles} />;
+  return (
+    <Workspace
+      loaded={load.data}
+      canManageStyles={props.canManageStyles}
+      onReload={() => setAttempt((n) => n + 1)}
+    />
+  );
 }

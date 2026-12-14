@@ -95,7 +95,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err != nil {
 		return server.Config{}, nil, err
 	}
-	cfg.Site, cfg.Checks = pages.handler, pages.checks
+	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, pages.checks, pages.theme
 	cfg.Admin = adminui.Handler(adminui.Files())
 	attachSessions(&cfg, db)
 	attachStyles(&cfg, pages)

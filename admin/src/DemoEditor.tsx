@@ -1,18 +1,12 @@
 import { use, useState } from "react";
-import { registerDemoTheme } from "./demo-theme";
+import { demoEditorTheme } from "./demo-theme/setup";
 import { createBlockRegistry, LazyBlockEditor, type BlockDocument, type PreviewMint } from "./editor";
 import { t } from "./i18n";
 
 // The block registry, the theme's blocks and patterns load with the editor, not with the admin
 // entry: a screen without an editor does not pay for them.
 const registry = createBlockRegistry();
-registerDemoTheme(registry);
-
-// The theme's style file loads on demand, in a chunk of its own, once the editor is idle.
-const loadStyles = () => import("../../themes/demo/styles.json").then((module) => module.default);
-
-// The theme's block components and stylesheet load with the editor's canvas code, in their own chunk.
-const loadTheme = () => import("./demo-theme/canvas").then((module) => module.demoCanvas());
+const theme = demoEditorTheme(registry);
 
 const initialDocument: BlockDocument = {
   type: "doc",
@@ -56,8 +50,8 @@ export default function DemoEditor() {
       label={t("editor.label")}
       registry={registry}
       title={t("app.demoTitle")}
-      loadStyles={loadStyles}
-      loadTheme={loadTheme}
+      loadStyles={theme.loadStyles}
+      loadTheme={theme.loadTheme}
       canManageStyles={canManage()}
       preview={mint}
     />

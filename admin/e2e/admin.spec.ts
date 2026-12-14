@@ -1,17 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { ARTICLES, doc, entryOf, fakeApi } from "./admin-api";
+import { noSeriousViolation } from "./axe";
 
 // Spec: F-CONT-01, F-EDIT-01, F-EDIT-04, F-EDIT-06, F-USR-01, ADR-0046: the admin at /admin/.
-
-async function noSeriousViolation(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .exclude("iframe")
-    .analyze();
-  const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
-}
 
 const screens = [
   { name: "sign-in", hash: "", signedIn: false, ready: "API token" },

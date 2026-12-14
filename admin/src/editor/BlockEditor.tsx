@@ -118,6 +118,22 @@ const pageAttributes = (label: string, themed: boolean): Record<string, string> 
   ...(themed ? { "data-theme": "light" } : {}),
 });
 
+// Text that may only be read offers nothing that would change it.
+const panelsFor = (readOnly?: boolean) => (readOnly ? [] : PANELS);
+
+type ToolsProps = Parameters<typeof BlockToolbar>[0] & { onBrowseAll: () => void };
+
+// What changes the page from within it: the block and text toolbars and the + under the last block.
+function EditingTools({ editor, registry, actions, onBrowseAll }: ToolsProps) {
+  return (
+    <>
+      <Appender editor={editor} registry={registry} onBrowseAll={onBrowseAll} />
+      <BlockToolbar editor={editor} registry={registry} actions={actions} />
+      <FormatToolbar editor={editor} registry={registry} />
+    </>
+  );
+}
+
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
 // top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
@@ -136,6 +152,7 @@ export default function BlockEditor({
   header,
   actions: hostActions,
   onContentError,
+  readOnly,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -177,6 +194,7 @@ export default function BlockEditor({
     {
       extensions,
       content: value as JSONContent,
+      editable: !readOnly,
       immediatelyRender: false,
       editorProps: {
         attributes: pageAttributes(label, loadTheme !== undefined),
@@ -254,7 +272,7 @@ export default function BlockEditor({
         <topBar.default
           editor={editor}
           registry={registry}
-          panels={PANELS}
+          panels={panelsFor(readOnly)}
           open={open}
           panelId={panelId}
           onToggle={toggle}
@@ -294,11 +312,14 @@ export default function BlockEditor({
           <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
             {header}
             <EditorContent editor={editor} className="rubrel-editor-frame" />
-            {editor && (
-              <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />
+            {editor && !readOnly && (
+              <EditingTools
+                editor={editor}
+                registry={registry}
+                actions={actions}
+                onBrowseAll={() => setOpen("inserter")}
+              />
             )}
-            {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
-            {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
         {editor &&

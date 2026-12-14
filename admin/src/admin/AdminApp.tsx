@@ -167,6 +167,7 @@ export default function AdminApp() {
             key={route.id}
             collection={route.collection}
             id={route.id}
+            theme={session.theme}
             canManageStyles={session.permissions.manage_styles}
           />
         </Suspense>

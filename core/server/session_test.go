@@ -42,6 +42,7 @@ func newAdminSite(t *testing.T) *adminSite {
 			Authenticate: server.Authentication(tokens),
 			Authorizer:   server.Authorizer(),
 			Sessions:     auth.NewSessions(tokens, store),
+			Theme:        "demo",
 		})}
 }
 
@@ -90,7 +91,7 @@ func TestSessionsOnTheServer(t *testing.T) {
 		cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" || cookie.MaxAge <= 0 || cookie.Domain != "" {
 		t.Fatalf("cookie = %+v", cookie)
 	}
-	if view.User.Email != "admin@example.com" || !view.Permissions.ManageSchema || !view.Permissions.ManageStyles || view.CSRF == "" {
+	if view.User.Email != "admin@example.com" || !view.Permissions.ManageSchema || !view.Permissions.ManageStyles || view.CSRF == "" || view.Theme != "demo" {
 		t.Fatalf("view = %+v", view)
 	}
 	editorCookie, editorView := s.signIn(s.editor)

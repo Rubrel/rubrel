@@ -52,6 +52,12 @@ export const en = {
   "entries.more": "Load more",
   "status.draft": "Draft",
   "status.published": "Published",
+  "status.in_review": "In review",
+  "status.scheduled": "Scheduled",
+  "status.archived": "Archived",
+  "entries.online": "Online, with changes not published",
+  "editor.publish": "Publish",
+  "editor.readOnly": "Your role may read this content but not change it.",
   "editor.back": "Back to {collection}",
   "editor.details": "Entry fields",
   "editor.unsupported":

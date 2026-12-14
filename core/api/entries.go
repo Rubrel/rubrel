@@ -27,8 +27,8 @@ type Entry struct {
 	Publication
 }
 
-// Publication is where an entry stands in the publication workflow (ADR 0044). Without a sparse
-// fieldset only.
+// Publication is where an entry stands in the publication workflow (ADR 0044). With a sparse fieldset,
+// only when it names status.
 type Publication struct {
 	Revision           int        `json:"revision,omitempty" doc:"Revision of the data returned."`
 	PublishedRevision  int        `json:"published_revision,omitempty" doc:"Revision the public sees; absent while the entry is offline."`
@@ -49,6 +49,8 @@ func entryOf(e content.Entry, fields content.Fields) Entry {
 	out := Entry{ID: e.ID, Data: e.Data}
 	if fields.Includes("collection") { // only without a sparse fieldset
 		out.Collection, out.SchemaVersion = e.Collection, e.SchemaVersion
+	}
+	if fields.Includes("status") {
 		out.Publication = Publication{
 			Revision: e.Revision, PublishedRevision: e.Publication.PublishedRevision, PublishedAt: e.Publication.PublishedAt,
 			PublishAt: e.Publication.PublishAt, UnpublishAt: e.Publication.UnpublishAt, UnpublishedChanges: e.HasUnpublishedChanges(),
@@ -222,7 +224,10 @@ func (h *Handlers) CreateEntry(ctx context.Context, in *CreateEntryInput) (*Entr
 // UpdateEntryInput replaces an entry's data.
 type UpdateEntryInput struct {
 	EntryPath
-	Body EntryBody
+	Body struct {
+		EntryBody
+		Revision int `json:"revision,omitempty" minimum:"1" doc:"The revision the data was edited from: the update answers 409, and writes nothing, if the entry changed since. Absent replaces whatever is stored."`
+	}
 }
 
 // UpdateEntry replaces an entry's data, validated against the collection's current schema.
@@ -240,7 +245,8 @@ func (h *Handlers) UpdateEntry(ctx context.Context, in *UpdateEntryInput) (*Entr
 	if err := h.checkStyles(ctx, stored.Data, in.Body.Data); err != nil {
 		return nil, err
 	}
-	e, err := h.content.UpdateEntry(ctx, content.Entry{Collection: in.Collection, ID: in.ID, Slug: in.Body.Slug, Locale: in.Body.Locale, Data: in.Body.Data})
+	e, err := h.content.UpdateEntryIf(ctx, content.Entry{Collection: in.Collection, ID: in.ID, Slug: in.Body.Slug, Locale: in.Body.Locale, Data: in.Body.Data},
+		content.Expect{Revision: in.Body.Revision})
 	if err != nil {
 		return nil, Problem(ctx, err)
 	}
