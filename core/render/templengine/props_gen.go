@@ -154,6 +154,58 @@ var DetailsBlock = Block{Name: "details", Title: "Details", Render: func(in Inpu
 	return Generic("details", "Details", DecodeDetailsProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
+// FileProps are the props of the "file" block, with their defaults filled in.
+type FileProps struct {
+	Asset string // asset
+	Label string // label
+}
+
+// DecodeFileProps reads a "file" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeFileProps(attrs map[string]any) FileProps {
+	return FileProps{
+		Asset: DecodeString(attrs, "asset", ""),
+		Label: DecodeString(attrs, "label", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p FileProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-asset": p.Asset,
+		"data-label": p.Label,
+	}
+}
+
+// FileBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var FileBlock = Block{Name: "file", Title: "File", Render: func(in Input) templ.Component {
+	return Generic("file", "File", DecodeFileProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// GalleryProps are the props of the "gallery" block, with their defaults filled in.
+type GalleryProps struct {
+}
+
+// DecodeGalleryProps reads a "gallery" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeGalleryProps(attrs map[string]any) GalleryProps {
+	return GalleryProps{}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p GalleryProps) Attributes() templ.Attributes {
+	return templ.Attributes{}
+}
+
+// GalleryBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var GalleryBlock = Block{Name: "gallery", Title: "Gallery", Render: func(in Input) templ.Component {
+	return Generic("gallery", "Gallery", DecodeGalleryProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
 // GroupProps are the props of the "group" block, with their defaults filled in.
 type GroupProps struct {
 }
@@ -174,6 +226,45 @@ func (p GroupProps) Attributes() templ.Attributes {
 // theme gives it a component.
 var GroupBlock = Block{Name: "group", Title: "Group", Render: func(in Input) templ.Component {
 	return Generic("group", "Group", DecodeGroupProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// ImageProps are the props of the "image" block, with their defaults filled in.
+type ImageProps struct {
+	Asset      string // asset
+	Alt        string // alt
+	Decorative bool   // decorative
+	Caption    string // caption
+	Ratio      string // ratio
+}
+
+// DecodeImageProps reads a "image" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeImageProps(attrs map[string]any) ImageProps {
+	return ImageProps{
+		Asset:      DecodeString(attrs, "asset", ""),
+		Alt:        DecodeString(attrs, "alt", ""),
+		Decorative: DecodeBool(attrs, "decorative", false),
+		Caption:    DecodeString(attrs, "caption", ""),
+		Ratio:      DecodeString(attrs, "ratio", "original"),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p ImageProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-asset":      p.Asset,
+		"data-alt":        p.Alt,
+		"data-decorative": strconv.FormatBool(p.Decorative),
+		"data-caption":    p.Caption,
+		"data-ratio":      p.Ratio,
+	}
+}
+
+// ImageBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var ImageBlock = Block{Name: "image", Title: "Image", Render: func(in Input) templ.Component {
+	return Generic("image", "Image", DecodeImageProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
 // SectionProps are the props of the "section" block, with their defaults filled in.

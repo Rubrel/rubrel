@@ -9,6 +9,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/validation"
 )
 
 // The publication workflow (F-EDIT-03, ADR 0044). The status describes where the working copy stands;
@@ -203,6 +204,18 @@ func backToDraft(action, from, refusal string) step {
 	}}
 }
 
+// publishable refuses to put online, now or later, images that say nothing to those who cannot see
+// them (F-MED-03). Saving a draft is never refused.
+func publishable(st step, e Entry) error {
+	if st.action != publish.action && st.action != schedule.action {
+		return nil
+	}
+	if err := validation.Alternatives(e.Data); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalid, err)
+	}
+	return nil
+}
+
 // Submit sends a draft to review.
 func (s *Service) Submit(ctx context.Context, collection, id string, t Transition) (Entry, error) {
 	return s.transition(ctx, collection, id, submit, t)
@@ -262,6 +275,9 @@ func (s *Service) transition(ctx context.Context, collection, id string, st step
 		}
 		if t.Revision != 0 && t.Revision != e.Revision {
 			return e, audit.Event{}, refuse("the entry is at revision %d, not %d: read it again", e.Revision, t.Revision)
+		}
+		if err := publishable(st, e); err != nil {
+			return e, audit.Event{}, err
 		}
 		if err := st.apply(&e, t, s.now()); err != nil {
 			return e, audit.Event{}, err

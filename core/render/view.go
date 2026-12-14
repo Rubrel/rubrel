@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/rubrel/rubrel/core/content"
 )
@@ -58,6 +59,11 @@ type Builder struct {
 	// Assets are the theme's declared stylesheets and fonts (ADR 0047), linked by Go in every page's
 	// head, whatever the engine; nil for a theme that declares none.
 	Assets *Assets
+	// Media resolves what image and file blocks show (ADR 0049). Nil, they show nothing.
+	Media MediaSource
+	// MediaOrigins are the origins pages load those files from, besides their own: the content
+	// security policy allows them.
+	MediaOrigins []string
 }
 
 // Request is what the view builder needs to know about a request.
@@ -127,7 +133,7 @@ func (b *Builder) entryPage(ctx context.Context, built *Built, handle string, pa
 	built.Tags.Add("entry:" + entry.ID)
 	built.View.Template = template
 	built.View.Locale = entry.Locale
-	return true, b.showEntry(&built.View, entry, pattern.Path(entry))
+	return true, b.showEntry(ctx, built, entry, pattern.Path(entry))
 }
 
 // ForEntry resolves the view of a known entry, whatever its status: the preview of a draft. The entry
@@ -154,7 +160,7 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
 		}
 		built.View.Template = template
-		if err := b.showEntry(&built.View, e, pattern.Path(e)); err != nil {
+		if err := b.showEntry(ctx, &built, e, pattern.Path(e)); err != nil {
 			return built, err
 		}
 		return built, nil
@@ -218,17 +224,30 @@ func (b *Builder) entry(ctx context.Context, collection string, params map[strin
 
 // showEntry puts an entry in the view, with the styles of its blocks resolved (ADR 0042): the page's
 // public and preview forms go through here, so they print the same classes.
-func (b *Builder) showEntry(v *View, e content.Entry, url string) error {
+func (b *Builder) showEntry(ctx context.Context, built *Built, e content.Entry, url string) error {
+	v := &built.View
 	v.Entry = entryView(e, url)
 	fields, custom, err := b.Styles.Resolve(v.Entry.Fields)
 	if err != nil {
 		return fmt.Errorf("resolve the styles of entry %s: %w", e.ID, err)
+	}
+	fields, assets, err := ResolveMedia(ctx, b.Media, fields)
+	if err != nil {
+		return fmt.Errorf("resolve the files of entry %s: %w", e.ID, err)
+	}
+	for _, id := range assets {
+		built.Tags.Add("asset:" + id)
 	}
 	v.Entry.Fields = fields
 	if v.Styles != nil {
 		v.Styles.Custom = custom
 	}
 	return nil
+}
+
+// imageSources is the img-src of a page's content security policy.
+func (b *Builder) imageSources() string {
+	return strings.Join(append([]string{"'self'", "data:"}, b.MediaOrigins...), " ")
 }
 
 // stylesView is what every page of the theme shares: its stylesheet.

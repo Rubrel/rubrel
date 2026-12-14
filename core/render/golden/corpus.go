@@ -2,6 +2,7 @@ package golden
 
 import (
 	"bytes"
+	gocontext "context"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -97,9 +98,30 @@ func resolveStyles(repo fs.FS, cases []Case) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", cases[i].Name, err)
 		}
+		if fields, _, err = render.ResolveMedia(gocontext.Background(), corpusMedia{}, fields); err != nil {
+			return fmt.Errorf("%s: %w", cases[i].Name, err)
+		}
 		v.Entry.Fields, v.Styles.Custom = fields, custom
 	}
 	return nil
+}
+
+// corpusMedia is the media library of the corpus: one photograph with other formats, one document.
+type corpusMedia struct{}
+
+func (corpusMedia) Media(_ gocontext.Context, id, ratio string) (render.Media, bool, error) {
+	switch id {
+	case "11111111-1111-1111-1111-111111111111":
+		src := "/media/" + id + "/1280-" + ratio
+		return render.Media{
+			Image: true, Src: src, Srcset: src + " 640w, " + src + "&w=1280 1280w", Sizes: "100vw",
+			Width: 1280, Height: 720, Alt: `The file's "own" text`,
+			Sources: []render.MediaFormat{{Type: "image/avif", Srcset: src + ".avif 1280w"}},
+		}, true, nil
+	case "22222222-2222-2222-2222-222222222222":
+		return render.Media{Src: "/media/" + id + "/file/r.pdf", Filename: "r<1>.pdf", Detail: "PDF, 1.2 MB"}, true, nil
+	}
+	return render.Media{}, false, nil
 }
 
 // readJSON reads a file; strict refuses fields the types do not know (the corpus is ours, the Markdown

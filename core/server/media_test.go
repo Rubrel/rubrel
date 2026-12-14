@@ -8,9 +8,11 @@ import (
 	"testing"
 
 	"github.com/rubrel/rubrel/core/api"
+	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/media"
+	"github.com/rubrel/rubrel/core/media/imgproxy"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
 )
@@ -58,5 +60,42 @@ func TestUploadsBelongToTheirActor(t *testing.T) {
 	signedIn := req.WithContext(auth.WithPrincipal(req.Context(), principal))
 	if actor, err := server.UploadAuthorizer(api.AllowAll{})(signedIn); err != nil || actor != "u1" {
 		t.Errorf("signed in: actor %q, %v", actor, err)
+	}
+}
+
+// Spec: F-MED-03, ADR-0049: what pages show of a file.
+func TestPageSourceGivesPicturesAndDownloads(t *testing.T) {
+	repo := media.NewMemoryRepository()
+	svc, err := media.NewService(repo, nil, media.DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, a := range []media.Asset{
+		{ID: "i", Filename: "a.jpg", MIMEType: "image/jpeg", Width: 2000, Height: 1000, Alt: "A"},
+		{ID: "f", Filename: "r.pdf", MIMEType: "application/pdf", Size: 1_234_567},
+	} {
+		created, err := repo.Create(t.Context(), a, audit.Event{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, created.ID)
+	}
+	signer, err := imgproxy.New(imgproxy.Config{BaseURL: "http://i.test", Key: "aa", Salt: "bb", Source: "local:///"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := (&server.Library{Service: svc, Delivery: media.NewDelivery("", signer)}).PageSource()
+	picture, found, err := source.Media(t.Context(), ids[0], "square")
+	if err != nil || !found || !picture.Image || picture.Alt != "A" || picture.Sizes == "" || len(picture.Sources) != 2 ||
+		picture.Width != 1000 || picture.Height != 1000 {
+		t.Errorf("image = %+v, %v, %v", picture, found, err)
+	}
+	file, found, err := source.Media(t.Context(), ids[1], "")
+	if err != nil || !found || file.Image || file.Detail != "PDF, 1.2 MB" || file.Filename != "r.pdf" {
+		t.Errorf("file = %+v, %v, %v", file, found, err)
+	}
+	if _, found, err := source.Media(t.Context(), "gone", ""); found || err != nil {
+		t.Errorf("a missing file: %v, %v", found, err)
 	}
 }

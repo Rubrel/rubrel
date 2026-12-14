@@ -51,6 +51,16 @@ installs, without imgproxy or object storage (F-MED-01..06). Uploaded files are 
 - **Media addresses are public.** A file is reachable by whoever holds its address (a random UUID), whether or not
   an entry that shows it is published.
 
+### In pages
+
+- Core blocks `image`, `file` and `gallery` hold only the file's ID and their own words. Go's view builder resolves
+  the addresses, sizes and formats under the node's `media` key (stripped from stored content first, like classes),
+  and both engines only print them. Pages carry the tag `asset:<id>`, purged when the file changes.
+- A missing file prints nothing. A library that cannot be read fails the page rather than caching it without its
+  pictures.
+- **An image needs an alternative text or the decorative mark to be published or scheduled.** Drafts are saved as
+  they are.
+
 ### Storage
 
 Originals and renditions live under `RUBREL_MEDIA_DIR` behind `media.Storage`. S3-compatible storage is a second

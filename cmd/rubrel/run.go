@@ -110,6 +110,10 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err == nil {
 		closeMedia, err = attachMedia(ctx, &cfg, library, db, cache)
 	}
+	if err == nil && library != nil && pages.previewer != nil {
+		// Pages and previews share the builder: both show the files, and allow their origins.
+		pages.previewer.Builder.Media, pages.previewer.Builder.MediaOrigins = cfg.Media.PageSource(), library.origins
+	}
 	if err == nil {
 		err = attachMCP(&cfg, getenv, db, pages, open)
 	}

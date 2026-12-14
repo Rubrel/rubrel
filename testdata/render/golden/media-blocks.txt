@@ -1,0 +1,61 @@
+status: 200
+title: Media
+---
+<main>
+  <article class="rubrel-content">
+    <h1>
+      "Media"
+    </h1>
+    <figure class="rubrel-block rubrel-block-image" data-block="image" data-id="i1">
+      <picture>
+        <source sizes="100vw" srcset="/media/11111111-1111-1111-1111-111111111111/1280-wide.avif 1280w" type="image/avif">
+        <img alt="A harbour &lt;at&gt; dawn" decoding="async" height="720" loading="lazy" sizes="100vw" src="/media/11111111-1111-1111-1111-111111111111/1280-wide" srcset="/media/11111111-1111-1111-1111-111111111111/1280-wide 640w, /media/11111111-1111-1111-1111-111111111111/1280-wide&amp;w=1280 1280w" width="1280">
+      </picture>
+      <figcaption>
+        "Boats &amp; \"masts\""
+      </figcaption>
+    </figure>
+    <figure class="rubrel-block rubrel-block-image" data-block="image" data-id="i2">
+      <picture>
+        <source sizes="100vw" srcset="/media/11111111-1111-1111-1111-111111111111/1280-.avif 1280w" type="image/avif">
+        <img alt decoding="async" height="720" loading="lazy" sizes="100vw" src="/media/11111111-1111-1111-1111-111111111111/1280-" srcset="/media/11111111-1111-1111-1111-111111111111/1280- 640w, /media/11111111-1111-1111-1111-111111111111/1280-&amp;w=1280 1280w" width="1280">
+      </picture>
+    </figure>
+    <figure class="rubrel-block rubrel-block-image" data-block="image" data-id="i3">
+      <picture>
+        <source sizes="100vw" srcset="/media/11111111-1111-1111-1111-111111111111/1280-.avif 1280w" type="image/avif">
+        <img alt="The file's &quot;own&quot; text" decoding="async" height="720" loading="lazy" sizes="100vw" src="/media/11111111-1111-1111-1111-111111111111/1280-" srcset="/media/11111111-1111-1111-1111-111111111111/1280- 640w, /media/11111111-1111-1111-1111-111111111111/1280-&amp;w=1280 1280w" width="1280">
+      </picture>
+    </figure>
+    <div class="rubrel-block rubrel-block-file" data-block="file" data-id="f1">
+      <a download href="/media/22222222-2222-2222-2222-222222222222/file/r.pdf">
+        "The &lt;report&gt;"
+      </a>
+      <span>
+        "PDF, 1.2 MB"
+      </span>
+    </div>
+    <div class="rubrel-block rubrel-block-file" data-block="file" data-id="f2">
+      <a download href="/media/22222222-2222-2222-2222-222222222222/file/r.pdf">
+        "r&lt;1&gt;.pdf"
+      </a>
+      <span>
+        "PDF, 1.2 MB"
+      </span>
+    </div>
+    <div class="rubrel-block rubrel-block-gallery" data-block="gallery" data-id="g1">
+      <figure class="rubrel-block rubrel-block-image" data-block="image" data-id="i7">
+        <picture>
+          <source sizes="100vw" srcset="/media/11111111-1111-1111-1111-111111111111/1280-square.avif 1280w" type="image/avif">
+          <img alt="One" decoding="async" height="720" loading="lazy" sizes="100vw" src="/media/11111111-1111-1111-1111-111111111111/1280-square" srcset="/media/11111111-1111-1111-1111-111111111111/1280-square 640w, /media/11111111-1111-1111-1111-111111111111/1280-square&amp;w=1280 1280w" width="1280">
+        </picture>
+      </figure>
+      <figure class="rubrel-block rubrel-block-image" data-block="image" data-id="i8">
+        <picture>
+          <source sizes="100vw" srcset="/media/11111111-1111-1111-1111-111111111111/1280-.avif 1280w" type="image/avif">
+          <img alt="Two" decoding="async" height="720" loading="lazy" sizes="100vw" src="/media/11111111-1111-1111-1111-111111111111/1280-" srcset="/media/11111111-1111-1111-1111-111111111111/1280- 640w, /media/11111111-1111-1111-1111-111111111111/1280-&amp;w=1280 1280w" width="1280">
+        </picture>
+      </figure>
+    </div>
+  </article>
+</main>

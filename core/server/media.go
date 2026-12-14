@@ -2,12 +2,17 @@ package server
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/media"
+	"github.com/rubrel/rubrel/core/render"
 )
 
 // UploadPath is where the resumable upload endpoint is mounted, under the API so that the admin's
@@ -23,6 +28,51 @@ type Library struct {
 	// Files serves renditions and files under media.PublicPrefix, before authentication: the address
 	// of a file is what gives access to it.
 	Files http.Handler
+}
+
+// PageSource gives the view builder what image and file blocks show.
+func (l *Library) PageSource() render.MediaSource { return pageSource{l} }
+
+type pageSource struct{ library *Library }
+
+// pictureSizes tells browsers how wide an image of a page is shown: the reading column, or the screen.
+const pictureSizes = "(min-width: 42rem) 42rem, 100vw"
+
+func (p pageSource) Media(ctx context.Context, id, ratio string) (render.Media, bool, error) {
+	a, err := p.library.Service.Lookup(ctx, id)
+	if errors.Is(err, media.ErrNotFound) {
+		return render.Media{}, false, nil
+	}
+	if err != nil {
+		return render.Media{}, false, err
+	}
+	if !a.IsImage() {
+		return render.Media{Src: p.library.Delivery.Download(a), Filename: a.Filename, Detail: detailOf(a)}, true, nil
+	}
+	picture := p.library.Delivery.Picture(a, ratio)
+	out := render.Media{
+		Image: true, Src: picture.Src, Srcset: picture.Srcset, Width: picture.Width, Height: picture.Height, Alt: a.Alt,
+	}
+	if out.Srcset != "" || len(picture.Sources) > 0 {
+		out.Sizes = pictureSizes
+	}
+	for _, source := range picture.Sources {
+		out.Sources = append(out.Sources, render.MediaFormat(source))
+	}
+	return out, true, nil
+}
+
+// detailOf says what a download is, such as "PDF, 1.2 MB".
+func detailOf(a media.Asset) string {
+	_, kind, _ := strings.Cut(a.MIMEType, "/")
+	size, unit := float64(a.Size), "B"
+	for _, next := range []string{"KB", "MB", "GB"} {
+		if size < 1000 {
+			break
+		}
+		size, unit = size/1000, next
+	}
+	return fmt.Sprintf("%s, %s %s", strings.ToUpper(kind), strconv.FormatFloat(math.Round(size*10)/10, 'f', -1, 64), unit)
 }
 
 // localActor names who uploads when the API is open without authentication, in local development.

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/database/databasetest"
 	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/validation"
 )
 
 // The publication workflow (F-EDIT-03, F-EDIT-04, ADR 0044) on PostgreSQL, with the permissions of
@@ -706,4 +708,27 @@ func TestTheMigrationCanBeReverted(t *testing.T) {
 	if err := database.Migrate(t.Context(), f.db); err != nil {
 		t.Fatalf("Migrate() = %v", err)
 	}
+}
+
+// Spec: F-MED-03, ADR-0049: no image goes online, now or later, without an alternative.
+func TestAnImageWithoutAlternativeCannotBePublished(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	body := `{"title": "T", "body": {"type": "doc", "content": [{"type": "image", "attrs": {"asset": "a"%s}}]}}`
+	e, err := f.service.CreateEntry(ctx, content.Entry{Collection: "news", Slug: "img", Data: json.RawMessage(fmt.Sprintf(body, ""))})
+	if err != nil {
+		t.Fatalf("saving a draft is never refused: %v", err)
+	}
+	var invalid *validation.Error
+	_, err = f.service.Publish(ctx, "news", e.ID, content.Transition{})
+	if !errors.Is(err, content.ErrInvalid) || !errors.As(err, &invalid) || invalid.Fields[0].Path != "/data/body/content/0/attrs/alt" {
+		t.Fatalf("Publish() = %v", err)
+	}
+	if _, err := f.service.Schedule(ctx, "news", e.ID, content.Transition{PublishAt: f.now.Add(time.Hour)}); !errors.Is(err, content.ErrInvalid) {
+		t.Fatalf("Schedule() = %v", err)
+	}
+	if _, err := f.service.UpdateEntry(ctx, content.Entry{Collection: "news", ID: e.ID, Data: json.RawMessage(fmt.Sprintf(body, `, "decorative": true`))}); err != nil {
+		t.Fatal(err)
+	}
+	f.must(f.service.Publish(ctx, "news", e.ID, content.Transition{}))
 }

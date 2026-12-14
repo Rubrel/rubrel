@@ -571,3 +571,26 @@ func TestSanitizeFilename(t *testing.T) {
 		}
 	}
 }
+
+// Spec: F-MED-01, ADR-0049: the public side reads a file and its bytes without a permission, and the
+// service's clock is the one given.
+func TestPublicReadsAndClock(t *testing.T) {
+	f := newFixture(t, DefaultLimits())
+	img := ingestImage(t, f, 2, 2)
+	a, err := f.svc.Lookup(t.Context(), img.ID)
+	if err != nil || a.ID != img.ID {
+		t.Fatalf("Lookup() = %+v, %v", a, err)
+	}
+	r, err := f.svc.Original(t.Context(), a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc, err := NewService(NewMemoryRepository(), nil, DefaultLimits(), WithClock(func() time.Time { return at }))
+	if err != nil || !svc.now().Equal(at) {
+		t.Fatalf("WithClock: %v", err)
+	}
+}

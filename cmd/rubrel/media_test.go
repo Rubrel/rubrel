@@ -138,6 +138,79 @@ func TestUploadingServingAndDeletingAFile(t *testing.T) {
 	}
 }
 
+// Spec: F-MED-03, ADR-0049: an image placed in an entry is published with its sizes and alternative,
+// in the theme's page and in its Markdown.
+func TestAPublishedPageShowsItsImage(t *testing.T) {
+	databaseURL := testDatabaseURL(t)
+	db, err := postgres.Open(t.Context(), databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	if err := database.Migrate(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
+	cfg, closeSite, err := assemble(t.Context(), env(map[string]string{
+		mediaDirEnv: t.TempDir(), mediaURLEnv: "https://media.example.com",
+		themeDirEnv: "../../themes/demo", engineEnv: "templ",
+	}), db, "key", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeSite)
+	site := httptest.NewServer(server.Handler(cfg))
+	t.Cleanup(site.Close)
+	var printed bytes.Buffer
+	unique := strconv.FormatInt(time.Now().UnixNano(), 36)
+	if err := createAdmin(t.Context(), []string{"page-" + unique + "@example.com"}, env(map[string]string{databaseURLEnv: databaseURL}), &printed); err != nil {
+		t.Fatal(err)
+	}
+	p := &person{t: t, url: site.URL, token: strings.TrimSpace(printed.String())}
+	p.signInWithoutTheme()
+	var picture bytes.Buffer
+	if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 800, 400))); err != nil {
+		t.Fatal(err)
+	}
+	headers := map[string]string{"Cookie": p.cookie.Name + "=" + p.cookie.Value, "X-CSRF-Token": p.csrf,
+		"Tus-Resumable": "1.0.0", "Upload-Length": strconv.Itoa(picture.Len()),
+		"Upload-Metadata": "filename " + base64.StdEncoding.EncodeToString([]byte("sea.png"))}
+	location := p.tus(http.MethodPost, server.UploadPath, "", headers, http.StatusCreated).Get("Location")
+	delete(headers, "Upload-Length")
+	headers["Upload-Offset"], headers["Content-Type"] = "0", "application/offset+octet-stream"
+	id := p.tus(http.MethodPatch, location[strings.Index(location, server.UploadPath):], picture.String(), headers,
+		http.StatusNoContent).Get(tus.AssetHeader)
+
+	handle := "media" + unique
+	p.admin(http.MethodPost, "/collections", `{"handle": "`+handle+`", "name": "Media", "url_pattern": "/`+handle+`/{slug}",
+		"schema": {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "object"}}}}`, http.StatusCreated)
+	body := func(alt string) string {
+		return `{"title": "Sea", "body": {"type": "doc", "content": [{"type": "image", "attrs": {"asset": "` + id + `", "alt": "` + alt + `"}}]}}`
+	}
+	entry := p.admin(http.MethodPost, "/collections/"+handle+"/entries", `{"slug": "sea", "data": `+body("")+`}`, http.StatusCreated)
+	path := "/collections/" + handle + "/entries/" + entry["id"].(string)
+	p.admin(http.MethodPost, path+"/publish", `{"revision": 1}`, http.StatusUnprocessableEntity)
+	p.admin(http.MethodPut, path, `{"data": `+body("The sea")+`}`, http.StatusOK)
+	p.admin(http.MethodPost, path+"/publish", `{"revision": 2}`, http.StatusOK)
+
+	p.page("/"+handle+"/sea", http.StatusOK)
+	for _, want := range []string{`<img src="https://media.example.com/media/` + id + `/800/sea.png?v=`, `alt="The sea"`,
+		`width="800" height="400"`, `640w`} {
+		if !strings.Contains(p.lastRaw, want) {
+			t.Errorf("the page lacks %s: %s", want, p.lastRaw)
+		}
+	}
+	status, _, _ := p.send(http.MethodGet, "/"+handle+"/sea", "", map[string]string{"Accept": "text/markdown"})
+	if status != http.StatusOK || !strings.Contains(p.lastRaw, "![The sea](https://media.example.com/media/"+id) {
+		t.Errorf("markdown %d: %s", status, p.lastRaw)
+	}
+	// Deleting the file purges the page that shows it.
+	p.admin(http.MethodDelete, "/assets/"+id+"?force=true", "", http.StatusNoContent)
+	p.page("/"+handle+"/sea", http.StatusOK)
+	if strings.Contains(p.lastRaw, id) {
+		t.Errorf("the page still shows the deleted file: %s", p.lastRaw)
+	}
+}
+
 func TestAssembleRefusesAnUnusableMediaDirectory(t *testing.T) {
 	db, err := postgres.Open(t.Context(), testDatabaseURL(t))
 	if err != nil {

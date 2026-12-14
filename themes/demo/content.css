@@ -264,3 +264,27 @@ main {
 .rubrel-block-spacer[data-height="space-9"] {
   block-size: var(--rubrel-spacing-space-9, 4rem);
 }
+
+/* Media (ADR 0049). */
+:where(.rubrel-content) :where(img) {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+:where(.rubrel-content) figcaption {
+  margin-block-start: var(--rubrel-spacing-space-1, 0.25rem);
+  font-size: 0.875rem;
+}
+
+.rubrel-block-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: var(--rubrel-spacing-space-2, 0.5rem);
+  align-items: start;
+}
+
+.rubrel-block-file > span {
+  margin-inline-start: var(--rubrel-spacing-space-2, 0.5rem);
+  font-size: 0.875rem;
+}
