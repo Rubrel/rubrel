@@ -91,7 +91,7 @@ test("what is typed while the library closes is kept with the chosen image", asy
   await page.keyboard.press("Enter");
   await page.keyboard.type("/image");
   await page.getByRole("option", { name: "Image" }).first().click();
-  await page.getByRole("button", { name: "Choose image" }).click();
+  await page.getByRole("textbox", { name: "Content" }).getByRole("button", { name: "Choose image" }).click();
   // In one step with the choice, ahead of the dialog's close event, which is queued.
   await page.getByRole("dialog").getByRole("button", { name: "harbour.png" }).waitFor();
   await page.evaluate(() => {
