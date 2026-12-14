@@ -129,7 +129,7 @@ describe("transform of a styled text block", () => {
     const styled = () => {
       const block = list("bulletList", "one", "two");
       const values = { border: { width: "thin" }, color: { text: "ink" } };
-      return docOf({ ...block, attrs: { ...block.attrs, style: values, variant: "framed" } });
+      return docOf({ ...block, attrs: { ...block.attrs, style: values, variant: "tinted" } });
     };
     const quote = transformed(styled(), "one", "blockquote").doc.child(0);
     expect(quote.attrs.style).toEqual({ border: { width: "thin" }, color: { text: "ink" } });

@@ -57,7 +57,7 @@ Core blocks:
 
 Paragraphs, headings, lists and quotes are the editor's own nodes, with no block schema. They declare their supports in `core/blocks/schemas/native/`, which Go and the editor both read. A split with Enter keeps the styles on both halves (never the anchor); a heading's Enter at its end starts a bare paragraph. A list or a quote split in two keeps its look on both halves; without `styles.manage`, the new half drops the custom values and classes. A transform between paragraph, heading, list and quote keeps what the target supports; a block style belongs to its block type and is dropped.
 
-The demo theme's block styles for lists (Framed, Tinted) and quotes (Large, Tinted) are written with token values only, so the canvas, the published page and the thumbnails of the Styles section draw them the same way.
+The demo theme's block styles for lists and quotes (Plain, Tinted) are written with token values only, so the canvas, the published page and the thumbnails of the Styles section draw them the same way.
 
 The ad hoc style props move to the new model. They are not in production, so no data migration is needed:
 

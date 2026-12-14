@@ -10,7 +10,7 @@ title:
         </p>
       </li>
     </ul>
-    <ol class="rubrel-block-orderedList rubrel-style-framed" start="3">
+    <ol class="rubrel-block-orderedList rubrel-style-tinted" start="3">
       <li>
         <p>
           "Three"

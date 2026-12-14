@@ -208,6 +208,8 @@ export function SchemaForm(props: {
       {controls && <controls.TableControls editor={editor} />}
       {fieldsFor(schema)
         .filter((field) => !(rendered && field.property["x-rubrel-inline"]))
+        // A theme scale's choices have names only once the theme's styles are there: never the raw token.
+        .filter((field) => config || !field.property["x-rubrel-token"])
         .map((field) =>
           field.control === "asset" ? (
             <AssetButton key={`${selected.pos}-${field.key}`} editor={editor} selected={selected} />

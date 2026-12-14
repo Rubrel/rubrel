@@ -580,6 +580,19 @@ textarea.rubrel-input {
   max-inline-size: calc(100vw - var(--space-8));
 }
 
+/* On a phone the tools first get narrower (targets stay over 24 px) to fit one row. */
+@media (width < 30rem) {
+  .rubrel-block-toolbar {
+    gap: 0;
+  }
+
+  .rubrel-block-toolbar button:not([role^="menuitem"]) {
+    inline-size: auto;
+    min-inline-size: 1.75rem;
+    padding-inline: 0;
+  }
+}
+
 .rubrel-add-below {
   position: absolute;
   inset-block-start: 0;

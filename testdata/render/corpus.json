@@ -3023,7 +3023,7 @@
                   "type": "orderedList",
                   "attrs": {
                     "start": 3,
-                    "variant": "framed"
+                    "variant": "tinted"
                   },
                   "content": [
                     {
