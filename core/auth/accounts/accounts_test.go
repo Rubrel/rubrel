@@ -1,6 +1,7 @@
 package accounts_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/netip"
@@ -10,6 +11,7 @@ import (
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/auth/accounts"
+	"github.com/rubrel/rubrel/core/auth/passkeys"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/database"
@@ -448,4 +450,35 @@ func TestLastAdministratorWithoutAUsableToken(t *testing.T) {
 	f.ok(err)
 	err = f.store.SetDisabled(t.Context(), f.owner.Principal.UserID(), true, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "x"}})
 	want(t, err, permission.ErrLastAdmin)
+}
+
+// ADR 0052: passkeys are listed and removed like sessions, but removing one's own asks who one is, and
+// the last way in of a technical administrator stays.
+func TestPasskeys(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	owner := f.owner.Principal.UserID()
+	ed, editor, _ := f.person("ed@example.test", "editor")
+	add := func(user, credential string) string {
+		_, err := f.store.AddPasskey(ctx, passkeys.Passkey{UserID: user, Name: "Key", CredentialID: []byte(credential),
+			Credential: []byte(`{}`)}, [][]byte{bytes.Repeat([]byte{credential[0]}, 32)}, audit.New(ctx, f.owner.Principal.AuditActor(), "passkeys.add", user))
+		f.ok(err)
+		all, err := f.service.Passkeys(ctx, f.owner, user)
+		f.ok(err)
+		return all[len(all)-1].ID
+	}
+	mine, theirs := add(owner, "a"), add(ed, "b")
+	want(t, f.service.RemovePasskey(ctx, stale(f.owner), owner, mine), accounts.ErrReauth)
+	want(t, f.service.RemovePasskey(ctx, editor, owner, mine), permission.ErrForbidden)
+	_, err := f.service.Passkeys(ctx, editor, owner)
+	want(t, err, permission.ErrForbidden)
+	f.ok(f.service.RemovePasskey(ctx, f.owner, ed, theirs))
+	want(t, f.service.RemovePasskey(ctx, f.owner, ed, theirs), permission.ErrNotFound)
+	f.ok(f.service.RemovePasskey(ctx, f.owner, owner, mine))
+
+	// With no usable token, the passkey is the last way in.
+	mine = add(owner, "c")
+	_, err = f.db.Exec(ctx, `UPDATE api_tokens SET revoked_at = now()`)
+	f.ok(err)
+	want(t, f.service.RemovePasskey(ctx, f.owner, owner, mine), permission.ErrLastAdmin)
 }

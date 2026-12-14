@@ -176,12 +176,23 @@ func (s *Store) SetDisabled(ctx context.Context, id string, disabled bool, e aud
 	})
 }
 
+// redeemCode consumes a sign-in code or a recovery code. For an account that may not sign in it finds
+// no row, and the transaction keeps the code.
+const redeemCode = `WITH invited AS (DELETE FROM invitations WHERE hash = $1 AND expires_at > $2 RETURNING user_id),
+	recovered AS (DELETE FROM recovery_codes WHERE hash = $1 RETURNING user_id)
+	SELECT u.id::text, c.recovery
+	FROM (SELECT user_id, false AS recovery FROM invited UNION ALL SELECT user_id, true FROM recovered) c
+	JOIN users u ON u.id = c.user_id
+	WHERE u.disabled_at IS NULL AND NOT u.agent`
+
 // RedeemInvitation implements auth.SessionStore.
 func (s *Store) RedeemInvitation(ctx context.Context, codeHash []byte, now time.Time, t auth.Token, tokenHash []byte, e audit.Event) error {
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `DELETE FROM invitations i USING users u
-			WHERE u.id = i.user_id AND i.hash = $1 AND i.expires_at > $2 AND u.disabled_at IS NULL AND NOT u.agent
-			RETURNING u.id::text`, codeHash, now).Scan(&t.OwnerID)
+		var recovery bool
+		err := tx.QueryRow(ctx, redeemCode, codeHash, now).Scan(&t.OwnerID, &recovery)
+		if recovery {
+			e.Action = "accounts.recover"
+		}
 		if err != nil {
 			return err
 		}

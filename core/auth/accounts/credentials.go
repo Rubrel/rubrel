@@ -92,16 +92,8 @@ func (s *Service) RevokeToken(ctx context.Context, by auth.Session, id string) e
 }
 
 // OpenSessions lists the sessions of an account that still open.
-func (s *Service) OpenSessions(ctx context.Context, by auth.Session, userID string) (all []Session, err error) {
-	a, err := s.read(ctx, by, "sessions.list", userID)
-	if err != nil {
-		return nil, err
-	}
-	err = s.run(ctx, by, a, func() error {
-		all, err = s.Store.Sessions(ctx, userID, s.now())
-		return err
-	})
-	return all, err
+func (s *Service) OpenSessions(ctx context.Context, by auth.Session, userID string) ([]Session, error) {
+	return listed(ctx, s, by, "sessions.list", userID, func() ([]Session, error) { return s.Store.Sessions(ctx, userID, s.now()) })
 }
 
 // EndSession ends one session of an account.
@@ -128,6 +120,48 @@ func (s *Service) end(ctx context.Context, by auth.Session, name, userID string,
 		return s.manage(ctx, by, name, userID, do)
 	}
 	return do(audit.New(ctx, by.Principal.AuditActor(), name, userID))
+}
+
+// listed loads something of an account the caller may read.
+func listed[T any](ctx context.Context, s *Service, by auth.Session, name, userID string, load func() ([]T, error)) (all []T, err error) {
+	a, err := s.read(ctx, by, name, userID)
+	if err != nil {
+		return nil, err
+	}
+	err = s.run(ctx, by, a, func() error {
+		all, err = load()
+		return err
+	})
+	return all, err
+}
+
+// Passkey is a passkey as its list shows it.
+type Passkey struct {
+	ID         string
+	Name       string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}
+
+// Passkeys lists the passkeys of an account.
+func (s *Service) Passkeys(ctx context.Context, by auth.Session, userID string) ([]Passkey, error) {
+	return listed(ctx, s, by, "passkeys.list", userID, func() ([]Passkey, error) { return s.Store.Passkeys(ctx, userID) })
+}
+
+// RemovePasskey removes a passkey, one's own or of an account the caller covers: a credential change,
+// which asks for a fresh proof of identity.
+func (s *Service) RemovePasskey(ctx context.Context, by auth.Session, userID, passkeyID string) error {
+	do := func(e audit.Event) error {
+		e.Target = passkeyID
+		return s.Store.RemovePasskey(ctx, userID, passkeyID, e)
+	}
+	const name = "passkeys.remove"
+	if userID != by.Principal.UserID() {
+		return s.manage(ctx, by, name, userID, do)
+	}
+	return s.run(ctx, by, action{name: name, target: userID, sensitive: true}, func() error {
+		return do(audit.New(ctx, by.Principal.AuditActor(), name, userID))
+	})
 }
 
 // Line is one line of the audit log, with the name of its actor when it is still known.

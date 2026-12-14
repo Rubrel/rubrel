@@ -19,9 +19,9 @@ func (s *Store) CreateSession(ctx context.Context, n auth.NewSession, e audit.Ev
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO sessions
-				(hash, user_id, token_id, user_agent, address, created_at, last_seen_at, expires_at, reauthenticated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $6)`,
-			n.Hash, n.UserID, n.TokenID, n.UserAgent, address(n.Address), n.CreatedAt, n.ExpiresAt); err != nil {
+				(hash, user_id, token_id, passkey_id, user_agent, address, created_at, last_seen_at, expires_at, reauthenticated_at)
+			VALUES ($1, $2, nullif($3, '')::uuid, nullif($4, '')::uuid, $5, $6, $7, $7, $8, $7)`,
+			n.Hash, n.UserID, n.TokenID, n.PasskeyID, n.UserAgent, address(n.Address), n.CreatedAt, n.ExpiresAt); err != nil {
 			return err
 		}
 		return record(ctx, tx, e)
@@ -39,9 +39,11 @@ func (s *Store) Reauthenticated(ctx context.Context, sessionID string, at time.T
 	})
 }
 
+// A passkey session has no token: its credential is its owner alone.
 const selectSession = `SELECT s.id::text, s.reauthenticated_at, s.last_seen_at, s.expires_at, u.email, u.name,
-	t.id::text, t.kind, t.owner_id::text, t.restrictions, t.expires_at, t.revoked_at, u.disabled_at IS NOT NULL
-	FROM sessions s JOIN api_tokens t ON t.id = s.token_id JOIN users u ON u.id = t.owner_id
+	u.id::text, u.disabled_at IS NOT NULL, coalesce(t.id::text, ''), coalesce(t.kind, ''),
+	coalesce(t.restrictions, '{}'::jsonb), t.expires_at, t.revoked_at
+	FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN api_tokens t ON t.id = s.token_id
 	WHERE s.hash = $1`
 
 // Session implements auth.SessionStore.
@@ -50,7 +52,7 @@ func (s *Store) Session(ctx context.Context, hash []byte) (auth.SessionRecord, e
 	var expires, revoked *time.Time
 	c := &r.Credential
 	err := s.db.QueryRow(ctx, selectSession, hash).Scan(&r.ID, &r.ReauthenticatedAt, &r.LastSeenAt, &r.ExpiresAt, &r.Email, &r.Name,
-		&c.ID, &c.Kind, &c.OwnerID, &c.Restrictions, &expires, &revoked, &c.OwnerDisabled)
+		&c.OwnerID, &c.OwnerDisabled, &c.ID, &c.Kind, &c.Restrictions, &expires, &revoked)
 	c.ExpiresAt, c.RevokedAt = orZero(expires), orZero(revoked)
 	return r, translate(err, auth.ErrNotFound, auth.ErrInvalid)
 }

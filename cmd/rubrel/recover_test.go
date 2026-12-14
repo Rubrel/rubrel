@@ -38,7 +38,12 @@ func TestRecoverCommand(t *testing.T) {
 	}
 	defer db.Close()
 	cfg := serverConfig(db, "test-cursor-key", false)
-	attachSessions(&cfg, db)
+	if err := attachSessions(&cfg, db, "http://example.org"); err == nil {
+		t.Fatal("passkeys over plain http")
+	}
+	if err := attachSessions(&cfg, db, "http://localhost:8104"); err != nil {
+		t.Fatal(err)
+	}
 	h := server.Handler(cfg)
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/admin/users", nil)
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(out.String()))

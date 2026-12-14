@@ -129,6 +129,12 @@ func TestAdministrationOverHTTP(t *testing.T) {
 		t.Fatalf("me = %v", me)
 	}
 	ownID := me["account"].(map[string]any)["id"].(string)
+	if _, err := a.db.Exec(t.Context(), `INSERT INTO passkeys (user_id, credential_id, name, credential)
+		VALUES ($1, 'k', 'Key', '{}')`, ownID); err != nil {
+		t.Fatal(err)
+	}
+	keys := owner.do("GET", "/admin/users/me/passkeys", "", 200)["passkeys"].([]any)
+	owner.do("DELETE", "/admin/users/me/passkeys/"+keys[0].(map[string]any)["id"].(string), "", 204)
 
 	added := owner.do("POST", "/admin/users", `{"email":"ed@example.test","name":"Ed","roles":["editor"]}`, 200)
 	id := added["id"].(string)
@@ -251,7 +257,7 @@ func TestRedeemOverHTTP(t *testing.T) {
 	if got := send(`{"code":"x"}`, map[string]string{"Sec-Fetch-Site": "cross-site"}); got.status != 403 {
 		t.Fatalf("cross site = %d", got.status)
 	}
-	if got := send(`{"code":"x"}`, map[string]string{"Content-Type": "text/plain"}); got.status != 400 {
+	if got := send(`{"code":"x"}`, map[string]string{"Content-Type": "text/plain"}); got.status != 403 {
 		t.Fatalf("form = %d", got.status)
 	}
 	if got := send(`{"code":"rbi_nope"}`, nil); got.status != 401 {
@@ -300,6 +306,7 @@ func TestEveryRouteReportsAStoreFailure(t *testing.T) {
 		"GET me", "GET users", `POST users {"email":"a@b.test","name":"a","roles":["editor"]}`, "GET users/x",
 		"POST users/x/code", `PATCH users/x {"name":"a"}`, "POST users/x/disable", "POST users/x/enable",
 		"GET users/x/tokens", "GET users/x/sessions", "DELETE users/x/sessions/y", "DELETE users/x/sessions",
+		"GET users/x/passkeys", "DELETE users/x/passkeys/y",
 		"DELETE tokens/x", "GET roles", `POST roles {"handle":"a","name":"a"}`, `PUT roles/a {"name":"a"}`,
 		"DELETE roles/a", "GET audit",
 	} {

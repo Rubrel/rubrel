@@ -34,7 +34,7 @@ func each[T, V any](all []T, view func(T) V) []V {
 }
 
 // listing serves everything of one kind, under its name.
-func listing[T, V any](name string, all func(context.Context, auth.Session) ([]T, error), view func(T) V) signedIn {
+func listing[T, V any](name string, all func(context.Context, auth.Session) ([]T, error), view func(T) V) SignedIn {
 	return func(r *http.Request, by auth.Session) (any, error) {
 		found, err := all(r.Context(), by)
 		if err != nil {
@@ -82,7 +82,7 @@ func (h *handler) reauth(r *http.Request, by auth.Session) (any, error) {
 	var body struct {
 		Token string `json:"token"`
 	}
-	if err := read(r, &body); err != nil {
+	if err := Read(r, &body); err != nil {
 		return nil, err
 	}
 	err := h.sessions.Reauthenticate(r.Context(), by, body.Token, auth.RemoteAddr(r))
@@ -122,7 +122,7 @@ func (h *handler) addAccount(r *http.Request, by auth.Session) (any, error) {
 		Agent bool     `json:"agent"`
 		Roles []string `json:"roles"`
 	}
-	if err := read(r, &body); err != nil {
+	if err := Read(r, &body); err != nil {
 		return nil, err
 	}
 	id, code, err := h.accounts.Add(r.Context(), by, accounts.NewAccount{Email: body.Email, Name: body.Name, Agent: body.Agent, Roles: body.Roles})
@@ -145,7 +145,7 @@ func (h *handler) rename(r *http.Request, by auth.Session) (any, error) {
 	var body struct {
 		Name string `json:"name"`
 	}
-	if err := read(r, &body); err != nil {
+	if err := Read(r, &body); err != nil {
 		return nil, err
 	}
 	return nil, h.accounts.Rename(r.Context(), by, target(r, by), body.Name)
@@ -155,7 +155,7 @@ func (h *handler) setRoles(r *http.Request, by auth.Session) (any, error) {
 	var body struct {
 		Roles []string `json:"roles"`
 	}
-	if err := read(r, &body); err != nil {
+	if err := Read(r, &body); err != nil {
 		return nil, err
 	}
 	return nil, h.accounts.SetRoles(r.Context(), by, target(r, by), body.Roles)
@@ -205,7 +205,7 @@ func (h *handler) createToken(r *http.Request, by auth.Session) (any, error) {
 		Actions     []capability.Action `json:"actions"`
 		Networks    []netip.Prefix      `json:"networks"`
 	}
-	if err := read(r, &body); err != nil {
+	if err := Read(r, &body); err != nil {
 		return nil, err
 	}
 	t, secret, err := h.accounts.CreateToken(r.Context(), by, auth.NewToken{Kind: body.Kind, Name: body.Name, OwnerID: body.OwnerID,
@@ -260,6 +260,27 @@ func (h *handler) endSessions(r *http.Request, by auth.Session) (any, error) {
 	return nil, h.accounts.EndSessions(r.Context(), by, target(r, by))
 }
 
+type passkeyView struct {
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at"`
+}
+
+func (h *handler) passkeys(r *http.Request, by auth.Session) (any, error) {
+	all, err := h.accounts.Passkeys(r.Context(), by, target(r, by))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"passkeys": each(all, func(p accounts.Passkey) passkeyView {
+		return passkeyView{ID: p.ID, Name: p.Name, CreatedAt: p.CreatedAt, LastUsedAt: optional(p.LastUsedAt)}
+	})}, nil
+}
+
+func (h *handler) removePasskey(r *http.Request, by auth.Session) (any, error) {
+	return nil, h.accounts.RemovePasskey(r.Context(), by, target(r, by), r.PathValue("passkey"))
+}
+
 type grantView struct {
 	Permission string           `json:"permission"`
 	Scope      permission.Scope `json:"scope"`
@@ -303,7 +324,7 @@ func viewRole(r accounts.RoleSummary) roleView {
 // role reads a role from the request; the service validates it.
 func role(r *http.Request) (permission.Role, error) {
 	var body roleBody
-	if err := read(r, &body); err != nil {
+	if err := Read(r, &body); err != nil {
 		return permission.Role{}, err
 	}
 	out := permission.Role{Handle: body.Handle, Name: body.Name, ForAgents: body.ForAgents, Version: body.Version}

@@ -29,36 +29,51 @@ const ReauthHeader = "Rubrel-Reauthenticate"
 
 const maxBody = 64 << 10
 
+// Extension adds routes of the same two kinds: passkeys add theirs.
+type Extension struct {
+	SignedIn map[string]SignedIn
+	Public   map[string]Public
+}
+
 type handler struct {
 	accounts *accounts.Service
 	sessions *auth.Sessions
 	origin   *http.CrossOriginProtection
 }
 
-// signedIn serves one route for an open session: it returns the body to send, nil for none.
-type signedIn func(r *http.Request, by auth.Session) (any, error)
+// SignedIn serves one route for an open session: it returns the body to send, nil for none.
+type SignedIn func(r *http.Request, by auth.Session) (any, error)
+
+// Public serves one route to someone signing in, whose request came from this origin and carries JSON.
+// It may set a cookie; it returns the body to send, nil for none.
+type Public func(w http.ResponseWriter, r *http.Request) (any, error)
 
 // New returns the handler of both prefixes.
-func New(service *accounts.Service, sessions *auth.Sessions) http.Handler {
+func New(service *accounts.Service, sessions *auth.Sessions, extensions ...Extension) http.Handler {
 	h := &handler{accounts: service, sessions: sessions, origin: http.NewCrossOriginProtection()}
 	mux := http.NewServeMux()
-	for pattern, serve := range h.routes() {
-		mux.Handle(pattern, h.withSession(serve))
+	own := Extension{SignedIn: h.routes(), Public: map[string]Public{"POST " + PublicPrefix + "invitation": h.redeem}}
+	for _, e := range append(extensions, own) {
+		for pattern, serve := range e.SignedIn {
+			mux.Handle(pattern, h.withSession(serve))
+		}
+		for pattern, serve := range e.Public {
+			mux.Handle(pattern, h.public(serve))
+		}
 	}
-	mux.HandleFunc("POST "+PublicPrefix+"invitation", h.redeem)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		write(w, r, problem.New(problem.NotFound, "No such route."))
 	})
 	return mux
 }
 
-func (h *handler) routes() map[string]signedIn {
+func (h *handler) routes() map[string]SignedIn {
 	const (
 		users = AdminPrefix + "users"
 		user  = users + "/{id}"
 		roles = AdminPrefix + "roles"
 	)
-	return map[string]signedIn{
+	return map[string]SignedIn{
 		"GET " + AdminPrefix + "me":              h.me,
 		"POST " + AdminPrefix + "reauth":         h.reauth,
 		"GET " + users:                           listing("users", h.accounts.List, viewAccount),
@@ -73,6 +88,8 @@ func (h *handler) routes() map[string]signedIn {
 		"GET " + user + "/sessions":              h.openSessions,
 		"DELETE " + user + "/sessions":           h.endSessions,
 		"DELETE " + user + "/sessions/{session}": h.endSession,
+		"GET " + user + "/passkeys":              h.passkeys,
+		"DELETE " + user + "/passkeys/{passkey}": h.removePasskey,
 		"POST " + AdminPrefix + "tokens":         h.createToken,
 		"DELETE " + AdminPrefix + "tokens/{id}":  h.revokeToken,
 		"GET " + roles:                           listing("roles", h.accounts.AllRoles, viewRole),
@@ -83,7 +100,7 @@ func (h *handler) routes() map[string]signedIn {
 	}
 }
 
-func (h *handler) withSession(serve signedIn) http.Handler {
+func (h *handler) withSession(serve SignedIn) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		by, ok := auth.SessionFrom(r.Context())
 		if !ok {
@@ -100,46 +117,56 @@ func (h *handler) withSession(serve signedIn) http.Handler {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		body, err := serve(r, by)
-		switch {
-		case err != nil:
-			fail(w, r, err)
-		case body == nil:
-			w.WriteHeader(http.StatusNoContent)
-		default:
-			respond(w, body)
-		}
+		answer(w, r, body, err)
 	})
 }
 
-// redeem exchanges a sign-in code for a token. The caller has no session yet: like signing in, the
-// request must come from this origin and carry JSON.
-func (h *handler) redeem(w http.ResponseWriter, r *http.Request) {
-	if h.origin.Check(r) != nil {
-		write(w, r, problem.New(problem.Forbidden, "Sign in from the admin."))
-		return
+func answer(w http.ResponseWriter, r *http.Request, body any, err error) {
+	switch {
+	case err != nil:
+		fail(w, r, err)
+	case body == nil:
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		respond(w, body)
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+}
+
+// public checks what stands for a session before someone signs in: the request comes from this origin
+// and carries JSON, which a form on another site can send neither of.
+func (h *handler) public(serve Public) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h.origin.Check(r) != nil || r.Header.Get("Content-Type") != "application/json" {
+			write(w, r, problem.New(problem.Forbidden, "Sign in from the admin."))
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		body, err := serve(w, r)
+		answer(w, r, body, err)
+	})
+}
+
+// redeem exchanges a sign-in or recovery code for a token.
+func (h *handler) redeem(_ http.ResponseWriter, r *http.Request) (any, error) {
 	var body struct {
 		Code string `json:"code"`
 	}
-	if err := read(r, &body); err != nil {
-		fail(w, r, err)
-		return
+	if err := Read(r, &body); err != nil {
+		return nil, err
 	}
 	token, err := h.sessions.Redeem(r.Context(), body.Code, auth.RemoteAddr(r))
 	if errors.Is(err, auth.ErrInvalidToken) {
-		write(w, r, problem.New(problem.Unauthenticated, "This code does not work: it may have been used or have expired."))
-		return
+		return nil, problem.New(problem.Unauthenticated, "This code does not work: it may have been used or have expired.")
 	}
 	if err != nil {
-		fail(w, r, err)
-		return
+		return nil, err
 	}
-	respond(w, map[string]string{"token": token.Reveal()})
+	return map[string]string{"token": token.Reveal()}, nil
 }
 
 // read decodes a JSON body, refusing unknown fields so that a mistyped one is not silently ignored.
-func read(r *http.Request, into any) error {
+// Read reads the JSON object a request carries, and nothing else.
+func Read(r *http.Request, into any) error {
 	if r.Header.Get("Content-Type") != "application/json" {
 		return problem.New(problem.MalformedRequest, "Send JSON.")
 	}

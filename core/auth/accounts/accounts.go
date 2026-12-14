@@ -24,7 +24,7 @@ import (
 )
 
 // ErrReauth refuses a sensitive action until the caller proves who they are again.
-var ErrReauth = errors.New("sign in again to do this")
+var ErrReauth = auth.ErrReauth
 
 // Account is a person or a site agent.
 type Account struct {
@@ -81,6 +81,10 @@ type Store interface {
 	// EndSessions ends every session of a user but keep ("" ends all).
 	EndSessions(ctx context.Context, userID, keep string, e audit.Event) error
 	AuditLog(ctx context.Context, f Filter) ([]Line, error)
+	Passkeys(ctx context.Context, userID string) ([]Passkey, error)
+	// RemovePasskey removes one passkey of a user and ends its sessions, or returns permission.ErrNotFound,
+	// or permission.ErrLastAdmin rather than leave no technical administrator able to sign in.
+	RemovePasskey(ctx context.Context, userID, passkeyID string, e audit.Event) error
 	Record(ctx context.Context, e audit.Event) error
 }
 

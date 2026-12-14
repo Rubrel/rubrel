@@ -83,6 +83,9 @@ func (m *memorySessions) Session(_ context.Context, h []byte) (SessionRecord, er
 		return SessionRecord{}, ErrNotFound
 	}
 	_, c, _ := m.tokens.find(row.tokenID)
+	if row.tokenID == "" { // a passkey session
+		c = Credential{Token: Token{OwnerID: row.opened.UserID}}
+	}
 	c.OwnerDisabled = m.tokens.disabled[c.OwnerID]
 	return SessionRecord{ID: row.id, ReauthenticatedAt: row.proven, LastSeenAt: row.lastSeen, ExpiresAt: row.expires, Email: c.OwnerID + "@example.com", Name: c.OwnerID, Credential: c}, nil
 }
@@ -442,5 +445,48 @@ func TestRedeemSignInCode(t *testing.T) {
 	}
 	if !errors.As(err, &limited) {
 		t.Fatalf("Redeem() past the limit = %v", err)
+	}
+}
+
+// ADR 0052: a passkey session has no token: it is its user, with full access.
+func TestPasskeySession(t *testing.T) {
+	f := newSessionFixture(t)
+	ctx := t.Context()
+	cookie, session, err := f.sessions.OpenWithPasskey(ctx, "admin", "key", client)
+	if err != nil || session.Principal.UserID() != "admin" || !session.Principal.FullAccess() {
+		t.Fatalf("OpenWithPasskey() = %+v, %v", session, err)
+	}
+	if _, has := session.Principal.Token(); has {
+		t.Error("a passkey session holds a token")
+	}
+	f.clock = now.Add(ReauthWindow)
+	if f.sessions.Fresh(session) {
+		t.Error("an old proof is fresh")
+	}
+	if err := f.sessions.Confirm(ctx, session, client); err != nil {
+		t.Fatal(err)
+	}
+	if session, err = f.sessions.Resume(ctx, cookie, client); err != nil || !f.sessions.Fresh(session) {
+		t.Fatalf("after Confirm() = %v", err)
+	}
+	var limited RateLimitError
+	for range signInAttempts {
+		if err := f.sessions.Attempt(client); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.sessions.Attempt(client); !errors.As(err, &limited) {
+		t.Fatalf("Attempt() = %v", err)
+	}
+	f.sessions.Succeeded(client)
+	if err := f.sessions.Attempt(client); err != nil {
+		t.Errorf("after Succeeded() = %v", err)
+	}
+	if c := Cookie("v", 1); c.Name != CookieName || !c.Secure || !c.HttpOnly {
+		t.Errorf("cookie = %v", c)
+	}
+	f.rows.fail = "create"
+	if _, _, err := f.sessions.OpenWithPasskey(ctx, "admin", "key", client); !errors.Is(err, errStore) {
+		t.Errorf("failing store = %v", err)
 	}
 }

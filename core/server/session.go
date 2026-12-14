@@ -23,7 +23,7 @@ import (
 const (
 	sessionPath = humaapi.Prefix + "/session"
 	// sessionCookie has the __Host- prefix: browsers only accept it Secure, for this host and Path=/.
-	sessionCookie = "__Host-rubrel_session"
+	sessionCookie = auth.CookieName
 	csrfHeader    = "X-CSRF-Token"
 	maxSignInBody = 4 << 10
 )
@@ -194,10 +194,7 @@ func cookieOf(r *http.Request) string {
 	return c.Value
 }
 
-func cookie(value string, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: sessionCookie, Value: value, Path: "/", MaxAge: maxAge,
-		HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
-}
+func cookie(value string, maxAge int) *http.Cookie { return auth.Cookie(value, maxAge) }
 
 func clearCookie(w http.ResponseWriter) { http.SetCookie(w, cookie("", -1)) }
 

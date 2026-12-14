@@ -86,9 +86,25 @@ passkeys.
 
 ### Passkeys
 
-- WebAuthn goes through `github.com/go-webauthn/webauthn` (BSD-3-Clause), behind our own interface.
-  Migration 0009 already holds the tables: credentials, ceremonies and recovery codes. The details are
-  completed with their implementation.
+- WebAuthn goes through `github.com/go-webauthn/webauthn` (BSD-3-Clause), in `core/auth/passkeys`.
+- They are **off unless `RUBREL_PASSKEY_ORIGIN` is set** to the origin people use, such as
+  `https://cms.example.org`, or `http://localhost:8080` in development. The relying party is its host.
+  Nothing is derived from a request's headers. Changing the host makes existing passkeys unusable.
+- A passkey is added from a session with full access and a proof of identity under 10 minutes old.
+  Discoverable credentials and user verification are required; no attestation is asked for.
+- A challenge is stored under the hash of a random handle, answers one purpose (adding, signing in,
+  confirming), is used once and expires after 5 minutes. An authenticator whose counter goes backwards
+  is refused.
+- Signing in with a passkey opens a session without a token: full access, 12 hours at most. It counts
+  against the sign-in rate limit until it succeeds.
+- A person sees and removes their passkeys; whoever may manage the account may remove them too.
+  Removing one ends the sessions it opened. The last way in of the last technical administrator stays.
+
+### Recovery
+
+- The first passkey of an account comes with 10 **recovery codes**, shown once; they can be renewed.
+  Only their SHA-256 is stored. Each works once, on the same field as a sign-in code, for a personal
+  token of 90 days, and leaves an `accounts.recover` line. Removing the last passkey removes them.
 
 ## Consequences
 
@@ -105,4 +121,5 @@ passkeys.
 - Collection and schema changes are not yet written to the log by the content service, so the viewer
   cannot show them (F-USR-03). It is left to the content modelling work.
 - Agent tokens are not rotated automatically yet (ADR 0013).
+- A recovery code is as strong as the account: it must be kept like a password.
 - Accounts, permissions, sessions and a migration are sensitive zones: human review required.

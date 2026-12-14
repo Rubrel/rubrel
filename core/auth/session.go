@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"net/http"
 	"net/netip"
 	"strings"
 	"time"
@@ -42,18 +43,33 @@ const ReauthWindow = 10 * time.Minute
 // MethodToken is how a session was opened.
 const MethodToken = "token"
 
-// NewSession is a session to store, under the hash of its secret.
+// CookieName names the session cookie; the __Host- prefix binds it to this origin, over https.
+const CookieName = "__Host-rubrel_session"
+
+// ErrReauth refuses a sensitive action until the caller proves who they are again.
+var ErrReauth = errors.New("sign in again to do this")
+
+// Cookie is the session cookie with this value, kept for maxAge seconds.
+func Cookie(value string, maxAge int) *http.Cookie {
+	return &http.Cookie{Name: CookieName, Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
+}
+
+// NewSession is a session to store, under the hash of its secret. It was opened with a token or with a
+// passkey.
 type NewSession struct {
 	Hash      []byte
 	UserID    string
 	TokenID   string
+	PasskeyID string
 	UserAgent string
 	Address   netip.Addr
 	CreatedAt time.Time
 	ExpiresAt time.Time
 }
 
-// SessionRecord is a stored session with its user and the token it was opened with.
+// SessionRecord is a stored session with its user and the token it was opened with. A passkey session
+// has a credential with no ID, only its owner.
 type SessionRecord struct {
 	ID                string
 	ReauthenticatedAt time.Time
@@ -66,9 +82,9 @@ type SessionRecord struct {
 
 // SessionStore persists sessions, keyed by the hash of their secret.
 type SessionStore interface {
-	// CreateSession stores a session of a token, forgets the expired ones and appends e.
+	// CreateSession stores a session, forgets the expired ones and appends e.
 	CreateSession(ctx context.Context, s NewSession, e audit.Event) error
-	// RedeemInvitation consumes the sign-in code with this hash, if it has not expired at now and its
+	// RedeemInvitation consumes the sign-in or recovery code with this hash, if it has not expired at now and its
 	// account is a person who is not disabled, and stores t as a token of that account. It fills in the
 	// actor and target of e. It returns ErrNotFound for any other code.
 	RedeemInvitation(ctx context.Context, codeHash []byte, now time.Time, t Token, tokenHash []byte, e audit.Event) error
@@ -120,22 +136,53 @@ func (s *Sessions) SignIn(ctx context.Context, raw string, from netip.Addr) (str
 		return "", Session{}, err
 	}
 	s.attempts.giveBack(from)
-	random := make([]byte, sessionBytes)
-	_, _ = rand.Read(random) // crypto/rand.Read never fails
-	secret := base64.RawURLEncoding.EncodeToString(random)
 	expires := now.Add(SessionLifetime)
 	if !token.ExpiresAt.IsZero() && token.ExpiresAt.Before(expires) {
 		expires = token.ExpiresAt
 	}
 	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: token.OwnerID}, "session.signIn", token.ID)
-	e.Address = from
-	n := NewSession{Hash: hash(secret), UserID: token.OwnerID, TokenID: token.ID, UserAgent: userAgent(ctx),
-		Address: from, CreatedAt: now, ExpiresAt: expires}
+	return s.open(ctx, NewSession{UserID: token.OwnerID, TokenID: token.ID, Address: from, CreatedAt: now, ExpiresAt: expires}, e)
+}
+
+// OpenWithPasskey opens a session for a user whose passkey has just been verified (ADR 0052). The caller
+// has checked the passkey and that the account is a person who is not disabled.
+func (s *Sessions) OpenWithPasskey(ctx context.Context, userID, passkeyID string, from netip.Addr) (string, Session, error) {
+	now := s.tokens.now()
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: userID}, "session.signIn", passkeyID)
+	return s.open(ctx, NewSession{UserID: userID, PasskeyID: passkeyID, Address: from, CreatedAt: now,
+		ExpiresAt: now.Add(SessionLifetime)}, e)
+}
+
+func (s *Sessions) open(ctx context.Context, n NewSession, e audit.Event) (string, Session, error) {
+	random := make([]byte, sessionBytes)
+	_, _ = rand.Read(random) // crypto/rand.Read never fails
+	secret := base64.RawURLEncoding.EncodeToString(random)
+	n.Hash, n.UserAgent = hash(secret), userAgent(ctx)
+	e.Address = n.Address
 	if err := s.store.CreateSession(ctx, n, e); err != nil {
 		return "", Session{}, err
 	}
-	session, err := s.Resume(ctx, secret, from)
+	session, err := s.Resume(ctx, secret, n.Address)
 	return secret, session, err
+}
+
+// Attempt counts an attempt to prove an identity from a client against the sign-in limit; Succeeded
+// gives it back.
+func (s *Sessions) Attempt(from netip.Addr) error {
+	if wait := s.attempts.take(from, s.tokens.now()); wait > 0 {
+		return RateLimitError{RetryAfter: wait}
+	}
+	return nil
+}
+
+// Succeeded forgets the attempt of a client that proved who it is.
+func (s *Sessions) Succeeded(from netip.Addr) { s.attempts.giveBack(from) }
+
+// Confirm records a fresh proof of identity on a session, given by a passkey.
+func (s *Sessions) Confirm(ctx context.Context, session Session, from netip.Addr) error {
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: session.Principal.UserID()}, "session.reauth", session.ID)
+	e.Address = from
+	return s.store.Reauthenticated(ctx, session.ID, s.tokens.now(), e)
 }
 
 // personalToken authenticates the token presented at sign-in, and records a refusal. The rate limit
@@ -175,7 +222,12 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 	}
 	now := s.tokens.now()
 	c := r.Credential
-	if !now.Before(r.ExpiresAt) || now.Sub(r.LastSeenAt) >= SessionIdle || c.OwnerDisabled || !c.usableAt(now, from) {
+	var token *Token // none for a passkey session
+	if c.ID != "" {
+		token = &c.Token
+	}
+	if !now.Before(r.ExpiresAt) || now.Sub(r.LastSeenAt) >= SessionIdle || c.OwnerDisabled ||
+		(token != nil && !c.usableAt(now, from)) {
 		return Session{}, ErrNoSession
 	}
 	owner, err := s.tokens.permissions.For(ctx, c.OwnerID)
@@ -189,7 +241,7 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 	}
 	return Session{
 		ID: r.ID, ReauthenticatedAt: r.ReauthenticatedAt,
-		Principal: &Principal{userID: c.OwnerID, owner: owner, token: &c.Token, session: true},
+		Principal: &Principal{userID: c.OwnerID, owner: owner, token: token, session: true},
 		Email:     r.Email, Name: r.Name, ExpiresAt: r.ExpiresAt, CSRF: csrfToken(secret),
 	}, nil
 }
