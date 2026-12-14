@@ -54,7 +54,8 @@ Criterion: the MVP scope of the project dossier is covered and every harness gat
   - Done: groups, theme blocks, list view, patterns.
   - Remains: content-type templates.
 - [ ] Media library: resumable upload, focal point, crops.
-  - In open pull requests, not merged.
+  - Done: the core (`core/media`: resumable upload, imgproxy variants, focal point and crops), not yet served by the binary.
+  - Remains: the API and the screens, in open pull requests, not merged.
 - [ ] Roles and permissions, passkeys and 2FA, audit log.
   - Done: roles, permissions and tokens on the server, audit log records.
   - Remains: passkeys, 2FA and the admin screens (in open pull requests, not merged).
