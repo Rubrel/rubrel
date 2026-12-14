@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-
 )
 
 // A theme's styles.json is checked when the theme registers (ADR 0043): every problem names the file

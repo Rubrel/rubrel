@@ -53,7 +53,8 @@ test("an anchor is unique on the page: a second block refuses it", async ({ page
   await expect(editor(page).locator('[data-block="group"]')).toHaveCount(2);
   await page.getByRole("button", { name: "Edit Group settings" }).click();
   const second = page.getByRole("complementary", { name: "Group settings" });
-  await second.getByText("Advanced", { exact: true }).click();
+  // The section stays open from one block to the next: the paragraph in between has it too.
+  await expect(second.getByLabel("HTML anchor")).toBeVisible();
   await second.getByLabel("HTML anchor").fill("intro");
   await expect(second.getByLabel("HTML anchor")).toHaveAttribute("aria-invalid", "true");
   await expect(second.getByText("Another block on this page already uses this anchor.")).toBeVisible();
