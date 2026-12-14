@@ -92,6 +92,17 @@ token. Safari refuses the
 `Secure` session cookie over plain HTTP, ADR 0046). The demo editor still runs with no server:
 `cd admin && npm run build && npx vite preview`.
 
+### Public site
+
+Set `RUBREL_SITE_URL` to the public origin of the site, such as `https://example.com`: canonical
+addresses, `/sitemap.xml`, `llms.txt` and structured data are written with it, never with the request's
+`Host`. Without it there is no sitemap and no canonical address. On an https site every response asks
+browsers to stay on https (HSTS).
+
+The site's name and description, `llms.txt`, the Content Signals of `robots.txt` and the redirects are
+set in the admin, under "Search and agents" (ADR 0051). Each entry has its own title, description,
+canonical address and "hide from search engines" switch.
+
 | Location | Role |
 | --- | --- |
 | `harness/` | Harness thresholds and allowlists (protected zone: tighten yes, loosen never without Olivier) |
