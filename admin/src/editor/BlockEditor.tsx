@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { use, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { use, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -189,17 +189,18 @@ export default function BlockEditor({
   // read the page.
   useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
 
-  // Content the schema refuses is dropped by the editor without a word: tell the host instead.
+  // Content the schema refuses is dropped by the editor without a word: tell the host instead. Only
+  // what the editor opened with is checked: later values come from the editor itself.
+  const [opened] = useState(value);
+  const contentError = useEffectEvent(() => onContentError?.());
   useEffect(() => {
     if (!editor) return;
     try {
-      editor.schema.nodeFromJSON(value).check();
+      editor.schema.nodeFromJSON(opened).check();
     } catch {
-      onContentError?.();
+      contentError();
     }
-    // Only what the editor opened with: later values come from the editor itself.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor]);
+  }, [editor, opened]);
 
   useThemeCanvas(themeViews, registry, loadTheme);
   const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);

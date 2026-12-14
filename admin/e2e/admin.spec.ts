@@ -139,6 +139,17 @@ test("a session that ends while writing loses nothing", async ({ page }) => {
   expect(api.entries[0]?.data.title).toBe("Hello again");
 });
 
+test("an ended session can be left without the token", async ({ page }) => {
+  const api = await fakeApi(page, { entries: [entryOf("Hello")] });
+  await page.goto("/admin/#/collections/articles/e1");
+  await expect(page.getByText("First words")).toBeVisible();
+  api.signedIn = false;
+  await page.getByRole("textbox", { name: "Title" }).fill("Hello again");
+  await page.getByRole("dialog").getByRole("button", { name: "Leave without saving" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("an entry with a block this editor does not know is not opened", async ({ page }) => {
   const body = { type: "doc", content: [{ type: "hero", attrs: { title: "Theme block" } }] };
   const api = await fakeApi(page, { entries: [entryOf("Hello", body)] });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { ApiError } from "./api";
 import { m } from "./messages";
 
@@ -17,17 +17,17 @@ export type Loaded<T> = { data?: T; error?: unknown; reload: () => void; set: (d
 export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
   const [state, setState] = useState<{ key: string; data?: T; error?: unknown }>({ key });
   const [attempt, setAttempt] = useState(0);
+  // The key says when to load again; `load` is a new function at each render.
+  const run = useEffectEvent(load);
   useEffect(() => {
     let current = true;
-    load().then(
+    run().then(
       (data) => current && setState({ key, data }),
       (error) => current && setState({ key, error }),
     );
     return () => {
       current = false;
     };
-    // The key says when to load again; `load` is a new function at each render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt]);
   const fresh = state.key === key ? state : { key };
   return {

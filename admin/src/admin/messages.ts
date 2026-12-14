@@ -6,6 +6,7 @@ export const en = {
   "session.loading": "Loading…",
   "session.expired": "Your session has ended. Sign in again to keep your changes.",
   "session.signOut": "Sign out",
+  "session.discard": "Leave without saving",
   "session.unreachable": "The server cannot be reached.",
   "signIn.title": "Sign in",
   "signIn.token": "API token",

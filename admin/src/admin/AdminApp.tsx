@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { ApiError, onSessionEnd, request, setCsrf, type Session } from "./api";
 import { Collections, NewCollection } from "./Collections";
 import { Entries } from "./Entries";
@@ -29,12 +29,11 @@ function useSession() {
       else setUnreachable(true);
     });
   };
+  const open = useEffectEvent(check);
   useEffect(() => {
     // A session that ends while working keeps the screen, and what is typed in it, under a dialog.
     onSessionEnd(() => setExpired(true));
-    check();
-    // Once, when the admin opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    open();
   }, []);
   const signOut = async () => {
     if (!(await mayLeave())) return;
@@ -47,7 +46,13 @@ function useSession() {
     setUnreachable(false);
     check();
   };
-  return { session, expired, unreachable, retry, signedIn, signOut };
+  // Without the token at hand: give the unsaved work up and go back to the sign-in screen.
+  const discard = () => {
+    setCsrf("");
+    setSession(null);
+    go(href.collections);
+  };
+  return { session, expired, unreachable, retry, signedIn, signOut, discard };
 }
 
 function SignInScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
@@ -62,7 +67,7 @@ function SignInScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }
   );
 }
 
-function ExpiredDialog({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
+function ExpiredDialog(props: { onSignedIn: (session: Session) => void; onDiscard: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   return (
@@ -74,7 +79,10 @@ function ExpiredDialog({ onSignedIn }: { onSignedIn: (session: Session) => void 
       onCancel={(e) => e.preventDefault()}
     >
       <p id="admin-expired">{m("session.expired")}</p>
-      <SignInForm onSignedIn={onSignedIn} />
+      <SignInForm onSignedIn={props.onSignedIn} />
+      <button type="button" className="admin-button" onClick={props.onDiscard}>
+        {m("session.discard")}
+      </button>
     </dialog>
   );
 }
@@ -130,7 +138,7 @@ function useScreenFocus(route: Route) {
 }
 
 export default function AdminApp() {
-  const { session, expired, unreachable, retry, signedIn, signOut } = useSession();
+  const { session, expired, unreachable, retry, signedIn, signOut, discard } = useSession();
   const route = useRoute();
   useScreenFocus(route);
   if (session === undefined) {
@@ -167,7 +175,7 @@ export default function AdminApp() {
           <Screen route={route} session={session} />
         </Shell>
       )}
-      {expired && <ExpiredDialog onSignedIn={signedIn} />}
+      {expired && <ExpiredDialog onSignedIn={signedIn} onDiscard={discard} />}
     </>
   );
 }
