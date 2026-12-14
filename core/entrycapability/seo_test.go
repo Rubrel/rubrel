@@ -91,15 +91,25 @@ func TestOwnSEOFieldIsLeftAlone(t *testing.T) {
 	}
 }
 
-// Menus and global content have no page, so nothing tells search engines about them (ADR 0055).
-func TestGlobalContentAdvertisesNoSEOFields(t *testing.T) {
+// Menus and global content have no page, so they neither advertise nor take SEO fields (ADR 0055).
+func TestMenusAndGlobalContentHaveNoSEOFields(t *testing.T) {
 	f := newFixture(t)
-	_, err := f.service.CreateCollection(t.Context(), content.Collection{Handle: "shared", Name: "Shared", Kind: content.KindGlobal},
-		json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"text":{"type":"string"}}}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := f.advertised(admin(), "shared").Validate(json.RawMessage(`{"seo":{"title":"S"}}`)); err == nil {
-		t.Error("global content advertises the SEO fields")
+	for handle, c := range map[string]struct {
+		kind   content.Kind
+		schema json.RawMessage
+	}{
+		"shared": {content.KindGlobal, json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"text":{"type":"string"}}}`)},
+		"header": {content.KindMenu, nil},
+	} {
+		if _, err := f.service.CreateCollection(t.Context(), content.Collection{Handle: handle, Name: handle, Kind: c.kind}, c.schema); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.advertised(admin(), handle).Validate(json.RawMessage(`{"seo":{"title":"S"}}`)); err == nil {
+			t.Errorf("%s advertises the SEO fields", handle)
+		}
+		_, err := f.invoke(f.as(admin()), handle+".createDraft", `{"slug":"`+handle+`","data":{"seo":{"title":"S"}}}`)
+		if err == nil || !strings.Contains(err.Error(), "seo") {
+			t.Errorf("%s takes the SEO fields: %v", handle, err)
+		}
 	}
 }

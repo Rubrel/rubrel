@@ -279,7 +279,12 @@ func (s *Service) validate(ctx context.Context, collection string, data json.Raw
 	if err != nil {
 		return 0, err
 	}
-	if err := validateData(schema, data); err != nil {
+	// A menu and global content have no page, so no SEO field beside their own schema (ADR 0055).
+	check := validateData
+	if c.Kind.Single() {
+		check = func(schema compiledSchema, data json.RawMessage) error { return schema.validator.Validate(data) }
+	}
+	if err := check(schema, data); err != nil {
 		return 0, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	return c.SchemaVersion, nil
