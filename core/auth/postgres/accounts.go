@@ -76,31 +76,44 @@ func one(ctx context.Context, tx pgx.Tx, query string, args ...any) error {
 
 const (
 	// lockUnrestricted serializes every change that could remove a technical administrator.
-	lockUnrestricted    = `SELECT id FROM roles WHERE unrestricted ORDER BY id FOR UPDATE`
-	countAdministrators = `SELECT count(*) FROM users u WHERE u.disabled_at IS NULL
-		AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.unrestricted)
-		AND (EXISTS (SELECT 1 FROM api_tokens t WHERE t.owner_id = u.id AND t.kind = 'pat' AND t.revoked_at IS NULL
-				AND t.expires_at > now())
-			OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id))`
+	lockUnrestricted = `SELECT id FROM roles WHERE unrestricted ORDER BY id FOR UPDATE`
+	// countAdministrators counts the enabled accounts holding an unrestricted role that have signed up,
+	// and those among them able to sign in today.
+	countAdministrators = `SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM api_tokens t WHERE t.owner_id = u.id AND t.kind = 'pat')
+			OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)),
+		count(*) FILTER (WHERE EXISTS (SELECT 1 FROM api_tokens t WHERE t.owner_id = u.id AND t.kind = 'pat'
+				AND t.revoked_at IS NULL AND t.expires_at > now())
+			OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id))
+		FROM users u WHERE u.disabled_at IS NULL
+		AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.unrestricted)`
 )
 
-// keepingAnAdministrator runs a change and refuses it when it leaves no technical administrator able
-// to sign in, where there was one (ADR 0052).
+// administrators is how many technical administrators are left.
+type administrators struct{ signedUp, able int }
+
+func countThem(ctx context.Context, tx pgx.Tx) (n administrators, err error) {
+	err = tx.QueryRow(ctx, countAdministrators).Scan(&n.signedUp, &n.able)
+	return n, err
+}
+
+// keepingAnAdministrator runs a change and refuses it when it removes the last technical administrator:
+// the last one who ever signed up, or the last one able to sign in today (ADR 0052).
 func keepingAnAdministrator(ctx context.Context, tx pgx.Tx, change func() error) error {
-	var before, after int
 	if _, err := tx.Exec(ctx, lockUnrestricted); err != nil {
 		return err
 	}
-	if err := tx.QueryRow(ctx, countAdministrators).Scan(&before); err != nil {
+	before, err := countThem(ctx, tx)
+	if err != nil {
 		return err
 	}
 	if err := change(); err != nil {
 		return err
 	}
-	if err := tx.QueryRow(ctx, countAdministrators).Scan(&after); err != nil {
+	after, err := countThem(ctx, tx)
+	if err != nil {
 		return err
 	}
-	if before > 0 && after == 0 {
+	if (before.signedUp > 0 && after.signedUp == 0) || (before.able > 0 && after.able == 0) {
 		return permission.ErrLastAdmin
 	}
 	return nil
@@ -269,8 +282,8 @@ const selectAudit = `SELECT a.id, a.occurred_at, a.actor_kind, a.actor_id,
 		AND ($3 = '' OR strpos(a.target, $3) > 0)
 		AND CASE $4
 			WHEN 'sign-ins' THEN starts_with(a.action, 'session.') OR a.action = 'accounts.redeem'
-			WHEN 'publishing' THEN a.action ~ '^entries\.(publish|unpublish|schedule|unschedule|submit|archive)'
-				OR a.action ~ '\.(publish|unpublish|schedule)$'
+			WHEN 'publishing' THEN a.action ~
+				'^entries\.(submit|return|publish|schedule|unpublish|scheduleUnpublish|cancelSchedule|archive|unarchive)$'
 			WHEN 'accounts' THEN a.action ~ '^(accounts|roles|tokens|sessions|passkeys|users)\.'
 			WHEN 'schema' THEN a.action ~ '^(collections|schema)\.'
 			WHEN 'ai' THEN a.actor_kind = 'agent' OR a.detail @> '{"ai": true}'

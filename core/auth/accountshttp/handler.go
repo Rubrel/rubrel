@@ -88,8 +88,12 @@ func (h *handler) withSession(serve signedIn) http.Handler {
 		by, ok := auth.SessionFrom(r.Context())
 		if !ok {
 			p := problem.New(problem.Unauthenticated, "Sign in to the admin.")
-			if _, token := auth.PrincipalFrom(r.Context()); token {
+			if caller, token := auth.PrincipalFrom(r.Context()); token {
 				p = problem.New(problem.Forbidden, "Accounts are administered by signed-in people, not by API tokens.")
+				if err := h.accounts.RefuseToken(r.Context(), caller, r.Method+" "+r.URL.Path); err != nil {
+					write(w, r, err)
+					return
+				}
 			}
 			write(w, r, p)
 			return

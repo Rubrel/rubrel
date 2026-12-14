@@ -205,6 +205,13 @@ func (s *Service) covers(ctx context.Context, by auth.Session, id string) error 
 	return nil
 }
 
+// RefuseToken records that a token tried to administer accounts, which only signed-in people do.
+func (s *Service) RefuseToken(ctx context.Context, by *auth.Principal, route string) error {
+	e := audit.New(ctx, by.AuditActor(), "accounts.tokenRefused", route)
+	e.Detail = json.RawMessage(`{"outcome":"refused","reason":"token"}`)
+	return s.Store.Record(context.WithoutCancel(ctx), e)
+}
+
 // manage is a sensitive change of an account the caller covers.
 func (s *Service) manage(ctx context.Context, by auth.Session, name, id string, do func(audit.Event) error) error {
 	a := action{name: name, target: id, needs: []capability.Permission{manageUsers}, sensitive: true}

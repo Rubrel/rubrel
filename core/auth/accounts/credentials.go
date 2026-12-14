@@ -22,18 +22,34 @@ type Session struct {
 	ExpiresAt  time.Time
 }
 
-// read lets everyone see their own credentials, and holders of users.read those of others.
-func (s *Service) read(by auth.Session, name, userID string) action {
+// read lets everyone see their own credentials, holders of users.read those of others, and holders of
+// agents.manage those of agents only.
+func (s *Service) read(ctx context.Context, by auth.Session, name, userID string) (action, error) {
 	a := action{name: name, target: userID}
-	if userID != by.Principal.UserID() {
-		a.needs = []capability.Permission{readUsers, manageAgents}
+	if userID == by.Principal.UserID() {
+		return a, nil
 	}
-	return a
+	a.needs = []capability.Permission{readUsers}
+	if !holds(by, manageAgents) {
+		return a, nil
+	}
+	account, err := s.Store.Account(ctx, userID)
+	if err != nil {
+		return a, err
+	}
+	if account.Agent {
+		a.needs = append(a.needs, manageAgents)
+	}
+	return a, nil
 }
 
 // Tokens lists the tokens of an account; their secrets are never available again.
 func (s *Service) Tokens(ctx context.Context, by auth.Session, userID string) (all []auth.Token, err error) {
-	err = s.run(ctx, by, s.read(by, "tokens.list", userID), func() error {
+	a, err := s.read(ctx, by, "tokens.list", userID)
+	if err != nil {
+		return nil, err
+	}
+	err = s.run(ctx, by, a, func() error {
 		all, err = s.Issued.Tokens(ctx, userID)
 		return err
 	})
@@ -77,7 +93,11 @@ func (s *Service) RevokeToken(ctx context.Context, by auth.Session, id string) e
 
 // OpenSessions lists the sessions of an account that still open.
 func (s *Service) OpenSessions(ctx context.Context, by auth.Session, userID string) (all []Session, err error) {
-	err = s.run(ctx, by, s.read(by, "sessions.list", userID), func() error {
+	a, err := s.read(ctx, by, "sessions.list", userID)
+	if err != nil {
+		return nil, err
+	}
+	err = s.run(ctx, by, a, func() error {
 		all, err = s.Store.Sessions(ctx, userID, s.now())
 		return err
 	})

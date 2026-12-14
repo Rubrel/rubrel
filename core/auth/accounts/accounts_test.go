@@ -343,6 +343,15 @@ func TestAuditViewer(t *testing.T) {
 	}
 	_, _, err := f.service.Add(ctx, stale(f.owner), accounts.NewAccount{})
 	want(t, err, accounts.ErrReauth)
+	for _, name := range []string{"submit", "return", "schedule", "unpublish", "scheduleUnpublish", "cancelSchedule",
+		"archive", "unarchive"} {
+		f.ok(f.store.Record(ctx, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: owner}, Action: "entries." + name, Target: "pages/1"}))
+	}
+	published, _, err := f.service.AuditLog(ctx, f.owner, accounts.Filter{Category: accounts.Publishing, Target: "pages/"})
+	f.ok(err)
+	if len(published) != 8 {
+		t.Errorf("%d publication lines, want 8", len(published))
+	}
 
 	first, next, err := f.service.AuditLog(ctx, f.owner, accounts.Filter{})
 	f.ok(err)
@@ -400,4 +409,43 @@ func TestStoreFailures(t *testing.T) {
 	if _, err := f.service.Code(ctx, f.owner, "x"); err == nil {
 		t.Error("Code succeeded on a closed pool")
 	}
+}
+
+// ADR 0052: agents.manage shows the credentials of agents, never those of people.
+func TestAgentManagerSeesAgentsOnly(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	manage := capability.Permission{Resource: "agents", Action: capability.Manage}
+	_, err := f.service.CreateRole(ctx, f.owner, permission.Role{Handle: "agent_keeper", Name: "Agent keeper",
+		Grants: []permission.Grant{{Permission: manage, Scope: permission.All}}})
+	f.ok(err)
+	_, keeper, _ := f.person("keeper@example.test", "agent_keeper")
+	bot, _, err := f.service.Add(ctx, f.owner, accounts.NewAccount{Name: "Bot", Agent: true})
+	f.ok(err)
+	owner := f.owner.Principal.UserID()
+	_, err = f.service.Tokens(ctx, keeper, owner)
+	want(t, err, permission.ErrForbidden)
+	_, err = f.service.OpenSessions(ctx, keeper, owner)
+	want(t, err, permission.ErrForbidden)
+	_, err = f.service.Tokens(ctx, keeper, bot)
+	f.ok(err)
+	_, err = f.service.OpenSessions(ctx, keeper, bot)
+	f.ok(err)
+	_, err = f.service.Tokens(ctx, keeper, "nope")
+	want(t, err, permission.ErrNotFound)
+	_, err = f.service.OpenSessions(ctx, keeper, "nope")
+	want(t, err, permission.ErrNotFound)
+	f.ok(f.service.RefuseToken(ctx, keeper.Principal, "GET /x"))
+	if f.refusals("accounts.tokenRefused") != 1 {
+		t.Error("no line for a refused token")
+	}
+}
+
+// An administrator whose tokens all expired is still the last one.
+func TestLastAdministratorWithoutAUsableToken(t *testing.T) {
+	f := newFixture(t)
+	_, err := f.db.Exec(t.Context(), `UPDATE api_tokens SET expires_at = now() - interval '1 day'`)
+	f.ok(err)
+	err = f.store.SetDisabled(t.Context(), f.owner.Principal.UserID(), true, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "x"}})
+	want(t, err, permission.ErrLastAdmin)
 }

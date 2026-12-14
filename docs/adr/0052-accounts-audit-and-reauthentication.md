@@ -43,10 +43,12 @@ passkeys.
   included.
 - The unrestricted and agent flags of a role never change. An unrestricted role cannot be edited, and
   none can be created. A default role, or a role still assigned, cannot be deleted.
-- **The last technical administrator cannot be removed.** Any change that would leave no enabled
-  account holding an unrestricted role and able to sign in (it has had a token or a passkey) is
-  refused. The store checks it inside the transaction, after locking the unrestricted role, so that two
-  administrators cannot remove each other at once.
+- **The last technical administrator cannot be removed.** Disabling an account or changing its roles
+  is refused when it would leave no enabled account holding an unrestricted role among those that ever
+  signed up (had a personal token or a passkey), or among those able to sign in today (a personal token
+  neither revoked nor expired, or a passkey). The store checks it inside the transaction, after locking
+  the unrestricted role, so that two administrators cannot remove each other at once. Revoking a token
+  is not refused, since it may have leaked: `rubrel recover` gives access back.
 - Nobody disables their own account or changes their own roles.
 - An account is a person or an agent, set when it is created. An agent account holds agent roles only
   and never signs in (ADR 0016); a person never holds an agent role.
@@ -76,6 +78,7 @@ passkeys.
 ### Audit
 
 - Every change is written with its line in the same transaction.
+- A token that calls the account routes is refused, and that too is recorded.
 - A refused change or read is recorded under the action's name, with `outcome: refused` and the reason.
   Anonymous requests leave no line.
 - The viewer filters by actor, action, target, period, category (sign-ins, publishing, accounts, AI)
@@ -89,6 +92,12 @@ passkeys.
 
 ## Consequences
 
+- Whoever holds `users.manage` and everything an account holds can issue it a sign-in code, use it and
+  act as that person. It gives them no permission they lacked, but the log would name the person. The
+  code's creation is logged under the administrator, and its use with its address; the person's profile
+  shows a pending code.
+- No role receives permissions on a collection when it is created, although migration 0002 says so:
+  until that is done, only the technical administrator can grant them.
 - A person whose token expires and who has no passkey needs a new code from an administrator, or
   `rubrel recover <email>` on the server (technical administrators only).
 - The invitation code is not matched by the gitleaks rule of `harness/gitleaks.toml`, which is a
