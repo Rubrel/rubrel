@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
+
+	"github.com/rubrel/rubrel/core/audit"
 
 	"github.com/rubrel/rubrel/core/content"
 )
@@ -29,11 +32,16 @@ func newEntry(t *testing.T, repo *Repository, collection, slug string) content.E
 	t.Helper()
 	e, err := repo.CreateEntry(t.Context(), content.Entry{
 		Collection: collection, SchemaVersion: 1, Slug: slug, Locale: "en", Data: json.RawMessage(`{"title": "` + slug + `"}`),
-	})
+	}, ev())
 	if err != nil {
 		t.Fatalf("CreateEntry(%q) = %v", slug, err)
 	}
 	return e
+}
+
+// ev is the audit line of a write made by a test.
+func ev() audit.Event {
+	return audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "test"}
 }
 
 func wantErr(t *testing.T, what string, err, want error) {
@@ -133,7 +141,7 @@ func TestEntryWritesAreChecked(t *testing.T) {
 	newEntry(t, repo, "articles", "taken")
 	data := json.RawMessage(`{}`)
 
-	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "taken", Locale: "fr", Data: data}); err != nil {
+	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "taken", Locale: "fr", Data: data}, ev()); err != nil {
 		t.Fatalf("same slug in another locale = %v, want nil", err)
 	}
 	cases := map[string]struct {
@@ -145,7 +153,7 @@ func TestEntryWritesAreChecked(t *testing.T) {
 		"unknown collection": {content.Entry{Collection: "missing", SchemaVersion: 1, Slug: "new", Locale: "en", Data: data}, content.ErrNotFound},
 	}
 	for name, tc := range cases {
-		_, err := repo.CreateEntry(ctx, tc.entry)
+		_, err := repo.CreateEntry(ctx, tc.entry, ev())
 		wantErr(t, name, err, tc.want)
 	}
 }
@@ -160,7 +168,7 @@ func TestEntryUpdatesRecordTheCurrentSchemaVersion(t *testing.T) {
 	}
 
 	e.Slug, e.SchemaVersion, e.Data = "renamed", 2, json.RawMessage(`{"title": "Renamed"}`)
-	updated, err := repo.UpdateEntry(ctx, e)
+	updated, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, ev())
 	if err != nil || updated.Collection != "articles" || !updated.UpdatedAt.After(updated.CreatedAt) {
 		t.Fatalf("UpdateEntry() = %+v, %v", updated, err)
 	}
@@ -169,10 +177,10 @@ func TestEntryUpdatesRecordTheCurrentSchemaVersion(t *testing.T) {
 	}
 
 	e.SchemaVersion = 1
-	_, err = repo.UpdateEntry(ctx, e)
+	_, err = repo.UpdateEntry(ctx, e, content.RevisionUpdate, ev())
 	wantErr(t, "update on a stale schema", err, content.ErrConflict)
 	for _, id := range []string{"not-a-uuid", "00000000-0000-0000-0000-000000000000"} {
-		_, err = repo.UpdateEntry(ctx, content.Entry{ID: id, SchemaVersion: 2, Slug: "x", Locale: "en", Data: e.Data})
+		_, err = repo.UpdateEntry(ctx, content.Entry{ID: id, SchemaVersion: 2, Slug: "x", Locale: "en", Data: e.Data}, content.RevisionUpdate, ev())
 		wantErr(t, "update of "+id, err, content.ErrNotFound)
 	}
 }
@@ -183,10 +191,10 @@ func TestDeletedEntriesDisappearFromReads(t *testing.T) {
 	newCollection(t, repo, "articles")
 	e := newEntry(t, repo, "articles", "gone")
 
-	if err := repo.DeleteEntry(ctx, e.ID); err != nil {
+	if err := repo.DeleteEntry(ctx, e.ID, ev()); err != nil {
 		t.Fatalf("DeleteEntry() = %v", err)
 	}
-	wantErr(t, "second delete", repo.DeleteEntry(ctx, e.ID), content.ErrNotFound)
+	wantErr(t, "second delete", repo.DeleteEntry(ctx, e.ID, ev()), content.ErrNotFound)
 	_, err := repo.Entry(ctx, e.ID)
 	wantErr(t, "read of a deleted entry", err, content.ErrNotFound)
 	if all, err := repo.FindEntries(ctx, newestFirst("articles")); err != nil || len(all) != 0 {
@@ -213,13 +221,22 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 		"AddSchemaRevision": func() error { _, err := repo.AddSchemaRevision(ctx, "a", 1, emptySchema); return err },
 		"SchemaRevision":    func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
 		"SchemaRevisions":   func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
-		"CreateEntry":       func() error { _, err := repo.CreateEntry(ctx, e); return err },
-		"UpdateEntry":       func() error { _, err := repo.UpdateEntry(ctx, e); return err },
+		"CreateEntry":       func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
+		"UpdateEntry":       func() error { _, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, ev()); return err },
 		"Entry":             func() error { _, err := repo.Entry(ctx, e.ID); return err },
 		"FindEntries":       func() error { _, err := repo.FindEntries(ctx, newestFirst("a")); return err },
 		"UpdateCollection":  func() error { _, err := repo.UpdateCollection(ctx, content.Collection{Handle: "a"}); return err },
 		"DeleteCollection":  func() error { return repo.DeleteCollection(ctx, "a") },
-		"DeleteEntry":       func() error { return repo.DeleteEntry(ctx, e.ID) },
+		"DeleteEntry":       func() error { return repo.DeleteEntry(ctx, e.ID, ev()) },
+		"PublishedEntry":    func() error { _, err := repo.PublishedEntry(ctx, e.ID); return err },
+		"ChangeEntry": func() error {
+			_, err := repo.ChangeEntry(ctx, e.ID, func(e content.Entry) (content.Entry, audit.Event, error) { return e, ev(), nil })
+			return err
+		},
+		"DueEntries":   func() error { _, err := repo.DueEntries(ctx, time.Now()); return err },
+		"SaveAutosave": func() error { _, err := repo.SaveAutosave(ctx, e.ID, content.Revision{}, ev()); return err },
+		"Revisions":    func() error { _, err := repo.Revisions(ctx, e.ID, 0, 1); return err },
+		"Revision":     func() error { _, err := repo.Revision(ctx, e.ID, 1); return err },
 	}
 	for name, call := range calls {
 		if err := call(); err == nil || errors.Is(err, content.ErrNotFound) || errors.Is(err, content.ErrConflict) {

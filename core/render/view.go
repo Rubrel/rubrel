@@ -182,8 +182,11 @@ func ChangeTags(c content.Change) []string {
 	if c.Slug != "" {
 		tags = append(tags, lookupTag(c.Collection, map[string]string{"slug": c.Slug, "locale": c.Locale}))
 	}
+	if c.EntryID == "" || c.Listing {
+		tags = append(tags, "collection:"+c.Collection)
+	}
 	if c.EntryID == "" {
-		tags = append(tags, "collection:"+c.Collection, TagCollections)
+		tags = append(tags, TagCollections)
 	}
 	return tags
 }

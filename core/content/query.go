@@ -157,6 +157,10 @@ type EntryQuery struct {
 	// Sort always has at least one key; the entry ID breaks ties, in ascending order.
 	Sort   []SortKey
 	Locale string
+	// Published reads the published copies, and only those.
+	Published bool
+	// AuthorID, when not empty, keeps that author's entries only.
+	AuthorID string
 	// Resolve is what the response computes beyond the stored data.
 	Resolve Resolve
 	// Limit is the number of entries to return.

@@ -165,67 +165,6 @@ func (r *Repository) SchemaRevisions(ctx context.Context, collection string) ([]
 	return all, translate(err)
 }
 
-// CreateEntry implements content.Repository.
-func (r *Repository) CreateEntry(ctx context.Context, e content.Entry) (content.Entry, error) {
-	err := r.db.QueryRow(ctx, `INSERT INTO entries (collection_id, schema_version, slug, locale, data)
-		SELECT id, current_version, $3, $4, $5 FROM schema_definitions
-		WHERE kind = 'collection' AND handle = $1 AND current_version = $2
-		RETURNING id::text, status, created_at, updated_at`,
-		e.Collection, e.SchemaVersion, e.Slug, e.Locale, e.Data).Scan(&e.ID, &e.Status, &e.CreatedAt, &e.UpdatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return e, r.staleOrMissing(ctx, e.Collection)
-	}
-	return e, translate(err)
-}
-
-// UpdateEntry implements content.Repository.
-func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry) (content.Entry, error) {
-	err := r.db.QueryRow(ctx, `UPDATE entries e
-		SET slug = $3, locale = $4, data = $5, schema_version = d.current_version, updated_at = now()
-		FROM schema_definitions d
-		WHERE e.id = $1 AND e.deleted_at IS NULL AND d.id = e.collection_id AND d.current_version = $2
-		RETURNING d.handle, e.status, e.created_at, e.updated_at`,
-		e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data).Scan(&e.Collection, &e.Status, &e.CreatedAt, &e.UpdatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		if _, err := r.Entry(ctx, e.ID); err != nil {
-			return e, err
-		}
-		return e, content.ErrConflict
-	}
-	return e, translate(err)
-}
-
-const selectEntries = `SELECT e.id::text, d.handle, e.schema_version, e.slug, e.locale, e.status, e.data,
-		e.created_at, e.updated_at
-	FROM entries e JOIN schema_definitions d ON d.id = e.collection_id
-	WHERE e.deleted_at IS NULL`
-
-const selectEntry = selectEntries + ` AND e.id = $1`
-
-// Entry implements content.Repository.
-func (r *Repository) Entry(ctx context.Context, id string) (content.Entry, error) {
-	rows, _ := r.db.Query(ctx, selectEntry, id)
-	e, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[content.Entry])
-	return e, translate(err)
-}
-
-// FindEntries implements content.Repository.
-func (r *Repository) FindEntries(ctx context.Context, q content.EntryQuery) ([]content.Entry, error) {
-	sql, args := findEntries(q)
-	rows, _ := r.db.Query(ctx, sql, args...)
-	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[content.Entry])
-	return all, translate(err)
-}
-
-// DeleteEntry implements content.Repository.
-func (r *Repository) DeleteEntry(ctx context.Context, id string) error {
-	tag, err := r.db.Exec(ctx, `UPDATE entries SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`, id)
-	if err == nil && tag.RowsAffected() == 0 {
-		return content.ErrNotFound
-	}
-	return translate(err)
-}
-
 // translate maps driver errors to the content package's errors.
 func translate(err error) error {
 	var pgErr *pgconn.PgError

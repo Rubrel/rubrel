@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"github.com/rubrel/rubrel/core/audit"
 )
 
 var (
@@ -61,11 +63,16 @@ type Entry struct {
 	SchemaVersion int
 	Slug          string
 	Locale        string
-	// Status is "draft" until the publishing workflow (F-EDIT-03) changes it.
+	// Status is where the working copy stands in the publication workflow (F-EDIT-03).
 	Status    string
 	Data      json.RawMessage
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	// AuthorID is the user who created the entry, for the own scope of permissions.
+	AuthorID string
+	// Revision numbers the working copy (F-EDIT-04).
+	Revision    int
+	Publication Publication
 }
 
 // Repository stores collections, schema revisions and entries. It does not validate: the Service does.
@@ -87,14 +94,30 @@ type Repository interface {
 	// SchemaRevisions lists every version of a collection's schema, oldest first.
 	SchemaRevisions(ctx context.Context, collection string) ([]SchemaRevision, error)
 
-	// CreateEntry and UpdateEntry return ErrConflict when e.SchemaVersion is no longer the
-	// collection's current version, so no entry is written against an outdated schema.
-	CreateEntry(ctx context.Context, e Entry) (Entry, error)
-	UpdateEntry(ctx context.Context, e Entry) (Entry, error)
+	// Every write of an entry records its revision and appends its audit event in the same
+	// transaction. CreateEntry and UpdateEntry return ErrConflict when e.SchemaVersion is no longer the
+	// collection's current version, so no entry is written against an outdated schema. They only
+	// write the working copy: the status and the published copy stay.
+	CreateEntry(ctx context.Context, e Entry, ev audit.Event) (Entry, error)
+	UpdateEntry(ctx context.Context, e Entry, reason string, ev audit.Event) (Entry, error)
 	Entry(ctx context.Context, id string) (Entry, error)
+	// PublishedEntry returns the published copy of an entry, or ErrNotFound while it is offline.
+	PublishedEntry(ctx context.Context, id string) (Entry, error)
+	// ChangeEntry locks an entry, hands it to change and stores the status and publication that
+	// change returns, with its audit event. A new PublishedRevision copies that revision online;
+	// ErrConflict reports that another entry is online at its slug.
+	ChangeEntry(ctx context.Context, id string, change func(Entry) (Entry, audit.Event, error)) (Entry, error)
+	// DueEntries lists the entries with a publication or unpublishing planned at or before now.
+	DueEntries(ctx context.Context, now time.Time) ([]string, error)
+	// SaveAutosave stores the author's autosave of an entry, replacing the previous one; only the
+	// first one is audited.
+	SaveAutosave(ctx context.Context, id string, r Revision, ev audit.Event) (Revision, error)
+	// Revisions lists at most limit revisions numbered below before (0 for all), newest first.
+	Revisions(ctx context.Context, id string, before, limit int) ([]Revision, error)
+	Revision(ctx context.Context, id string, number int) (Revision, error)
 	// FindEntries lists at most q.Limit entries of an existing collection matching q, in q.Sort order
 	// with the entry ID breaking ties, starting after q.After.
 	FindEntries(ctx context.Context, q EntryQuery) ([]Entry, error)
 	// DeleteEntry soft-deletes an entry: it disappears from reads but stays in the table.
-	DeleteEntry(ctx context.Context, id string) error
+	DeleteEntry(ctx context.Context, id string, ev audit.Event) error
 }

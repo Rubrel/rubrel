@@ -16,7 +16,7 @@ func TestMigrationsRoundTripOnAPopulatedDatabase(t *testing.T) {
 	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "articles", Name: "Articles", Sort: content.SortByDate}, json.RawMessage(`{}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "a", Locale: "en", Data: json.RawMessage(`{}`)}); err != nil {
+	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "a", Locale: "en", Data: json.RawMessage(`{}`)}, ev()); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.Migrate(ctx, db); err != nil {

@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/audit"
+
 	"github.com/rubrel/rubrel/core/validation"
 )
 
@@ -161,6 +163,7 @@ func TestBrokenStoredSchemaBlocksWrites(t *testing.T) {
 
 // memoryRepo is a minimal in-memory Repository with the same conflict rules as PostgreSQL.
 type memoryRepo struct {
+	Repository  // the publication workflow is tested on PostgreSQL (workflow_test.go)
 	collections map[string]Collection
 	revisions   map[string][]SchemaRevision
 	entries     map[string]Entry
@@ -215,14 +218,14 @@ func (m *memoryRepo) SchemaRevisions(_ context.Context, collection string) ([]Sc
 	return m.revisions[collection], nil
 }
 
-func (m *memoryRepo) CreateEntry(_ context.Context, e Entry) (Entry, error) {
+func (m *memoryRepo) CreateEntry(_ context.Context, e Entry, _ audit.Event) (Entry, error) {
 	m.nextID++
 	e.ID = fmt.Sprintf("%03d", m.nextID)
 	m.entries[e.ID] = e
 	return e, nil
 }
 
-func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry) (Entry, error) {
+func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry, _ string, _ audit.Event) (Entry, error) {
 	stored := m.entries[e.ID]
 	stored.Slug, stored.Locale, stored.Data, stored.SchemaVersion = e.Slug, e.Locale, e.Data, e.SchemaVersion
 	m.entries[e.ID] = stored
@@ -270,7 +273,7 @@ func (m *memoryRepo) DeleteCollection(_ context.Context, handle string) error {
 	return nil
 }
 
-func (m *memoryRepo) DeleteEntry(_ context.Context, id string) error {
+func (m *memoryRepo) DeleteEntry(_ context.Context, id string, _ audit.Event) error {
 	if _, ok := m.entries[id]; !ok {
 		return ErrNotFound
 	}
@@ -311,7 +314,7 @@ func TestWritesReportWhatChanged(t *testing.T) {
 	}
 	entry := Change{Collection: "articles", EntryID: e.ID, Slug: "a", Locale: e.Locale}
 	collection := Change{Collection: "articles"}
-	want := []Change{collection, entry, entry, collection, collection, collection, {Collection: "articles", EntryID: e.ID}, collection}
+	want := []Change{collection, entry, entry, collection, collection, collection, {Collection: "articles", EntryID: e.ID, Listing: true}, collection}
 	if !slices.Equal(changes, want) {
 		t.Errorf("changes %v, want %v", changes, want)
 	}
