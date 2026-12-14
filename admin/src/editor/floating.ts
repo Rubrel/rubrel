@@ -25,24 +25,26 @@ const LEAST = 160;
 const within = (value: number, size: number, room: number) =>
   Math.max(MARGIN, Math.min(value, room - size - MARGIN));
 
+// A menu beside its button: after it, or before it without room.
+function beside(anchor: Box, size: Size, view: Size, gap: number) {
+  const after = anchor.right + gap;
+  const before = anchor.left - gap - size.width;
+  return {
+    left: within(
+      after + size.width <= view.width - MARGIN || before < MARGIN ? after : before,
+      size.width,
+      view.width,
+    ),
+    top: within(anchor.top, size.height, view.height),
+    height: size.height,
+  };
+}
+
 export function place(anchor: Box, size: Size, view: Size, options: Placing = {}) {
   const { side = "bottom", align = "start", gap = 4 } = options;
   const width = Math.min(size.width, view.width - 2 * MARGIN);
   const most = view.height - 2 * MARGIN;
-  if (side === "right") {
-    const after = anchor.right + gap;
-    const before = anchor.left - gap - width;
-    const height = Math.min(size.height, most);
-    return {
-      left: within(
-        after + width <= view.width - MARGIN || before < MARGIN ? after : before,
-        width,
-        view.width,
-      ),
-      top: within(anchor.top, height, view.height),
-      height,
-    };
-  }
+  if (side === "right") return beside(anchor, { width, height: Math.min(size.height, most) }, view, gap);
   const below = view.height - MARGIN - anchor.bottom - gap;
   const above = anchor.top - gap - MARGIN;
   const down =
