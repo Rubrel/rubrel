@@ -56,7 +56,9 @@ export function copiedWithout(before: EditorState, after: EditorState): Transact
   const tr = after.tr;
   for (const [pos, node] of copies) {
     if (!originals.has(looks(node))) continue;
-    const { kept } = keepStyle(node.attrs.style, supportsOf(NATIVE_STYLED[node.type.name]!), false);
+    const schema = NATIVE_STYLED[node.type.name];
+    if (!schema) continue;
+    const { kept } = keepStyle(node.attrs.style, supportsOf(schema), false);
     const style = toStored(kept);
     if (node.attrs.className != null) tr.setNodeAttribute(pos, "className", null);
     if (JSON.stringify(style) !== JSON.stringify(node.attrs.style)) tr.setNodeAttribute(pos, "style", style);
