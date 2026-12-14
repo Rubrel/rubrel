@@ -111,6 +111,9 @@ RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 \
 Create the first passkey from "Your profile" after signing in with the token; its recovery codes are
 shown once. `./bin/rubrel recover <email>` gives an account a new sign-in code.
 
+The server sets itself a soft memory limit of 128 MiB ([ADR 0058](docs/adr/0058-server-memory-limit-and-page-cache-budget.md)).
+`GOMEMLIMIT`, such as `GOMEMLIMIT=512MiB` or `GOMEMLIMIT=off`, replaces it: raise it for a large site.
+
 ### Media library
 
 The media library (F-MED-01, [ADR 0049](docs/adr/0049-media-library-uploads-renditions-and-serving.md)) is on when

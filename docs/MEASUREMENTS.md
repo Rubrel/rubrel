@@ -9,11 +9,14 @@ The "Measure" step of the POC (`docs/GETTING-STARTED.md`), against the targets o
 | --- | --- | --- | --- |
 | Binary size | < 100 MB | 29.0 MB | Met |
 | Idle memory at startup, Go binary | < 150 MB | 26 MB | Met |
-| Idle memory after load, Go binary | < 150 MB | 157 to 159 MB, 232 MB with a full page cache | **Missed** |
+| Idle memory after load, Go binary | < 150 MB | 139 to 140 MB, 144 to 145 MB with a full page cache | Met |
 | Idle memory, Node renderer (two processes) | ≤ 128 MB | 88 to 92 MB | Met |
 | Content API, 50 entries, p95 | < 100 ms | 7 ms alone, 24 to 29 ms with 10 clients | Met |
 | Cached public page, p95 | < 50 ms | under 0.3 ms | Met |
 | Uncached public page, p95 | < 200 ms | 1 to 2 ms for an entry, 8 to 21 ms for an index page | Met |
+
+The response times below, and the Node figure above, are from the first measurements (64 MiB page
+cache, no memory limit); "Memory" says what changed since.
 
 These are server times on one machine over loopback: no network, TLS or proxy.
 
@@ -68,11 +71,26 @@ easily: the default was raised from 16 to 256 (ADR 0039).
 
 ## Memory
 
-The page cache holds up to 64 MiB of page bodies (ADR 0012), and the Go runtime lets the heap grow to
-about twice what is live. After reading all 10,000 pages as HTML and Markdown, the binary stays at
-232 MB. With `GOMEMLIMIT=128MiB` in the environment it stays at 151 MB, with no code change and no
-failed request. To meet the target, either give the server a default memory limit or halve the cache.
-Neither is decided.
+Measured again after [ADR 0058](adr/0058-server-memory-limit-and-page-cache-budget.md): a soft memory
+limit of 128 MiB unless `GOMEMLIMIT` is set, a page cache of 48 MiB that counts what its items really
+take, and no copy of the page on a cached hit. Same seed and load, React engine, two runs of each binary,
+alternated. Resident size of the Go binary in MB, 180 s after the load:
+
+| State | Before | After |
+| --- | --- | --- |
+| After the response-time load | 141.5 and 142.0 | 138.9 and 140.3 |
+| After reading all 10,000 pages as HTML and Markdown (full cache) | 243.6 and 244.5 | 143.8 and 144.5 |
+
+- The gain is on a full cache. Before it fills, the difference is within the variation between runs:
+  the unchanged binary gave 137 to 147 MB over three runs that day, and 157 to 159 MB (232 MB full) in
+  the first measurements above.
+- The margin is 5 MB, on this workload. A larger live heap (a much larger site, many uploads) would
+  pass the target: the limit is soft, and the collector then only runs more often.
+- Response times did not move beyond the variation between runs, and no request failed. p95 before and
+  after: uncached Markdown with a full cache 1.7 to 1.8 ms and 1.7 ms; API, 10 clients, 21 to 26 ms and
+  17 ms; 100 clients on uncached pages 27 to 39 ms and 27 to 37 ms.
+- The price is a smaller cache: about a quarter fewer pages stay in it.
+- The templ engine was not measured again. The Node renderer is unchanged, at 92 to 97 MB.
 
 ## Faults found by these measurements
 

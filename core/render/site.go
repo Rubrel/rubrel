@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -160,10 +161,6 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 
 // write sends an item, giving the page the request's nonce in place of the cached placeholder.
 func (s *Site) write(w http.ResponseWriter, item pagecache.Item, nonce, cacheState string) {
-	body := item.Body
-	if p := s.placeholder(); item.ContentType != markdownType && bytes.Contains(body, []byte(p)) {
-		body = bytes.ReplaceAll(body, []byte(p), []byte(nonce))
-	}
 	h := w.Header()
 	h.Set("Content-Type", item.ContentType)
 	if item.Location != "" {
@@ -173,6 +170,17 @@ func (s *Site) write(w http.ResponseWriter, item pagecache.Item, nonce, cacheSta
 		h.Set("X-Rubrel-Cache", cacheState)
 	}
 	w.WriteHeader(item.Status)
+	body := item.Body
+	if item.ContentType != markdownType {
+		// The body is written around each placeholder, not copied to replace it: every hit would
+		// otherwise allocate a whole page (ADR 0058).
+		placeholder := []byte(s.placeholder())
+		for before, after, found := bytes.Cut(body, placeholder); found; before, after, found = bytes.Cut(body, placeholder) {
+			_, _ = w.Write(before)
+			_, _ = io.WriteString(w, nonce)
+			body = after
+		}
+	}
 	_, _ = w.Write(body)
 }
 
