@@ -33,17 +33,25 @@ for (const screen of screens) {
     });
   }
 
-  test(`${screen.name} fits a phone's width`, async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
+  // WCAG 1.4.10: no horizontal scrolling down to 320 px.
+  test(`${screen.name} reflows on a narrow phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
     await fakeApi(page, { signedIn: screen.signedIn, entries: [entryOf("Hello")] });
     await page.goto(`/admin/${screen.hash}`);
     await expect(page.getByText(screen.ready).first()).toBeVisible();
     await page.waitForLoadState("networkidle");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    // What sticks out of the window, outside the areas that scroll on their own.
+    const outside = await page.evaluate(() =>
+      [...document.querySelectorAll("body *:not(.admin-table-scroll *, .rubrel-tip, .rubrel-tip *)")]
+        .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 0.5)
+        .map((element) => `${element.tagName} ${element.getAttribute("class")}`),
+    );
+    expect(outside).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
     if (screen.name === "entry editor") {
-      const options = page.getByRole("button", { name: "Editor options" });
-      await expect(options).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Editor options" })).toBeInViewport({ ratio: 1 });
     }
   });
 }

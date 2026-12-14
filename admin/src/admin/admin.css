@@ -383,6 +383,16 @@
     padding: var(--space-4);
   }
 
+  /* Eight buttons of the editor's top bar, back to the list included, down to 320 px (WCAG 1.4.10). */
+  .admin-editor .rubrel-top-bar {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .admin-editor .rubrel-top-bar-group {
+    gap: 0;
+  }
+
   /* The top bar has no room left: the save state and the status sit just under it. */
   .admin-entry-actions {
     position: fixed;
