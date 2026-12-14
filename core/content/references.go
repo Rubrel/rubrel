@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/model"
@@ -87,6 +88,10 @@ func referencesInList(f model.Field, list []any, path string) []reference {
 	return out
 }
 
+// held identifies a reference together with where its field points, so that an ID moved to a field
+// with other targets is checked again.
+func (r reference) held() string { return strings.Join(r.to, ",") + " " + r.id }
+
 // checkReferences refuses a write that adds a reference to an entry that does not exist, is not of a
 // collection the field names, or that the caller may not read. References already stored stay.
 func (s *Service) checkReferences(ctx context.Context, collection string, stored, next json.RawMessage) error {
@@ -97,11 +102,11 @@ func (s *Service) checkReferences(ctx context.Context, collection string, stored
 	held := map[string]bool{}
 	before, _ := decodeObject(stored)
 	for _, r := range referencesIn(fields.Blueprint(blueprintOf(before)).Fields, before, "") {
-		held[r.id] = true
+		held[r.held()] = true
 	}
 	after, _ := decodeObject(next)
 	added := slices.DeleteFunc(referencesIn(fields.Blueprint(blueprintOf(after)).Fields, after, ""),
-		func(r reference) bool { return held[r.id] })
+		func(r reference) bool { return held[r.held()] })
 	if len(added) == 0 {
 		return nil
 	}

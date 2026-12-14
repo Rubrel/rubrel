@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { collectionPath, request } from "../api";
-import { useLoad } from "../load";
-import { href } from "../router";
+import { entryPath, request } from "../api";
 import { Pending, Problems } from "../ui";
 import { m } from "./messages";
+import { countOf, useUsage } from "./usage";
+import { Referrers } from "./UsedIn";
 
 // Spec: F-CONT-08: where an entry is used is shown before it goes to the trash.
-
-type Usage = {
-  entries: { collection: string; id: string; slug: string; title?: string }[];
-  others: number;
-};
 
 type Props = {
   collection: string;
@@ -19,13 +14,13 @@ type Props = {
 };
 
 export default function TrashDialog({ collection, entry, onClose }: Props) {
-  const path = `${collectionPath(collection)}/entries/${encodeURIComponent(entry.id)}`;
-  const load = useLoad(path, () => request<Usage>("GET", `${path}/references`));
+  const path = entryPath(collection, entry.id);
+  const load = useUsage(collection, entry.id);
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => dialog.current?.showModal(), []);
   const usage = load.data;
-  const count = usage ? usage.entries.length + usage.others : 0;
+  const count = usage ? countOf(usage) : 0;
   const trash = () => {
     setError(null);
     request("DELETE", count > 0 ? `${path}?confirm=references` : path).then(() => onClose(true), setError);
@@ -43,14 +38,7 @@ export default function TrashDialog({ collection, entry, onClose }: Props) {
       ) : (
         <>
           <p>{count > 0 ? m("trash.used", { count }) : m("trash.unused")}</p>
-          <ul>
-            {usage.entries.map((used) => (
-              <li key={used.id}>
-                <a href={href.entry(used.collection, used.id)}>{used.title || used.slug}</a>
-              </li>
-            ))}
-          </ul>
-          {usage.others > 0 && <p>{m("trash.others", { count: usage.others })}</p>}
+          <Referrers usage={usage} />
         </>
       )}
       <Problems error={error} />

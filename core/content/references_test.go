@@ -64,6 +64,12 @@ func TestAReferenceMustPointWhereItsFieldSays(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// An ID a field holds does not pass into a field with other targets.
+	moved := `{"title": "B", "editors": ["` + news.ID + `"], "author": "` + news.ID + `"}`
+	e.Data = json.RawMessage(moved)
+	if _, err := f.service.UpdateEntry(ctx, e); !errors.Is(err, content.ErrInvalid) {
+		t.Errorf("a held ID moved to a stricter field: %v", err)
+	}
 	// A reference already stored stays, even once its target is gone.
 	if err := f.service.DeleteEntry(ctx, "news", news.ID, content.Confirmed()); err != nil {
 		t.Fatal(err)

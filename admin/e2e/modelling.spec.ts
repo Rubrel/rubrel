@@ -291,3 +291,16 @@ test("a hierarchical classification is created with a parent for each term", asy
   expect(JSON.stringify(sent[0]?.model)).toContain('"key":"parent","type":"reference"');
   expect(JSON.stringify(sent[0]?.model)).toContain('"to":["topics"]');
 });
+
+test("an entry's detail view shows where it is used", async ({ page }) => {
+  await open(page, "#/collections/talks/e1");
+  const used = { collection: "people", id: "p1", slug: "ada", title: "Ada" };
+  await page.route("**/api/v1/collections/talks/entries/e1/references", (route) =>
+    route.fulfill({ json: { entries: [used], others: 0 } }),
+  );
+  await page.getByText("Entry fields").click();
+  await page.getByText("Used in", { exact: true }).click();
+  await expect(page.getByRole("link", { name: "Ada" })).toBeVisible();
+  await expect(page.getByText("Used in 1 other entries.")).toBeVisible();
+  await noSeriousViolation(page);
+});

@@ -19,6 +19,8 @@ const PublishDialog = lazy(() => import("./PublishDialog"));
 const ConflictNotice = lazy(() => import("./ConflictNotice"));
 // So are the fields drawn from the content model.
 const EntryFields = lazy(() => import("./entry/EntryFields"));
+// And where the entry is used.
+const UsedIn = lazy(() => import("./entry/UsedIn"));
 
 type Loaded = {
   collection: Collection;
@@ -111,13 +113,14 @@ function SaveProblem({ session, onReload }: { session: EntrySession; onReload: (
 
 type FieldsProps = {
   shape: EntryShape;
+  entry: { collection: string; id: string };
   initial: Draft;
   readOnly: string[];
   change: ReturnType<typeof useDraft>["change"];
 };
 
 // The slug and the fields that are neither the title nor the document.
-function Fields({ shape, initial, readOnly, change }: FieldsProps) {
+function Fields({ shape, entry, initial, readOnly, change }: FieldsProps) {
   const [slug, setSlug] = useState(initial.slug);
   return (
     <details className="admin-fields" open={!shape.document}>
@@ -141,6 +144,9 @@ function Fields({ shape, initial, readOnly, change }: FieldsProps) {
           />
         </Suspense>
       )}
+      <Suspense fallback={null}>
+        <UsedIn {...entry} />
+      </Suspense>
     </details>
   );
 }
@@ -188,7 +194,13 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
           }}
         />
       )}
-      <Fields shape={shape} initial={initial} readOnly={readOnly} change={change} />
+      <Fields
+        shape={shape}
+        entry={{ collection: collection.handle, id: entry.id }}
+        initial={initial}
+        readOnly={readOnly}
+        change={change}
+      />
       {shape.document && readOnly.includes(shape.document) && (
         <p className="admin-help">{m("editor.readOnly")}</p>
       )}
