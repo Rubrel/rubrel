@@ -195,11 +195,24 @@ function workflow(api: FakeApi, route: Route, entry: FakeEntry, [action, number,
   });
 }
 
+// The one filter the admin sends: {"<field>": {"contains": "<text>"}}, without regard to case.
+function filtered(entries: FakeEntry[], url: string) {
+  const filter = new URL(url).searchParams.get("filter");
+  if (!filter) return entries;
+  const [field, { contains }] = Object.entries(JSON.parse(filter))[0] as [string, { contains: string }];
+  return entries.filter((e) =>
+    String(field === "slug" ? e.slug : e.data[field])
+      .toLowerCase()
+      .includes(contains.toLowerCase()),
+  );
+}
+
 function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
   const request = route.request();
   const method = request.method();
   if (rest[0] === "preview") return json(route, { url: "/preview/abc", expires_at: "2030-01-01T00:00:00Z" });
-  if (!id && method === "GET") return json(route, { entries: api.entries, page: {} });
+  if (!id && method === "GET")
+    return json(route, { entries: filtered(api.entries, request.url()), page: {} });
   if (!id) {
     const created = { ...entryOf(""), ...request.postDataJSON(), id: `e${api.entries.length + 1}` };
     api.entries.push(created);

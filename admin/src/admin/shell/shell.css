@@ -1,0 +1,101 @@
+/* The command palette and the shell's two buttons, on the design tokens. A chunk of its own. */
+
+.shell-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.shell-tools .admin-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shell-tools kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+
+.shell-palette {
+  inline-size: min(40rem, calc(100vw - 2 * var(--space-3)));
+  max-block-size: calc(100dvh - 2 * var(--space-3));
+  margin-block: 10dvh auto;
+  margin-inline: auto;
+  padding: 0;
+  color: var(--foreground);
+  background: var(--popover);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+}
+
+.shell-palette::backdrop {
+  background: color-mix(in srgb, var(--foreground) 40%, transparent);
+}
+
+.shell-palette-head {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.shell-input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+}
+
+.shell-list {
+  max-block-size: min(24rem, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2);
+}
+
+.shell-list [cmdk-group-heading] {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.shell-list [cmdk-item] {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 2.25rem;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.shell-list [cmdk-item][data-selected="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.shell-hint {
+  flex: none;
+  max-inline-size: 40%;
+  font-size: var(--text-caption);
+}
+
+.shell-empty,
+.shell-status {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}

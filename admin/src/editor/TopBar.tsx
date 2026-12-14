@@ -8,12 +8,13 @@ import {
   PanelRight,
   Plus,
   Redo2,
+  Command,
   Undo2,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense, useId, useRef, useState, type ReactNode, type Ref } from "react";
-import { t } from "../i18n";
+import { PALETTE_SHORTCUT, t } from "../i18n";
 import { ariaShortcut, formatShortcut } from "./block-actions";
 import type { PanelDefinition } from "./panels";
 import type { BlockRegistry } from "./registry";
@@ -233,6 +234,15 @@ export default function TopBar(props: TopBarProps) {
       )}
       <div className="rubrel-top-bar-group rubrel-top-bar-end">
         {props.actions}
+        {/* The admin's command palette, which its shell holds (F-RECH-01): admin screens only. */}
+        {props.back && (
+          <BarButton
+            label={t("editor.topBar.search")}
+            icon={Command}
+            shortcut={PALETTE_SHORTCUT}
+            onClick={() => window.dispatchEvent(new Event("rubrel:palette"))}
+          />
+        )}
         {panel("preview")}
         <BarButton
           label={t("editor.topBar.settings")}

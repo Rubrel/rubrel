@@ -525,6 +525,31 @@
     "limit": "0.25 kB"
   },
   {
+    "name": "Admin keys and buttons of the palette and help (lazy, fetched once signed in, brotli)",
+    "path": "dist/assets/Tools-*.js",
+    "limit": "2 kB"
+  },
+  {
+    "name": "Admin command palette, with cmdk (lazy, fetched when first opened, brotli)",
+    "path": "dist/assets/Palette-*.js",
+    "limit": "17.5 kB"
+  },
+  {
+    "name": "Admin contextual help of a screen (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/Help-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Modal sheet and key lists, shared by the help and the editor's shortcuts (lazy, brotli)",
+    "path": "dist/assets/Modal-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin palette and shell buttons stylesheet (lazy, brotli)",
+    "path": "dist/assets/Tools-*.css",
+    "limit": "0.65 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"
