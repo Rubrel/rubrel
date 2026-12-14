@@ -106,7 +106,8 @@ func (c *Catalog) describe(ctx context.Context, handle string, r rules) (collect
 		return collectionInfo{}, err
 	}
 	schema, err := r.schema(revision.Schema)
-	if err == nil && !r.hidden(content.SEOField) {
+	// Menus and global content have no page to describe (ADR 0055).
+	if err == nil && !col.Kind.Single() && !r.hidden(content.SEOField) {
 		schema = content.SchemaWithSEO(schema)
 	}
 	return collectionInfo{

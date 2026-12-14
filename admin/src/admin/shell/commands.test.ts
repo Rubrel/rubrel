@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { routeOf } from "../router";
 import { actionCommands, matching, screenCommands } from "./commands";
 import { en, helpKey } from "./messages";
@@ -53,6 +53,30 @@ describe("F-RECH-01: the palette offers what the session may do", () => {
     ]);
   });
 
+  it("opens a menu and global content on their own screens, with nothing to add (F-CONT-07)", () => {
+    const [given] = props(true, true);
+    const singles = (["menu", "global"] as const).map((kind) => ({
+      ...collection,
+      handle: kind,
+      name: kind,
+      kind,
+      can_create: true,
+    }));
+    expect(actionCommands(given, singles).map((c) => c.id)).toEqual([
+      "fields:global",
+      "newCollection",
+      "fieldSets",
+      "upload",
+      "help",
+      "signOut",
+    ]);
+    const went: string[] = [];
+    vi.stubGlobal("window", { location: { assign: (to: string) => went.push(to) } });
+    for (const c of screenCommands(given, singles).slice(1)) c.run();
+    vi.unstubAllGlobals();
+    expect(went).toEqual(["#/menus/menu", "#/globals/global"]);
+  });
+
   it("matches every word typed, in any order", () => {
     const commands = actionCommands(...props(true, true));
     expect(matching(commands, " articles NEW ").map((c) => c.id)).toEqual(["new:articles"]);
@@ -69,6 +93,10 @@ describe("F-AIDE-01: every screen has a help text", () => {
     "#/fields/articles",
     "#/field-sets",
     "#/media",
+    "#/menus",
+    "#/menus/header",
+    "#/globals",
+    "#/globals/site",
     "#/seo",
     "#/users",
     "#/users/u1",

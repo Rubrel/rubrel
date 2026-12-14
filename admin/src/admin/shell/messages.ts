@@ -44,6 +44,10 @@ export const en = {
     "What you write is saved as you type, as a draft. Publish puts it online. In the text, type / to add a block.",
   "help.fields":
     "The fields every entry of this collection has. A change that would lose stored content is refused until you say what becomes of it.",
+  "help.menus":
+    "The menus of the site. A theme shows each by its handle; open one to arrange its links and publish it.",
+  "help.globals":
+    "What every page shares, such as a footer text. Publishing it changes every page that shows it.",
   "help.fieldSets": "A field set is a group of fields that several collections share.",
   "help.media":
     "The files of the site. Drop files to upload them, and open one to set its alternative text, rights and focal point.",
@@ -60,4 +64,4 @@ export const s = (key: ShellKey, values?: Values) => format(en[key], values);
 
 // The help key of a screen (`help.<screen>`), what a site will one day override (F-AIDE-02).
 export const helpKey = (route: Route): ShellKey =>
-  `help.${route.screen === "access" ? route.page : route.screen}` as ShellKey;
+  `help.${route.screen === "access" ? route.page : route.screen === "site" ? `${route.kind}s` : route.screen}` as ShellKey;

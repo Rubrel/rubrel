@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/validation"
 )
@@ -87,5 +88,18 @@ func TestOwnSEOFieldIsLeftAlone(t *testing.T) {
 	f.collection("notes", "Notes", `{"type":"object","additionalProperties":false,"properties":{"seo":{"type":"string"}}}`)
 	if err := f.advertised(admin(), "notes").Validate(json.RawMessage(`{"seo":"words"}`)); err != nil {
 		t.Errorf("own seo field: %v", err)
+	}
+}
+
+// Menus and global content have no page, so nothing tells search engines about them (ADR 0055).
+func TestGlobalContentAdvertisesNoSEOFields(t *testing.T) {
+	f := newFixture(t)
+	_, err := f.service.CreateCollection(t.Context(), content.Collection{Handle: "shared", Name: "Shared", Kind: content.KindGlobal},
+		json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"text":{"type":"string"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.advertised(admin(), "shared").Validate(json.RawMessage(`{"seo":{"title":"S"}}`)); err == nil {
+		t.Error("global content advertises the SEO fields")
 	}
 }

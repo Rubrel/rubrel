@@ -44,25 +44,27 @@ function goAndFocus(to: string, selector: string) {
 
 const command = (id: string, label: string, to: string): Command => ({ id, label, run: () => go(to) });
 
+// A menu and global content hold one entry and have screens of their own (ADR 0055).
+const screenOf = (c: Collection) => (c.kind ? href.single(c.kind, c.handle) : href.entries(c.handle));
+
 export function screenCommands({ screens }: ToolsProps, collections: Collection[]): Command[] {
   return [
     ...screens.map(([to, label]) => command(to, m(label), to)),
-    ...collections.map((c) =>
-      command(`open:${c.handle}`, s("palette.open", { name: c.name }), href.entries(c.handle)),
-    ),
+    ...collections.map((c) => command(`open:${c.handle}`, s("palette.open", { name: c.name }), screenOf(c))),
   ];
 }
 
 function collectionCommands(may: Session["permissions"], c: Collection): Command[] {
   const list: Command[] = [];
-  if (c.can_create) {
+  if (c.can_create && !c.kind) {
     list.push({
       id: `new:${c.handle}`,
       label: s("palette.newEntry", { name: c.name }),
       run: () => goAndFocus(href.entries(c.handle), ".admin-new-entry input"),
     });
   }
-  if (may.manage_schema) {
+  // The fields of a menu are fixed.
+  if (may.manage_schema && c.kind !== "menu") {
     list.push(command(`fields:${c.handle}`, s("palette.fields", { name: c.name }), href.fields(c.handle)));
   }
   return list;
@@ -145,7 +147,8 @@ export async function searchContent(
   collections: Collection[],
   typed: string,
 ): Promise<Found> {
-  const asked = collections.map((c) => entriesMatching(c, typed));
+  // The one entry of a menu or of global content has no title: its "Open" command finds it.
+  const asked = collections.filter((c) => !c.kind).map((c) => entriesMatching(c, typed));
   if (may.read_media) asked.push(assetsMatching(typed));
   const answers = await Promise.allSettled(asked);
   return {
