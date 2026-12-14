@@ -1,5 +1,6 @@
 import { undo, redo } from "@tiptap/pm/history";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { editingStarted, startEditing } from "./current-block";
 import { INLINE_EDIT } from "./inline-text";
 import type { RegionHost } from "./theme-views";
 
@@ -18,8 +19,10 @@ export function selectBlock(host: RegionHost): number | undefined {
   const pos = host.getPos();
   if (pos === undefined) return undefined;
   const { state } = host.view;
-  if (!(state.selection instanceof NodeSelection && state.selection.from === pos)) {
-    host.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)));
+  const there = state.selection instanceof NodeSelection && state.selection.from === pos;
+  if (!there || !editingStarted(state)) {
+    const tr = there ? state.tr : state.tr.setSelection(NodeSelection.create(state.doc, pos));
+    host.view.dispatch(startEditing(tr));
   }
   return pos;
 }

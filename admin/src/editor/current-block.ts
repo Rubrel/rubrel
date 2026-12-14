@@ -22,6 +22,9 @@ export function clearCurrentBlock(editor: Editor) {
 
 export const clearTransaction = (state: EditorState) => state.tr.setMeta(key, "cleared");
 
+// A region inside a block takes the focus without the text ever having it: that is editing too.
+export const startEditing = (tr: Transaction) => tr.setMeta(key, "editing");
+
 export function nextStage(tr: Transaction, stage: Stage): Stage {
   const meta = tr.getMeta(key) as Stage | undefined;
   if (meta) return meta;

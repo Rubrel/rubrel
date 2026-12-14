@@ -147,3 +147,11 @@ test("a canvas with the regions passes axe", async ({ page }) => {
   const results = await new AxeBuilder({ page }).include(".rubrel-canvas").analyze();
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 });
+
+test("a region of a page just opened takes the focus and makes its block current", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("toolbar", { name: "Hero block tools" })).toHaveCount(0);
+  await headline(page).first().click();
+  await expect(page.getByRole("toolbar", { name: "Hero block tools" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Hero settings" })).toBeVisible();
+});

@@ -15,7 +15,7 @@ export const en = {
   "media.empty": "No file matches.",
   "media.more": "Show more files",
   "media.list": "Files",
-  "media.count": "{count} files shown",
+  "media.count": "Files shown: {count}",
   "media.uploading": "{name}: {percent}%",
   "media.uploaded": "{name} uploaded",
   "media.failed": "{name}: {reason}",
