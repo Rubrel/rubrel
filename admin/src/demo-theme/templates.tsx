@@ -16,10 +16,47 @@ export function Entry({ view }: { view: View }) {
   );
 }
 
-export function Home() {
+function List({ view }: { view: View }) {
+  const items = view.list?.items ?? [];
+  if (items.length === 0) return <p>Nothing is published here yet.</p>;
+  return (
+    <ul className="page-list">
+      {items.map((item) => (
+        <li key={item.url}>
+          <a href={item.url}>{item.title}</a>
+          {item.description && <p>{item.description}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Home({ view }: { view: View }) {
   return (
     <main>
-      <h1>Rubrel</h1>
+      <div className="rubrel-content">
+        <h1>{view.list?.title || "Rubrel"}</h1>
+        {view.list?.description && <p>{view.list.description}</p>}
+        <List view={view} />
+      </div>
+    </main>
+  );
+}
+
+export function Index({ view }: { view: View }) {
+  const { previousUrl, nextUrl } = view.list ?? {};
+  return (
+    <main>
+      <div className="rubrel-content">
+        <h1>{view.list?.title}</h1>
+        <List view={view} />
+        {(previousUrl || nextUrl) && (
+          <nav aria-label="Pagination">
+            {previousUrl && <a href={previousUrl}>Newer entries</a>}{" "}
+            {nextUrl && <a href={nextUrl}>Older entries</a>}
+          </nav>
+        )}
+      </div>
     </main>
   );
 }

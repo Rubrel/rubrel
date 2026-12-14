@@ -205,7 +205,7 @@ func TestTemplThemesRenderWithoutNode(t *testing.T) {
 		}
 		rec := httptest.NewRecorder()
 		s.handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<main><h1>Rubrel</h1></main>") || !strings.Contains(rec.Body.String(), "<title>Rubrel</title>") {
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<h1>Rubrel</h1>") || !strings.Contains(rec.Body.String(), "<title>Rubrel</title>") {
 			t.Errorf("%s: %d %s", name, rec.Code, rec.Body)
 		}
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -18,6 +19,7 @@ type Handlers struct {
 	styles   *styles.Config
 	sheet    styles.Stylesheet
 	previews Previewer
+	seo      *seo.Service
 }
 
 // HandlerOption configures the handlers.

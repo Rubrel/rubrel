@@ -9,6 +9,7 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +38,8 @@ type Site struct {
 	// Cache holds the rendered public pages (ADR 0012); nil renders every request. Only public pages
 	// are cached, never a preview.
 	Cache *pagecache.Cache
+	// Redirects answers the paths that have no page any more; nil answers 404.
+	Redirects Redirector
 
 	nonceOnce sync.Once
 	nonceHold string
@@ -96,8 +99,18 @@ var (
 func (s *Site) build(ctx context.Context, path, nonce string, markdownRequest bool) (pagecache.Item, error) {
 	built, err := s.Builder.Build(ctx, Request{Path: path, Mode: s.Mode, Nonce: nonce})
 	status := http.StatusOK
-	if errors.Is(err, ErrNotFound) && s.Builder.Manifest.HasTemplate("404") {
-		built.View.Template, status, err = "404", http.StatusNotFound, nil
+	if errors.Is(err, ErrNotFound) {
+		to, code, redirectErr := s.redirected(ctx, path)
+		switch {
+		case redirectErr != nil:
+			return pagecache.Item{}, redirectErr
+		case to != "":
+			return pagecache.Item{Status: code, ContentType: "text/plain; charset=utf-8", Location: to, Tags: built.Tags.List()}, nil
+		case markdownRequest:
+			return pagecache.Item{Status: http.StatusNotFound, ContentType: markdownType, Body: []byte(notFoundMarkdown)}, nil
+		case s.Builder.Manifest.HasTemplate("404"):
+			built.View.Template, built.View.List, status, err = "404", nil, http.StatusNotFound, nil
+		}
 	}
 	if err != nil {
 		return pagecache.Item{}, err
@@ -108,15 +121,18 @@ func (s *Site) build(ctx context.Context, path, nonce string, markdownRequest bo
 // respond renders a resolved view: the entry's Markdown, or the engine's page inside the document.
 func (s *Site) respond(ctx context.Context, built Built, status int, markdownRequest bool) (pagecache.Item, error) {
 	tags := built.Tags.List()
-	if markdownRequest && built.View.Entry != nil && status == http.StatusOK {
-		text, err := s.Markdown.Fields(built.View.Entry.Fields)
-		if err != nil {
-			return pagecache.Item{}, err
+	if markdownRequest && status == http.StatusOK {
+		var text string
+		switch {
+		case built.View.Entry != nil:
+			var err error
+			if text, err = s.entryMarkdown(built.View.Entry); err != nil {
+				return pagecache.Item{}, err
+			}
+		case built.View.List != nil:
+			text = s.listMarkdown(built.View.List)
 		}
-		if text != "" {
-			text += "\n"
-		}
-		return pagecache.Item{Status: http.StatusOK, ContentType: "text/markdown; charset=utf-8", Body: []byte(text), Tags: tags}, nil
+		return pagecache.Item{Status: http.StatusOK, ContentType: markdownType, Body: []byte(text), Tags: tags}, nil
 	}
 	if s.Engine == nil {
 		return pagecache.Item{}, fmt.Errorf("%w: %w", ErrNotFound, errHeadless)
@@ -128,7 +144,9 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	if page.Status != 0 {
 		status = page.Status
 	}
-	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: s.document(built.View.Locale, page, built.View.Styles, built.View.Nonce), Tags: tags}, nil
+	head := s.Builder.headOf(built)
+	head.noindex = head.noindex || status != http.StatusOK
+	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: s.document(built.View.Locale, page, head, built.View.Styles, built.View.Nonce), Tags: tags}, nil
 }
 
 // write sends an item, giving the page the request's nonce in place of the cached placeholder.
@@ -139,6 +157,9 @@ func (s *Site) write(w http.ResponseWriter, item pagecache.Item, nonce, cacheSta
 	}
 	h := w.Header()
 	h.Set("Content-Type", item.ContentType)
+	if item.Location != "" {
+		h.Set("Location", (&url.URL{Path: item.Location}).String())
+	}
 	if cacheState != "" {
 		h.Set("X-Rubrel-Cache", cacheState)
 	}
@@ -200,7 +221,7 @@ func (s *Site) writeError(w http.ResponseWriter, _ *http.Request, status int, er
 		"</h1><p>" + html.EscapeString(message) + "</p></main>")}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	_, _ = w.Write(s.document("en", page, s.Builder.stylesView(), ""))
+	_, _ = w.Write(s.document("en", page, pageHead{noindex: true}, s.Builder.stylesView(), ""))
 }
 
 func previewMessage(status int, err error) string {
@@ -217,18 +238,12 @@ func previewMessage(status int, err error) string {
 // theme's own stylesheets follow (ADR 0047), then the rules of the page's custom values in one <style>
 // carrying the page's nonce (ADR 0042). All come from Go, never from the engine: every engine's pages
 // get the same ones.
-func (s *Site) document(lang string, p Page, st *StylesView, nonce string) []byte {
-	noindex := s.Mode == Preview
-	var b bytes.Buffer
+func (s *Site) document(lang string, p Page, head pageHead, st *StylesView, nonce string) []byte {
+	head.noindex = head.noindex || s.Mode == Preview
+	var b strings.Builder
 	b.WriteString(`<!doctype html><html lang="` + html.EscapeString(lang) + `"><head><meta charset="utf-8">`)
 	b.WriteString(`<meta name="viewport" content="width=device-width, initial-scale=1">`)
-	b.WriteString("<title>" + html.EscapeString(p.Head.Title) + "</title>")
-	for _, m := range p.Head.Meta {
-		b.WriteString(`<meta name="` + html.EscapeString(m.Name) + `" content="` + html.EscapeString(m.Content) + `">`)
-	}
-	if noindex {
-		b.WriteString(`<meta name="robots" content="noindex">`)
-	}
+	head.write(&b, p.Head, nonce)
 	if st != nil && st.Stylesheet != "" {
 		b.WriteString(`<link rel="stylesheet" href="` + html.EscapeString(st.Stylesheet) + `">`)
 	}
@@ -241,5 +256,5 @@ func (s *Site) document(lang string, p Page, st *StylesView, nonce string) []byt
 	b.WriteString("</head><body>")
 	b.Write(p.Body)
 	b.WriteString("</body></html>")
-	return b.Bytes()
+	return []byte(b.String())
 }

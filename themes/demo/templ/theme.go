@@ -28,8 +28,14 @@ func Theme() templengine.Theme {
 		}}},
 		Templates: map[string]templengine.Template{
 			"entry": {Body: Entry},
-			"home":  {Body: Home, Head: func(render.View) render.Head { return render.Head{Title: "Rubrel"} }},
-			"404":   {Body: NotFound, Head: func(render.View) render.Head { return render.Head{Title: "Page not found"} }},
+			"index": {Body: Index, Head: func(v render.View) render.Head {
+				if v.List == nil {
+					return render.Head{}
+				}
+				return render.Head{Title: v.List.Title}
+			}},
+			"home": {Body: Home, Head: func(render.View) render.Head { return render.Head{Title: "Rubrel"} }},
+			"404":  {Body: NotFound, Head: func(render.View) render.Head { return render.Head{Title: "Page not found"} }},
 		},
 	}
 }

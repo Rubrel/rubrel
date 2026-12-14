@@ -4325,12 +4325,17 @@
     {
       "name": "aligned text",
       "view": {
-        "theme": { "name": "demo", "version": "0.1.0" },
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
         "template": "entry",
         "locale": "en",
         "mode": "public",
         "nonce": "",
-        "site": { "defaultLocale": "en" },
+        "site": {
+          "defaultLocale": "en"
+        },
         "entry": {
           "id": "00000000-0000-0000-0000-000000000001",
           "collection": "pages",
@@ -4343,15 +4348,183 @@
             "body": {
               "type": "doc",
               "content": [
-                { "type": "paragraph", "attrs": { "textAlign": "center" }, "content": [{ "type": "text", "text": "Centred" }] },
-                { "type": "paragraph", "attrs": { "textAlign": "right" }, "content": [{ "type": "text", "text": "Right" }] },
-                { "type": "paragraph", "attrs": { "textAlign": "justify\" onclick=\"x" }, "content": [{ "type": "text", "text": "Unknown alignment" }] },
-                { "type": "heading", "attrs": { "level": 2, "textAlign": "left" }, "content": [{ "type": "text", "text": "Left" }] }
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "textAlign": "center"
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Centred"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "textAlign": "right"
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Right"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "textAlign": "justify\" onclick=\"x"
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Unknown alignment"
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "attrs": {
+                    "level": 2,
+                    "textAlign": "left"
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Left"
+                    }
+                  ]
+                }
               ]
             }
           },
           "createdAt": "2026-01-01T00:00:00Z",
           "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "home listing entries",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "home",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "My site",
+          "description": "About <things>.",
+          "url": "/",
+          "items": [
+            {
+              "title": "A first <post> & more",
+              "url": "/blog/a-first-post",
+              "description": "Why \"quotes\" stay text.",
+              "updatedAt": "2026-12-14T09:00:00Z"
+            },
+            {
+              "title": "Second",
+              "url": "/blog/second",
+              "updatedAt": "2026-12-13T09:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "home with nothing published",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "home",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "",
+          "url": "/",
+          "items": []
+        }
+      }
+    },
+    {
+      "name": "index page",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "index",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "Articles",
+          "url": "/blog/page/2",
+          "items": [
+            {
+              "title": "A first <post> & more",
+              "url": "/blog/a-first-post",
+              "description": "Why \"quotes\" stay text.",
+              "updatedAt": "2026-12-14T09:00:00Z"
+            },
+            {
+              "title": "Second",
+              "url": "/blog/second",
+              "updatedAt": "2026-12-13T09:00:00Z"
+            }
+          ],
+          "previousUrl": "/blog",
+          "nextUrl": "/blog/page/3"
+        }
+      }
+    },
+    {
+      "name": "index without neighbours",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "index",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "Articles",
+          "url": "/blog",
+          "items": [
+            {
+              "title": "A first <post> & more",
+              "url": "/blog/a-first-post",
+              "description": "Why \"quotes\" stay text.",
+              "updatedAt": "2026-12-14T09:00:00Z"
+            },
+            {
+              "title": "Second",
+              "url": "/blog/second",
+              "updatedAt": "2026-12-13T09:00:00Z"
+            }
+          ]
         }
       }
     }

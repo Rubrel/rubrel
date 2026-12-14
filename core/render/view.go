@@ -46,6 +46,8 @@ func (t *Tags) List() []string {
 type Built struct {
 	View View
 	Tags Tags
+	// Sort is how the entry's collection is ordered: an entry of a dated one is an article.
+	Sort content.SortMode
 }
 
 // Builder resolves the view of a request.
@@ -58,6 +60,11 @@ type Builder struct {
 	// Assets are the theme's declared stylesheets and fonts (ADR 0047), linked by Go in every page's
 	// head, whatever the engine; nil for a theme that declares none.
 	Assets *Assets
+	// SiteURL is the public address of the site, without a final slash; "" leaves canonical and
+	// other absolute addresses out.
+	SiteURL string
+	// Info, when set, names the site on its home page.
+	Info func(ctx context.Context) (SiteInfo, error)
 }
 
 // Request is what the view builder needs to know about a request.
@@ -67,25 +74,34 @@ type Request struct {
 	Nonce string
 }
 
-// Build resolves the view of a path: "/" is the home template, any other path the entry whose
-// collection's URL pattern matches it. In public mode only published entries are visible.
+// Build resolves the view of a path: "/" is the home page, any other path the entry whose
+// collection's URL pattern matches it, else a page of a collection's index. In public mode only published entries are visible.
 func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 	built := Built{View: View{
 		Theme: b.Manifest.Ref(), Locale: content.DefaultLocale, Mode: r.Mode, Nonce: r.Nonce,
 		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
 	}}
 	if r.Path == "/" {
-		if !b.Manifest.HasTemplate("home") {
-			return built, ErrNotFound
-		}
-		built.View.Template = "home"
-		return built, nil
+		return built, b.home(ctx, &built, r.Mode)
 	}
 	collections, err := b.Content.Collections(ctx)
 	if err != nil {
 		return built, err
 	}
 	built.Tags.Add(TagCollections)
+	found, err := b.entryByPath(ctx, &built, collections, r)
+	// Entries come first: a page whose address is a collection's index replaces it.
+	if err == nil && !found {
+		found, err = b.indexByPath(ctx, &built, collections, r)
+	}
+	if err == nil && !found {
+		err = ErrNotFound
+	}
+	return built, err
+}
+
+// entryByPath fills the view with the entry the path names, in the first collection that has it.
+func (b *Builder) entryByPath(ctx context.Context, built *Built, collections []content.Collection, r Request) (bool, error) {
 	for _, c := range collections {
 		pattern, ok := ParsePattern(c.URLPattern)
 		if !ok {
@@ -99,15 +115,28 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 		// would take the path.
 		built.Tags.Add("collection:" + c.Handle)
 		built.Tags.Add(lookupTag(c.Handle, params))
-		found, err := b.entryPage(ctx, &built, c.Handle, pattern, params, r.Mode)
-		if err != nil {
-			return built, err
-		}
-		if found {
-			return built, nil
+		found, err := b.entryPage(ctx, built, c.Handle, pattern, params, r.Mode)
+		if err != nil || found {
+			built.Sort = c.Sort
+			return found, err
 		}
 	}
-	return built, ErrNotFound
+	return false, nil
+}
+
+// indexByPath fills the view with the index page the path names.
+func (b *Builder) indexByPath(ctx context.Context, built *Built, collections []content.Collection, r Request) (bool, error) {
+	for _, c := range collections {
+		pattern, ok := ParsePattern(c.URLPattern)
+		if !ok {
+			continue
+		}
+		found, err := b.index(ctx, built, c, pattern, r.Path, r.Mode)
+		if err != nil || found {
+			return found, err
+		}
+	}
+	return false, nil
 }
 
 // entryPage fills the view with the entry a path names in one collection. It is false when the
@@ -161,6 +190,10 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 	}
 	return built, fmt.Errorf("%w: no collection %s", ErrNotFound, e.Collection)
 }
+
+// TagSite is on every page that shows what the site says of itself: a change of the settings purges
+// them. It is seo.Tag.
+const TagSite = "seo"
 
 // TagCollections is on every page resolved through the list of collections: a collection created
 // or re-routed can change which one owns a path.

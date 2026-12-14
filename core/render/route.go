@@ -2,6 +2,7 @@ package render
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/rubrel/rubrel/core/content"
@@ -58,6 +59,10 @@ func (p Pattern) Match(path string) (map[string]string, bool) {
 	}
 	return params, true
 }
+
+// Localized reports whether the address carries the locale. Without it, only entries in the default
+// locale have a page.
+func (p Pattern) Localized() bool { return slices.Contains(p.segments, "{locale}") }
 
 // Path is the URL of an entry under the pattern.
 func (p Pattern) Path(e content.Entry) string {

@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"strings"
 
 	"github.com/rubrel/rubrel/core/adminui"
 	"github.com/rubrel/rubrel/core/api"
@@ -19,6 +20,7 @@ import (
 	"github.com/rubrel/rubrel/core/preview"
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/pagecache"
+	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -98,6 +100,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, pages.checks, pages.theme
 	cfg.Admin = adminui.Handler(adminui.Files())
 	attachSessions(&cfg, db)
+	attachSEO(&cfg, db, pages, cache)
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	if err := attachMCP(&cfg, getenv, db, pages, open); err != nil {
@@ -111,6 +114,24 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 			pages.close()
 		}
 	}, nil
+}
+
+// attachSEO adds what search engines and agents read (ADR 0051): the settings and redirect routes
+// of the API, and on a site with a theme its redirects, robots.txt, sitemap and llms.txt.
+func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache *pagecache.Cache) {
+	service := &seo.Service{Store: postgres.NewSEO(db), OnChange: func() { cache.Purge(seo.Tag) }}
+	cfg.SEO = service
+	cfg.HTTPS = strings.HasPrefix(pages.siteURL, "https://")
+	if pages.pages == nil {
+		return
+	}
+	pages.pages.Redirects = service
+	pages.pages.Builder.Info = func(ctx context.Context) (render.SiteInfo, error) {
+		settings, err := service.Settings(ctx)
+		return render.SiteInfo{Title: settings.Title, Description: settings.Description}, err
+	}
+	public := &seo.Public{Service: service, Manifest: pages.manifest, SiteURL: pages.siteURL, Cache: cache}
+	cfg.Site = public.Routes(cfg.Site)
 }
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.

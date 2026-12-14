@@ -66,6 +66,8 @@ type View struct {
 	Nonce string     `json:"nonce"`
 	Site  SiteView   `json:"site"`
 	Entry *EntryView `json:"entry,omitempty"`
+	// List is what a home or index page lists.
+	List *ListView `json:"list,omitempty"`
 	// Styles is what the page needs of the theme's styles outside its blocks; Go writes it into the
 	// head. Nil when the theme has none.
 	Styles *StylesView `json:"styles,omitempty"`

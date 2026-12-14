@@ -75,6 +75,9 @@ func findEntries(q content.EntryQuery) (string, []any) {
 		b.write(columns[key.Field].expr, direction(key.Descending), `, `)
 	}
 	b.write(`e.id LIMIT `, b.param(q.Limit))
+	if q.Offset > 0 {
+		b.write(` OFFSET `, b.param(q.Offset))
+	}
 	return b.text.String(), b.args
 }
 

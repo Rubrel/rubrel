@@ -30,6 +30,9 @@ func actorOf(ctx context.Context) audit.Actor {
 	return systemActor
 }
 
+// ActorOf names who is acting in ctx, for the audit lines written outside this package.
+func ActorOf(ctx context.Context) audit.Actor { return actorOf(ctx) }
+
 func authorOf(ctx context.Context) string {
 	if p, ok := auth.PrincipalFrom(ctx); ok {
 		return p.UserID()

@@ -258,7 +258,7 @@ func (s *Service) validate(ctx context.Context, collection string, data json.Raw
 	if err != nil {
 		return 0, err
 	}
-	if err := schema.validator.Validate(data); err != nil {
+	if err := validateData(schema, data); err != nil {
 		return 0, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	return c.SchemaVersion, nil
@@ -390,6 +390,7 @@ func (s *Service) entries(ctx context.Context, collection string, p QueryParams,
 		return Page{}, err
 	}
 	q.Published, q.AuthorID = published, ownReads(ctx, collection)
+	q.Offset = max(p.Offset, 0)
 	size := q.Limit
 	q.Limit++ // one more entry tells whether there is a next page
 	entries, err := s.repo.FindEntries(ctx, q)

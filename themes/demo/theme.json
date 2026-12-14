@@ -18,6 +18,7 @@
   "templates": {
     "home": {},
     "entry": {},
+    "index": {},
     "404": {}
   }
 }

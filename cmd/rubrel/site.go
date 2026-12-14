@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/rubrel/rubrel/core/blocks"
 	"github.com/rubrel/rubrel/core/render"
@@ -36,6 +38,10 @@ const (
 	// processesEnv and queueEnv size the pool of Node renderers (defaults 2 and 16).
 	processesEnv = "RUBREL_RENDER_PROCESSES"
 	queueEnv     = "RUBREL_RENDER_QUEUE"
+	// siteURLEnv is the public address of the site, such as https://example.com: canonical addresses,
+	// the sitemap and structured data are written with it, never with the request's Host header.
+	// Unset, there is no sitemap and no canonical address.
+	siteURLEnv = "RUBREL_SITE_URL"
 )
 
 // site is what the theme adds to the server: its pages, the health checks of what renders them, and
@@ -48,6 +54,11 @@ type site struct {
 	// entry reader in, which only it has.
 	preview   *render.PreviewHandler
 	previewer *render.Previewer
+	// manifest is the theme's theme.json, and siteURL the site's public address.
+	manifest *render.Manifest
+	siteURL  string
+	// pages renders the theme's pages; run wires the redirects and the site's name in.
+	pages *render.Site
 	// styles is the theme's block style configuration (ADR 0042), nil for a theme without a style file.
 	styles *render.Styles
 	// theme is the name in the theme's manifest.
@@ -68,7 +79,7 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 		}
 		return site{}, nil
 	}
-	manifest, err := render.LoadManifest(os.DirFS(dir), "theme.json")
+	manifest, siteURL, err := publishedTheme(dir, getenv(siteURLEnv))
 	if err != nil {
 		return site{}, err
 	}
@@ -83,7 +94,8 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 		return site{}, err
 	}
 	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest, Styles: themeStyles}, Mode: render.Public, Markdown: writer, Cache: cache}
-	out := site{handler: pages, close: func() {}, styles: themeStyles, theme: manifest.Name}
+	pages.Builder.SiteURL = siteURL
+	out := site{handler: pages, pages: pages, close: func() {}, styles: themeStyles, theme: manifest.Name, manifest: manifest, siteURL: siteURL}
 	out.markdown = writer
 	switch {
 	case override == "debug" && development:
@@ -118,6 +130,30 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 		out.preview = &render.PreviewHandler{Site: &render.Site{Builder: pages.Builder, Engine: pages.Engine, Mode: render.Preview, Markdown: writer}}
 	}
 	return out, nil
+}
+
+// publishedTheme reads the theme's manifest and the public address its pages are published at.
+func publishedTheme(dir, address string) (*render.Manifest, string, error) {
+	siteURL, err := publicAddress(address)
+	if err != nil {
+		return nil, "", err
+	}
+	manifest, err := render.LoadManifest(os.DirFS(dir), "theme.json")
+	return manifest, siteURL, err
+}
+
+// publicAddress checks the site's public address: an http or https origin, nothing more. It returns
+// it without a final slash.
+func publicAddress(raw string) (string, error) {
+	if raw == "" {
+		return "", nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil ||
+		strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("%s must be an address such as https://example.com, not %q", siteURLEnv, raw)
+	}
+	return u.Scheme + "://" + u.Host, nil
 }
 
 // themeFiles reads the theme's style file and its declared stylesheets and fonts.
