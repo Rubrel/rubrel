@@ -25,6 +25,8 @@ The demo theme's `theme.css` reached the editor canvas only. Public pages and th
 - The demo theme carries the look of the core blocks. Another theme writes its own; the editor's defaults only cover its canvas, not its public pages.
 - The editor loads a theme through its own build (`admin/src/demo-theme`), which imports the files by name. A test fails when they differ from the manifest's.
 - A theme whose pages are dark would still have light editor markers in its canvas.
+- The editor cannot scope `@font-face`: a theme that declares a family the admin also uses, with other files, would change the admin's own text.
+- Column widths, button justification and spacer heights carry the meaning of core blocks, yet live in the demo theme's stylesheet (and in the editor's defaults). A shared stylesheet of core block layout, served for every theme, is still to be decided.
 
 ## Alternatives considered
 

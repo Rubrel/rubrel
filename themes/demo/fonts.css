@@ -1,5 +1,6 @@
 /* The demo theme's fonts (SIL Open Font License, see fonts/). The paths are relative to this file: the site
-   serves the folder as it is, and the editor's build follows them (ADR 0047). */
+   serves the declared files under one prefix that keeps them, and the editor's build follows them
+   (ADR 0047). */
 
 @font-face {
   font-family: "Bodoni Moda";
