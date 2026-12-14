@@ -5,7 +5,7 @@ const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 const menu = (page: Page) => page.getByRole("listbox", { name: "Insert a block" });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
 });
 

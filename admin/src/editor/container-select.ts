@@ -26,7 +26,8 @@ export function containerSelectExtension(registry: BlockRegistry) {
           key: new PluginKey("containerSelect"),
           props: {
             handleClickOn(view, _pos, node, nodePos, event) {
-              if (node.isAtom || !registry.get(node.type.name)) return false;
+              // A click on a button label places the cursor in it, as in any text.
+              if (node.isAtom || node.isTextblock || !registry.get(node.type.name)) return false;
               if (event.target !== view.nodeDOM(nodePos)) return false;
               view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
               return true;

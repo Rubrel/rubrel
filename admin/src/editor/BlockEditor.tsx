@@ -1,20 +1,116 @@
-import type { JSONContent } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useMemo } from "react";
+import { use, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import {
+  actionShortcuts,
+  blockActionsExtension,
+  CORE_BLOCK_ACTIONS,
+  createBlockActions,
+  matchesShortcut,
+} from "./block-actions";
+import { blockClipboardExtension, CLIPBOARD_BLOCK_ACTIONS } from "./block-clipboard";
+import { useBlockContextMenu } from "./block-context-menu";
+import { StatusLine } from "./StatusLine";
+import { BlockContextMenu } from "./BlockMenu";
 import { BlockPath, BlockToolbar } from "./BlockToolbar";
+import { blockRangeExtension, RANGE_BLOCK_ACTIONS } from "./block-range";
+import { Appender } from "./BlockAppender";
+import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
+import { blockDragExtension } from "./drag-block";
+import { CONTROLS } from "./controls-module";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
+import { FormatToolbar } from "./FormatToolbar";
+import { Formatting } from "./formatting";
+import { SETTINGS_SHORTCUT } from "./editor-chords";
+import { keyboardParityExtension } from "./keyboard-parity";
+import { preloadWhenIdle } from "./lazy-module";
 import { moveBlockExtension } from "./move-block";
 import { Inspector } from "./Inspector";
+import { PANELS } from "./panels";
+import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
+import { TOP_BAR } from "./top-bar-module";
 import type { BlockDocument, BlockEditorProps } from "./types";
+// Lot A: block actions menu, transforms and the keyboard shortcuts help.
+import { t } from "../i18n";
+import { EDIT_BLOCK_ACTIONS } from "./block-edit";
+import { GROUP_BLOCK_ACTIONS } from "./block-group";
+import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
+import { shortcutsHelpExtension } from "./shortcuts-help";
+import { ShortcutsHelp } from "./ShortcutsHelp";
+
+// Block actions of the editor, one list per feature (block-actions.ts explains the model).
+const ACTIONS = [
+  ...CORE_BLOCK_ACTIONS,
+  ...RANGE_BLOCK_ACTIONS,
+  ...CLIPBOARD_BLOCK_ACTIONS,
+  ...EDIT_BLOCK_ACTIONS,
+  ...GROUP_BLOCK_ACTIONS,
+  ...TRANSFORM_BLOCK_ACTIONS,
+];
+
+const HISTORY: [string, (editor: Editor) => boolean][] = [
+  ["Mod-z", (editor) => editor.commands.undo()],
+  ["Mod-Shift-z", (editor) => editor.commands.redo()],
+];
+
+// The top bar is a chunk of its own, fetched as soon as the editor's arrives; the editor waits for
+// it (use() suspends under LazyBlockEditor's fallback), so the bar never pops in late. Should it
+// fail to load, the editor shows without it and the next render tries again.
+const topBarLoading = TOP_BAR.load().catch(() => undefined);
+
+// A panel's header with its close button, from the top bar's chunk (none while it is missing).
+function panelHeader(
+  topBar: ReturnType<typeof TOP_BAR.use>,
+  title: string,
+  closeLabel: string,
+  onClose: () => void,
+  titleId?: string,
+) {
+  if (!topBar) return null;
+  return <topBar.PanelHeader title={title} titleId={titleId} closeLabel={closeLabel} onClose={onClose} />;
+}
+
+const WIDE = "(min-width: 48rem)";
+const INSPECTOR_KEY = "rubrel.editor.inspector";
+
+// Where the inspector fits beside the page, it opens as editors last left it (open by default); on
+// small screens, where it covers the page, it starts closed. Storage may be refused (private mode,
+// quota): the default applies then.
+function inspectorStartsOpen(): boolean {
+  if (globalThis.matchMedia?.(WIDE).matches === false) return false;
+  try {
+    return localStorage.getItem(INSPECTOR_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+}
+
+function rememberInspector(open: boolean) {
+  try {
+    localStorage.setItem(INSPECTOR_KEY, open ? "open" : "closed");
+  } catch {
+    // Not remembered: the next visit opens with the default.
+  }
+}
 
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
-export default function BlockEditor({ value, onChange, label, registry }: BlockEditorProps) {
+// Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
+// top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
+// its own.
+export default function BlockEditor({ value, onChange, label, registry, title, back }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
+  const actions = useMemo(() => createBlockActions(ACTIONS), []);
+  const [open, setOpen] = useState<string | null>(null);
+  const panelId = useId();
+  const [help, setHelp] = useState(false); // Lot A
+  // On small screens the inspector opens over the canvas (editor.css).
+  const [settings, setSettings] = useState(inspectorStartsOpen);
+  const inspectorId = useId();
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry),
@@ -22,8 +118,16 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
       moveBlockExtension(registry),
       currentBlockExtension(registry),
       containerSelectExtension(registry),
+      blockActionsExtension(actions, registry),
+      blockRangeExtension(registry),
+      appenderExtension(registry),
+      keyboardParityExtension(registry),
+      blockClipboardExtension(registry),
+      blockDragExtension,
+      Formatting.configure({ registry }),
+      shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
-    [registry, store],
+    [registry, store, actions],
   );
   const editor = useEditor(
     {
@@ -43,14 +147,120 @@ export default function BlockEditor({ value, onChange, label, registry }: BlockE
     [extensions],
   );
 
+  const [menuRequest, setMenuRequest] = useBlockContextMenu(editor);
+  const topBar = TOP_BAR.use() ?? use(topBarLoading);
+
+  // The controls that show after a selection load while editors read the page.
+  useEffect(() => (editor ? preloadWhenIdle(CONTROLS) : undefined), [editor]);
+
+  const toggleSettings = () => {
+    setSettings(!settings);
+    rememberInspector(!settings);
+  };
+  const closeSettings = () => {
+    toggleSettings();
+    editor?.commands.focus();
+  };
+  const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
+  const close = () => {
+    setOpen(null);
+    editor?.commands.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const panel = PANELS.find((p) => actionShortcuts(p).some((key) => matchesShortcut(event, key)));
+    if (panel) {
+      event.preventDefault();
+      toggle(panel.id);
+    }
+    if (matchesShortcut(event, SETTINGS_SHORTCUT)) {
+      event.preventDefault();
+      toggleSettings();
+    }
+    // Undo and redo work from the whole screen (the inspector, the panels), not only from the text,
+    // which has its own. The inspector's fields edit the document, so its undo applies there; other
+    // fields (the link address, the inserter search) keep their own, and a modal dialog blocks it.
+    const target = event.target as HTMLElement;
+    const history = HISTORY.find(([shortcut]) => matchesShortcut(event, shortcut));
+    const field =
+      (target.matches("input, textarea") && !target.closest(".rubrel-inspector")) ||
+      !!target.closest("dialog");
+    if (editor && history && !field && !editor.view.dom.contains(target)) {
+      event.preventDefault();
+      history[1](editor);
+    }
+  };
+  const panel = PANELS.find((p) => p.id === open);
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div>
-        <EditorContent editor={editor} className="rubrel-editor-frame" />
-        {editor && <BlockToolbar editor={editor} registry={registry} />}
-        {editor && <BlockPath editor={editor} registry={registry} />}
+    <div className="rubrel-workspace" onKeyDown={onKeyDown}>
+      {editor && topBar ? (
+        <topBar.default
+          editor={editor}
+          registry={registry}
+          panels={PANELS}
+          open={open}
+          panelId={panelId}
+          onToggle={toggle}
+          settings={settings}
+          settingsId={inspectorId}
+          settingsShortcut={SETTINGS_SHORTCUT}
+          onToggleSettings={toggleSettings}
+          onHelp={() => setHelp(true)}
+          title={title}
+          back={back}
+        />
+      ) : (
+        // Holds the bar's place should its chunk fail to load (it normally comes with the editor).
+        <div className="rubrel-top-bar" />
+      )}
+      <div className="rubrel-workspace-body">
+        {editor && panel && (
+          <SidePanel
+            id={panelId}
+            panel={panel}
+            editor={editor}
+            registry={registry}
+            actions={actions}
+            close={close}
+            openBlockMenu={setMenuRequest}
+            header={panelHeader(topBar, t(panel.label), t(panel.closeLabel), close)}
+          />
+        )}
+        {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
+        <div className="rubrel-canvas">
+          <div className="rubrel-page">
+            <EditorContent editor={editor} className="rubrel-editor-frame" />
+            {editor && (
+              <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />
+            )}
+            {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
+            {editor && <FormatToolbar editor={editor} registry={registry} />}
+          </div>
+        </div>
+        {editor && settings && (
+          <Inspector
+            id={inspectorId}
+            editor={editor}
+            registry={registry}
+            header={(title, titleId) =>
+              panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
+            }
+          />
+        )}
       </div>
-      {editor && <Inspector editor={editor} registry={registry} />}
+      {/* The footer: the block path under the canvas, as Gutenberg's. */}
+      {editor && <BlockPath editor={editor} registry={registry} />}
+      {editor && (
+        <BlockContextMenu
+          editor={editor}
+          registry={registry}
+          actions={actions}
+          request={menuRequest}
+          onClose={() => setMenuRequest(null)}
+        />
+      )}
+      <StatusLine editor={editor} />
+      <ShortcutsHelp open={help} actions={actions} onClose={() => setHelp(false)} />
       <SlashMenu store={store} editorElement={editor ? (editor.view.dom as HTMLElement) : null} />
     </div>
   );

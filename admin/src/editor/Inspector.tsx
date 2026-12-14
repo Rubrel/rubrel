@@ -1,180 +1,100 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useId } from "react";
-import { t } from "../i18n";
+import type { ReactNode } from "react";
+import { plural, t } from "../i18n";
 import { blockLabel } from "./block-label";
-import { LayoutControls } from "./LayoutControls";
-import { fieldsFor, selectedBlock, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
+import { editingStarted } from "./current-block";
+import { CONTROLS } from "./controls-module";
+import { locateBlock } from "./move-block";
+import { selectedBlock, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
-import type { BlockSchema } from "./schema";
 
 const signature = (block: SelectedBlock | null) =>
   block && JSON.stringify([block.pos, block.type, block.parent?.pos, block.children, block.attrs]);
 const sameBlock = (a: SelectedBlock | null, b: SelectedBlock | null) => signature(a) === signature(b);
 
-const inputClass = "mt-1 w-full rounded-sm border border-input bg-background px-2 py-1.5";
-
-function Control({
-  field,
-  value,
-  onChange,
+// Settings sidebar of the selected block, like Gutenberg's: one control per schema property.
+// The frame (heading, empty state) is in the editor chunk, so the sidebar never jumps; the form
+// comes from the lazy controls chunk, preloaded while the editor is idle.
+export function Inspector({
+  id,
+  editor,
+  registry,
+  header,
 }: {
-  field: Field;
-  value: unknown;
-  onChange: (raw: string | boolean) => void;
-}) {
-  const id = useId();
-  const helpId = field.help ? `${id}-help` : undefined;
-  const { property } = field;
-  const common = { id, "aria-describedby": helpId, required: field.required };
-  let control;
-  if (field.control === "checkbox") {
-    control = (
-      <input
-        {...common}
-        type="checkbox"
-        checked={value === true}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-    );
-  } else if (field.control === "select") {
-    control = (
-      <select
-        {...common}
-        className={inputClass}
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {property.enum?.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    );
-  } else if (field.control === "textarea") {
-    control = (
-      <textarea
-        {...common}
-        className={inputClass}
-        rows={3}
-        maxLength={property.maxLength}
-        minLength={property.minLength}
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  } else {
-    control = (
-      <input
-        {...common}
-        className={inputClass}
-        type={field.control}
-        maxLength={property.maxLength}
-        minLength={property.minLength}
-        min={property.minimum}
-        max={property.maximum}
-        step={property.type === "integer" ? 1 : undefined}
-        pattern={property.pattern}
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  }
-  return (
-    <div
-      className={field.control === "checkbox" ? "flex flex-row-reverse items-center justify-end gap-2" : ""}
-    >
-      <label htmlFor={id} className="font-medium">
-        {field.label}
-      </label>
-      {control}
-      {field.help && (
-        <p id={helpId} className="mt-1 text-sm text-muted-foreground">
-          {field.help}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function SchemaForm(props: {
+  id: string;
   editor: Editor;
   registry: BlockRegistry;
-  selected: SelectedBlock;
-  schema: BlockSchema;
+  // The panel header with its close button (from the top bar's chunk); a plain title without it.
+  header?: (title: string, titleId: string) => ReactNode | null;
 }) {
-  const { editor, registry, selected, schema } = props;
-  const update = (key: string, value: unknown) => {
-    editor
-      .chain()
-      .command(({ tr }) => {
-        tr.setNodeMarkup(selected.pos, undefined, { ...selected.attrs, [key]: value });
-        return true;
-      })
-      .run();
-  };
-  return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
-      <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
-      {fieldsFor(schema).map((field) => (
-        <Control
-          key={`${selected.pos}-${field.key}`}
-          field={field}
-          value={selected.attrs[field.key]}
-          onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-        />
-      ))}
-    </form>
-  );
-}
-
-// Settings sidebar of the selected block, like Gutenberg's: one control per schema property.
-export function Inspector({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
+  const controls = CONTROLS.use();
   const selected = useEditorState({
     editor,
-    selector: ({ editor: current }) => selectedBlock(current.state, registry),
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? selectedBlock(current.state, registry) : null,
     equalityFn: sameBlock,
   });
 
-  const title = selected
-    ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
-    : t("editor.inspector.title");
+  // Several blocks selected: their settings differ, so none are shown (as in Gutenberg).
+  const range = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      editingStarted(current.state) ? (locateBlock(current.state, registry)?.count ?? 0) : 0,
+  });
+  const title =
+    selected && !range
+      ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
+      : t("editor.inspector.title");
   let body;
-  if (!selected) {
-    body = <p className="mt-3 text-muted-foreground">{t("editor.inspector.empty")}</p>;
+  if (!selected || range) {
+    body = (
+      <p className="rubrel-panel-body text-muted-foreground">
+        {range ? plural("editor.inspector.range", range) : t("editor.inspector.empty")}
+      </p>
+    );
   } else {
     const parent = selected.parent;
+    // One collapsible section for now; Settings and Styles tabs come with ADR 0042.
     body = (
-      <div className="mt-3 flex flex-col items-stretch gap-4">
-        {selected.schema ? (
-          <SchemaForm editor={editor} registry={registry} selected={selected} schema={selected.schema} />
-        ) : (
-          <p className="text-muted-foreground">
-            {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
-          </p>
-        )}
-        {parent && (
-          <button
-            type="button"
-            className="self-start rounded-sm border border-input px-3 py-1.5 hover:bg-accent"
-            onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
-          >
-            {t("editor.inspector.parent", { block: parent.schema.title })}
-          </button>
-        )}
-      </div>
+      <details open className="rubrel-section">
+        <summary>{t("editor.inspector.section")}</summary>
+        <div className="flex flex-col items-stretch gap-4">
+          {selected.schema ? (
+            controls && (
+              <controls.SchemaForm
+                editor={editor}
+                registry={registry}
+                selected={selected}
+                schema={selected.schema}
+              />
+            )
+          ) : (
+            <p className="text-muted-foreground">
+              {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
+            </p>
+          )}
+          {parent && (
+            <button
+              type="button"
+              className="rubrel-button-secondary self-start"
+              onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
+            >
+              {t("editor.inspector.parent", { block: parent.schema.title })}
+            </button>
+          )}
+        </div>
+      </details>
     );
   }
 
   return (
-    <aside
-      aria-labelledby="rubrel-inspector-title"
-      className="self-start rounded-sm border border-border bg-card p-4 lg:sticky lg:top-0"
-    >
-      <h2 id="rubrel-inspector-title" className="font-semibold">
-        {title}
-      </h2>
+    <aside id={id} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
+      {header?.(title, "rubrel-inspector-title") ?? (
+        <h2 id="rubrel-inspector-title" className="rubrel-panel-header rubrel-panel-title">
+          {title}
+        </h2>
+      )}
       {body}
     </aside>
   );

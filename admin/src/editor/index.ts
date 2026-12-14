@@ -4,4 +4,5 @@ export { LazyBlockEditor } from "./lazy";
 export type { BlockDocument, BlockEditorProps } from "./types";
 export { createBlockRegistry, createEmptyBlockRegistry, type BlockRegistry } from "./registry";
 export type { BlockSchema, PropertySchema } from "./schema";
+export type { Pattern } from "./patterns";
 export { safeUrl } from "./safe-url";

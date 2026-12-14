@@ -1,5 +1,7 @@
 import { CORE_BLOCKS } from "./core-blocks";
+import { parsePattern, type Pattern } from "./patterns";
 import { defaultProps, parseBlockSchema, type BlockSchema } from "./schema";
+import { emptyRows } from "./table-content";
 import type { BlockDocument } from "./types";
 
 // Node types owned by the editor core: a registered block may not reuse these names.
@@ -15,17 +17,23 @@ const RESERVED = new Set([
   "codeBlock",
   "horizontalRule",
   "hardBreak",
+  "tableRow",
+  "tableCell",
 ]);
 
 export type BlockRegistry = {
   register(raw: unknown): BlockSchema;
   get(name: string): BlockSchema | undefined;
   list(): readonly BlockSchema[];
+  // Patterns supplied by themes, checked against the blocks registered before them (patterns.ts).
+  registerPattern(raw: unknown): Pattern;
+  patterns(): readonly Pattern[];
 };
 
 // An empty registry, for tests and tools; editors use createBlockRegistry.
 export function createEmptyBlockRegistry(): BlockRegistry {
   const blocks = new Map<string, BlockSchema>();
+  const patterns = new Map<string, Pattern>();
   return {
     register(raw) {
       const schema = parseBlockSchema(raw);
@@ -38,6 +46,13 @@ export function createEmptyBlockRegistry(): BlockRegistry {
     },
     get: (name) => blocks.get(name),
     list: () => [...blocks.values()],
+    registerPattern(raw) {
+      const pattern = parsePattern(raw, (type) => blocks.get(type), RESERVED);
+      if (patterns.has(pattern.name)) throw new Error(`pattern ${pattern.name}: name is already taken`);
+      patterns.set(pattern.name, pattern);
+      return pattern;
+    },
+    patterns: () => [...patterns.values()],
   };
 }
 
@@ -87,6 +102,8 @@ export function newBlock(registry: BlockRegistry, schema: BlockSchema): BlockDoc
   const node: BlockDocument = { type: meta.name, attrs: defaultProps(schema) };
   if (meta.content === "blocks") {
     node.content = [{ type: "paragraph" }];
+  } else if (meta.content === "table") {
+    node.content = emptyRows();
   } else if (typeof meta.content === "object") {
     const child = registry.get(meta.content.only[0] ?? "");
     if (child) {

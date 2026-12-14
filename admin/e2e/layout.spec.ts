@@ -13,7 +13,7 @@ const insert = async (page: Page, name: string) => {
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=empty");
   await editor(page).click();
 });
 
@@ -59,31 +59,48 @@ test("a paragraph can be dragged into a column and back out with the toolbar gri
   const drag = async (target: { x: number; y: number }) => {
     await loose().click();
     const gripButton = page.getByRole("button", { name: "Drag to move block" });
-    // The rail moves next to the clicked block on the next frame (level with it, or raised a
-    // little near the end of the editor so it stays whole).
+    // The block toolbar moves above the clicked block on the next frame.
     const text = await boxOf(loose());
     await expect(async () => {
-      const rail = await boxOf(page.getByRole("toolbar", { name: /block tools$/ }));
-      expect(rail.y).toBeLessThanOrEqual(text.y + text.height);
-      expect(rail.y + rail.height).toBeGreaterThanOrEqual(text.y);
+      const bar = await boxOf(page.getByRole("toolbar", { name: /block tools$/ }));
+      const gap = text.y - (bar.y + bar.height);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(16);
     }).toPass();
-    const grip = await boxOf(gripButton);
+    // Read the grip once the toolbar has stopped moving (it is placed in an animation frame).
+    let grip = await boxOf(gripButton);
+    await expect(async () => {
+      const before = grip;
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      grip = await boxOf(gripButton);
+      expect(grip).toEqual(before);
+    }).toPass();
     // Travel like a hand would: the toolbar follows the selection, so it stays put.
-    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2, { steps: 20 });
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2, {
+      steps: 20,
+    });
     await page.mouse.down();
     await page.mouse.move(target.x, target.y, { steps: 20 });
     await page.mouse.up();
   };
 
   const columnBox = await boxOf(column);
-  await drag({ x: columnBox.x + columnBox.width / 2, y: columnBox.y + columnBox.height - 6 });
+  await drag({
+    x: columnBox.x + columnBox.width / 2,
+    y: columnBox.y + columnBox.height - 6,
+  });
   await expect(column.locator("p", { hasText: "Loose paragraph" })).toHaveCount(1);
 
   const columns = await boxOf(editor(page).locator('[data-block="columns"]'));
-  await drag({ x: columns.x + columns.width / 2, y: columns.y + columns.height + 4 });
-  await expect(editor(page).locator('[data-block="column"] p', { hasText: "Loose paragraph" })).toHaveCount(
-    0,
-  );
+  await drag({
+    x: columns.x + columns.width / 2,
+    y: columns.y + columns.height + 4,
+  });
+  await expect(
+    editor(page).locator('[data-block="column"] p', {
+      hasText: "Loose paragraph",
+    }),
+  ).toHaveCount(0);
   await expect(loose()).toHaveCount(1);
   // The block keeps its id through both moves (AI provenance is attached to it).
   await expect(loose()).toHaveAttribute("data-id", id ?? "missing");

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:details",
+  "title": "Details",
+  "description": "A summary that readers open to show the content under it (accordion).",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "title": "Summary",
+      "description": "The line readers click to open the details.",
+      "maxLength": 200,
+      "default": "",
+      "x-rubrel-markdown": "strong"
+    },
+    "open": { "type": "boolean", "title": "Open by default", "default": false }
+  },
+  "additionalProperties": false,
+  "x-rubrel": { "name": "details", "category": "text", "content": "blocks" }
+}

@@ -15,7 +15,7 @@ Rubrel planned two editors: Plate for articles and Puck for pages, with a Plate 
 - In Puck, text lives inside separate fields of each component. Selection, Enter, Markdown shortcuts and the `/` menu stop at the edge of every block. Plate, as configured, has no layout.
 - Two document formats, two serializers and two renderers have to be maintained, which strains the single-schema rule.
 
-The product goal is one editing experience equivalent to the WordPress block editor (Gutenberg) for every content type. Gutenberg's own packages are GPL-2.0-or-later and are therefore excluded (ADR 0010). The experience has to cover:
+The product goal is one editing experience equivalent to the WordPress block editor (Gutenberg) for every content type; feature by feature status in [the Gutenberg parity matrix](../specs/Editor-Gutenberg-parity.md). Gutenberg's own packages are GPL-2.0-or-later and are therefore excluded (ADR 0010). The experience has to cover:
 
 - Fluid writing: Markdown shortcuts, pasted Markdown, the `/` menu, Enter creating the next block, and selection across blocks.
 - Layout blocks in the same document: columns, groups, sections and theme-provided blocks, nested freely.
@@ -92,12 +92,13 @@ If the spike fails on a blocking criterion, this decision is reopened before the
 
 Outcome (December 2026): all seven criteria pass, so the decision stands. Findings for the POC:
 
-- The editor loads as a lazy chunk of about 138 kB brotli (budget 150 kB).
+- The editor loads as a lazy chunk of about 138 kB brotli (budget 150 kB). With the lots of December 2026 it reached 149.7 kB; the controls that only show after a selection (inspector form, text controls, toolbar menus, link popover) then moved into a lazy chunk preloaded while the editor is idle (3.9 kB), which brought the editor chunk back to 147.2 kB.
 - Block controls follow the selection, never the pointer. A first version showed Tiptap's drag handle on hover: tested in the browser, it vanished or jumped to the parent container while the pointer travelled to it, and it bundled Yjs (about 30 kB). A second version docked a toolbar at the top of the editor: it was always reachable, but far from the block on a long page. The kept design is a rail of block tools (drag, move up, move down, select parent) in the editor's left gutter, level with the current block, so it never covers text. On a block taller than the screen it slides down with the page until the block's end. The current block is outlined in the document, and Alt+F10 reaches the rail from the keyboard.
 - Containers (section, columns, column) are selected by clicking their frame or label, by the parent button, or by the block path (Section › Columns › Column › Paragraph) stuck to the bottom of the editor. A selected container ignores typing, so a keystroke cannot replace a whole column; Enter puts the cursor inside it.
 - A container's number of children and its ready-made layouts (`x-rubrel.layouts`: 50 / 50, 33 / 67, 25 / 50 / 25…) are inspector controls derived from its schema. Removing columns moves their content into the last column kept; each choice is one undo step. Column widths render as `data-width` for the front.
 - The inspector edits the same block the toolbar shows. For a block without settings, it offers the settings of the registered block around it.
 - Block links are filtered by `safeUrl` (web, mail and relative URLs only) in both React rendering and Markdown export.
+- Block actions (lot A of the parity matrix) are declared once in the block action registry: the rail, its "Options" menu, the keyboard shortcuts and the shortcuts help all read it. Every action checks its change against the content rules derived from the schema, so duplicating a fifth column or removing one of two columns is refused. New blocks get new ids; group, ungroup and one-to-one transforms keep the existing ones. The rail and the block path are one tab stop each (WAI-ARIA toolbar pattern). The menu and the shortcuts help are lazy chunks.
 
 ## Sources
 
