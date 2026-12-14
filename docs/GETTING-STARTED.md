@@ -28,25 +28,38 @@ Status: half met. Every gate runs on each PR and on `main`, and documentation-on
 
 Criterion: a collection is created from the admin, an article is entered in it with the block editor (Tiptap), and it is read through the API and through MCP.
 
+Status, 14 December 2026: the parts of the criterion exist (`docs/MCP.md`, "Trying the admin" in the `README.md`); this file does not record an end-to-end review by the maintainer.
+
 - [ ] Laravel Go + PostgreSQL: collections and entries in JSONB, versioned JSON Schema (F-CONT-01, F-CONT-09).
+  - Done: PostgreSQL, JSONB, versioned JSON Schema.
+  - Remains: `go.mod` has no Laravel Go dependency, although [ADR 0001](adr/0001-laravel-go-as-application-foundation.md) is accepted. Either adopt it or supersede the ADR.
 - [x] Huma: reading and writing entries, generated OpenAPI.
 - [ ] React + Inertia admin with `admin/theme/rubrel.css`: "Entry list" and "Article editor" screens based on the mockups.
-- [ ] Block editor spike (ADR 0037): pass criteria met before the editor screen.
-- [ ] Block editor (Tiptap): Markdown shortcuts, Markdown paste, `/` menu, drag handle, columns, inspector generated from a block's JSON Schema; performance measured on a 200-block page with nested columns.
+  - Done: React admin on the design tokens, with the entry list and the editor ([ADR 0046](adr/0046-admin-sessions-and-admin-app.md), proposed).
+  - Remains: the ADR does not use Inertia.
+- [x] Block editor spike (ADR 0037): all seven pass criteria met, recorded in the ADR.
+- [x] Block editor (Tiptap): Markdown shortcuts, Markdown paste, `/` menu, drag handle, columns, inspector generated from a block's JSON Schema; performance measured on a 200-block page with nested columns (`admin/e2e/latency.spec.ts`).
 - [ ] Capability registry (ADR 0014): the MCP tools and the ⌘K palette are generated from the registry.
-- [ ] MCP (specification 2026-07-28): list and read entries, create a draft.
-- [ ] Negotiated Markdown: a public page responds in Markdown to `Accept: text/markdown`.
-- [ ] Measure: API response time, binary size, idle memory (targets in the project dossier, Harness tab).
+  - Done: the registry, the MCP tools generated from it, and the export of palette entries.
+  - Remains: the ⌘K palette in the admin.
+- [x] MCP (specification 2026-07-28): list and read entries, create a draft ([`docs/MCP.md`](MCP.md)).
+- [x] Negotiated Markdown: a public page responds in Markdown to `Accept: text/markdown`.
+- [x] Measure: API response time, binary size, idle memory: [`docs/MEASUREMENTS.md`](MEASUREMENTS.md). Every target is met except idle memory after load.
 
 ## Step 3 — alpha (MVP scope)
 
 Criterion: the MVP scope of the project dossier is covered and every harness gate is green.
 
 - [ ] Block editor: groups, sections, theme blocks, list view and content-type templates.
+  - Done: groups, theme blocks, list view, patterns.
+  - Remains: content-type templates.
 - [ ] Media library: resumable upload, focal point, crops.
+  - In open pull requests, not merged.
 - [ ] Roles and permissions, passkeys and 2FA, audit log.
+  - Done: roles, permissions and tokens on the server, audit log records.
+  - Remains: passkeys, 2FA and the admin screens (in open pull requests, not merged).
 - [ ] Contextual help (help API and help keys).
-- [ ] React SSR rendering and headless mode; basic SEO.
+- [x] React SSR rendering and headless mode; basic SEO ([ADR 0051](adr/0051-public-site-for-search-engines-and-agents.md), proposed).
 
 ## Reference screens
 
