@@ -94,6 +94,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		return server.Config{}, nil, err
 	}
 	cfg.Site, cfg.Checks = pages.handler, pages.checks
+	attachSessions(&cfg, db)
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	return cfg, func() {
@@ -101,6 +102,12 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 			pages.close()
 		}
 	}, nil
+}
+
+// attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
+func attachSessions(cfg *server.Config, db *database.Pool) {
+	store := authpg.NewStore(db)
+	cfg.Sessions = auth.NewSessions(auth.NewService(store, permission.NewService(store)), store)
 }
 
 // attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against
@@ -146,14 +153,12 @@ func serverConfig(db *database.Pool, cursorKey string, open bool, options ...con
 	cfg := server.Config{
 		Content: content.NewService(postgres.NewRepository(db), options...),
 	}
-	store := authpg.NewStore(db)
-	tokens := auth.NewService(store, permission.NewService(store))
-	cfg.Sessions = auth.NewSessions(tokens, store)
 	if open {
 		cfg.Authorizer = api.AllowAll{}
 		return cfg
 	}
-	cfg.Authenticate = server.Authentication(tokens)
+	store := authpg.NewStore(db)
+	cfg.Authenticate = server.Authentication(auth.NewService(store, permission.NewService(store)))
 	cfg.Authorizer = server.Authorizer()
 	return cfg
 }
