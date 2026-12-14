@@ -9,8 +9,9 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 export type Box = { top: number; left: number; bottom: number; right: number };
 export type Anchor = () => Box | null | undefined;
 export type Placing = {
-  // "bottom" flips above the anchor; "right" (a menu beside its button) flips to its left.
-  side?: "bottom" | "right";
+  // "bottom" flips above the anchor and "top" below it; "right" (a menu beside its button) flips to
+  // its left.
+  side?: "top" | "bottom" | "right";
   // Which edges line up, under or above the anchor.
   align?: "start" | "end";
   gap?: number;
@@ -44,7 +45,10 @@ export function place(anchor: Box, size: Size, view: Size, options: Placing = {}
   }
   const below = view.height - MARGIN - anchor.bottom - gap;
   const above = anchor.top - gap - MARGIN;
-  const down = size.height <= below || (size.height > above && below >= above);
+  const down =
+    side === "top"
+      ? size.height > above && (size.height <= below || below > above)
+      : size.height <= below || (size.height > above && below >= above);
   const height = Math.min(size.height, most, Math.max(down ? below : above, LEAST));
   return {
     left: within(align === "end" ? anchor.right - width : anchor.left, width, view.width),

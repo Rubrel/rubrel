@@ -1,7 +1,8 @@
 import { toggleMark } from "@tiptap/pm/commands";
 import type { EditorView } from "@tiptap/pm/view";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { t } from "../i18n";
+import { boxOf, useFloating } from "./floating";
 import { FORMAT_MARKS } from "./formatting";
 import { markType, richSchema } from "./rich-state";
 
@@ -9,26 +10,6 @@ import { markType, richSchema } from "./rich-state";
 // theme's styles never reach it. Alt+F10 moves to it, arrows move in it, Escape goes back to the text.
 
 const MARKS = FORMAT_MARKS.filter((mark) => mark.name in richSchema.marks);
-
-function useAbove(anchor: HTMLElement) {
-  const [box, setBox] = useState(() => anchor.getBoundingClientRect());
-  useEffect(() => {
-    const place = () => setBox(anchor.getBoundingClientRect());
-    const observer = new ResizeObserver(place);
-    observer.observe(anchor);
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-    };
-  }, [anchor]);
-  // Below the text when there is no room above it.
-  return box.top > 56
-    ? { left: Math.max(8, box.left), bottom: window.innerHeight - box.top + 6 }
-    : { left: Math.max(8, box.left), top: box.bottom + 6 };
-}
 
 function isActive(view: EditorView, name: string): boolean {
   const type = markType(name);
@@ -62,9 +43,10 @@ export function RichToolbar(props: {
   children?: ReactNode;
 }) {
   const { view } = props;
-  const position = useAbove(props.anchor);
+  const floating = useRef<HTMLDivElement>(null);
+  useFloating(floating, () => boxOf(props.anchor), { side: "top", gap: 6 });
   return (
-    <div className="fixed z-50 flex flex-col items-start gap-1" style={position}>
+    <div ref={floating} className="flex flex-col items-start gap-1">
       <div
         role="toolbar"
         aria-label={t("editor.format.label")}
