@@ -7,8 +7,14 @@
 }
 }
 @layer rubrel.variants {
+.rubrel-block-blockquote.rubrel-style-large{font-size:var(--rubrel-font-size-lg);line-height:var(--rubrel-line-height-tight)}
+.rubrel-block-blockquote.rubrel-style-tinted{padding-block-start:var(--rubrel-spacing-space-4);padding-inline-end:var(--rubrel-spacing-space-4);padding-block-end:var(--rubrel-spacing-space-4);padding-inline-start:var(--rubrel-spacing-space-4);color:var(--rubrel-color-ink);background-color:var(--rubrel-color-cinnabar-soft)}
+.rubrel-block-bulletList.rubrel-style-framed{padding-block-start:var(--rubrel-spacing-space-4);padding-inline-end:var(--rubrel-spacing-space-4);padding-block-end:var(--rubrel-spacing-space-4);padding-inline-start:var(--rubrel-spacing-space-7);border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}
+.rubrel-block-bulletList.rubrel-style-tinted{padding-block-start:var(--rubrel-spacing-space-4);padding-inline-end:var(--rubrel-spacing-space-4);padding-block-end:var(--rubrel-spacing-space-4);padding-inline-start:var(--rubrel-spacing-space-7);color:var(--rubrel-color-ink);background-color:var(--rubrel-color-cinnabar-soft)}
 .rubrel-block-button.rubrel-style-outline{color:var(--rubrel-color-ink);background-color:var(--rubrel-color-paper);border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}
 .rubrel-block-hero.rubrel-style-ink{color:var(--rubrel-color-paper);background-color:var(--rubrel-color-ink)}
+.rubrel-block-orderedList.rubrel-style-framed{padding-block-start:var(--rubrel-spacing-space-4);padding-inline-end:var(--rubrel-spacing-space-4);padding-block-end:var(--rubrel-spacing-space-4);padding-inline-start:var(--rubrel-spacing-space-7);border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}
+.rubrel-block-orderedList.rubrel-style-tinted{padding-block-start:var(--rubrel-spacing-space-4);padding-inline-end:var(--rubrel-spacing-space-4);padding-block-end:var(--rubrel-spacing-space-4);padding-inline-start:var(--rubrel-spacing-space-7);color:var(--rubrel-color-ink);background-color:var(--rubrel-color-cinnabar-soft)}
 }
 @layer rubrel.presets {
 .rubrel-padding-top-space-2{padding-block-start:var(--rubrel-spacing-space-2)}

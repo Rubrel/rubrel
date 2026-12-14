@@ -6,12 +6,12 @@ title: lists
     <h1>
       "lists"
     </h1>
-    <ul>
+    <ul class="rubrel-block-bulletList">
       <li>
         <p>
           "one"
         </p>
-        <ul>
+        <ul class="rubrel-block-bulletList">
           <li>
             <p>
               "nested"
@@ -28,7 +28,7 @@ title: lists
         </p>
       </li>
     </ul>
-    <ol start="3">
+    <ol class="rubrel-block-orderedList" start="3">
       <li>
         <p>
           "three"

@@ -9,21 +9,21 @@ title:
     <h2 class="rubrel-color-cinnabar rubrel-font-family-display rubrel-line-height-tight rubrel-link-ink" id="intro">
       "Heading"
     </h2>
-    <ul class="rubrel-padding-left-space-4">
+    <ul class="rubrel-block-bulletList rubrel-padding-left-space-4">
       <li>
         <p>
           "one"
         </p>
       </li>
     </ul>
-    <ol class="rubrel-border-color-ink rubrel-border-style-dashed rubrel-border-width-thin rubrel-radius-sm" start="3">
+    <ol class="rubrel-block-orderedList rubrel-border-color-ink rubrel-border-style-dashed rubrel-border-width-thin rubrel-radius-sm" start="3">
       <li>
         <p>
           "three"
         </p>
       </li>
     </ol>
-    <blockquote class="pull quote rubrel-shadow-sm">
+    <blockquote class="pull quote rubrel-block-blockquote rubrel-shadow-sm">
       <p>
         "quoted"
       </p>

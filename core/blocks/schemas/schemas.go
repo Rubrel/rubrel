@@ -5,8 +5,8 @@ package schemas
 import "embed"
 
 // FS holds every core block schema, named <block>.schema.json. The "native" folder holds what the
-// editor's own text nodes (paragraph, heading) declare for block styles: they have no props and no
-// node derived from them, only "x-rubrel.supports".
+// editor's own nodes (paragraph, heading, lists, quote) declare for block styles: they have no props
+// and no node derived from them, only "x-rubrel.supports".
 //
 //go:embed *.schema.json native/*.schema.json
 var FS embed.FS

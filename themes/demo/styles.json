@@ -53,6 +53,27 @@
         { "name": "ink", "title": "Ink", "style": { "color": { "text": "paper", "background": "ink" } } }
       ]
     },
+    "blockquote": {
+      "styles": [
+        { "name": "rule", "title": "Rule", "default": true },
+        { "name": "large", "title": "Large", "style": { "typography": { "fontSize": "lg", "lineHeight": "tight" } } },
+        { "name": "tinted", "title": "Tinted", "style": { "spacing": { "padding": { "top": "space-4", "right": "space-4", "bottom": "space-4", "left": "space-4" } }, "color": { "text": "ink", "background": "cinnabar-soft" } } }
+      ]
+    },
+    "bulletList": {
+      "styles": [
+        { "name": "plain", "title": "Plain", "default": true },
+        { "name": "framed", "title": "Framed", "style": { "spacing": { "padding": { "top": "space-4", "right": "space-4", "bottom": "space-4", "left": "space-7" } }, "border": { "width": "thin", "style": "solid", "color": "ink" } } },
+        { "name": "tinted", "title": "Tinted", "style": { "spacing": { "padding": { "top": "space-4", "right": "space-4", "bottom": "space-4", "left": "space-7" } }, "color": { "text": "ink", "background": "cinnabar-soft" } } }
+      ]
+    },
+    "orderedList": {
+      "styles": [
+        { "name": "plain", "title": "Plain", "default": true },
+        { "name": "framed", "title": "Framed", "style": { "spacing": { "padding": { "top": "space-4", "right": "space-4", "bottom": "space-4", "left": "space-7" } }, "border": { "width": "thin", "style": "solid", "color": "ink" } } },
+        { "name": "tinted", "title": "Tinted", "style": { "spacing": { "padding": { "top": "space-4", "right": "space-4", "bottom": "space-4", "left": "space-7" } }, "color": { "text": "ink", "background": "cinnabar-soft" } } }
+      ]
+    },
     "section": {
       "style": { "spacing": { "padding": { "top": { "base": "space-6", "lg": "space-9" }, "bottom": { "base": "space-6", "lg": "space-9" } } } }
     }

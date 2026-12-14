@@ -3,7 +3,7 @@ import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/st
 import type { MessageKey } from "../i18n";
 import type { BlockAction, BlockTarget } from "./block-actions";
 import { blockNode, transactionAction } from "./block-edit";
-import { carriedAttrs } from "./native-styles";
+import { carriedAttrs, splitAttrs } from "./native-styles";
 
 // Lot A: "Transform to", between the text blocks. The text and its formatting are kept (code keeps
 // the text only); a one-to-one transform keeps the block's id, so provenance stays attached to it.
@@ -51,7 +51,10 @@ function build(
   const type = schema.nodes[target.type];
   if (!type || !paragraph || !listItem) return null;
   const attrs = { id, level: target.level, ...carried };
-  const paragraphs = lines.map((line, index) => paragraph.create(index ? null : { id, ...carried }, line));
+  // Every paragraph of a list or quote keeps its look; only the first keeps the id, so the others
+  // are new blocks and take no more than their author may add.
+  const added = splitAttrs(carried);
+  const paragraphs = lines.map((line, index) => paragraph.create(index ? added : { id, ...carried }, line));
   switch (target.type) {
     case "paragraph":
       return paragraphs;
@@ -87,8 +90,8 @@ export function transformTransaction(
 ): Transaction | null {
   const node = blockNode(state, block);
   if (!node || !SOURCES.has(node.type.name) || sameKind(node, target)) return null;
-  // Alignment and styles go from a text block to a text block (lists and quotes take none).
-  const carried = node.isTextblock ? carriedAttrs(node, target.type) : {};
+  // Alignment, styles, classes and anchor go where the target takes them.
+  const carried = carriedAttrs(node, target.type);
   const built = build(state.schema, target, linesOf(node, state.schema), node.attrs.id, carried);
   const content = built && Fragment.from(built);
   const $start = state.doc.resolve(block.start);
