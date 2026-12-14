@@ -28,6 +28,8 @@ other.
 
 ## Consequences
 
-- Collections that existed before receive no grant: an administrator grants them in the roles screen.
+- Collections that existed before receive no grant: an administrator grants them in the roles screen,
+  which names the collections no role for people holds anything on. No migration backfills them: it
+  could not tell a collection nobody granted from one whose grants were removed on purpose.
 - Themes do not render fields outside the document: a media field is data of the API.
 - A classification is marked when it is created.

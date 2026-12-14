@@ -59,6 +59,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0051 | [The public site for search engines and agents](0051-public-site-for-search-engines-and-agents.md) | Proposed |
 | 0052 | [Administration of accounts, re-authentication and the audit log viewer](0052-accounts-audit-and-reauthentication.md) | Proposed |
 | 0053 | [Default grants, media fields and who sees a collection](0053-default-grants-media-fields-and-who-sees-a-collection.md) | Proposed |
+| 0054 | [Uploaded images are decoded before they are accepted](0054-uploads-are-decoded-before-they-are-accepted.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
