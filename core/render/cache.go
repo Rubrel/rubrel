@@ -76,8 +76,13 @@ func (s *Site) rebuild(ctx context.Context, path string, markdownRequest bool) (
 }
 
 // refresh rebuilds a stale page in the background. If it fails the stale copy stays, until its hard
-// TTL.
+// TTL. One refresh runs at a time, whatever the number of stale pages being read: the renderer's queue
+// is for the visitors who have no copy to be served. A page passed over is refreshed by a later read.
 func (s *Site) refresh(ctx context.Context, key, path string, markdownRequest bool) {
+	if !s.refreshing.CompareAndSwap(false, true) {
+		return
+	}
+	defer s.refreshing.Store(false)
 	_, err := s.Cache.Build(ctx, key, func(ctx context.Context) (pagecache.Item, error) {
 		return s.rebuild(ctx, path, markdownRequest)
 	})

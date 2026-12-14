@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rubrel/rubrel/core/render/markdown"
@@ -40,6 +41,8 @@ type Site struct {
 
 	nonceOnce sync.Once
 	nonceHold string
+	// refreshing is taken while a stale page is rebuilt in the background: one at a time.
+	refreshing atomic.Bool
 }
 
 // placeholder is the nonce a cached page carries until it is served: random per process, so content
