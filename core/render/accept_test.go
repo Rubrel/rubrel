@@ -62,24 +62,24 @@ func TestSiteAnswersMarkdownWithoutTheEngine(t *testing.T) {
 	engine := &stubEngine{err: ErrUnavailable}
 	site := markdownSite(t, engine)
 	rec := getAccept(site, "/blog/doc", "text/markdown")
-	if rec.Code != http.StatusOK || rec.Body.String() != "# Earth\n" || rec.Header().Get("Content-Type") != "text/markdown; charset=utf-8" ||
+	if rec.Code != http.StatusOK || rec.Body.String() != "# x\n\n# Earth\n" || rec.Header().Get("Content-Type") != "text/markdown; charset=utf-8" ||
 		rec.Header().Get("Vary") != "Accept" || engine.seen.Template != "" {
 		t.Errorf("%d %v %q (engine saw %q)", rec.Code, rec.Header(), rec.Body, engine.seen.Template)
 	}
-	if rec := getAccept(site, "/blog/hello", "text/markdown"); rec.Code != http.StatusOK || rec.Body.String() != "" {
+	if rec := getAccept(site, "/blog/hello", "text/markdown"); rec.Code != http.StatusOK || !strings.HasPrefix(rec.Body.String(), "# Hello") {
 		t.Errorf("an entry without blocks: %d %q", rec.Code, rec.Body)
 	}
 	if rec := getAccept(site, "/blog/doc", "text/html"); rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Vary") != "Accept" {
 		t.Errorf("HTML still goes to the engine: %d %v", rec.Code, rec.Header())
 	}
-	if rec := getAccept(site, "/nowhere", "text/markdown"); rec.Code != http.StatusServiceUnavailable {
-		t.Errorf("the theme's 404 page is HTML: %d", rec.Code)
+	if rec := getAccept(site, "/nowhere", "text/markdown"); rec.Code != http.StatusNotFound || rec.Body.String() != notFoundMarkdown {
+		t.Errorf("a 404 is Markdown too, without the engine: %d %q", rec.Code, rec.Body)
 	}
 }
 
 func TestHeadlessSiteServesMarkdownOnly(t *testing.T) {
 	site := markdownSite(t, nil)
-	if rec := getAccept(site, "/blog/doc", "text/markdown"); rec.Code != http.StatusOK || !strings.HasPrefix(rec.Body.String(), "# Earth") {
+	if rec := getAccept(site, "/blog/doc", "text/markdown"); rec.Code != http.StatusOK || !strings.HasPrefix(rec.Body.String(), "# x\n\n# Earth") {
 		t.Errorf("Markdown: %d %q", rec.Code, rec.Body)
 	}
 	if rec := getAccept(site, "/blog/doc", "text/html"); rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "This page does not exist.") {

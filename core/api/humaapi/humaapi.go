@@ -132,4 +132,5 @@ func register(a huma.API, h *api.Handlers) {
 	registerWorkflow(a, h, entry)
 	registerModelling(a, h, collection)
 	registerMedia(a, h)
+	registerSEO(a, h)
 }

@@ -6,6 +6,7 @@ export type Route =
   | { screen: "collections" }
   | { screen: "newCollection" }
   | { screen: "media"; id?: string }
+  | { screen: "seo" }
   | { screen: "entries"; collection: string }
   | { screen: "fields"; collection: string }
   | { screen: "fieldSets" }
@@ -21,6 +22,7 @@ export function routeOf(hash: string): Route {
   if (/^(users|roles|audit|profile)$/.test(first ?? "")) {
     return { screen: "access", page: first as string, id: collection };
   }
+  if (first === "seo") return { screen: "seo" };
   if (first !== "collections" || !collection) return { screen: "collections" };
   return id ? { screen: "entry", collection, id } : { screen: "entries", collection };
 }
@@ -31,6 +33,7 @@ export const href = {
   media: "#/media",
   asset: (id: string) => `#/media/${encodeURIComponent(id)}`,
   access: (page: string, id?: string) => `#/${page}${id ? `/${encodeURIComponent(id)}` : ""}`,
+  seo: "#/seo",
   entries: (collection: string) => `#/collections/${encodeURIComponent(collection)}`,
   fieldSets: () => "#/field-sets",
   fields: (collection: string) => `#/fields/${encodeURIComponent(collection)}`,

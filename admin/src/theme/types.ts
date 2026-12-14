@@ -24,6 +24,15 @@ export type View = {
     createdAt: string;
     updatedAt: string;
   };
+  // What a home or index page lists.
+  list?: {
+    title: string;
+    description?: string;
+    url: string;
+    items: { title: string; url: string; description?: string; updatedAt: string }[];
+    previousUrl?: string;
+    nextUrl?: string;
+  };
 };
 
 export type Head = { title: string; meta?: { name: string; content: string }[] };

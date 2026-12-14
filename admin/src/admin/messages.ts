@@ -24,6 +24,7 @@ export const en = {
   "nav.users": "Users",
   "nav.audit": "Audit log",
   "nav.profile": "Your profile",
+  "nav.seo": "Search and agents",
   "common.retry": "Try again",
   "common.cancel": "Cancel",
   "common.name": "Name",

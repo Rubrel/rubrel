@@ -485,6 +485,26 @@
     "limit": "1.35 kB"
   },
   {
+    "name": "Admin field control derived from a JSON Schema, shared by the entry editor and the settings screen (lazy, brotli)",
+    "path": "dist/assets/SchemaControl-*.js",
+    "limit": "0.55 kB"
+  },
+  {
+    "name": "Admin search and sharing panel of an entry, with its schema (lazy, fetched with an entry, brotli)",
+    "path": "dist/assets/SeoPanel-*.js",
+    "limit": "0.95 kB"
+  },
+  {
+    "name": "Admin search and agents screen: settings and redirects (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/SeoScreen-*.js",
+    "limit": "2.4 kB"
+  },
+  {
+    "name": "Admin search and agents stylesheet (lazy, brotli)",
+    "path": "dist/assets/SeoScreen-*.css",
+    "limit": "0.25 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

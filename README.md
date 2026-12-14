@@ -111,6 +111,17 @@ RUBREL_MEDIA_DIR=$PWD/var/media RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=12
 
 Media addresses are public to whoever holds them: they cannot be guessed, but do not upload confidential files.
 
+### Public site
+
+Set `RUBREL_SITE_URL` to the public origin of the site, such as `https://example.com`: canonical
+addresses, `/sitemap.xml`, `llms.txt` and structured data are written with it, never with the request's
+`Host`. Without it there is no sitemap and no canonical address. On an https site every response asks
+browsers to stay on https (HSTS).
+
+The site's name and description, `llms.txt`, the Content Signals of `robots.txt` and the redirects are
+set in the admin, under "Search and agents" (ADR 0051). Each entry has its own title, description,
+canonical address and "hide from search engines" switch.
+
 | Location | Role |
 | --- | --- |
 | `harness/` | Harness thresholds and allowlists (protected zone: tighten yes, loosen never without Olivier) |

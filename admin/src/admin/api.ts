@@ -8,7 +8,13 @@ export type Session = {
   csrf_token: string;
   // The active theme's name, absent without one.
   theme?: string;
-  permissions: { manage_schema: boolean; manage_styles: boolean; read_users: boolean; read_audit: boolean };
+  permissions: {
+    manage_schema: boolean;
+    manage_styles: boolean;
+    manage_settings: boolean;
+    read_users: boolean;
+    read_audit: boolean;
+  };
 };
 
 import type { Model } from "./model";

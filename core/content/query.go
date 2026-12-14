@@ -96,6 +96,9 @@ type QueryParams struct {
 	PageSize int
 	// After is the opaque cursor of the previous page.
 	After string
+	// Offset skips that many entries: the numbered pages of the public index. No surface takes it
+	// from a client.
+	Offset int
 }
 
 // Operator is a filter operator of ADR 0011.
@@ -169,6 +172,8 @@ type EntryQuery struct {
 	Limit int
 	// After is the position of the last entry of the previous page, nil on the first page.
 	After *Cursor
+	// Offset is the number of matching entries to skip.
+	Offset int
 }
 
 var defaultSort = []SortKey{{Field: "created_at", Descending: true}}

@@ -111,3 +111,17 @@ func TestRichPartFollowsItsRole(t *testing.T) {
 		t.Errorf("empty text has no heading: %q", got)
 	}
 }
+
+// Spec: ADR-0022, ADR-0051: the titles and links of the list pages.
+func TestTextAndLink(t *testing.T) {
+	for got, want := range map[string]string{
+		Text("# a  <b>\n[c]"):                `\# a &lt;b&gt; \[c\]`,
+		Link("a\n[b]", "/x"):                 `[a \[b\]](/x)`,
+		Link("a", "/x y"):                    "[a](</x%20y>)",
+		Link("click", "javascript:alert(1)"): "click",
+	} {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

@@ -15,6 +15,7 @@ const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
 const MediaScreen = lazy(() => import("./media/MediaScreen"));
 const Access = lazy(() => import("./access/Access"));
+const SeoScreen = lazy(() => import("./SeoScreen"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -124,6 +125,11 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
           <a href={href.access("profile")} className="admin-nav-link">
             {m("nav.profile")}
           </a>
+          {props.session.permissions.manage_settings && (
+            <a href={href.seo} className="admin-nav-link">
+              {m("nav.seo")}
+            </a>
+          )}
         </nav>
         <div className="admin-user">
           <span>{props.session.user.name}</span>
@@ -143,6 +149,17 @@ function Screen({ route, session }: { route: Route; session: Session }) {
   const manage = session.permissions.manage_schema;
   if (route.screen === "newCollection" && manage) return <NewCollection />;
   if (route.screen === "entries") return <Entries collection={route.collection} canModel={manage} />;
+  if (route.screen === "seo" && session.permissions.manage_settings) {
+    // The title is here, not in the lazy screen, so that the focus finds it at once.
+    return (
+      <>
+        <Heading>{m("nav.seo")}</Heading>
+        <Suspense>
+          <SeoScreen />
+        </Suspense>
+      </>
+    );
+  }
   if (route.screen === "access") {
     return (
       <Suspense fallback={<p role="status">{m("session.loading")}</p>}>

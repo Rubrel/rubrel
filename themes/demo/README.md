@@ -42,7 +42,9 @@ The kit's public part stays under 1 kB brotli and holds no editor code (a lint r
 `admin/src/theme/budget.test.ts` enforce both).
 
 `theme.json` is the theme's manifest (ADR 0038): its engine, its block folder, its style file
-(`styles.json`, ADR 0043) and its templates. To see what a template receives before the React engine
+(`styles.json`, ADR 0043) and its templates. `home` renders `/`, and `index` (or `index/<collection>`)
+renders the list of a collection at its URL pattern without `{slug}`; both receive the page's `list`
+(ADR 0051). To see what a template receives before the React engine
 exists, serve in local development with `RUBREL_THEME_DIR=themes/demo RUBREL_RENDER_ENGINE=debug
 RUBREL_API_UNAUTHENTICATED=allow`: every page then shows its resolved view, drafts included.
 

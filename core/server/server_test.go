@@ -195,3 +195,14 @@ func TestAdminIsServedAheadOfTheSite(t *testing.T) {
 		}
 	}
 }
+
+// F-SEO-01, ADR-0051: every response carries the security headers; HSTS only on an https site.
+func TestSecurityHeaders(t *testing.T) {
+	for https, want := range map[bool]string{true: "max-age=31536000", false: ""} {
+		h := serve(Handler(Config{HTTPS: https, Site: http.NotFoundHandler()}), http.MethodGet, "/x").Header()
+		if h.Get("Strict-Transport-Security") != want || h.Get("X-Frame-Options") != "SAMEORIGIN" || h.Get("X-Content-Type-Options") != "nosniff" ||
+			h.Get("Cross-Origin-Opener-Policy") != "same-origin" || !strings.Contains(h.Get("Permissions-Policy"), "camera=()") {
+			t.Errorf("https %v: %v", https, h)
+		}
+	}
+}

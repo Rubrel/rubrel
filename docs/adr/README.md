@@ -56,6 +56,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0048 | [Editor panels: block icons from the schema, shared list, controls of the inspector](0048-editor-panels-icons-and-controls.md) | Proposed |
 | 0049 | [Media library: uploads, renditions and serving](0049-media-library-uploads-renditions-and-serving.md) | Proposed |
 | 0050 | [Content model compiled into the schema, and guarded schema changes](0050-content-model-compiled-into-the-schema.md) | Proposed |
+| 0051 | [The public site for search engines and agents](0051-public-site-for-search-engines-and-agents.md) | Proposed |
 | 0052 | [Administration of accounts, re-authentication and the audit log viewer](0052-accounts-audit-and-reauthentication.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`

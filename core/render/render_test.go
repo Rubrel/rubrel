@@ -57,6 +57,10 @@ func (f *fakeContent) Entries(_ context.Context, collection string, p content.Qu
 			page.Entries = append(page.Entries, e)
 		}
 	}
+	page.Entries = page.Entries[min(p.Offset, len(page.Entries)):]
+	if p.PageSize > 0 {
+		page.Entries = page.Entries[:min(p.PageSize, len(page.Entries))]
+	}
 	return page, nil
 }
 

@@ -21,6 +21,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/mcpserver"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -53,6 +54,10 @@ type Config struct {
 	Media *Library
 	// MCP serves /mcp (ADR 0045); nil serves none. It authenticates its own requests.
 	MCP http.Handler
+	// SEO serves the settings and redirect routes of the API (ADR 0051); nil leaves them out.
+	SEO *seo.Service
+	// HTTPS says the site is served over https: responses then ask browsers to keep to it.
+	HTTPS bool
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
 	// each returns "ok", "degraded" (still serving, with less) or "down".
 	Checks map[string]func(context.Context) string
@@ -69,6 +74,9 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Media != nil {
 		options = append(options, api.WithMedia(cfg.Media.Service, cfg.Media.Delivery))
 		mux.Handle(UploadPath, cfg.Media.Uploads)
+	}
+	if cfg.SEO != nil {
+		options = append(options, api.WithSEO(cfg.SEO))
 	}
 	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, options...))
 	routes := problemsForUnknownRoutes(mux)
@@ -99,7 +107,7 @@ func Handler(cfg Config) http.Handler {
 	if cfg.MCP != nil {
 		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it
 	}
-	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)))))
+	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)), cfg.HTTPS)))
 }
 
 // withPreview sends /preview/<token> to the preview handler, before authentication: a preview page is
@@ -185,14 +193,24 @@ func ready(checks map[string]func(context.Context) string) http.Handler {
 	})
 }
 
+// hsts keeps browsers on https for a year once they have seen the site over it.
+const hsts = "max-age=31536000"
+
 // withHeaders sets the headers every response carries. Nothing is cached in a shared layer until the
 // cache lot (ADR 0012) can tell public responses from private ones.
-func withHeaders(next http.Handler) http.Handler {
+func withHeaders(next http.Handler, https bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "private, no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
+		// The admin frames its own preview, so framing is the site's own, never none.
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=(), payment=(), usb=()")
+		if https {
+			h.Set("Strict-Transport-Security", hsts)
+		}
 		next.ServeHTTP(w, r)
 	})
 }

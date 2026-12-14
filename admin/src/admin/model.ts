@@ -45,11 +45,14 @@ export type EntryShape = {
   document?: string;
   // Every other field, in order.
   fields: Field[];
+  // The core's search and sharing field, unless the collection has a field of that name (ADR 0051).
+  seo: boolean;
 };
 
 export function shapeOf(model: Model, data?: Record<string, unknown>): EntryShape {
-  const shape: EntryShape = { fields: [] };
-  for (const field of blueprintOf(model, data).fields) {
+  const { fields } = blueprintOf(model, data);
+  const shape: EntryShape = { fields: [], seo: !fields.some((field) => field.key === "seo") };
+  for (const field of fields) {
     if (field.type === "blocks" && !shape.document) shape.document = field.key;
     else if (field.type === "text" && field.key === "title") shape.title = { ...field, key: "title" };
     else shape.fields.push(field);

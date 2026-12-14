@@ -21,6 +21,7 @@ const ConflictNotice = lazy(() => import("./ConflictNotice"));
 const EntryFields = lazy(() => import("./entry/EntryFields"));
 // And where the entry is used.
 const UsedIn = lazy(() => import("./entry/UsedIn"));
+const SeoPanel = lazy(() => import("./SeoPanel"));
 
 type Loaded = {
   collection: Collection;
@@ -123,31 +124,42 @@ type FieldsProps = {
 function Fields({ shape, entry, initial, readOnly, change }: FieldsProps) {
   const [slug, setSlug] = useState(initial.slug);
   return (
-    <details className="admin-fields" open={!shape.document}>
-      <summary>{m("editor.details")}</summary>
-      <TextField
-        label={m("common.slug")}
-        help={m("common.slug.help")}
-        value={slug}
-        onValue={(value) => {
-          setSlug(value);
-          change({}, value);
-        }}
-      />
-      {shape.fields.length > 0 && (
-        <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
-          <EntryFields
-            fields={shape.fields}
-            initial={initial.data}
-            readOnly={readOnly}
-            onValue={(key, value) => change({ [key]: value })}
+    <>
+      <details className="admin-fields" open={!shape.document}>
+        <summary>{m("editor.details")}</summary>
+        <TextField
+          label={m("common.slug")}
+          help={m("common.slug.help")}
+          value={slug}
+          onValue={(value) => {
+            setSlug(value);
+            change({}, value);
+          }}
+        />
+        {shape.fields.length > 0 && (
+          <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+            <EntryFields
+              fields={shape.fields}
+              initial={initial.data}
+              readOnly={readOnly}
+              onValue={(key, value) => change({ [key]: value })}
+            />
+          </Suspense>
+        )}
+        <Suspense fallback={null}>
+          <UsedIn {...entry} />
+        </Suspense>
+      </details>
+      {shape.seo && (
+        <Suspense>
+          <SeoPanel
+            initial={initial.data.seo}
+            disabled={readOnly.includes("seo")}
+            onChange={(seo) => change({ seo })}
           />
         </Suspense>
       )}
-      <Suspense fallback={null}>
-        <UsedIn {...entry} />
-      </Suspense>
-    </details>
+    </>
   );
 }
 

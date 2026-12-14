@@ -21,9 +21,58 @@ templ Entry(w *templengine.Walker, v render.View) {
 	</main>
 }
 
-templ Home(_ *templengine.Walker, _ render.View) {
+templ list(v render.View) {
+	if v.List == nil || len(v.List.Items) == 0 {
+		<p>Nothing is published here yet.</p>
+	} else {
+		<ul class="page-list">
+			for _, item := range v.List.Items {
+				<li>
+					<a href={ templ.URL(item.URL) }>{ item.Title }</a>
+					if item.Description != "" {
+						<p>{ item.Description }</p>
+					}
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ Home(_ *templengine.Walker, v render.View) {
 	<main>
-		<h1>Rubrel</h1>
+		<div class="rubrel-content">
+			if v.List != nil && v.List.Title != "" {
+				<h1>{ v.List.Title }</h1>
+			} else {
+				<h1>Rubrel</h1>
+			}
+			if v.List != nil && v.List.Description != "" {
+				<p>{ v.List.Description }</p>
+			}
+			@list(v)
+		</div>
+	</main>
+}
+
+templ Index(_ *templengine.Walker, v render.View) {
+	<main>
+		<div class="rubrel-content">
+			if v.List != nil {
+				<h1>{ v.List.Title }</h1>
+			}
+			@list(v)
+			if v.List != nil && (v.List.PreviousURL != "" || v.List.NextURL != "") {
+				<nav aria-label="Pagination">
+					if v.List.PreviousURL != "" {
+						<a href={ templ.URL(v.List.PreviousURL) }>Newer entries</a>
+					}
+					{ " " }
+					if v.List.NextURL != "" {
+						<a href={ templ.URL(v.List.NextURL) }>Older entries</a>
+					}
+				</nav>
+			}
+		</div>
 	</main>
 }
 

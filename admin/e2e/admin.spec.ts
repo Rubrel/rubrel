@@ -10,6 +10,7 @@ const screens = [
   { name: "new collection", hash: "#/new-collection", signedIn: true, ready: "URL pattern" },
   { name: "entry list", hash: "#/collections/articles", signedIn: true, ready: "Hello" },
   { name: "entry editor", hash: "#/collections/articles/e1", signedIn: true, ready: "First words" },
+  { name: "search and agents", hash: "#/seo", signedIn: true, ready: "/articles/first" },
 ];
 
 for (const screen of screens) {
