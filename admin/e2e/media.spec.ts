@@ -40,6 +40,8 @@ test("files are uploaded by choosing or pasting them, and a refused one says why
   ]);
   await expect(page.getByText("boat.png uploaded")).toBeVisible();
   await expect(page.getByText("logo.svg: this file type is not accepted")).toBeVisible();
+  // The list shows what was just uploaded.
+  await expect(page.getByRole("button", { name: "boat.png" })).toBeVisible();
   await page.evaluate(() => {
     const data = new DataTransfer();
     data.items.add(new File(["x"], "pasted.png", { type: "image/png" }));

@@ -27,7 +27,9 @@ export function useUploads<T>(uploaded: (id: string) => Promise<T>, then?: (resu
         change(id, { percent: Math.floor((sent / file.size) * 100) }),
       );
       change(id, { percent: 100, done: true });
-      then?.(await uploaded(asset));
+      // Awaited on its own: `then?.(await …)` would skip the reload when nothing follows it.
+      const result = await uploaded(asset);
+      then?.(result);
     } catch (error) {
       change(id, { failure: reasonOf(error) });
     }
