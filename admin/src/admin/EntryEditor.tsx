@@ -4,6 +4,7 @@ import { collectionPath, entryPath, request, type Collection, type Entry } from 
 import type { Autosave } from "./autosave";
 import type { createEntrySession, Draft, EntrySession } from "./entry-session";
 import { useLoad, messagesOf } from "./load";
+import { words } from "./editor-messages";
 import { m } from "./messages";
 import { guardLeave, href } from "./router";
 import { emptyDocument, shapeOf, type EntryShape, type Model } from "./model";
@@ -79,16 +80,16 @@ function EntryActions({ session, onPublish }: { session: EntrySession; onPublish
   return (
     <div className="admin-entry-actions">
       <span role="status" className="admin-save" data-state={state.status}>
-        {m(`save.${state.status}`)}
+        {words(`save.${state.status}`)}
       </span>
       {state.status === "failed" && (
         <button type="button" className="admin-button" onClick={() => void session.autosave.flush()}>
-          {m("save.retry")}
+          {words("save.retry")}
         </button>
       )}
       <StatusBadge status={entry.status} />
       <button type="button" className="admin-button admin-primary" onClick={onPublish}>
-        {m("editor.publish")}
+        {words("editor.publish")}
       </button>
     </div>
   );
@@ -140,7 +141,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
   };
   const back = {
     href: loaded.back,
-    label: m("editor.back", { collection: collection.name }),
+    label: words("editor.back", { collection: collection.name }),
   };
   const header = (
     <div className="admin-entry-head">
@@ -166,7 +167,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         change={change}
       />
       {shape.document && readOnly.includes(shape.document) && (
-        <p className="admin-help">{m("editor.readOnly")}</p>
+        <p className="admin-help">{words("editor.readOnly")}</p>
       )}
       <SaveProblem session={session} onReload={onReload} />
     </div>
@@ -190,7 +191,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         <Heading>{heading}</Heading>
         {unsupported ? (
           <p role="alert" className="admin-problem">
-            {m("editor.unsupported")}
+            {words("editor.unsupported")}
           </p>
         ) : (
           <>

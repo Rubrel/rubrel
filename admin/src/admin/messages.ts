@@ -60,17 +60,7 @@ export const en = {
   "status.scheduled": "Scheduled",
   "status.archived": "Archived",
   "entries.online": "Online, with changes not published",
-  "editor.publish": "Publish",
-  "editor.readOnly": "Your role may read this content but not change it.",
-  "editor.back": "Back to {collection}",
   "editor.details": "Entry fields",
-  "editor.unsupported":
-    "This entry holds content this editor cannot show, so it is not opened: saving it here would lose it.",
-  "save.saved": "Saved",
-  "save.unsaved": "Unsaved changes",
-  "save.saving": "Saving…",
-  "save.failed": "Not saved",
-  "save.retry": "Save again",
   "save.leave": "The last changes are not saved. Leave anyway?",
   "errors.field": "{field}: {detail}",
 };
