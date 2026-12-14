@@ -17,6 +17,8 @@ const MediaScreen = lazy(() => import("./media/MediaScreen"));
 const Access = lazy(() => import("./access/Access"));
 const SeoScreen = lazy(() => import("./SeoScreen"));
 const NewCollection = lazy(() => import("./NewCollection"));
+// The command palette and the help, with their keys (F-RECH-01, F-AIDE-01).
+const Tools = lazy(() => import("./shell/Tools"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -120,7 +122,9 @@ const titled = (title: string, screen: ReactNode) => (
   </>
 );
 
-function Shell(props: { session: Session; onSignOut: () => void; children: ReactNode }) {
+type ShellProps = { session: Session; onSignOut: () => void; tools: ReactNode; children: ReactNode };
+
+function Shell(props: ShellProps) {
   return (
     <div className="admin-shell">
       {/* Not an anchor: the address holds the route. */}
@@ -133,6 +137,7 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
       </button>
       <header className="admin-sidebar">
         <span className="admin-brand">rubrel</span>
+        {props.tools}
         <nav aria-label={m("nav.label")}>
           {sections(props.session.permissions).map(([to, label]) => (
             <a key={to} href={to} className="admin-nav-link">
@@ -214,8 +219,20 @@ export default function AdminApp() {
     );
   }
   if (session === null) return <SignInScreen onSignedIn={signedIn} />;
+  const tools = (
+    <Suspense>
+      <Tools
+        route={route}
+        session={session}
+        screens={sections(session.permissions)}
+        onSignOut={signOut}
+        bare={route.screen === "entry"}
+      />
+    </Suspense>
+  );
   return (
     <>
+      {route.screen === "entry" && tools}
       {route.screen === "entry" ? (
         <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
           <EntryEditor
@@ -227,7 +244,7 @@ export default function AdminApp() {
           />
         </Suspense>
       ) : (
-        <Shell session={session} onSignOut={signOut}>
+        <Shell session={session} onSignOut={signOut} tools={tools}>
           <Screen route={route} session={session} />
         </Shell>
       )}

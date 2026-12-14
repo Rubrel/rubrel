@@ -29,7 +29,7 @@ export function SearchList(props: {
   onQuery: (query: string) => void;
   onEscape: () => void;
   // Whether the box takes focus when the list appears: when the inserter opens, not on a tab change.
-  autoFocus: boolean;
+  autoFocus?: boolean;
   // Between the box and the list (the pattern categories).
   filters?: ReactNode;
 }) {

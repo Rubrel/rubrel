@@ -60,6 +60,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0052 | [Administration of accounts, re-authentication and the audit log viewer](0052-accounts-audit-and-reauthentication.md) | Proposed |
 | 0053 | [Default grants, media fields and who sees a collection](0053-default-grants-media-fields-and-who-sees-a-collection.md) | Proposed |
 | 0054 | [Uploaded images are decoded before they are accepted](0054-uploads-are-decoded-before-they-are-accepted.md) | Proposed |
+| 0056 | [Command palette, global keys and screen help](0056-command-palette-global-keys-and-screen-help.md) | Proposed |
 | 0059 | [The Go standard library and Huma instead of Laravel Go](0059-standard-library-and-huma-instead-of-laravel-go.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`

@@ -4,6 +4,9 @@ import { t, type MessageKey } from "../i18n";
 import { blockLabel } from "./block-label";
 import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
+import { formatShortcut, matchesShortcut } from "../i18n";
+
+export { ariaShortcut, formatShortcut, matchesShortcut } from "../i18n";
 
 // The block the action applies to: the selected node or the block around the cursor.
 export type BlockTarget = NonNullable<ReturnType<typeof locateBlock>>;
@@ -160,46 +163,18 @@ export function blockActionsExtension(actions: BlockActions, registry: BlockRegi
   });
 }
 
-const APPLE = /Mac|iPhone|iPad/;
-
 // Every chord of an action on this platform, its own shortcut first, without repeats ("Access-z"
 // is "Shift-Alt-z" outside Apple devices).
 export function actionShortcuts(
   action: Pick<BlockAction, "shortcut" | "aliases">,
   platform = globalThis.navigator?.platform ?? "",
 ): string[] {
-  const access = APPLE.test(platform) ? "Ctrl-Alt" : "Shift-Alt";
+  const access = /Mac|iPhone|iPad/.test(platform) ? "Ctrl-Alt" : "Shift-Alt";
   const all = [action.shortcut, ...(action.aliases ?? [])].flatMap((shortcut) =>
     shortcut ? [shortcut.replace("Access", access)] : [],
   );
   return [...new Set(all)];
 }
-// Punctuation keys read from their place on the keyboard when Shift changes the character
-// (Shift+, types "<" on a US layout).
-const KEY_CODES: Record<string, string> = { ",": "Comma" };
-
-const KEY_NAMES: Record<string, string> = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
-
-// "Mod-Shift-d" → "⌘⇧D" on Apple devices, "Ctrl+Shift+D" elsewhere: for menus and the help dialog.
-export function formatShortcut(shortcut: string, platform = globalThis.navigator?.platform ?? ""): string {
-  const apple = APPLE.test(platform);
-  const parts = shortcut.split("-").map((part) => {
-    switch (part) {
-      case "Mod":
-        return apple ? "⌘" : "Ctrl";
-      case "Alt":
-        return apple ? "⌥" : "Alt";
-      case "Shift":
-        return apple ? "⇧" : "Shift";
-      case "Ctrl":
-        return apple ? "⌃" : "Ctrl";
-      default:
-        return KEY_NAMES[part] ?? (part.length === 1 ? part.toUpperCase() : part);
-    }
-  });
-  return parts.join(apple ? "" : "+");
-}
-
 export function actionLabel(action: BlockAction, context: BlockActionContext | null): string {
   return context && action.describe ? action.describe(context) : t(action.label);
 }
@@ -208,58 +183,4 @@ export function actionLabel(action: BlockAction, context: BlockActionContext | n
 export function actionTitle(action: BlockAction, context: BlockActionContext | null): string {
   const label = actionLabel(action, context);
   return action.shortcut ? `${label} (${formatShortcut(action.shortcut)})` : label;
-}
-
-// aria-keyshortcuts value: "Mod-Shift-d" → "Meta+Shift+D" on Apple devices, "Control+Shift+D" elsewhere.
-export function ariaShortcut(shortcut: string, platform = globalThis.navigator?.platform ?? ""): string {
-  const mod = APPLE.test(platform) ? "Meta" : "Control";
-  return shortcut
-    .split("-")
-    .map((part) =>
-      part === "Mod" ? mod : part === "Ctrl" ? "Control" : part.length === 1 ? part.toUpperCase() : part,
-    )
-    .join("+");
-}
-
-function sameKey(event: Parameters<typeof matchesShortcut>[0], key: string, apple: boolean): boolean {
-  // With Option, macOS types another character (Option-o gives "ø"): the key's letter in the
-  // current layout (keyCode, as ProseMirror reads it) decides then, so Z stays Z on AZERTY and
-  // QWERTZ. Only there: elsewhere Alt does not change the character, and AltGr's is a character.
-  const letter = event.keyCode ? String.fromCharCode(event.keyCode) : event.code?.slice(3);
-  return (
-    event.key.toLowerCase() === key.toLowerCase() ||
-    (apple && event.altKey && key.length === 1 && letter?.toLowerCase() === key.toLowerCase()) ||
-    (KEY_CODES[key] !== undefined && event.code === KEY_CODES[key])
-  );
-}
-
-// Whether a key event is the given shortcut, for shortcuts handled outside ProseMirror (panels).
-export function matchesShortcut(
-  event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> & {
-    code?: string;
-    keyCode?: number;
-  },
-  shortcut: string,
-  platform = globalThis.navigator?.platform ?? "",
-): boolean {
-  const parts = shortcut.split("-");
-  const key = parts.pop() ?? "";
-  const apple = APPLE.test(platform);
-  // Outside Apple devices AltGr is reported as Ctrl+Alt: a character it typed (AltGr+C gives "ć" in
-  // Polish) is text, never a Ctrl+Alt chord. ProseMirror's keymap makes the same exception.
-  const altGr =
-    !apple &&
-    event.ctrlKey &&
-    event.altKey &&
-    event.key.length === 1 &&
-    event.key.toLowerCase() !== key.toLowerCase();
-  if (altGr) return false;
-  const wants = new Set(parts.map((part) => (part === "Mod" ? (apple ? "Meta" : "Ctrl") : part)));
-  return (
-    sameKey(event, key, apple) &&
-    event.metaKey === wants.has("Meta") &&
-    event.ctrlKey === wants.has("Ctrl") &&
-    event.altKey === wants.has("Alt") &&
-    event.shiftKey === wants.has("Shift")
-  );
 }
