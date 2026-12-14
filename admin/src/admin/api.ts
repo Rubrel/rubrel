@@ -56,6 +56,11 @@ export function setCsrf(value: string) {
   csrf = value;
 }
 
+// The headers a request that is not JSON, such as an upload, needs to pass the session's check.
+export const csrfHeaders = (): Record<string, string> => (csrf ? { "X-CSRF-Token": csrf } : {});
+
+export const sessionEnded = () => ended();
+
 // Called when a request finds that the session has ended.
 export function onSessionEnd(listener: () => void) {
   ended = listener;

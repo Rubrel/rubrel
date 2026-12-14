@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 export type Route =
   | { screen: "collections" }
   | { screen: "newCollection" }
+  | { screen: "media"; id?: string }
   | { screen: "entries"; collection: string }
   | { screen: "entry"; collection: string; id: string };
 
 export function routeOf(hash: string): Route {
   const [first, collection, id] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   if (first === "new-collection") return { screen: "newCollection" };
+  if (first === "media") return { screen: "media", id: collection };
   if (first !== "collections" || !collection) return { screen: "collections" };
   return id ? { screen: "entry", collection, id } : { screen: "entries", collection };
 }
@@ -18,6 +20,8 @@ export function routeOf(hash: string): Route {
 export const href = {
   collections: "#/collections",
   newCollection: "#/new-collection",
+  media: "#/media",
+  asset: (id: string) => `#/media/${encodeURIComponent(id)}`,
   entries: (collection: string) => `#/collections/${encodeURIComponent(collection)}`,
   entry: (collection: string, id: string) =>
     `#/collections/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`,

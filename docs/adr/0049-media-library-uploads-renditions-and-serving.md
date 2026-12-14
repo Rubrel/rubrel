@@ -21,7 +21,10 @@ installs, without imgproxy or object storage (F-MED-01..06). Uploaded files are 
 - A finished upload is ingested before the last response: size, type sniffed from the content against an allowlist
   (JPEG, PNG, GIF, WebP, PDF, MP4, WebM), pixel limit. SVG stays refused until a sanitiser exists.
 - Unfinished uploads are removed after 24 hours without a write.
-- The admin uses Uppy's headless core and its tus plugin; its screens are our own components.
+- The admin has its own small tus client (chunks, retries, resume of the same file) and our own components. Uppy,
+  named by ADR 0026, is not used: its tus client depends on `combine-errors`, which declares no license, and on a
+  BlueOak-1.0.0 package, both refused by the license gate. The server side stays standard tus, so another client
+  can replace it.
 
 ### Records
 

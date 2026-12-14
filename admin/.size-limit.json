@@ -15,6 +15,21 @@
     "limit": "2.5 kB"
   },
   {
+    "name": "Admin media library: list, search, filters and resumable upload (lazy, fetched at #/media, brotli)",
+    "path": "dist/assets/MediaScreen-*.js",
+    "limit": "4 kB"
+  },
+  {
+    "name": "Admin file details: rights, focal point, crops, usage and deletion (lazy, fetched with a file, brotli)",
+    "path": "dist/assets/AssetDetail-*.js",
+    "limit": "2.4 kB"
+  },
+  {
+    "name": "Admin media library stylesheet (lazy, brotli)",
+    "path": "dist/assets/MediaScreen-*.css",
+    "limit": "700 B"
+  },
+  {
     "name": "Admin screens' stylesheet (lazy, brotli)",
     "path": "dist/assets/AdminApp-*.css",
     "limit": "1.6 kB"
