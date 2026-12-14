@@ -123,6 +123,12 @@ func (s *Site) build(ctx context.Context, path, nonce string, markdownRequest bo
 
 // respond renders a resolved view: the entry's Markdown, or the engine's page inside the document.
 func (s *Site) respond(ctx context.Context, built Built, status int, markdownRequest bool) (pagecache.Item, error) {
+	// Markdown is the content alone; a page also shows the menus and global content of its template.
+	if !markdownRequest || status != http.StatusOK {
+		if err := s.Builder.chrome(ctx, &built); err != nil {
+			return pagecache.Item{}, err
+		}
+	}
 	tags := built.Tags.List()
 	if markdownRequest && status == http.StatusOK {
 		var text string

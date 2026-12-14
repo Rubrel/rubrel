@@ -16,9 +16,9 @@
     "fonts/IBMPlexMono-400.woff2"
   ],
   "templates": {
-    "home": {},
-    "entry": {},
-    "index": {},
-    "404": {}
+    "home": { "menus": ["header", "footer"], "globals": ["site"] },
+    "entry": { "menus": ["header", "footer"], "globals": ["site"] },
+    "index": { "menus": ["header", "footer"], "globals": ["site"] },
+    "404": { "menus": ["header", "footer"], "globals": ["site"] }
   }
 }

@@ -1,0 +1,53 @@
+import { format, type Values } from "../../i18n";
+
+// The words of the menu and global content screens, in a catalog fetched with them.
+export const en = {
+  "menu.new": "New menu",
+  "menu.create": "Create menu",
+  "menu.empty": "No menu yet. A theme shows a menu by its handle, such as header or footer.",
+  "global.new": "New global content",
+  "global.create": "Create global content",
+  "global.empty": "No global content yet. It is what every page shares, such as a footer text.",
+  "single.name": "Name",
+  "single.handle": "Handle",
+  "single.handle.help": "The theme asks for it by this name. It cannot be changed later.",
+  "global.field": "Text",
+  "global.start": "Start writing",
+  "global.start.help": "Nothing is written yet.",
+  "global.fields": "Edit fields",
+  "menu.back": "All menus",
+  "menu.items": "Links",
+  "menu.noItems": "This menu has no link yet.",
+  "menu.add": "Add link",
+  "menu.save": "Save draft",
+  "menu.publish": "Publish",
+  "menu.saved": "Draft saved.",
+  "menu.published": "Menu published.",
+  "menu.unpublished": "Some changes are not published.",
+  "menu.readOnly": "Your role may read this menu but not change it.",
+  "item.name": "Link {position}",
+  "item.label": "Label",
+  "item.label.help": "Leave empty to use the title of the page.",
+  "item.kind": "Links to",
+  "item.kind.url": "An address",
+  "item.kind.entry": "A page of the site",
+  "item.url": "Address",
+  "item.url.help": "A full address (https://…), or a path of this site such as /contact.",
+  "item.entry": "Page",
+  "item.choose": "Choose a page",
+  "item.offline": "{name} (not published: hidden on the site)",
+  "item.up": "Move up",
+  "item.down": "Move down",
+  "item.indent": "Make a sub-link",
+  "item.outdent": "Move out a level",
+  "item.child": "Add a sub-link",
+  "item.remove": "Remove",
+  "item.action": "{action}: {name}",
+  "item.moved": "{name} is now link {position}.",
+  "item.removed": "{name} removed.",
+  "item.problem": "Link {position}: {detail}",
+};
+
+export type SiteKey = keyof typeof en;
+
+export const t = (key: SiteKey, values?: Values) => format(en[key], values);

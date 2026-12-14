@@ -25,6 +25,8 @@ export const en = {
   "nav.audit": "Audit log",
   "nav.profile": "Your profile",
   "nav.seo": "Search and agents",
+  "nav.menus": "Menus",
+  "nav.globals": "Global content",
   "common.retry": "Try again",
   "common.cancel": "Cancel",
   "common.name": "Name",

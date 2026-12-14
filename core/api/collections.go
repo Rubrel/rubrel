@@ -65,6 +65,7 @@ type Collection struct {
 	URLPattern    string          `json:"url_pattern,omitempty" doc:"Where entries are published, such as /blog/{slug}."`
 	Icon          string          `json:"icon,omitempty"`
 	Sort          string          `json:"sort" doc:"date, manual or tree."`
+	Kind          string          `json:"kind,omitempty" doc:"global or menu; absent for a collection of entries."`
 	SchemaVersion int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
 	Schema        json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
 	Model         *model.Model    `json:"model,omitempty" doc:"The fields of the current schema, field sets included, without those hidden from you (single collection only)."`
@@ -79,7 +80,7 @@ type Collection struct {
 
 func collectionOf(c content.Collection) Collection {
 	return Collection{
-		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort),
+		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort), Kind: string(c.Kind),
 		SchemaVersion: c.SchemaVersion, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 }
@@ -181,6 +182,7 @@ type CreateCollectionInput struct {
 		Icon           string          `json:"icon,omitempty"`
 		Sort           string          `json:"sort,omitempty" doc:"date (default), manual or tree."`
 		Classification bool            `json:"classification,omitempty" doc:"A collection of terms others point to; default roles read all of it."`
+		Kind           string          `json:"kind,omitempty" enum:"global,menu" doc:"Global content or a menu: one entry per locale. A menu takes no schema."`
 		Schema         json.RawMessage `json:"schema,omitempty" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model."`
 		Model          *model.Model    `json:"model,omitempty" doc:"The fields as a content model, compiled into the schema."`
 	}
@@ -192,7 +194,7 @@ func (h *Handlers) CreateCollection(ctx context.Context, in *CreateCollectionInp
 		return nil, err
 	}
 	b := in.Body
-	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort), Classification: b.Classification}
+	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort), Classification: b.Classification, Kind: content.Kind(b.Kind)}
 	schema := b.Schema
 	if b.Model != nil {
 		compiled, err := h.content.CompileModel(ctx, *b.Model)

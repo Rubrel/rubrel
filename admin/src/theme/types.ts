@@ -33,7 +33,13 @@ export type View = {
     previousUrl?: string;
     nextUrl?: string;
   };
+  // What the template declares in theme.json: published menus and global content, by handle.
+  menus?: Record<string, MenuItem[]>;
+  globals?: Record<string, Record<string, unknown>>;
 };
+
+// A link of a menu. Without a url it is a heading over its children.
+export type MenuItem = { label: string; url?: string; current?: boolean; children?: MenuItem[] };
 
 export type Head = { title: string; meta?: { name: string; content: string }[] };
 

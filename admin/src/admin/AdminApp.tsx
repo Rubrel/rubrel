@@ -17,6 +17,7 @@ const MediaScreen = lazy(() => import("./media/MediaScreen"));
 const Access = lazy(() => import("./access/Access"));
 const SeoScreen = lazy(() => import("./SeoScreen"));
 const NewCollection = lazy(() => import("./NewCollection"));
+const SiteScreen = lazy(() => import("./site/SiteScreen"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -99,6 +100,9 @@ const sections = (may: Session["permissions"]) =>
   (
     [
       [href.collections, "nav.collections", true],
+      // Site administrators keep them (ADR 0055); whoever else may read them still can, by address.
+      [href.menus, "nav.menus", may.manage_settings],
+      [href.globals, "nav.globals", may.manage_settings],
       [href.media, "nav.media", may.read_media],
       [href.seo, "nav.seo", may.manage_settings],
       [href.access("users"), "nav.users", may.read_users],
@@ -161,6 +165,10 @@ function Screen({ route, session }: { route: Route; session: Session }) {
     case "newCollection":
       if (manage) return titled(m("collections.new"), <NewCollection />);
       break;
+    case "site": {
+      const screen = <SiteScreen kind={route.kind} handle={route.handle} canModel={manage} />;
+      return route.handle ? later(screen) : titled(m(`nav.${route.kind}s`), screen);
+    }
     case "entries":
       return <Entries collection={route.collection} canModel={manage} />;
     case "seo":

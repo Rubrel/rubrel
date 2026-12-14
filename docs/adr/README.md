@@ -59,6 +59,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0051 | [The public site for search engines and agents](0051-public-site-for-search-engines-and-agents.md) | Proposed |
 | 0052 | [Administration of accounts, re-authentication and the audit log viewer](0052-accounts-audit-and-reauthentication.md) | Proposed |
 | 0053 | [Default grants, media fields and who sees a collection](0053-default-grants-media-fields-and-who-sees-a-collection.md) | Proposed |
+| 0055 | [Global content and menus are collections holding one entry per locale](0055-global-content-and-menus-as-collections.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -96,5 +97,6 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
+| Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

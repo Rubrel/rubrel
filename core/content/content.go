@@ -43,6 +43,9 @@ type Collection struct {
 	// Classification marks a collection of terms that others point to (F-CONT-06): it decides what the
 	// default roles receive on it. Set at creation.
 	Classification bool
+	// Kind tells a collection of entries from global content and from a menu (F-CONT-07, ADR 0055).
+	// Set at creation.
+	Kind Kind
 	// SchemaVersion is the current version of the collection's schema, starting at 1.
 	SchemaVersion int
 	CreatedAt     time.Time

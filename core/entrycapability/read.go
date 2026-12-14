@@ -16,6 +16,7 @@ const listCollectionsID = "site.listCollections"
 type collectionInfo struct {
 	Handle         string              `json:"handle"`
 	Name           string              `json:"name"`
+	Kind           content.Kind        `json:"kind,omitempty"`
 	ToolPrefix     string              `json:"toolPrefix"`
 	Actions        []capability.Action `json:"actions"`
 	SchemaVersion  int                 `json:"schemaVersion"`
@@ -106,7 +107,7 @@ func (c *Catalog) describe(ctx context.Context, handle string, r rules) (collect
 	}
 	schema, err := r.schema(revision.Schema)
 	return collectionInfo{
-		Handle: col.Handle, Name: col.Name, ToolPrefix: Prefix(col.Handle),
+		Handle: col.Handle, Name: col.Name, Kind: col.Kind, ToolPrefix: Prefix(col.Handle),
 		SchemaVersion: revision.Version, Schema: schema, ReadOnlyFields: r.readOnly(),
 	}, err
 }

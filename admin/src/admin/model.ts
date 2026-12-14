@@ -49,6 +49,8 @@ export type EntryShape = {
   fields: Field[];
   // The core's search and sharing field, unless the collection has a field of that name (ADR 0051).
   seo: boolean;
+  // Global content: one entry, with no slug to choose and no page (ADR 0055).
+  single?: boolean;
 };
 
 export function shapeOf(model: Model, data?: Record<string, unknown>): EntryShape {

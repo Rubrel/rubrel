@@ -232,6 +232,10 @@
           "icon": {
             "type": "string"
           },
+          "kind": {
+            "description": "global or menu; absent for a collection of entries.",
+            "type": "string"
+          },
           "model": {
             "$ref": "#/components/schemas/Model",
             "description": "The fields of the current schema, field sets included, without those hidden from you (single collection only)."
@@ -332,6 +336,14 @@
             "type": "string"
           },
           "icon": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "Global content or a menu: one entry per locale. A menu takes no schema.",
+            "enum": [
+              "global",
+              "menu"
+            ],
             "type": "string"
           },
           "model": {
@@ -913,6 +925,51 @@
         },
         "required": [
           "revisions"
+        ],
+        "type": "object"
+      },
+      "MenuItem": {
+        "additionalProperties": false,
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/MenuItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "MenuOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MenuItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -6394,6 +6451,100 @@
         "summary": "Publish a field set and every collection that includes it",
         "tags": [
           "Modelling"
+        ]
+      }
+    },
+    "/api/v1/menus/{menu}": {
+      "get": {
+        "operationId": "getMenu",
+        "parameters": [
+          {
+            "description": "Handle of the menu.",
+            "in": "path",
+            "name": "menu",
+            "required": true,
+            "schema": {
+              "description": "Handle of the menu.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Locale; the default locale answers when this one has no menu.",
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "description": "Locale; the default locale answers when this one has no menu.",
+              "maxLength": 35,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get a published menu with its links resolved",
+        "tags": [
+          "Menus"
         ]
       }
     },
