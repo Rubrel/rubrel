@@ -9,6 +9,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/auth/accounts"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/permission"
 )
@@ -32,6 +33,9 @@ func createAdmin(ctx context.Context, args []string, getenv func(string) string,
 			email = arg
 		}
 		name = arg
+	}
+	if err := accounts.CheckEmail(email); err != nil {
+		return fmt.Errorf("%q: %w", email, err)
 	}
 	db, err := openDatabase(ctx, getenv)
 	if err != nil {

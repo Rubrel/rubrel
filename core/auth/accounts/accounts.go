@@ -311,10 +311,18 @@ func checkName(name string) error {
 	return nil
 }
 
-func checkIdentity(email, name string) error {
+// CheckEmail refuses what is not a bare email address, for every way an account is made.
+func CheckEmail(email string) error {
 	parsed, err := mail.ParseAddress(email)
 	if err != nil || parsed.Address != email || len(email) > maxEmail {
 		return fmt.Errorf("%w: enter an email address", permission.ErrInvalid)
+	}
+	return nil
+}
+
+func checkIdentity(email, name string) error {
+	if err := CheckEmail(email); err != nil {
+		return err
 	}
 	return checkName(name)
 }

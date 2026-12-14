@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"image"
 	"io"
 	"maps"
 	"regexp"
@@ -27,6 +28,9 @@ type Service struct {
 	limits   Limits
 	now      func() time.Time
 	onChange []func(id string)
+	// decoding holds the slot of the one upload being decoded: an image of MaxPixels takes hundreds
+	// of megabytes of memory.
+	decoding chan struct{}
 }
 
 // Option configures a Service.
@@ -51,7 +55,7 @@ func NewService(repo Repository, store Storage, limits Limits, options ...Option
 	if err := limits.check(); err != nil {
 		return nil, err
 	}
-	s := &Service{repo: repo, store: store, limits: limits, now: time.Now}
+	s := &Service{repo: repo, store: store, limits: limits, now: time.Now, decoding: make(chan struct{}, 1)}
 	for _, o := range options {
 		o(s)
 	}
@@ -68,8 +72,9 @@ type Upload struct {
 	// Size is the announced length in bytes; the content must match it exactly.
 	Size       int64
 	UploadedBy string
-	// Open returns the content from its first byte. Ingest calls it twice: once to sniff the head,
-	// once to copy the whole file, so nothing reaches the Storage before it passed every check.
+	// Open returns the content from its first byte. Ingest calls it again for each pass: to sniff the
+	// head, to decode an image and to copy the file, so nothing reaches the Storage before it passed
+	// every check.
 	Open func(ctx context.Context) (io.ReadCloser, error)
 }
 
@@ -88,6 +93,11 @@ func (s *Service) Ingest(ctx context.Context, u Upload) (Asset, error) {
 	p, err := s.probe(ctx, u)
 	if err != nil {
 		return Asset{}, err
+	}
+	if strings.HasPrefix(p.mimeType, "image/") {
+		if err := s.decode(ctx, u); err != nil {
+			return Asset{}, err
+		}
 	}
 	a := Asset{
 		Library:    DefaultLibrary,
@@ -121,6 +131,28 @@ func (s *Service) probe(ctx context.Context, u Upload) (probe, error) {
 	}
 	defer func() { _ = r.Close() }()
 	return s.limits.sniff(r)
+}
+
+// decode reads every pixel of an image, whose header alone says nothing of the rest: a bad checksum or
+// a cut file would be accepted and then fail every rendition. The dimensions are already within
+// MaxPixels, which bounds the memory this takes, one image at a time. An animated GIF is checked on
+// its first frame, the one the built-in renderer shows.
+func (s *Service) decode(ctx context.Context, u Upload) error {
+	select {
+	case s.decoding <- struct{}{}:
+		defer func() { <-s.decoding }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	r, err := u.Open(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = r.Close() }()
+	if _, _, err := image.Decode(r); err != nil {
+		return fmt.Errorf("%w: the image cannot be decoded: %w", ErrInvalid, err)
+	}
+	return nil
 }
 
 // save streams the upload into the Storage under key and returns its SHA-256. If the content is not
