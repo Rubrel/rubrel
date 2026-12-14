@@ -30,6 +30,7 @@ func TestErrorsMapToTheCatalog(t *testing.T) {
 		"invalid":      {fmt.Errorf("%w: slug must be a slug", content.ErrInvalid), 422, ValidationFailed, "slug must be a slug", "", ""},
 		"not found":    {fmt.Errorf("x: %w", content.ErrNotFound), 404, NotFound, "", "", ""},
 		"conflict":     {fmt.Errorf("%w: still has entries", content.ErrConflict), 409, Conflict, "still has entries", "", ""},
+		"fields":       {&content.ForbiddenFieldsError{Fields: []string{"rank"}}, 403, Forbidden, "You may not write these fields.", "/data/rank", "forbidden"},
 		"bare":         {content.ErrConflict, 409, Conflict, "", "", ""},
 		"problem":      {fmt.Errorf("wrapped: %w", New(Forbidden, "no")), 403, Forbidden, "no", "", ""},
 		"unexpected":   {errors.New("pq: password=secret"), 500, Internal, "", "", ""},

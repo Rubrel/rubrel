@@ -53,6 +53,44 @@ func HiddenFields(ctx context.Context, collection string) []string {
 	return hidden
 }
 
+// VisibleSchema returns a collection's JSON Schema without the fields hidden from the caller. With
+// hidden fields it is rebuilt from the visible properties alone: any other keyword could name one.
+func VisibleSchema(ctx context.Context, collection string, schema json.RawMessage) json.RawMessage {
+	hidden := HiddenFields(ctx, collection)
+	if len(hidden) == 0 {
+		return schema
+	}
+	var full struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+		Required   []string                   `json:"required"`
+		Defs       json.RawMessage            `json:"$defs,omitempty"`
+	}
+	_ = json.Unmarshal(schema, &full) // a schema that is not an object shows no property
+	isHidden := func(field string) bool { return slices.Contains(hidden, field) }
+	maps.DeleteFunc(full.Properties, func(field string, _ json.RawMessage) bool { return isHidden(field) })
+	out := map[string]any{"type": "object", "properties": full.Properties}
+	if required := slices.DeleteFunc(full.Required, isHidden); len(required) > 0 {
+		out["required"] = required
+	}
+	if full.Defs != nil {
+		out["$defs"] = full.Defs
+	}
+	visible, _ := json.Marshal(out) // decoded values always encode
+	return visible
+}
+
+// ReadOnlyFields lists the fields of a collection the caller of ctx may read but not write.
+func ReadOnlyFields(ctx context.Context, collection string) []string {
+	var readOnly []string
+	for field, access := range rulesOf(ctx, collection) {
+		if access.CanRead() {
+			readOnly = append(readOnly, field)
+		}
+	}
+	slices.Sort(readOnly)
+	return readOnly
+}
+
 // WithoutFields removes top-level fields from entry data. Data that is not an object cannot be
 // filtered, so nothing of it is kept.
 func WithoutFields(data json.RawMessage, names []string) json.RawMessage {

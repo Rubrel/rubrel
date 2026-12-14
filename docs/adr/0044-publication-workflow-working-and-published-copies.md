@@ -48,8 +48,8 @@ The status says where the working copy stands. Whether the entry is online is to
 The content service applies ADR 0013 to the principal of the request, so REST, the capabilities and MCP cannot differ:
 
 - **Own scope.** An entry records its author. A grant limited to one's own entries reaches no other, and none of the entries written before this migration, which have no author.
-- **Field rules.** A hidden field leaves no response (entries, revisions, comparisons, previews), and is an unknown field in filters, sorts and fieldsets. A write that names it is refused whatever the value; a read-only field may be sent back unchanged. A write and a restore keep the stored value of what the caller may not write. The collection's schema still lists every field.
-- **Conditional writes.** `UpdateEntry` can require a status and a revision, checked in the statement that writes, such as "only while a draft" for a write by AI.
+- **Field rules.** A hidden field leaves no response (entries, revisions, comparisons, previews), is an unknown field in filters, sorts and fieldsets, and is left out of the collection schema, except for whoever manages the schema. A write that names it is refused whatever the value; a read-only field may be sent back unchanged. A write and a restore keep the stored value of what the caller may not write. A single collection also lists the fields the caller may only read (`read_only_fields`). A preview token carries keyed digests of the hidden fields, not their names.
+- **Conditional writes.** `UpdateEntryIf` can require a status and a revision, checked in the statement that writes, such as "only while a draft" for a write by AI.
 
 ### Scheduling
 

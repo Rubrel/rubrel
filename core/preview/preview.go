@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 )
@@ -26,8 +27,8 @@ type Claims struct {
 	Revision int64 `json:"r"`
 	// Expires is the end of the token's life, in Unix seconds.
 	Expires int64 `json:"x"`
-	// Hidden are the fields whoever asked for the link may not read (ADR 0013): the preview page is
-	// built without them.
+	// Hidden marks the fields whoever asked for the link may not read (ADR 0013): the preview page is
+	// built without them. The token is readable, so it holds keyed digests and no name; ask Hides.
 	Hidden []string `json:"h,omitempty"`
 }
 
@@ -67,9 +68,26 @@ const maxTokenLength = 4096
 // must leave out.
 func (s *Signer) Sign(collection, entry string, revision time.Time, hidden ...string) (string, time.Time) {
 	expires := s.now().Add(s.ttl)
-	payload, _ := json.Marshal(Claims{Collection: collection, Entry: entry, Revision: revision.UnixNano(), Expires: expires.Unix(), Hidden: hidden}) // plain fields always encode
+	payload, _ := json.Marshal(Claims{Collection: collection, Entry: entry, Revision: revision.UnixNano(), Expires: expires.Unix(), Hidden: s.digests(entry, hidden)}) // plain fields always encode
 	body := base64.RawURLEncoding.EncodeToString(payload)
 	return body + "." + base64.RawURLEncoding.EncodeToString(s.mac(body)), expires
+}
+
+// Hides reports whether the preview the claims allow must leave a field out.
+func (s *Signer) Hides(c Claims, field string) bool {
+	return slices.Contains(c.Hidden, s.digest(c.Entry, field))
+}
+
+func (s *Signer) digests(entry string, fields []string) []string {
+	var out []string
+	for _, field := range fields {
+		out = append(out, s.digest(entry, field))
+	}
+	return out
+}
+
+func (s *Signer) digest(entry, field string) string {
+	return base64.RawURLEncoding.EncodeToString(s.mac("hidden\x00" + entry + "\x00" + field)[:12])
 }
 
 func (s *Signer) mac(body string) []byte {

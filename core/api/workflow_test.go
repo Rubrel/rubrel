@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -29,6 +30,8 @@ type publisher struct {
 	handler              http.Handler
 	service              *content.Service
 	admin, agent, public string
+	// exec arranges what no route does.
+	exec func(statement string)
 }
 
 func newPublisher(t *testing.T, config *styles.Config) *publisher {
@@ -76,7 +79,11 @@ func newPublisher(t *testing.T, config *styles.Config) *publisher {
 		return secret.Reveal()
 	}
 	service := content.NewService(postgres.NewRepository(db))
-	p := &publisher{t: t, service: service, handler: server.Handler(server.Config{
+	p := &publisher{t: t, exec: func(statement string) {
+		if _, err := db.Exec(t.Context(), statement); err != nil {
+			t.Fatal(err)
+		}
+	}, service: service, handler: server.Handler(server.Config{
 		Content:      service,
 		Authenticate: server.Authentication(tokens), Authorizer: server.Authorizer(), Styles: config,
 	})}
@@ -262,4 +269,32 @@ func TestRestoreAndAutosaveKeepTheStyleGuard(t *testing.T) {
 	// An agent never holds styles.manage.
 	p.expect(p.agent, http.MethodPost, entry+"/revisions/2/restore", "", http.StatusForbidden)
 	p.expect(p.agent, http.MethodPut, entry+"/autosave", `{"data": `+custom+`}`, http.StatusForbidden)
+}
+
+// ADR 0013, F-USR-01: a hidden field does not exist for the caller, in the schema either; whoever
+// manages the schema gets all of it.
+func TestFieldRulesOnTheAPI(t *testing.T) {
+	p := newPublisher(t, nil)
+	entry := p.create("a", "Human")
+	const collection = "/api/v1/collections/news"
+	if all := p.expect(p.admin, http.MethodGet, collection, "", http.StatusOK); !strings.Contains(fmt.Sprint(all["schema"]), "body") {
+		t.Errorf("schema of a schema manager = %v", all)
+	}
+	// The person now holds a role that restricts two fields; roles are read on every request.
+	for _, statement := range []string{
+		`INSERT INTO roles (handle, name) VALUES ('limited', 'Limited')`,
+		`INSERT INTO permissions (role_id, permission, scope) SELECT r.id, g.p, 'all' FROM roles r,
+			unnest(ARRAY['schema.read', 'entries:news.read', 'entries:news.update']) g(p) WHERE r.handle = 'limited'`,
+		`INSERT INTO field_rules (role_id, collection, field, access) SELECT r.id, 'news', f.field, f.access FROM roles r,
+			(VALUES ('body', 'hidden'), ('title', 'read_only')) f(field, access) WHERE r.handle = 'limited'`,
+		`UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE handle = 'limited')
+			WHERE role_id = (SELECT id FROM roles WHERE handle = 'technical_admin')`,
+	} {
+		p.exec(statement)
+	}
+	seen := p.expect(p.admin, http.MethodGet, collection, "", http.StatusOK)
+	if strings.Contains(fmt.Sprint(seen), "body") || fmt.Sprint(seen["read_only_fields"]) != "[title]" {
+		t.Errorf("collection of a restricted caller = %v", seen)
+	}
+	p.expect(p.admin, http.MethodPut, entry, `{"data": {"title": "Other"}}`, http.StatusForbidden)
 }

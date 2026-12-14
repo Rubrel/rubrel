@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -217,7 +218,8 @@ func TestAPreviewLeavesOutTheFieldsHiddenFromItsAuthor(t *testing.T) {
 	})
 	entry := f.content.entries[0] // a1 has a title
 	token, _ := f.signer.Sign(entry.Collection, entry.ID, entry.UpdatedAt, "title")
-	if claims, err := f.signer.Verify(token); err != nil || len(claims.Hidden) != 1 {
+	claims, err := f.signer.Verify(token)
+	if err != nil || !f.signer.Hides(claims, "title") || f.signer.Hides(claims, "body") || slices.Contains(claims.Hidden, "title") {
 		t.Fatalf("Verify() = %+v, %v", claims, err)
 	}
 	if rec := f.get(http.MethodGet, token, nil); rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "Hello") {

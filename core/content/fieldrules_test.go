@@ -196,7 +196,7 @@ func TestAWriteCanBeConditionalOnStatusAndRevision(t *testing.T) {
 	ctx := t.Context()
 	e := f.create(ctx, "a", "A")
 	write := func(expect content.Expect) error {
-		_, err := f.service.UpdateEntry(ctx, content.Entry{Collection: "news", ID: e.ID, Data: doc("B")}, expect)
+		_, err := f.service.UpdateEntryIf(ctx, content.Entry{Collection: "news", ID: e.ID, Data: doc("B")}, expect)
 		return err
 	}
 	if err := write(content.Expect{Status: content.Draft, Revision: 2}); !errors.Is(err, content.ErrConflict) {
@@ -211,5 +211,23 @@ func TestAWriteCanBeConditionalOnStatusAndRevision(t *testing.T) {
 	}
 	if got := f.must(f.service.Entry(ctx, "news", e.ID)); got.Revision != 2 {
 		t.Fatalf("a refused write changed the entry: %+v", got)
+	}
+}
+
+// ADR 0013: the schema a restricted caller sees names no hidden field.
+func TestTheVisibleSchemaNamesNoHiddenField(t *testing.T) {
+	f := newFlow(t)
+	ctx, _ := restricted(t, f)
+	schema := json.RawMessage(`{"type": "object", "properties": {"title": {"type": "string"}, "notes": {"type": "string"}},
+		"required": ["title", "notes"], "$defs": {"d": {}}, "dependentRequired": {"title": ["notes"]}}`)
+	got := string(content.VisibleSchema(ctx, "news", schema))
+	if strings.Contains(got, "notes") || !strings.Contains(got, `"required":["title"]`) || !strings.Contains(got, `"$defs"`) {
+		t.Errorf("VisibleSchema() = %s", got)
+	}
+	if got := content.VisibleSchema(t.Context(), "news", schema); string(got) != string(schema) {
+		t.Errorf("VisibleSchema() without rules = %s", got)
+	}
+	if got := content.ReadOnlyFields(ctx, "news"); !slices.Equal(got, []string{"rank"}) {
+		t.Errorf("ReadOnlyFields() = %v", got)
 	}
 }

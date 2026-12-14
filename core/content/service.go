@@ -201,14 +201,15 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 // UpdateEntry replaces an entry's data, validated against the collection's current schema; the entry
 // then records that version. An empty slug or locale keeps the stored one. The entry must belong to
 // e.Collection: an ID never reaches an entry of another collection. Only the working copy changes:
-// what is online stays until the entry is published again. expect, at most one, makes the write
-// conditional: it answers ErrConflict, and writes nothing, when the entry is not as expected.
-func (s *Service) UpdateEntry(ctx context.Context, e Entry, expect ...Expect) (Entry, error) {
-	var want Expect
-	for _, x := range expect {
-		want = x
-	}
-	return s.update(ctx, e, RevisionUpdate, "entries.update", want)
+// what is online stays until the entry is published again.
+func (s *Service) UpdateEntry(ctx context.Context, e Entry) (Entry, error) {
+	return s.update(ctx, e, RevisionUpdate, "entries.update", Expect{})
+}
+
+// UpdateEntryIf is UpdateEntry made conditional, in the statement that writes: it answers
+// ErrConflict, and writes nothing, when the entry is not as expected.
+func (s *Service) UpdateEntryIf(ctx context.Context, e Entry, expect Expect) (Entry, error) {
+	return s.update(ctx, e, RevisionUpdate, "entries.update", expect)
 }
 
 func (s *Service) update(ctx context.Context, e Entry, reason, action string, expect Expect) (Entry, error) {

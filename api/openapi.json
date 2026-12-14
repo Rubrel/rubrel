@@ -107,6 +107,16 @@
           "name": {
             "type": "string"
           },
+          "read_only_fields": {
+            "description": "Fields you may read but not write (single collection only).",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "schema": {
             "description": "Current JSON Schema of the entries' data (single collection only)."
           },
