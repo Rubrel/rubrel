@@ -2,8 +2,10 @@ package postgres
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"net/netip"
 	"testing"
@@ -315,5 +317,26 @@ func TestAgentTokensOnPostgres(t *testing.T) {
 	_, _, err = f.tokens.CreateToken(ctx, f.user, auth.NewToken{Kind: auth.Agent, Name: "Borrow", OwnerID: f.owner, ExpiresAt: day})
 	if !errors.Is(err, auth.ErrForbidden) {
 		t.Fatalf("agent token for a technical administrator = %v, want ErrForbidden", err)
+	}
+}
+
+// ADR 0045: an event no write carries is appended on its own, with its detail.
+func TestRecordAppendsAnEvent(t *testing.T) {
+	db, s := testStore(t)
+	for action, detail := range map[string]string{"articles.get": `{"ai": true}`, "articles.list": ""} {
+		e := audit.Event{Actor: by, Action: action, Detail: json.RawMessage(detail)}
+		if detail == "" {
+			e.Detail = nil
+		}
+		if err := s.Record(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+		var stored string
+		if err := db.QueryRow(t.Context(), `SELECT detail::text FROM audit_log WHERE action = $1`, action).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+		if want := cmp.Or(detail, "{}"); stored != want {
+			t.Errorf("%s: detail = %s, want %s", action, stored, want)
+		}
 	}
 }

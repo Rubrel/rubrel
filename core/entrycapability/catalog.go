@@ -1,0 +1,128 @@
+// Package entrycapability declares the content capabilities in the registry (ADR 0014, F-IA-06): listing
+// collections, listing and reading entries, creating and updating drafts. It knows no surface: the MCP
+// server, agents and whatever comes next are generated from what it registers.
+//
+// Permissions are per collection, so the capabilities are generated per collection and follow the
+// collections of the site. The registry checks the permission of each call; the handlers apply what it
+// cannot see: field rules, the draft rule and the guard of block styles. They read the caller with
+// auth.PrincipalFrom and refuse a call without one.
+package entrycapability
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+
+	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/render/markdown"
+	"github.com/rubrel/rubrel/core/styles"
+)
+
+// Content is what the capabilities need of content.Service.
+type Content interface {
+	Collections(ctx context.Context) ([]content.Collection, error)
+	Collection(ctx context.Context, handle string) (content.Collection, error)
+	CurrentSchema(ctx context.Context, collection string) (content.SchemaRevision, error)
+	Entries(ctx context.Context, collection string, p content.QueryParams) (content.Page, error)
+	Entry(ctx context.Context, collection, id string) (content.Entry, error)
+	CreateEntry(ctx context.Context, e content.Entry) (content.Entry, error)
+	UpdateEntry(ctx context.Context, e content.Entry) (content.Entry, error)
+}
+
+// Catalog builds the registry of the site's content capabilities. It is safe for concurrent use.
+type Catalog struct {
+	Content Content
+	// Markdown writes the Markdown form of an entry's block documents.
+	Markdown markdown.Writer
+	// Styles is the theme's style configuration (ADR 0042), nil without a theme that has one.
+	Styles *styles.Config
+
+	mu       sync.Mutex
+	key      string
+	registry *capability.Registry
+}
+
+// Registry returns the capabilities of the collections that exist now. It is rebuilt only when a
+// collection appears, disappears or is renamed: everything else is read at call time.
+func (c *Catalog) Registry(ctx context.Context) (*capability.Registry, error) {
+	collections, err := c.Content.Collections(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list the collections: %w", err)
+	}
+	var key strings.Builder
+	for _, col := range collections {
+		fmt.Fprintf(&key, "%q%q", col.Handle, col.Name)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.registry == nil || c.key != key.String() {
+		registry, err := c.build(ctx, collections)
+		if err != nil {
+			return nil, err
+		}
+		c.registry, c.key = registry, key.String()
+	}
+	return c.registry, nil
+}
+
+func (c *Catalog) build(ctx context.Context, collections []content.Collection) (*capability.Registry, error) {
+	registry := capability.NewRegistry()
+	var listed []content.Collection
+	for _, col := range collections {
+		if err := c.register(registry, col); err != nil {
+			// A handle no permission can name, or one that collides once written in camelCase, must not
+			// take the other collections down.
+			slog.WarnContext(ctx, "collection left out of the capabilities", "collection", col.Handle, "error", err)
+			continue
+		}
+		listed = append(listed, col)
+	}
+	if len(listed) == 0 {
+		return registry, nil
+	}
+	return registry, registry.Register(c.listCollections(listed))
+}
+
+// register declares the four capabilities of one collection, all or none: a definition that cannot be
+// registered fails the first call, before anything of the collection is in the registry.
+func (c *Catalog) register(registry *capability.Registry, col content.Collection) error {
+	definitions := []capability.Definition{
+		define(col, listTool, c.list), define(col, getTool, c.get),
+		define(col, createTool, c.create), define(col, updateTool, c.update),
+	}
+	for _, d := range definitions {
+		if err := registry.Register(d); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Prefix writes a collection handle as the domain of a capability identifier: camelCase, since an
+// identifier takes no hyphen (ADR 0017).
+func Prefix(handle string) string {
+	parts := strings.Split(handle, "-")
+	for i := 1; i < len(parts); i++ {
+		if parts[i] != "" {
+			parts[i] = strings.ToUpper(parts[i][:1]) + parts[i][1:]
+		}
+	}
+	return strings.Join(parts, "")
+}
+
+// invalid is an input the schema of a capability cannot refuse.
+func invalid(pointer, detail string) error {
+	return &InputError{Pointer: pointer, Detail: detail}
+}
+
+// InputError is an argument refused by a handler, with its JSON Pointer in the arguments.
+type InputError struct{ Pointer, Detail string }
+
+func (e *InputError) Error() string { return e.Pointer + ": " + e.Detail }
+
+// Is makes errors.Is(err, capability.ErrInvalidInput) true.
+func (e *InputError) Is(target error) bool { return errors.Is(target, capability.ErrInvalidInput) }

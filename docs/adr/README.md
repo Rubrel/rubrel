@@ -50,6 +50,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0042 | [Block styles: supports, theme presets, guarded custom values, responsive values](0042-block-styles-presets-custom-values-responsive.md) | Proposed |
 | 0043 | [Theme style configuration file and breakpoints](0043-theme-style-configuration-and-breakpoints.md) | Proposed |
 | 0044 | [Publication workflow: a working copy, a published copy and revisions](0044-publication-workflow-working-and-published-copies.md) | Proposed |
+| 0045 | [MCP server: surface, permissions and limits](0045-mcp-server-surface.md) | Proposed |
 | 0046 | [Admin sign-in with a token-backed session, and how the admin is built](0046-admin-sessions-and-admin-app.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`

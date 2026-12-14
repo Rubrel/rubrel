@@ -50,6 +50,8 @@ type site struct {
 	previewer *render.Previewer
 	// styles is the theme's block style configuration (ADR 0042), nil for a theme without a style file.
 	styles *render.Styles
+	// markdown writes block documents with the blocks of the core and of the theme.
+	markdown *markdown.Writer
 }
 
 // siteHandler returns the theme's pages, or a zero site when no theme is configured. A headless theme
@@ -80,6 +82,7 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	}
 	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest, Styles: themeStyles}, Mode: render.Public, Markdown: writer, Cache: cache}
 	out := site{handler: pages, close: func() {}, styles: themeStyles}
+	out.markdown = writer
 	switch {
 	case override == "debug" && development:
 		pages.Engine, pages.Mode = debug.Engine{}, render.Preview

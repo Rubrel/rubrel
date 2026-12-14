@@ -100,6 +100,12 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	attachSessions(&cfg, db)
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
+	if err := attachMCP(&cfg, getenv, db, pages, open); err != nil {
+		if pages.close != nil {
+			pages.close()
+		}
+		return server.Config{}, nil, err
+	}
 	return cfg, func() {
 		if pages.close != nil {
 			pages.close()

@@ -122,3 +122,30 @@ func TestRegistryIsSafeForConcurrentUse(t *testing.T) {
 		t.Fatalf("len(All()) = %d, want 4", n)
 	}
 }
+
+// ADR 0045: a capability listing several collections is granted by any one of their permissions.
+func TestInvokeAllowsAnAlternativePermission(t *testing.T) {
+	r := NewRegistry()
+	listing := func(id string, others ...string) Definition {
+		return New[struct{}, struct{}](id, "entries:articles.read").OrAllowedBy(others...).Title("t").Description("d").
+			Input(`{"type":"object"}`).Output(`{"type":"object"}`).Expose(MCP).
+			Handle(func(context.Context, struct{}) (struct{}, error) { return struct{}{}, nil })
+	}
+	if err := r.Register(listing("site.list", "entries:pages.read")); err != nil {
+		t.Fatal(err)
+	}
+	for held, want := range map[string]error{"entries:articles.read": nil, "entries:pages.read": nil, "entries:other.read": ErrForbidden} {
+		if _, err := r.Invoke(t.Context(), MCP, grants{held}, "site.list", json.RawMessage(`{}`)); !errors.Is(err, want) {
+			t.Errorf("%s: %v", held, err)
+		}
+	}
+	tool := r.MCPTools()[0]
+	if len(tool.Permissions) != 2 || tool.Permissions[0] != tool.Permission {
+		t.Errorf("permissions = %v", tool.Permissions)
+	}
+	for _, other := range []string{"nonsense", "entries:pages.create", "assets.read"} {
+		if err := r.Register(listing("site.other", other)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", other, err)
+		}
+	}
+}

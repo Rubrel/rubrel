@@ -93,7 +93,7 @@ func (r *Registry) Invoke(ctx context.Context, via Surface, authz Authorizer, id
 	if authz == nil {
 		return nil, fmt.Errorf("capability %q: %w: no authorizer", id, ErrForbidden)
 	}
-	if err := authz.Authorize(ctx, c.permission); err != nil {
+	if err := authorizeAny(ctx, authz, c.Permissions()); err != nil {
 		return nil, fmt.Errorf("capability %q: %w: %w", id, ErrForbidden, err)
 	}
 	if err := c.input.validate(input); err != nil {
@@ -111,4 +111,20 @@ func (r *Registry) Invoke(ctx context.Context, via Surface, authz Authorizer, id
 		return nil, fmt.Errorf("capability %q: %w: %w", id, ErrInvalidOutput, err)
 	}
 	return raw, nil
+}
+
+// authorizeAny succeeds when the authorizer grants one of the permissions; otherwise it returns the
+// refusal of the first.
+func authorizeAny(ctx context.Context, authz Authorizer, permissions []Permission) error {
+	var refusal error
+	for _, p := range permissions {
+		err := authz.Authorize(ctx, p)
+		if err == nil {
+			return nil
+		}
+		if refusal == nil {
+			refusal = err
+		}
+	}
+	return refusal
 }

@@ -39,11 +39,11 @@ type querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-const insertEvent = `INSERT INTO audit_log (actor_kind, actor_id, action, target, request_id, address)
-	VALUES ($1, $2, $3, $4, $5, $6)`
+const insertEvent = `INSERT INTO audit_log (actor_kind, actor_id, action, target, request_id, address, detail)
+	VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::jsonb, '{}'))`
 
 func record(ctx context.Context, q querier, e audit.Event) error {
-	_, err := q.Exec(ctx, insertEvent, e.Actor.Kind, e.Actor.ID, e.Action, e.Target, e.RequestID, address(e.Address))
+	_, err := q.Exec(ctx, insertEvent, e.Actor.Kind, e.Actor.ID, e.Action, e.Target, e.RequestID, address(e.Address), e.Detail)
 	return err
 }
 
@@ -53,6 +53,12 @@ func address(a netip.Addr) *netip.Addr {
 		return nil
 	}
 	return &a
+}
+
+// Record appends an event that no other write carries, such as a read by an AI client (ADR 0045). A
+// write that changes a row appends its event in the same transaction instead.
+func (s *Store) Record(ctx context.Context, e audit.Event) error {
+	return record(ctx, s.db, e)
 }
 
 // CreateUser adds a user and returns their ID. Sign-in credentials come with the sign-in work.
