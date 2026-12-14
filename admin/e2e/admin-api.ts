@@ -21,7 +21,8 @@ type FakeCollection = {
   name: string;
   url_pattern?: string;
   sort: string;
-  schema: unknown;
+  schema?: unknown;
+  model?: unknown;
   can_publish?: boolean;
   read_only_fields?: string[];
 };
@@ -38,6 +39,18 @@ export const ARTICLES: FakeCollection = {
   url_pattern: "/articles/{slug}",
   can_publish: true,
   sort: "date",
+  model: {
+    blueprints: [
+      {
+        key: "default",
+        fields: [
+          { key: "title", type: "text", label: "Title", required: true },
+          { key: "summary", type: "text", label: "Summary" },
+          { key: "body", type: "blocks" },
+        ],
+      },
+    ],
+  },
   schema: {
     type: "object",
     required: ["title"],

@@ -43,6 +43,8 @@ export const en = {
   "schema.title": "Title",
   "schema.content": "Content",
   "entries.new": "New entry",
+  "entries.fields": "Edit fields",
+  "entries.blueprint": "Blueprint",
   "entries.empty": "No entry yet in this collection.",
   "entries.title": "Title",
   "entries.untitled": "Untitled",
@@ -62,7 +64,6 @@ export const en = {
   "editor.details": "Entry fields",
   "editor.unsupported":
     "This entry holds content this editor cannot show, so it is not opened: saving it here would lose it.",
-  "editor.otherFields": "Other fields, kept as they are: {fields}.",
   "save.saved": "Saved",
   "save.unsaved": "Unsaved changes",
   "save.saving": "Saving…",

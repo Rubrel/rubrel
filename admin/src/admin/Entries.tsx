@@ -3,9 +3,9 @@ import { collectionPath, request, type Collection, type Entry } from "./api";
 import { useLoad, type Loaded } from "./load";
 import { m } from "./messages";
 import { go, href } from "./router";
-import { emptyDocument, shapeOf, slugify, type EntryShape, type EntrySchema } from "./schema";
+import { BLUEPRINT, emptyDocument, shapeOf, slugify, type EntryShape, type Model } from "./model";
 import { StatusBadge } from "./StatusBadge";
-import { Heading, Pending, Problems, TextField } from "./ui";
+import { Heading, Labelled, Pending, Problems, TextField } from "./ui";
 
 const PAGE_SIZE = 20;
 
@@ -25,7 +25,7 @@ function pageOf(handle: string, shape: EntryShape, after?: string): Promise<Page
 
 async function listingOf(handle: string): Promise<Listing> {
   const collection = await request<Collection>("GET", collectionPath(handle));
-  const shape = shapeOf(collection.schema as EntrySchema);
+  const shape = shapeOf(collection.model as Model);
   const { entries, page } = await pageOf(handle, shape);
   return { collection, shape, entries, next: page.next };
 }
@@ -36,13 +36,17 @@ function NewEntry({ listing }: { listing: Listing }) {
   const [typed, setTyped] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const { collection, shape } = listing;
+  const { collection } = listing;
+  const blueprints = (collection.model as Model).blueprints;
+  const [blueprint, setBlueprint] = useState(blueprints[0]?.key);
+  const shape = shapeOf(collection.model as Model, { [BLUEPRINT]: blueprint });
   const slug = typed ?? slugify(title);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError(null);
     const data = {
+      ...(blueprints.length > 1 ? { [BLUEPRINT]: blueprint } : {}),
       ...(shape.title ? { [shape.title.key]: title } : {}),
       ...(shape.document ? { [shape.document]: emptyDocument() } : {}),
     };
@@ -56,6 +60,24 @@ function NewEntry({ listing }: { listing: Listing }) {
   };
   return (
     <form onSubmit={submit} className="admin-new-entry" aria-label={m("entries.new")}>
+      {blueprints.length > 1 && (
+        <Labelled label={m("entries.blueprint")}>
+          {(control) => (
+            <select
+              {...control}
+              className="admin-input"
+              value={blueprint}
+              onChange={(e) => setBlueprint(e.target.value)}
+            >
+              {blueprints.map((b) => (
+                <option key={b.key} value={b.key}>
+                  {b.label || b.key}
+                </option>
+              ))}
+            </select>
+          )}
+        </Labelled>
+      )}
       {shape.title && <TextField label={m("entries.title")} required value={title} onValue={setTitle} />}
       <TextField
         label={m("common.slug")}
@@ -130,12 +152,19 @@ function More({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
   );
 }
 
-export function Entries({ collection }: { collection: string }) {
+export function Entries({ collection, canModel }: { collection: string; canModel: boolean }) {
   const load = useLoad(collection, () => listingOf(collection));
   const listing = load.data;
   return (
     <>
-      <Heading>{listing?.collection.name ?? collection}</Heading>
+      <div className="admin-head">
+        <Heading>{listing?.collection.name ?? collection}</Heading>
+        {canModel && (
+          <a href={href.fields(collection)} className="admin-button">
+            {m("entries.fields")}
+          </a>
+        )}
+      </div>
       {!listing ? (
         <Pending load={load} />
       ) : (

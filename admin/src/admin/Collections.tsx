@@ -3,7 +3,7 @@ import { request, type Collection } from "./api";
 import { useLoad } from "./load";
 import { m, type AdminKey } from "./messages";
 import { go, href } from "./router";
-import { defaultSchema, slugify } from "./schema";
+import { defaultModel, slugify } from "./model";
 import { Heading, Labelled, Pending, Problems, TextField } from "./ui";
 
 const SORTS: Record<string, AdminKey> = {
@@ -92,7 +92,7 @@ export function NewCollection() {
       url_pattern: form.url,
       icon: form.icon,
       sort: form.sort,
-      schema: defaultSchema(),
+      model: defaultModel(m("schema.title"), m("schema.content")),
     }).then(
       (created) => go(href.entries(created.handle)),
       (failure) => {

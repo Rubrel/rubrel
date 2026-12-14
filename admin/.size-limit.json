@@ -15,6 +15,31 @@
     "limit": "2.5 kB"
   },
   {
+    "name": "Admin entry fields of an open entry (lazy, fetched with an entry that has some, brotli)",
+    "path": "dist/assets/EntryFields-*.js",
+    "limit": "0.3 kB"
+  },
+  {
+    "name": "Admin field controls, shared by the entry form and the field editor (lazy, brotli)",
+    "path": "dist/assets/fields-*.js",
+    "limit": "3.2 kB"
+  },
+  {
+    "name": "Admin field controls' stylesheet (lazy, brotli)",
+    "path": "dist/assets/fields-*.css",
+    "limit": "0.3 kB"
+  },
+  {
+    "name": "Admin field editor: the content model, its guard and history (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/FieldEditor-*.js",
+    "limit": "5 kB"
+  },
+  {
+    "name": "Admin field editor's stylesheet (lazy, brotli)",
+    "path": "dist/assets/FieldEditor-*.css",
+    "limit": "0.3 kB"
+  },
+  {
     "name": "Admin screens' stylesheet (lazy, brotli)",
     "path": "dist/assets/AdminApp-*.css",
     "limit": "1.6 kB"

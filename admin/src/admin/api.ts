@@ -11,6 +11,8 @@ export type Session = {
   permissions: { manage_schema: boolean; manage_styles: boolean };
 };
 
+import type { Model } from "./model";
+
 export type Collection = {
   handle: string;
   name: string;
@@ -18,6 +20,10 @@ export type Collection = {
   icon?: string;
   sort: string;
   schema?: unknown;
+  schema_version?: number;
+  // The fields of the schema; the definition is what whoever manages the schema edits.
+  model?: Model;
+  definition?: Model;
   read_only_fields?: string[];
   can_publish?: boolean;
 };

@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from "react";
+import { collectionPath, request, type Collection } from "../api";
+import { useLoad } from "../load";
+import type { Model } from "../model";
+import { slugify } from "../model";
+import { guardLeave, href } from "../router";
+import { Heading, Labelled, Pending, TextField } from "../ui";
+import { draftOf, modelOf, renamesOf, type DraftBlueprint } from "./draft";
+import { Fields } from "./Fields";
+import { History } from "./History";
+import { m } from "./messages";
+import { Save } from "./Save";
+import type { Target } from "./Settings";
+import "../entry/fields.css";
+import "./modelling.css";
+
+// Spec: F-CONT-02, F-CONT-05, F-CONT-09, ADR-0050: the content model of a collection.
+
+function Blueprints(props: {
+  blueprints: DraftBlueprint[];
+  at: number;
+  onAt: (at: number) => void;
+  onChange: (blueprints: DraftBlueprint[]) => void;
+}) {
+  const { blueprints, at, onAt, onChange } = props;
+  const current = blueprints[at] as DraftBlueprint;
+  const add = () => {
+    const number = blueprints.length + 1;
+    const label = m("blueprint.new", { number });
+    onChange([...blueprints, { key: slugify(label), label, fields: [] }]);
+    onAt(blueprints.length);
+  };
+  return (
+    <div className="admin-new-entry">
+      {blueprints.length > 1 && (
+        <>
+          <Labelled label={m("blueprint.choose")}>
+            {(control) => (
+              <select
+                {...control}
+                className="admin-input"
+                value={at}
+                onChange={(e) => onAt(Number(e.target.value))}
+              >
+                {blueprints.map((b, i) => (
+                  <option key={b.key} value={i}>
+                    {b.label || b.key}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Labelled>
+          <TextField
+            label={m("blueprint.name")}
+            value={current.label ?? ""}
+            onValue={(label) => onChange(blueprints.map((b, i) => (i === at ? { ...b, label } : b)))}
+          />
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => {
+              onAt(0);
+              onChange(blueprints.filter((_, i) => i !== at));
+            }}
+          >
+            {m("blueprint.remove")}
+          </button>
+        </>
+      )}
+      <button type="button" className="admin-button" onClick={add}>
+        {m("blueprint.add")}
+      </button>
+    </div>
+  );
+}
+
+// Leaving with unsaved fields asks first.
+function useUnsaved() {
+  const dirty = useRef(false);
+  useEffect(() => {
+    const unload = (event: BeforeUnloadEvent) => dirty.current && event.preventDefault();
+    window.addEventListener("beforeunload", unload);
+    const release = guardLeave(async () => !dirty.current || window.confirm(m("save.leave")));
+    return () => {
+      release();
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, []);
+  const mark = (value: boolean) => {
+    dirty.current = value;
+  };
+  return mark;
+}
+
+function Draft(props: { collection: Collection; targets: Target[]; onSaved: (c: Collection) => void }) {
+  const definition = props.collection.definition as Model;
+  const [blueprints, setBlueprints] = useState(() => draftOf(definition));
+  const [at, setAt] = useState(0);
+  const unsaved = useUnsaved();
+  const change = (next: DraftBlueprint[]) => {
+    unsaved(true);
+    setBlueprints(next);
+  };
+  const current = blueprints[at] as DraftBlueprint;
+  return (
+    <div className="admin-modelling">
+      <Blueprints blueprints={blueprints} at={at} onAt={setAt} onChange={change} />
+      <Fields
+        key={at}
+        fields={current.fields}
+        targets={props.targets}
+        onFields={(fields) => change(blueprints.map((b, i) => (i === at ? { ...b, fields } : b)))}
+      />
+      <Save
+        collection={props.collection}
+        draft={() => ({ model: modelOf(blueprints, definition.extra), migrations: renamesOf(blueprints) })}
+        onSaved={(saved) => {
+          unsaved(false);
+          props.onSaved(saved);
+        }}
+      />
+    </div>
+  );
+}
+
+export default function FieldEditor({ collection }: { collection: string }) {
+  const [saved, setSaved] = useState(0);
+  const load = useLoad(collection, async () => {
+    const [found, all] = await Promise.all([
+      request<Collection>("GET", collectionPath(collection)),
+      request<{ collections: Collection[] }>("GET", "/collections"),
+    ]);
+    return { collection: found, targets: all.collections.map(({ handle, name }) => ({ handle, name })) };
+  });
+  if (!load.data) return <Pending load={load} />;
+  const { data, set } = load;
+  const onSaved = (next: Collection) => {
+    set({ ...data, collection: next });
+    setSaved(next.schema_version ?? 0);
+  };
+  return (
+    <>
+      <a href={href.entries(collection)}>{m("fields.back", { collection: data.collection.name })}</a>
+      <Heading>{m("fields.title", { collection: data.collection.name })}</Heading>
+      <p role="status">{saved > 0 && m("save.done", { version: saved })}</p>
+      <Draft
+        key={data.collection.schema_version}
+        collection={data.collection}
+        targets={data.targets}
+        onSaved={onSaved}
+      />
+      <History collection={data.collection} onSaved={onSaved} />
+    </>
+  );
+}

@@ -66,7 +66,9 @@ test("a collection and an article are created from the keyboard", async ({ page 
   await page.keyboard.press("Enter");
 
   await expect(page.getByRole("heading", { name: "Notes d'été" })).toBeFocused();
-  expect(api.collections[0]?.schema).toMatchObject({ properties: { body: { type: "object" } } });
+  expect(api.collections[0]?.model).toMatchObject({
+    blueprints: [{ fields: [{ key: "title" }, { key: "body", type: "blocks" }] }],
+  });
   await page.getByLabel("Title", { exact: true }).fill("Hello world");
   await expect(page.getByLabel("Slug")).toHaveValue("hello-world");
   await page.keyboard.press("Enter");

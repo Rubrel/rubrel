@@ -1,0 +1,51 @@
+/* Modelling screens, on the design tokens. */
+
+.admin-modelling {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+.admin-fields-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-field-row {
+  border: var(--rule-width) solid var(--border);
+}
+
+.admin-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.admin-field-head > :first-child {
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
+}
+
+.admin-field-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-block-start: var(--rule-width) solid var(--border);
+}
+
+.admin-notice {
+  padding: var(--space-3);
+  background: var(--card);
+  border: var(--rule-width) solid var(--input);
+}
