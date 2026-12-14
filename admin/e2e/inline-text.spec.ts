@@ -155,3 +155,16 @@ test("a region of a page just opened takes the focus and makes its block current
   await expect(page.getByRole("toolbar", { name: "Hero block tools" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Hero settings" })).toBeVisible();
 });
+
+test("select all in a region takes its text only, and typing over it leaves the page alone", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const blocks = page.locator(".rubrel-editor [data-block]");
+  await headline(page).first().click();
+  const count = await blocks.count();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("New headline");
+  await expect(headline(page).first()).toHaveText("New headline");
+  await expect(blocks).toHaveCount(count);
+});

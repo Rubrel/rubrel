@@ -25,6 +25,8 @@ function onKeyDown(host: RegionHost, event: KeyboardEvent<HTMLElement>) {
   else if (event.key === "Escape") leave(host);
   else if (mod && key === "z") history(host, event.shiftKey ? "redo" : "undo");
   else if (mod && key === "y") history(host, "redo");
+  // The browser's own would select the whole page: a region shares its editing host.
+  else if (mod && key === "a") getSelection()?.selectAllChildren(event.currentTarget);
   // No formatting in plain text.
   else if (!(mod && "biu".includes(key) && key.length === 1)) return;
   event.preventDefault();
