@@ -11,6 +11,9 @@ import (
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/auth/accounts"
+	"github.com/rubrel/rubrel/core/auth/accountshttp"
+	"github.com/rubrel/rubrel/core/auth/passkeys"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
@@ -43,6 +46,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 		return serve(ctx, getenv)
 	case "admin":
 		return createAdmin(ctx, args[1:], getenv, stdout)
+	case "recover":
+		return recoverAdmin(ctx, args[1:], getenv, stdout)
 	case "openapi":
 		doc, err := humaapi.OpenAPI()
 		if err == nil {
@@ -50,7 +55,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 		}
 		return err
 	}
-	return fmt.Errorf("unknown command %q: want serve, admin or openapi", command)
+	return fmt.Errorf("unknown command %q: want serve, admin, recover or openapi", command)
 }
 
 func serve(ctx context.Context, getenv func(string) string) error {
@@ -97,14 +102,17 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	}
 	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, pages.checks, pages.theme
 	cfg.Admin = adminui.Handler(adminui.Files())
-	attachSessions(&cfg, db)
-	attachStyles(&cfg, pages)
-	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	closeSite := func() {
 		if pages.close != nil {
 			pages.close()
 		}
 	}
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv)); err != nil {
+		closeSite()
+		return server.Config{}, nil, err
+	}
+	attachStyles(&cfg, pages)
+	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)
 	closeMedia := func() {}
 	if err == nil {
@@ -131,9 +139,23 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 }
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
-func attachSessions(cfg *server.Config, db *database.Pool) {
+// Passkeys (ADR 0052) work at the one origin configured; without it they are off.
+func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string) error {
 	store := authpg.NewStore(db)
-	cfg.Sessions = auth.NewSessions(auth.NewService(store, permission.NewService(store)), store)
+	roles := permission.NewService(store)
+	tokens := auth.NewService(store, roles)
+	cfg.Sessions = auth.NewSessions(tokens, store)
+	var keys *passkeys.Service
+	if passkeyOrigin != "" {
+		var err error
+		if keys, err = passkeys.New(passkeyOrigin, store, cfg.Sessions); err != nil {
+			return fmt.Errorf("%s: %w", webauthnOriginEnv, err)
+		}
+	}
+	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
+		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
+	}), cfg.Sessions, passkeys.Routes(keys))
+	return nil
 }
 
 // attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against
@@ -148,6 +170,10 @@ func attachStyles(cfg *server.Config, pages site) {
 // previewKeyEnv signs preview links. Unset, a random key is used and links stop working at restart,
 // which a link that lives minutes survives.
 const previewKeyEnv = "RUBREL_PREVIEW_KEY"
+
+// webauthnOriginEnv is the public origin of the admin, such as https://cms.example.org, which passkeys
+// are bound to.
+const webauthnOriginEnv = "RUBREL_PASSKEY_ORIGIN"
 
 // attachPreview turns on the device preview (ADR 0041): the token-only /preview/ pages of an engine
 // theme, and the links that open them, or the headless theme's preview URL.

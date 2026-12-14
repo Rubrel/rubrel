@@ -405,6 +405,86 @@
     "limit": "1.2 kB"
   },
   {
+    "name": "Admin accounts, roles and log: the screen router (lazy, fetched with those screens, brotli)",
+    "path": "dist/assets/Access-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin accounts, roles and log: their words (lazy, brotli)",
+    "path": "dist/assets/messages-*.js",
+    "limit": "2.2 kB"
+  },
+  {
+    "name": "Admin accounts, roles and log: their calls (lazy, brotli)",
+    "path": "dist/assets/api-*.js",
+    "limit": "0.3 kB"
+  },
+  {
+    "name": "Admin accounts, roles and log: their stylesheet (lazy, brotli)",
+    "path": "dist/assets/access-*.css",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin confirmation of identity before a sensitive action (lazy, brotli)",
+    "path": "dist/assets/Reauth-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin dialog that shows a token or a code once (lazy, brotli)",
+    "path": "dist/assets/Secret-*.js",
+    "limit": "0.55 kB"
+  },
+  {
+    "name": "Admin check boxes and role choices (lazy, brotli)",
+    "path": "dist/assets/RoleChoices-*.js",
+    "limit": "0.7 kB"
+  },
+  {
+    "name": "Admin account list (lazy, brotli)",
+    "path": "dist/assets/UsersScreen-*.js",
+    "limit": "1.35 kB"
+  },
+  {
+    "name": "Admin account page, tokens and sessions, shared with the profile (lazy, brotli)",
+    "path": "dist/assets/UserScreen-*.js",
+    "limit": "2.6 kB"
+  },
+  {
+    "name": "Admin own profile (lazy, brotli)",
+    "path": "dist/assets/ProfileScreen-*.js",
+    "limit": "0.55 kB"
+  },
+  {
+    "name": "Admin role list (lazy, brotli)",
+    "path": "dist/assets/RolesScreen-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin role editor: permission grid and field rules (lazy, brotli)",
+    "path": "dist/assets/RoleScreen-*.js",
+    "limit": "2.2 kB"
+  },
+  {
+    "name": "Admin audit log viewer (lazy, brotli)",
+    "path": "dist/assets/AuditScreen-*.js",
+    "limit": "1.4 kB"
+  },
+  {
+    "name": "Admin sign-in by passkey or code (lazy, brotli)",
+    "path": "dist/assets/SignInMore-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin passkey ceremonies (lazy, brotli)",
+    "path": "dist/assets/passkey-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin passkeys, recovery codes and sessions (lazy, brotli)",
+    "path": "dist/assets/Credentials-*.js",
+    "limit": "1.35 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

@@ -9,7 +9,8 @@ export type Route =
   | { screen: "entries"; collection: string }
   | { screen: "fields"; collection: string }
   | { screen: "fieldSets" }
-  | { screen: "entry"; collection: string; id: string };
+  | { screen: "entry"; collection: string; id: string }
+  | { screen: "access"; page: string; id?: string };
 
 export function routeOf(hash: string): Route {
   const [first, collection, id] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
@@ -17,6 +18,9 @@ export function routeOf(hash: string): Route {
   if (first === "field-sets") return { screen: "fieldSets" };
   if (first === "fields" && collection) return { screen: "fields", collection };
   if (first === "media") return { screen: "media", id: collection };
+  if (/^(users|roles|audit|profile)$/.test(first ?? "")) {
+    return { screen: "access", page: first as string, id: collection };
+  }
   if (first !== "collections" || !collection) return { screen: "collections" };
   return id ? { screen: "entry", collection, id } : { screen: "entries", collection };
 }
@@ -26,6 +30,7 @@ export const href = {
   newCollection: "#/new-collection",
   media: "#/media",
   asset: (id: string) => `#/media/${encodeURIComponent(id)}`,
+  access: (page: string, id?: string) => `#/${page}${id ? `/${encodeURIComponent(id)}` : ""}`,
   entries: (collection: string) => `#/collections/${encodeURIComponent(collection)}`,
   fieldSets: () => "#/field-sets",
   fields: (collection: string) => `#/fields/${encodeURIComponent(collection)}`,

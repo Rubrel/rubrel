@@ -21,6 +21,9 @@ var (
 	ErrNotFound  = errors.New("not found")
 	// ErrConflict reports a role changed by someone else since it was read.
 	ErrConflict = errors.New("conflict")
+	// ErrLastAdmin refuses a change that would leave the site without a technical administrator able to
+	// sign in (ADR 0052). Stores check it in the transaction of the change.
+	ErrLastAdmin = errors.New("the last technical administrator cannot be removed")
 )
 
 // Scope limits a grant to the entries the actor authored (Own) or extends it to all of them (All).

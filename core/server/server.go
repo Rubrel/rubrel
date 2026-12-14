@@ -16,6 +16,7 @@ import (
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/mcpserver"
@@ -32,6 +33,8 @@ type Config struct {
 	Authorizer capability.Authorizer
 	// Sessions signs admin users in with a cookie (ADR 0046); nil has no sign-in.
 	Sessions *auth.Sessions
+	// Accounts serves the account administration (ADR 0052), for sessions only; nil serves none.
+	Accounts http.Handler
 	// Theme is the name of the active theme, "" without one; the admin's session names it.
 	Theme string
 	// Styles is the theme's style configuration; when set, writes are checked against it (ADR 0042).
@@ -69,11 +72,17 @@ func Handler(cfg Config) http.Handler {
 	}
 	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, options...))
 	routes := problemsForUnknownRoutes(mux)
+	if cfg.Accounts != nil {
+		routes = withPrefix(routes, accountshttp.AdminPrefix, cfg.Accounts)
+	}
 	if cfg.Authenticate != nil {
 		routes = cfg.Authenticate(routes)
 	}
 	if cfg.Sessions != nil {
 		routes = withSessions(routes, cfg.Sessions, cfg.Theme) // ahead of the token middleware
+	}
+	if cfg.Accounts != nil {
+		routes = withPrefix(routes, accountshttp.PublicPrefix, cfg.Accounts) // signing in: ahead of the sessions
 	}
 	if cfg.Site != nil {
 		routes = withSite(routes, cfg.Site)

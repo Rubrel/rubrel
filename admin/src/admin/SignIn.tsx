@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { ApiError, request, type Session } from "./api";
 import { m, type AdminKey } from "./messages";
 import { TextField } from "./ui";
+
+const SignInMore = lazy(() => import("./SignInMore"));
 
 const FAILURES: Record<number, AdminKey> = { 401: "signIn.refused", 429: "signIn.limited" };
 
@@ -24,7 +26,20 @@ function failureOf(error: unknown): string {
     : m("session.unreachable");
 }
 
-export function SignInForm({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
+type Props = { onSignedIn: (session: Session) => void };
+
+export function SignInForm({ onSignedIn }: Props) {
+  return (
+    <>
+      <TokenSignIn onSignedIn={onSignedIn} />
+      <Suspense fallback={null}>
+        <SignInMore onSignedIn={onSignedIn} />
+      </Suspense>
+    </>
+  );
+}
+
+function TokenSignIn({ onSignedIn }: Props) {
   const [token, setToken] = useState("");
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);

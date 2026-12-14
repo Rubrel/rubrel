@@ -68,12 +68,6 @@ func (s *Store) CreateUser(ctx context.Context, email, name string) (string, err
 	return id, err
 }
 
-// DisableUser disables a user: their tokens stop working at once.
-func (s *Store) DisableUser(ctx context.Context, id string) error {
-	_, err := s.db.Exec(ctx, `UPDATE users SET disabled_at = now() WHERE id = $1`, id)
-	return err
-}
-
 // RolesOf implements permission.Store.
 func (s *Store) RolesOf(ctx context.Context, userID string) ([]permission.RoleRef, error) {
 	rows, _ := s.db.Query(ctx, `SELECT r.id, r.version FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -183,17 +177,15 @@ func writeRoleContent(ctx context.Context, tx pgx.Tx, r permission.Role, e audit
 
 // SetUserRoles implements permission.Store.
 func (s *Store) SetUserRoles(ctx context.Context, userID string, roleIDs []int64, e audit.Event) error {
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM user_roles WHERE user_id = $1`, userID); err != nil {
+	return s.change(ctx, e, func(tx pgx.Tx) error {
+		return keepingAnAdministrator(ctx, tx, func() error {
+			if _, err := tx.Exec(ctx, `DELETE FROM user_roles WHERE user_id = $1`, userID); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_id) SELECT $1, unnest($2::bigint[])`, userID, roleIDs)
 			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_id) SELECT $1, unnest($2::bigint[])`,
-			userID, roleIDs); err != nil {
-			return err
-		}
-		return record(ctx, tx, e)
+		})
 	})
-	return translate(err, permission.ErrNotFound, permission.ErrConflict)
 }
 
 const selectIssued = `SELECT t.id::text, t.kind, t.owner_id::text, t.name, t.display_prefix, t.restrictions,

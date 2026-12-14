@@ -14,6 +14,7 @@ const EntryEditor = lazy(() => import("./EntryEditor"));
 const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
 const MediaScreen = lazy(() => import("./media/MediaScreen"));
+const Access = lazy(() => import("./access/Access"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -110,6 +111,19 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
           <a href={href.media} className="admin-nav-link">
             {m("nav.media")}
           </a>
+          {props.session.permissions.read_users && (
+            <a href={href.access("users")} className="admin-nav-link">
+              {m("nav.users")}
+            </a>
+          )}
+          {props.session.permissions.read_audit && (
+            <a href={href.access("audit")} className="admin-nav-link">
+              {m("nav.audit")}
+            </a>
+          )}
+          <a href={href.access("profile")} className="admin-nav-link">
+            {m("nav.profile")}
+          </a>
         </nav>
         <div className="admin-user">
           <span>{props.session.user.name}</span>
@@ -129,6 +143,13 @@ function Screen({ route, session }: { route: Route; session: Session }) {
   const manage = session.permissions.manage_schema;
   if (route.screen === "newCollection" && manage) return <NewCollection />;
   if (route.screen === "entries") return <Entries collection={route.collection} canModel={manage} />;
+  if (route.screen === "access") {
+    return (
+      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <Access page={route.page} id={route.id} session={session} />
+      </Suspense>
+    );
+  }
   if (route.screen === "media") {
     return (
       <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
