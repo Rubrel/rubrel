@@ -2,7 +2,7 @@ status: 200
 title: leading spaces and tabs
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "leading spaces and tabs"
     </h1>

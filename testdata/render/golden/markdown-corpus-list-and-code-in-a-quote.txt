@@ -2,7 +2,7 @@ status: 200
 title: list and code in a quote
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "list and code in a quote"
     </h1>

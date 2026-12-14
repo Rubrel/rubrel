@@ -2,7 +2,7 @@ status: 200
 title: heading with marks
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "heading with marks"
     </h1>

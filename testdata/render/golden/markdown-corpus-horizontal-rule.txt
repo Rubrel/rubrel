@@ -2,7 +2,7 @@ status: 200
 title: horizontal rule
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "horizontal rule"
     </h1>

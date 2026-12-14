@@ -72,7 +72,7 @@ func (w *Walker) block(n *Node, depth int) templ.Component {
 	case "text":
 		return text(n)
 	case "paragraph":
-		return paragraph(n.Style(), kids())
+		return paragraph(n.Style(), alignment(n), kids())
 	case "blockquote":
 		return blockquote(n.Style(), kids())
 	case "bulletList":
@@ -84,7 +84,7 @@ func (w *Walker) block(n *Node, depth int) templ.Component {
 	case "horizontalRule":
 		return rule()
 	case "heading":
-		return heading(n.Style(), int(math.Min(math.Max(number(n.Attrs["level"], 1), 1), 6)), kids())
+		return heading(n.Style(), int(math.Min(math.Max(number(n.Attrs["level"], 1), 1), 6)), alignment(n), kids())
 	case "orderedList":
 		start := number(n.Attrs["start"], 1)
 		if start != math.Trunc(start) {
@@ -101,6 +101,16 @@ func (w *Walker) block(n *Node, depth int) templ.Component {
 		return list(kids())
 	}
 	return failures(n, b.Render(Input{Node: n, Attrs: n.Attrs, Style: n.Style(), Children: list(kids()), walker: w, depth: depth}))
+}
+
+// alignment is the text alignment of a paragraph or heading, "" for none or an unknown value: the
+// theme's stylesheet reads it from data-align.
+func alignment(n *Node) string {
+	switch v, _ := n.Attrs["textAlign"].(string); v {
+	case "left", "center", "right":
+		return v
+	}
+	return ""
 }
 
 // number reads a numeric attr the way JavaScript's Number() does for the values a document holds.

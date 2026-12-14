@@ -36,7 +36,10 @@ function block(kit: Kit, n: Node, depth: number): ReactNode {
   const inner = () => children(kit, n.content, depth);
   if (n.type === "text") return marked(n);
   const tag = TAGS[n.type];
-  if (tag) return createElement(tag, styled(n), ...(tag === "br" || tag === "hr" ? [] : inner()));
+  if (tag) {
+    const props = tag === "p" ? aligned(n) : styled(n);
+    return createElement(tag, props, ...(tag === "br" || tag === "hr" ? [] : inner()));
+  }
   const special = SPECIAL[n.type];
   if (special) return special(n, inner());
   // A theme's own component for a core block takes precedence, as in the editor's renderDocument.
@@ -59,6 +62,14 @@ const styled = (n: Node) => ({
   className: classNames("", n.classes) || undefined,
   id: n.id,
 });
+
+// A paragraph's or a heading's text alignment, printed as the editor does (data-align) for the
+// theme's stylesheet: never a style attribute, which the page's CSP would block.
+const aligned = (n: Node) => {
+  const align = n.attrs?.textAlign;
+  const known = align === "left" || align === "center" || align === "right";
+  return { ...styled(n), "data-align": known ? align : undefined };
+};
 
 // The classes an element carries: its own, then the block's resolved ones, each once (Go's marker
 // class of a block may be one the element already has).
@@ -141,7 +152,7 @@ const CORE: Record<string, CoreBlock> = {
 
 const SPECIAL: Record<string, (n: Node, inner: ReactNode[]) => ReactNode> = {
   heading: (n, inner) =>
-    createElement(`h${Math.min(Math.max(Number(n.attrs?.level) || 1, 1), 6)}`, styled(n), ...inner),
+    createElement(`h${Math.min(Math.max(Number(n.attrs?.level) || 1, 1), 6)}`, aligned(n), ...inner),
   orderedList: (n, inner) => {
     const start = Number(n.attrs?.start ?? 1);
     return (

@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <section class="big hero rubrel-block-hero rubrel-margin-top-space-4 rubrel-style-ink" data-full-width="false" data-variant="ink" id="top">
       <h2>
         "Ink"

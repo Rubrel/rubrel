@@ -1,6 +1,7 @@
-/* The demo theme's styles for its block components. The site's stylesheet takes this file as it is; the
-   editor wraps every rule under the canvas, in a cascade layer (ADR 0041). Colours and sizes come from
-   the theme's tokens (styles.json); the fallbacks keep a block readable if a token is missing. */
+/* The demo theme's styles for its block components. The site serves this file as it is, in the lowest
+   cascade layer (ADR 0047); the editor wraps every rule under the canvas, in a cascade layer (ADR 0041).
+   Colours and sizes come from the theme's tokens (styles.json); the fallbacks keep a block readable if a
+   token is missing. */
 
 .hero {
   display: flex;

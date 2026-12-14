@@ -2,7 +2,7 @@ status: 200
 title: link around marks
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "link around marks"
     </h1>

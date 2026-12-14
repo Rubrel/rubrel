@@ -2,7 +2,7 @@ status: 200
 title: code fence inside code
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "code fence inside code"
     </h1>

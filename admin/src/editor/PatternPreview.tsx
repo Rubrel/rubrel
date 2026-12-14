@@ -50,7 +50,7 @@ export default function PatternPreview(props: {
 }) {
   return (
     <div className="rubrel-canvas rubrel-preview" aria-hidden="true" inert>
-      <div className="rubrel-editor rubrel-preview-page">
+      <div className="rubrel-editor rubrel-content rubrel-preview-page" data-theme="light">
         <Boundary>
           <Rendering {...props} />
         </Boundary>

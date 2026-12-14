@@ -2,7 +2,7 @@ status: 200
 title: block styles of text blocks are left out
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "block styles of text blocks are left out"
     </h1>

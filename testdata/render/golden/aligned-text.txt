@@ -1,0 +1,19 @@
+status: 200
+title: 
+---
+<main>
+  <article class="rubrel-content">
+    <p data-align="center">
+      "Centred"
+    </p>
+    <p data-align="right">
+      "Right"
+    </p>
+    <p>
+      "Unknown alignment"
+    </p>
+    <h2 data-align="left">
+      "Left"
+    </h2>
+  </article>
+</main>

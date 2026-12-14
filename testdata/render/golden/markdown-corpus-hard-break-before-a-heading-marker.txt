@@ -2,7 +2,7 @@ status: 200
 title: hard break before a heading marker
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "hard break before a heading marker"
     </h1>

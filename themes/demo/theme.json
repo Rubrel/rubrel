@@ -4,6 +4,17 @@
   "engine": "react",
   "blocks": "blocks",
   "styles": "styles.json",
+  "stylesheets": ["fonts.css", "content.css", "theme.css"],
+  "fonts": [
+    "fonts/BodoniModa-500.woff2",
+    "fonts/BodoniModa-500-italic.woff2",
+    "fonts/BodoniModa-700.woff2",
+    "fonts/SchibstedGrotesk-400.woff2",
+    "fonts/SchibstedGrotesk-400-italic.woff2",
+    "fonts/SchibstedGrotesk-600.woff2",
+    "fonts/SchibstedGrotesk-700.woff2",
+    "fonts/IBMPlexMono-400.woff2"
+  ],
   "templates": {
     "home": {},
     "entry": {},

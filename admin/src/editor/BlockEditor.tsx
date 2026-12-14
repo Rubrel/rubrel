@@ -108,6 +108,16 @@ function rememberInspector(open: boolean) {
   }
 }
 
+// The attributes of the page's editable element. A theme paints the page its own paper (ADR 0047),
+// whatever the admin's theme: what the editor draws in the page then keeps to the light tokens.
+const pageAttributes = (label: string, themed: boolean): Record<string, string> => ({
+  role: "textbox",
+  "aria-multiline": "true",
+  "aria-label": label,
+  class: "rubrel-editor rubrel-content min-h-48 p-4 focus:outline-none",
+  ...(themed ? { "data-theme": "light" } : {}),
+});
+
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
 // top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
@@ -166,12 +176,7 @@ export default function BlockEditor({
       content: value as JSONContent,
       immediatelyRender: false,
       editorProps: {
-        attributes: {
-          role: "textbox",
-          "aria-multiline": "true",
-          "aria-label": label,
-          class: "rubrel-editor min-h-48 bg-card p-4 focus:outline-none",
-        },
+        attributes: pageAttributes(label, loadTheme !== undefined),
       },
       onUpdate: ({ editor: current }) => onChange(current.getJSON() as BlockDocument),
     },

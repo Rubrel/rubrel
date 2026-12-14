@@ -2,7 +2,7 @@ status: 200
 title: theme block with an unsafe link and presentation props
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "theme block with an unsafe link and presentation props"
     </h1>

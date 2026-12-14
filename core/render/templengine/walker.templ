@@ -11,8 +11,11 @@ templ list(kids []templ.Component) {
 	}
 }
 
-templ paragraph(s Style, kids []templ.Component) {
+templ paragraph(s Style, align string, kids []templ.Component) {
 	<p
+		if align != "" {
+			data-align={ align }
+		}
 		if s.Class() != "" {
 			class={ s.Class() }
 		}
@@ -70,10 +73,13 @@ templ orderedList(s Style, start int, kids []templ.Component) {
 	}
 }
 
-templ heading(s Style, level int, kids []templ.Component) {
+templ heading(s Style, level int, align string, kids []templ.Component) {
 	switch level {
 		case 1:
 			<h1
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -83,6 +89,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h1>
 		case 2:
 			<h2
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -92,6 +101,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h2>
 		case 3:
 			<h3
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -101,6 +113,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h3>
 		case 4:
 			<h4
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -110,6 +125,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h4>
 		case 5:
 			<h5
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -119,6 +137,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h5>
 		default:
 			<h6
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}

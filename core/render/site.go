@@ -54,6 +54,10 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.Builder.Styles.serve(w, r)
 		return
 	}
+	if s.Builder.Assets.serves(r) {
+		s.Builder.Assets.serve(w, r)
+		return
+	}
 	nonce := rand.Text()
 	h := w.Header()
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self' 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
@@ -124,7 +128,7 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	if page.Status != 0 {
 		status = page.Status
 	}
-	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: document(built.View.Locale, page, s.Mode == Preview, built.View.Styles, built.View.Nonce), Tags: tags}, nil
+	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: s.document(built.View.Locale, page, built.View.Styles, built.View.Nonce), Tags: tags}, nil
 }
 
 // write sends an item, giving the page the request's nonce in place of the cached placeholder.
@@ -196,7 +200,7 @@ func (s *Site) writeError(w http.ResponseWriter, _ *http.Request, status int, er
 		"</h1><p>" + html.EscapeString(message) + "</p></main>")}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	_, _ = w.Write(document("en", page, s.Mode == Preview, nil, ""))
+	_, _ = w.Write(s.document("en", page, s.Builder.stylesView(), ""))
 }
 
 func previewMessage(status int, err error) string {
@@ -209,10 +213,12 @@ func previewMessage(status int, err error) string {
 // document writes the HTML document around an engine's page. Go owns the head: every value in it is
 // escaped here; the body is the engine's, which escapes what it prints.
 //
-// The theme's stylesheet is linked first, so that its layer order is the first the page sees; the rules
-// of the page's custom values follow in one <style> carrying the page's nonce (ADR 0042). Both come
-// from Go, never from the engine, and the CSS in them was written from parsed values.
-func document(lang string, p Page, noindex bool, st *StylesView, nonce string) []byte {
+// The generated stylesheet is linked first, so that its layer order is the first the page sees; the
+// theme's own stylesheets follow (ADR 0047), then the rules of the page's custom values in one <style>
+// carrying the page's nonce (ADR 0042). All come from Go, never from the engine: every engine's pages
+// get the same ones.
+func (s *Site) document(lang string, p Page, st *StylesView, nonce string) []byte {
+	noindex := s.Mode == Preview
 	var b bytes.Buffer
 	b.WriteString(`<!doctype html><html lang="` + html.EscapeString(lang) + `"><head><meta charset="utf-8">`)
 	b.WriteString(`<meta name="viewport" content="width=device-width, initial-scale=1">`)
@@ -225,6 +231,9 @@ func document(lang string, p Page, noindex bool, st *StylesView, nonce string) [
 	}
 	if st != nil && st.Stylesheet != "" {
 		b.WriteString(`<link rel="stylesheet" href="` + html.EscapeString(st.Stylesheet) + `">`)
+	}
+	for _, sheet := range s.Builder.Assets.Stylesheets() {
+		b.WriteString(`<link rel="stylesheet" href="` + html.EscapeString(sheet) + `">`)
 	}
 	if st != nil && len(st.Custom) > 0 {
 		b.WriteString(`<style nonce="` + html.EscapeString(nonce) + `">` + strings.Join(st.Custom, "") + "</style>")

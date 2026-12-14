@@ -2,7 +2,7 @@ status: 200
 title: hard break
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "hard break"
     </h1>

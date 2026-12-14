@@ -2,7 +2,7 @@ status: 200
 title: spaces move outside marks
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "spaces move outside marks"
     </h1>
