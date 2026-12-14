@@ -106,3 +106,16 @@ func userToken(t *testing.T, store *authpg.Store, perms *permission.Service, tok
 	}
 	return secret.Reveal()
 }
+
+// F-IA-03, ADR-0045: /mcp has its own handler, ahead of authentication and of the site.
+func TestMCPRoute(t *testing.T) {
+	teapot := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	h := server.Handler(server.Config{MCP: teapot, Site: http.NotFoundHandler(), Authenticate: server.Authentication(nil)})
+	for path, want := range map[string]int{"/mcp": http.StatusTeapot, "/mcpx": http.StatusNotFound} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, nil))
+		if rec.Code != want {
+			t.Errorf("%s: %d, want %d", path, rec.Code, want)
+		}
+	}
+}

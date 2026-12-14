@@ -17,6 +17,7 @@ import (
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/mcpserver"
 	"github.com/rubrel/rubrel/core/problem"
 	"github.com/rubrel/rubrel/core/styles"
 )
@@ -38,6 +39,8 @@ type Config struct {
 	// links.
 	Preview  http.Handler
 	Previews api.Previewer
+	// MCP serves /mcp (ADR 0045); nil serves none. It authenticates its own requests.
+	MCP http.Handler
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
 	// each returns "ok", "degraded" (still serving, with less) or "down".
 	Checks map[string]func(context.Context) string
@@ -62,6 +65,9 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Preview != nil {
 		routes = withPreview(routes, cfg.Preview) // ahead of the site, whose catch-all would take it
 	}
+	if cfg.MCP != nil {
+		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it
+	}
 	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)))))
 }
 
@@ -71,6 +77,18 @@ func withPreview(next, preview http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/preview/") {
 			preview.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// withMCP sends /mcp to the MCP server, before authentication: it accepts tokens only, never the open
+// mode of local development.
+func withMCP(next, mcp http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == mcpserver.Path {
+			mcp.ServeHTTP(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)
