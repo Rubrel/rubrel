@@ -176,7 +176,7 @@ const (
 // Assets lists the assets matching q, newest first. A caller whose read permission is limited to its
 // own files would see short pages, so listing needs the permission over every file.
 func (s *Service) Assets(ctx context.Context, q Query) (Page, error) {
-	if err := permit(ctx, capability.Read, ""); err != nil {
+	if err := permitSurvey(ctx); err != nil {
 		return Page{}, err
 	}
 	switch {
@@ -335,6 +335,9 @@ func (s *Service) Original(ctx context.Context, a Asset) (io.ReadCloser, error) 
 // Usages lists the entries that refer to an asset (F-MED-06). Entries the caller may not read are
 // only counted, in hidden.
 func (s *Service) Usages(ctx context.Context, id string) (usages []Usage, hidden int, err error) {
+	if err := permitSurvey(ctx); err != nil {
+		return nil, 0, err
+	}
 	if _, err := s.Asset(ctx, id); err != nil {
 		return nil, 0, err
 	}
