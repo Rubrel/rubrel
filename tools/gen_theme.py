@@ -97,6 +97,8 @@ css = f"""/*
 @layer base {{
   html {{ font-family: var(--font-sans); color: var(--foreground); background: var(--background); }}
   :focus-visible {{ outline: 2px solid var(--ring); outline-offset: 2px; }}
+  /* Native controls (sliders, checkboxes, radios) take the brand's colour, not the browser's blue. */
+  :root {{ accent-color: var(--primary); }}
   /* A colored left rule never has a rounded corner. */
   [data-rule-left] {{ border-radius: 0 !important; box-shadow: inset 3px 0 0 var(--primary); }}
 }}
