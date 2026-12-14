@@ -35,6 +35,13 @@ export const en = {
   "collections.icon": "Icon",
   "collections.icon.help": "Name of a Lucide icon, optional.",
   "collections.sort": "Sorting",
+  "collections.kind": "Kind",
+  "collections.kind.help":
+    "A classification holds terms that other collections point to with a reference field.",
+  "collections.kind.content": "Content",
+  "collections.kind.flat": "Flat classification",
+  "collections.kind.hierarchical": "Hierarchical classification",
+  "schema.parent": "Parent term",
   "collections.sort.date": "By date",
   "collections.sort.manual": "Manual",
   "collections.sort.tree": "As a tree",

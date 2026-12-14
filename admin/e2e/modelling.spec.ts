@@ -275,3 +275,19 @@ test("a field set is created, changed and refused when it would lose data", asyn
   expect(sent[0]).toContain('"based_on":1');
   expect(sent[2]).toContain('"handle":"social-card"');
 });
+
+test("a hierarchical classification is created with a parent for each term", async ({ page }) => {
+  await open(page, "#/new-collection");
+  const sent: { model: unknown }[] = [];
+  await page.route("**/api/v1/collections", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: collection("topics", "Topics", []) });
+  });
+  await page.getByLabel("Name", { exact: true }).fill("Topics");
+  await page.getByLabel("Kind").selectOption({ label: "Hierarchical classification" });
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(JSON.stringify(sent[0]?.model)).toContain('"key":"parent","type":"reference"');
+  expect(JSON.stringify(sent[0]?.model)).toContain('"to":["topics"]');
+});

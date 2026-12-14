@@ -37,6 +37,9 @@ type Service struct {
 	refusals Recorder
 	now      func() time.Time
 
+	// trees serializes the writes that move an entry under another one.
+	trees sync.Mutex
+
 	mu      sync.RWMutex
 	schemas map[schemaKey]compiledSchema // revisions are immutable, so compiled schemas never go stale
 }
@@ -225,6 +228,11 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
+	unlock, err := s.guardTree(ctx, e, stored.Data)
+	if err != nil {
+		return Entry{}, rules.conceal(err)
+	}
+	defer unlock()
 	updated, err := s.repo.UpdateEntry(ctx, e, reason, expect, event(ctx, action, e.Collection, e.ID, nil))
 	return rules.entry(updated), s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale})
 }
