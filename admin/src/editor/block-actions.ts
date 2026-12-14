@@ -92,7 +92,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
   {
     id: "block.moveUp",
     label: "editor.toolbar.up",
-    icon: "↑",
+    icon: "arrow-up",
     group: "toolbar",
     shortcut: "Alt-Shift-ArrowUp",
     aliases: ["Mod-Shift-Alt-t"],
@@ -103,7 +103,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
   {
     id: "block.moveDown",
     label: "editor.toolbar.down",
-    icon: "↓",
+    icon: "arrow-down",
     group: "toolbar",
     shortcut: "Alt-Shift-ArrowDown",
     aliases: ["Mod-Shift-Alt-y"],
@@ -122,7 +122,7 @@ export const CORE_BLOCK_ACTIONS: readonly BlockAction[] = [
         ? t("editor.toolbar.parent", { block: blockLabel(parent.type.name, context.registry) })
         : t("editor.toolbar.selectParent");
     },
-    icon: "⤒",
+    icon: "corner-left-up",
     group: "toolbar",
     enabled: (context) => parentPos(context) !== null,
     run: (context) => {

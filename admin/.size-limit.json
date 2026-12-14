@@ -152,7 +152,12 @@
   {
     "name": "Block inserter chunk (lazy, brotli)",
     "path": "dist/assets/Inserter-*.js",
-    "limit": "3 kB"
+    "limit": "1.6 kB"
+  },
+  {
+    "name": "Inserter search list: tiles, rows and cards with their keyboard (lazy, brotli)",
+    "path": "dist/assets/SearchList-*.js",
+    "limit": "1.4 kB"
   },
   {
     "name": "Block options menu chunk (lazy, brotli)",
@@ -263,6 +268,51 @@
     "name": "Editor options menu chunk (lazy, brotli)",
     "path": "dist/assets/EditorOptionsMenu-*.js",
     "limit": "1 kB"
+  },
+  {
+    "name": "Inspector form: one control per schema property (lazy, fetched with the inspector, brotli)",
+    "path": "dist/assets/InspectorForm-*.js",
+    "limit": "2.1 kB"
+  },
+  {
+    "name": "Inserter patterns tab: category filters and preview cards (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/PatternsTab-*.js",
+    "limit": "0.85 kB"
+  },
+  {
+    "name": "Icons of the panels and the icons blocks may declare, Lucide (lazy, preloaded when idle, brotli)",
+    "path": "dist/assets/icon-set-*.js",
+    "limit": "6 kB"
+  },
+  {
+    "name": "Lucide runtime and the options icon, shared by the top bar and the icon set (lazy, brotli)",
+    "path": "dist/assets/ellipsis-vertical-*.js",
+    "limit": "1.7 kB"
+  },
+  {
+    "name": "Collapsible inspector section (lazy, brotli)",
+    "path": "dist/assets/Section-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Joined-buttons radio group (lazy, brotli)",
+    "path": "dist/assets/Segmented-*.js",
+    "limit": "0.55 kB"
+  },
+  {
+    "name": "Scale control: joined buttons or a slider (lazy, brotli)",
+    "path": "dist/assets/TokenControl-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Words for stored values and scale steps (lazy, brotli)",
+    "path": "dist/assets/values-*.js",
+    "limit": "0.3 kB"
+  },
+  {
+    "name": "Selected block and field model shared by the inspector chunks (lazy, brotli)",
+    "path": "dist/assets/inspector-fields-*.js",
+    "limit": "1.2 kB"
   },
   {
     "name": "Admin CSS (brotli)",

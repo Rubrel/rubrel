@@ -108,7 +108,7 @@ test("on a block taller than the screen, the toolbar sticks to the top of the ca
 
 test("a column is selected by clicking its frame, the path or the parent button", async ({ page }) => {
   await insertColumns(page);
-  await expect(settings(page, "Paragraph")).toContainText("no settings");
+  await expect(settings(page, "Paragraph")).toContainText("Running text, the body of the page.");
 
   const column = editor(page).locator('[data-block="column"]').first();
   const frame = await boxOf(column);
@@ -122,7 +122,7 @@ test("a column is selected by clicking its frame, the path or the parent button"
   await columns.getByRole("tab", { name: "Styles" }).click();
   await columns.getByRole("button", { name: "Dimensions options" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Block gap" }).click();
-  await columns.getByRole("slider", { name: "Block gap" }).fill("5");
+  await columns.getByRole("radiogroup", { name: "Block gap" }).getByRole("radio", { name: /^XL, / }).click();
   await expect(editor(page).locator('[data-block="columns"]')).toHaveClass(/rubrel-gap-space-/);
 
   await editor(page).locator("p", { hasText: "In a column" }).click();

@@ -109,7 +109,7 @@ export function transformTransaction(
 
 export const TRANSFORM_BLOCK_ACTIONS: readonly BlockAction[] = TRANSFORM_TARGETS.map((target) =>
   transactionAction(
-    { id: `block.transform.${target.id}`, label: target.label, icon: "⇄", group: "transform" },
+    { id: `block.transform.${target.id}`, label: target.label, icon: "layout-grid", group: "transform" },
     (state, block) => transformTransaction(state, block, target),
   ),
 );

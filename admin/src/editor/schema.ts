@@ -57,6 +57,9 @@ export type BlockSchema = {
   additionalProperties?: false;
   "x-rubrel": {
     name: string;
+    // A Lucide icon name, shown for the block in the editor (ADR 0048). One the editor does not
+    // carry (icon-set.ts), or none, shows a plain box.
+    icon?: string;
     category: "text" | "layout" | "media" | "theme";
     content?: BlockContent;
     // The block can only be placed inside this block type (a column inside columns).
@@ -77,6 +80,7 @@ export type BlockCategory = BlockSchema["x-rubrel"]["category"];
 export type BlockLayout = { title: string; children: Record<string, string | number | boolean>[] };
 
 const NAME = /^[a-z][a-zA-Z0-9]*$/;
+const ICON_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const PROPERTY_TYPES = new Set(["string", "number", "integer", "boolean"]);
 const PROPERTY_KEYS = new Set([
   "type",
@@ -155,6 +159,8 @@ function checkHeader(id: string, schema: BlockSchema): void {
   if (!meta || !NAME.test(meta.name)) fail(id, "x-rubrel.name must be camelCase");
   if (schema.additionalProperties !== false) fail(id, "additionalProperties must be false");
   checkContent(id, meta.content);
+  if (meta.icon !== undefined && !(typeof meta.icon === "string" && ICON_NAME.test(meta.icon)))
+    fail(id, "x-rubrel.icon must be a Lucide name");
   if (meta.layouts !== undefined) checkLayouts(id, meta);
 }
 

@@ -49,7 +49,7 @@ const attrsOf = ({ editor, block }: BlockActionContext) => editor.state.doc.node
 const COPY_STYLES: BlockAction = {
   id: "block.copyStyles",
   label: "editor.action.copyStyles",
-  icon: "⎘",
+  icon: "palette",
   group: "edit",
   enabled: hasStyles,
   run(context) {
@@ -108,7 +108,7 @@ export function pastePatch(
 const PASTE_STYLES: BlockAction = {
   id: "block.pasteStyles",
   label: "editor.action.pasteStyles",
-  icon: "⎗",
+  icon: "palette",
   group: "edit",
   enabled: (context) => styleClipboard.copied !== null && hasStyles(context),
   run(context) {
@@ -131,7 +131,7 @@ const PASTE_STYLES: BlockAction = {
 const RESET_STYLES: BlockAction = {
   id: "block.resetStyles",
   label: "editor.action.resetStyles",
-  icon: "↺",
+  icon: "rotate-ccw",
   group: "edit",
   enabled(context) {
     const attrs = attrsOf(context);

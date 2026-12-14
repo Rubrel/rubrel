@@ -1,0 +1,790 @@
+/* The editor's panels: the insertion lists (inserter, quick inserter, `/` menu), the block card and
+   the inspector's controls. Theme tokens only. */
+.rubrel-icon {
+  display: inline-block;
+  flex: none;
+}
+
+/* Floating insertion lists. */
+.rubrel-popup {
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-overlay);
+}
+
+.rubrel-popup-note {
+  padding: var(--space-3);
+  color: var(--muted-foreground);
+}
+
+.rubrel-slash {
+  inline-size: min(20rem, calc(100vw - var(--space-4)));
+  max-block-size: 22rem;
+  overflow-y: auto;
+  padding: var(--space-1);
+}
+
+.rubrel-list-heading {
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-overline);
+  line-height: var(--text-overline--line-height);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rubrel-option {
+  cursor: pointer;
+  border: var(--rule-width) solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.rubrel-option[aria-selected="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.rubrel-option-icon,
+.rubrel-about-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.rubrel-option-words {
+  display: block;
+  min-inline-size: 0;
+}
+
+.rubrel-option-title {
+  display: block;
+  font-weight: 500;
+}
+
+.rubrel-option-text {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+.rubrel-option[aria-selected="true"] .rubrel-option-text {
+  color: var(--accent-foreground);
+}
+
+/* A row of the `/` menu: the icon in a box, the name, one line of description. */
+.rubrel-option-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+}
+
+.rubrel-option-row .rubrel-option-icon,
+.rubrel-about-icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.rubrel-option-row .rubrel-option-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The tiles of the inserter: the icon over the name. The description is read with the tile and shown
+   in the strip under the list. */
+.rubrel-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.rubrel-option-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-block-size: 5rem;
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  text-align: center;
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  overflow-wrap: anywhere;
+}
+
+.rubrel-option-tile:hover:not([aria-selected="true"]) {
+  border-color: var(--border);
+}
+
+.rubrel-option-text[hidden] {
+  display: none;
+}
+
+/* Search box, list, and the strip that says what the active block is. */
+.rubrel-search-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+}
+
+.rubrel-search {
+  position: relative;
+}
+
+.rubrel-search > .rubrel-icon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-3);
+  translate: 0 -50%;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.rubrel-search > .rubrel-input {
+  padding-inline-start: var(--space-7);
+}
+
+.rubrel-options {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the focus ring of the options. */
+  padding: 1px;
+}
+
+.rubrel-about {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-block-size: 4.5rem;
+  padding-block-start: var(--space-3);
+  border-block-start: var(--rule-width) solid var(--border);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+}
+
+.rubrel-about strong,
+.rubrel-about > span > span {
+  display: block;
+}
+
+.rubrel-about > span > span {
+  color: var(--muted-foreground);
+}
+
+.rubrel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-3);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.rubrel-empty button {
+  color: var(--foreground);
+}
+
+/* The inserter fills its panel: the tabs stay, the list scrolls. */
+.rubrel-side-panel:has(> .rubrel-inserter) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rubrel-inserter,
+.rubrel-tab-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.rubrel-inserter > .rubrel-tabs {
+  flex: none;
+}
+
+.rubrel-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.rubrel-quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: min(20rem, calc(100vw - var(--space-4)));
+  max-block-size: 30rem;
+  padding: var(--space-2);
+}
+
+.rubrel-quick .rubrel-option-tile {
+  min-block-size: 4.25rem;
+  padding-block: var(--space-2);
+}
+
+.rubrel-quick > button {
+  flex: none;
+}
+
+/* Patterns: category chips, then a framed card per pattern, the preview over its name. */
+.rubrel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.rubrel-chip {
+  min-block-size: 1.75rem;
+  padding-inline: var(--space-3);
+  border: var(--rule-width) solid var(--border);
+  border-radius: 9999px;
+  font-size: var(--text-label);
+}
+
+.rubrel-chip:hover {
+  background: var(--muted);
+}
+
+.rubrel-chip[aria-pressed="true"] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--card);
+}
+
+.rubrel-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rubrel-option-card {
+  display: block;
+  overflow: hidden;
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.rubrel-option-card:hover {
+  border-color: var(--input);
+}
+
+.rubrel-option-card[aria-selected="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--rule-width) var(--primary);
+}
+
+.rubrel-option-card > .rubrel-option-words {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.rubrel-preview-wait,
+.rubrel-option-card > .rubrel-canvas.rubrel-preview {
+  block-size: 11rem;
+  max-block-size: 11rem;
+  margin: 0;
+  border: 0;
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.rubrel-option-card .rubrel-preview-page {
+  zoom: 0.37;
+}
+
+/* A preview shows the page as published: no editing frames. */
+.rubrel-preview .rubrel-editor .rubrel-block {
+  border-color: transparent;
+}
+
+.rubrel-preview .rubrel-editor .rubrel-block::before {
+  content: none;
+}
+
+@media (width < 30rem) {
+  .rubrel-option-card .rubrel-preview-page {
+    zoom: 0.45;
+  }
+}
+
+/* A short pattern sits in the middle of its frame. */
+.rubrel-option-card > .rubrel-canvas.rubrel-preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+
+/* The inspector: the block card, then the settings or the style sections. */
+.rubrel-inspector > :not(.rubrel-panel-header) {
+  padding: 0;
+}
+
+.rubrel-inspector > p.rubrel-panel-body,
+.rubrel-inspector .rubrel-settings {
+  padding: var(--space-4);
+}
+
+.rubrel-block-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.rubrel-block-card .rubrel-about-icon {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  background: var(--muted);
+}
+
+.rubrel-block-card p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.rubrel-block-card p + p {
+  color: var(--muted-foreground);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 400;
+}
+
+.rubrel-inspector .rubrel-tabs {
+  margin: 0;
+  padding-inline: var(--space-2);
+}
+
+.rubrel-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rubrel-settings > form:empty {
+  display: none;
+}
+
+.rubrel-settings form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rubrel-settings:empty {
+  display: none;
+}
+
+/* A block with no settings of its own shows its sections right under the tabs. */
+.rubrel-settings > .rubrel-style-panel:first-child {
+  margin-block-start: calc(-1 * var(--space-4));
+  border-block-start: 0;
+}
+
+.rubrel-settings > .rubrel-style-panel {
+  margin-inline: calc(-1 * var(--space-4));
+  margin-block-end: calc(-1 * var(--space-4));
+  border-block-start: var(--rule-width) solid var(--border);
+}
+
+.rubrel-parent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* A collapsible section, edge to edge, with its options menu beside the heading. */
+.rubrel-style-panel {
+  border-block-end: var(--rule-width) solid var(--border);
+  padding-inline: var(--space-4);
+}
+
+.rubrel-style-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 3rem;
+}
+
+.rubrel-style-panel-header h3 {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+
+.rubrel-style-panel-header h3 button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--control-height);
+  border-radius: var(--radius);
+  text-align: start;
+}
+
+.rubrel-style-panel-header h3 button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.rubrel-style-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block-end: var(--space-4);
+}
+
+.rubrel-style-panel-body[hidden] {
+  display: none;
+}
+
+/* A control: its name, its value in words and its reset on one line, then the choices. */
+.rubrel-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.rubrel-control-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+div.rubrel-control-header {
+  min-block-size: 1.75rem;
+}
+
+.rubrel-readout {
+  min-inline-size: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-label);
+  font-weight: 400;
+}
+
+.rubrel-control-tools {
+  display: flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.rubrel-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+}
+
+.rubrel-icon-button:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.rubrel-icon-button[aria-pressed="true"] {
+  color: var(--foreground);
+}
+
+.rubrel-icon-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.rubrel-hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+/* Joined buttons: the chosen one is ink on paper reversed. */
+.rubrel-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.rubrel-segment {
+  flex: 1 1 auto;
+  min-inline-size: 2rem;
+  /* With the group's padding and rule, the group has the control height. */
+  min-block-size: calc(var(--control-height) - 6px);
+  padding-inline: var(--space-1);
+  border: var(--rule-width) solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.rubrel-segment:hover {
+  background: var(--card);
+}
+
+.rubrel-segment[data-inherited] {
+  border: var(--rule-width) dashed var(--foreground);
+}
+
+.rubrel-segment[aria-checked="true"],
+.rubrel-segment[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--card);
+}
+
+.rubrel-segment:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.rubrel-breakpoints {
+  padding-inline: var(--space-4);
+  border-block-end: var(--rule-width) solid var(--border);
+  background: var(--card);
+}
+
+.rubrel-breakpoints .rubrel-segments {
+  flex: 1;
+}
+
+/* The box of padding or margin: each side's choice where the side is. */
+.rubrel-box {
+  display: grid;
+  grid-template-areas: ". top ." "left middle right" ". bottom .";
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-2);
+  border: var(--rule-width) dashed var(--input);
+  border-radius: var(--radius-md);
+}
+
+.rubrel-box::before {
+  content: "";
+  grid-area: middle;
+  align-self: stretch;
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+}
+
+.rubrel-box > label {
+  text-transform: capitalize;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.rubrel-box select {
+  padding-inline: var(--space-1);
+  color: var(--foreground);
+  font-size: var(--text-caption);
+}
+
+.rubrel-box [data-side="top"] {
+  grid-area: top;
+}
+
+.rubrel-box [data-side="right"] {
+  grid-area: right;
+}
+
+.rubrel-box [data-side="bottom"] {
+  grid-area: bottom;
+}
+
+.rubrel-box [data-side="left"] {
+  grid-area: left;
+}
+
+/* Colour swatches: discs, the chosen one ringed and ticked; its name is beside the control's. */
+.rubrel-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rubrel-swatches .rubrel-swatch {
+  border-radius: 9999px;
+  padding: 2px;
+}
+
+.rubrel-swatches .rubrel-swatch > span {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: var(--rule-width) solid var(--input);
+  border-radius: 9999px;
+}
+
+.rubrel-swatches .rubrel-swatch[aria-checked="true"] {
+  border-color: var(--foreground);
+}
+
+/* A yes or no as a switch (still a checkbox). */
+.rubrel-check {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.rubrel-check > :not(label, input) {
+  grid-column: 1 / -1;
+}
+
+.rubrel-switch {
+  appearance: none;
+  position: relative;
+  grid-area: 1 / 2;
+  inline-size: 2.25rem;
+  block-size: 1.25rem;
+  border: var(--rule-width) solid var(--input);
+  border-radius: 9999px;
+  background: var(--muted);
+  cursor: pointer;
+}
+
+.rubrel-switch::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: calc(1.25rem - 6px);
+  block-size: calc(1.25rem - 6px);
+  border-radius: 9999px;
+  background: var(--muted-foreground);
+  transition: translate 120ms ease-out;
+}
+
+.rubrel-switch:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.rubrel-switch:checked::before {
+  translate: 1rem 0;
+  background: var(--primary-foreground);
+}
+
+.rubrel-switch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubrel-switch::before {
+    transition: none;
+  }
+}
+
+/* Ready-made choices of a container (count, layout) and table actions. */
+.rubrel-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+
+.rubrel-picks-row {
+  display: flex;
+}
+
+.rubrel-pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  font-size: var(--text-label);
+}
+
+.rubrel-pick:hover:not(:disabled) {
+  border-color: var(--input);
+  background: var(--muted);
+}
+
+.rubrel-pick[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  font-weight: 600;
+}
+
+.rubrel-pick:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.rubrel-pick:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-layout {
+  display: flex;
+  gap: 2px;
+  inline-size: 3.5rem;
+  block-size: 1rem;
+}
+
+.rubrel-layout > span {
+  flex-basis: 0;
+  border-radius: 1px;
+  background: var(--muted-foreground);
+}
+
+.rubrel-path-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* A narrow screen keeps the toolbar on one row: the type switcher shows its icon, and keeps its
+   name for assistive technology. */
+@media (max-width: 30rem) {
+  .rubrel-switcher-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

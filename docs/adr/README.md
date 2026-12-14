@@ -53,6 +53,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0045 | [MCP server: surface, permissions and limits](0045-mcp-server-surface.md) | Proposed |
 | 0046 | [Admin sign-in with a token-backed session, and how the admin is built](0046-admin-sessions-and-admin-app.md) | Proposed |
 | 0047 | [A theme declares the stylesheets and fonts of its pages](0047-theme-stylesheets-and-fonts.md) | Proposed |
+| 0048 | [Editor panels: block icons from the schema, shared list, controls of the inspector](0048-editor-panels-icons-and-controls.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -89,5 +90,6 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Brand | [0030](0030-rubrel-brand-paper-and-ink.md) |
 | Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
+| Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

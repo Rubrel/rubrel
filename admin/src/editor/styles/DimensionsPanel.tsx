@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { t } from "../../i18n";
 import type { Scale } from "./config";
 import { type ControlDef, usePanelState } from "./panel-controls";
-import { Choice, PanelFrame, TokenSlider, type Inherited } from "./style-controls";
+import { Choice, ControlHeader, PanelFrame, type Inherited } from "./style-controls";
+import { TokenControl } from "./TokenControl";
+import { Icon } from "../Icon";
+import { humanize, tokenLabels } from "../values";
 import { RULES } from "./rules";
 import type { PanelProps } from "./panels";
 import type { Feature } from "./supports";
@@ -55,7 +58,7 @@ export function DimensionsPanel(props: PanelProps) {
     SIDES.filter((side) => supports.has(sideFeature(group, side)));
   const single = (id: string, feature: Feature) =>
     panel.shown(id) && (
-      <TokenSlider
+      <TokenControl
         label={panel.label(id)}
         scale={spacing}
         value={panel.valueOf(feature)}
@@ -96,7 +99,7 @@ export function DimensionsPanel(props: PanelProps) {
       {panel.shown("width") && (
         <Choice
           label={panel.label("width")}
-          options={WIDTHS.map((width) => ({ value: width, label: width }))}
+          options={WIDTHS.map((width) => ({ value: width, label: humanize(width) }))}
           value={panel.valueOf("dimensions.width")}
           onChange={(value) => panel.setMany(["dimensions.width"], value)}
         />
@@ -108,6 +111,7 @@ export function DimensionsPanel(props: PanelProps) {
             .filter((align) => align === "content" || supports.has(`align.${align}` as Feature))
             .map((align) => ({ value: align, label: t(`editor.styles.align.${align}`) }))}
           value={props.align ?? "content"}
+          resettable={props.align !== null}
           onChange={(value) => props.onChange({ align: value === "content" ? null : value })}
         />
       )}
@@ -115,8 +119,8 @@ export function DimensionsPanel(props: PanelProps) {
   );
 }
 
-// Padding or margin: one slider for all supported sides while linked, one per side otherwise. The
-// sides start linked when they hold the same value (or none).
+// Padding or margin: one choice for all supported sides while linked; a box with one per side
+// otherwise. The sides start linked when they hold the same value (or none).
 function SpacingControl(props: {
   label: string;
   sides: Side[];
@@ -131,41 +135,75 @@ function SpacingControl(props: {
   const inherited = props.sides.map((side) => props.inheritedOf(side));
   const sameInherited = inherited.every((entry) => entry?.value === inherited[0]?.value);
   const [linked, setLinked] = useState(same);
+  const id = useId();
   const single = props.sides.length === 1;
+  const link = !single && (
+    <button
+      type="button"
+      aria-pressed={linked}
+      aria-label={t("editor.styles.linked")}
+      title={t("editor.styles.linked")}
+      className="rubrel-icon-button"
+      onClick={() => setLinked(!linked)}
+    >
+      <Icon name={linked ? "link-2" : "link-2-off"} size={16} />
+    </button>
+  );
+  if (linked || single) {
+    return (
+      <TokenControl
+        label={props.label}
+        scale={props.scale}
+        value={same ? (current[0] ?? null) : null}
+        mixed={!same}
+        inherited={current.every((value) => value === null) && sameInherited ? inherited[0] : undefined}
+        markers={props.markers}
+        tools={link}
+        onChange={(value) => props.onChange(props.sides, value)}
+      />
+    );
+  }
+  const labels = tokenLabels(props.scale);
+  const option = (name: string) => {
+    const at = props.scale.findIndex((token) => token.name === name);
+    return at < 0 ? t("editor.styles.unknown", { value: name }) : `${labels[at]} · ${props.scale[at]?.value}`;
+  };
   return (
-    <div className="flex flex-col gap-2">
-      {!single && (
-        <button
-          type="button"
-          aria-pressed={linked}
-          className="rubrel-button-secondary self-start"
-          onClick={() => setLinked(!linked)}
-        >
-          {t("editor.styles.linked")}
-        </button>
-      )}
-      {linked || single ? (
-        <TokenSlider
-          label={props.label}
-          scale={props.scale}
-          value={same ? (current[0] ?? null) : null}
-          mixed={!same}
-          inherited={current.every((value) => value === null) && sameInherited ? inherited[0] : undefined}
-          markers={props.markers}
-          onChange={(value) => props.onChange(props.sides, value)}
-        />
-      ) : (
-        props.sides.map((side) => (
-          <TokenSlider
-            key={side}
-            label={`${props.label} ${t(`editor.styles.side.${side}`)}`}
-            scale={props.scale}
-            value={props.valueOf(side)}
-            inherited={props.inheritedOf(side)}
-            onChange={(value) => props.onChange([side], value)}
-          />
-        ))
-      )}
+    <div role="group" aria-labelledby={id} className="rubrel-control">
+      <ControlHeader
+        label={props.label}
+        labelId={id}
+        tools={link}
+        resettable={current.some((value) => value !== null)}
+        onReset={() => props.onChange(props.sides, null)}
+      />
+      {/* The box: each side's choice where the side is. */}
+      <div className="rubrel-box">
+        {props.sides.map((side) => {
+          const value = props.valueOf(side);
+          const from = props.inheritedOf(side);
+          const unknown = value !== null && !props.scale.some((token) => token.name === value);
+          return (
+            <label key={side} data-side={side}>
+              <span>{t(`editor.styles.side.${side}`)}</span>
+              <select
+                className="rubrel-input"
+                aria-label={`${props.label} ${t(`editor.styles.side.${side}`)}`}
+                value={value ?? ""}
+                onChange={(event) => props.onChange([side], event.target.value || null)}
+              >
+                <option value="">{from ? option(from.value) : t("editor.styles.unset")}</option>
+                {unknown && <option value={value}>{option(value)}</option>}
+                {props.scale.map((token) => (
+                  <option key={token.name} value={token.name}>
+                    {option(token.name)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+      </div>
     </div>
   );
 }

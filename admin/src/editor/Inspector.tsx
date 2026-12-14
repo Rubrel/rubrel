@@ -1,10 +1,11 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { plural, t } from "../i18n";
-import { blockLabel } from "./block-label";
+import { plural, t, type MessageKey } from "../i18n";
+import { blockIcon, blockLabel } from "./block-label";
 import { editingStarted } from "./current-block";
-import { SchemaForm } from "./InspectorForm";
+import { Icon } from "./Icon";
+import { FORM } from "./inspector-module";
 import { updateAttributes } from "./inspector-update";
 import { styleSchema } from "./native-blocks";
 import { preloadWhenIdle } from "./lazy-module";
@@ -21,9 +22,9 @@ import { hasStylesTab } from "./styles/panels";
 import { tabForKey } from "./styles/panels";
 
 type Tab = "settings" | "styles";
-const TABS: { id: Tab; label: "editor.inspector.section" | "editor.inspector.styles" }[] = [
-  { id: "settings", label: "editor.inspector.section" },
-  { id: "styles", label: "editor.inspector.styles" },
+const TABS: { id: Tab; label: MessageKey; icon: string }[] = [
+  { id: "settings", label: "editor.inspector.section", icon: "sliders-horizontal" },
+  { id: "styles", label: "editor.inspector.styles", icon: "palette" },
 ];
 
 const signature = (block: SelectedBlock | null) =>
@@ -51,7 +52,7 @@ export function Inspector({
   breakpoint: string;
   onBreakpoint: (name: string) => void;
   // The panel header with its close button (from the top bar's chunk); a plain title without it.
-  header?: (title: string, titleId: string) => ReactNode | null;
+  header?: (title: string, titleId: string, short?: string) => ReactNode | null;
 }) {
   const [tab, setTab] = useState<Tab>("settings");
   const tabsId = useId();
@@ -89,7 +90,7 @@ export function Inspector({
     // A text block has no settings schema, but declares the styles it takes (native-blocks.ts).
     const schema = styleSchema(registry, selected.type);
     const styled = schema && theme && hasStylesTab(theme.config, schema, selected.type);
-    body = styled ? (
+    const tabs = styled ? (
       <div>
         <InspectorTabs id={tabsId} tab={tab} onChange={setTab} />
         <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
@@ -112,17 +113,46 @@ export function Inspector({
     ) : (
       settings
     );
+    body = (
+      <div>
+        <BlockCard registry={registry} selected={selected} />
+        {tabs}
+      </div>
+    );
   }
 
   return (
     <aside id={id} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
-      {header?.(title, "rubrel-inspector-title") ?? (
+      {header?.(title, "rubrel-inspector-title", shortTitle(selected, range)) ?? (
         <h2 id="rubrel-inspector-title" className="rubrel-panel-header rubrel-panel-title">
           {title}
         </h2>
       )}
       {body}
     </aside>
+  );
+}
+
+// With one block selected the header says "Block": the card under it says which.
+const shortTitle = (selected: SelectedBlock | null, range: number) =>
+  selected && !range ? t("editor.inspector.block") : undefined;
+
+// What the sidebar is about: the block's icon, name and what it is.
+function BlockCard({ registry, selected }: { registry: BlockRegistry; selected: SelectedBlock }) {
+  const { type, attrs, schema } = selected;
+  const level = typeof attrs.level === "number" ? attrs.level : null;
+  const describe = `editor.describe.${type}` as MessageKey;
+  const description = schema ? schema.description : t(describe);
+  return (
+    <div className="rubrel-block-card">
+      <span className="rubrel-about-icon">
+        <Icon name={blockIcon(type, registry, level)} size={24} />
+      </span>
+      <div>
+        <p>{blockLabel(type, registry)}</p>
+        {description && description !== describe && <p>{description}</p>}
+      </div>
+    </div>
   );
 }
 
@@ -150,6 +180,7 @@ function InspectorTabs({ id, tab, onChange }: { id: string; tab: Tab; onChange: 
           className="rubrel-tab"
           onClick={() => onChange(item.id)}
         >
+          <Icon name={item.icon} size={16} />
           {t(item.label)}
         </button>
       ))}
@@ -167,34 +198,29 @@ function SettingsSection(props: {
   const { editor, registry, selected, config } = props;
   const parent = selected.parent;
   const advanced = ADVANCED.use();
+  const form = FORM.use();
   return (
-    <details open className="rubrel-section">
-      <summary>{t("editor.inspector.section")}</summary>
-      <div className="flex flex-col items-stretch gap-4">
-        {selected.schema ? (
-          <SchemaForm
-            editor={editor}
-            registry={registry}
-            selected={selected}
-            schema={selected.schema}
-            config={config}
-          />
-        ) : (
-          <p className="text-muted-foreground">
-            {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
-          </p>
-        )}
-        {advanced && <advanced.AdvancedSection editor={editor} registry={registry} selected={selected} />}
-        {parent && (
-          <button
-            type="button"
-            className="rubrel-button-secondary self-start"
-            onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
-          >
-            {t("editor.inspector.parent", { block: parent.schema.title })}
-          </button>
-        )}
-      </div>
-    </details>
+    <div className="rubrel-settings">
+      {selected.schema && form && (
+        <form.SchemaForm
+          editor={editor}
+          registry={registry}
+          selected={selected}
+          schema={selected.schema}
+          config={config}
+        />
+      )}
+      {advanced && <advanced.AdvancedSection editor={editor} registry={registry} selected={selected} />}
+      {parent && (
+        <button
+          type="button"
+          className="rubrel-button-secondary rubrel-parent"
+          onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
+        >
+          <Icon name="corner-left-up" size={16} />
+          {t("editor.inspector.parent", { block: parent.schema.title })}
+        </button>
+      )}
+    </div>
   );
 }

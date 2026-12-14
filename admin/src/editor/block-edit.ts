@@ -137,7 +137,7 @@ export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
     {
       id: "block.duplicate",
       label: "editor.action.duplicate",
-      icon: "⿻",
+      icon: "copy-plus",
       group: "edit",
       shortcut: "Mod-Shift-d",
       range: true,
@@ -148,7 +148,7 @@ export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
     {
       id: "block.insertBefore",
       label: "editor.action.insertBefore",
-      icon: "↥",
+      icon: "arrow-up",
       group: "insert",
       shortcut: "Mod-Alt-t",
     },
@@ -158,7 +158,7 @@ export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
     {
       id: "block.insertAfter",
       label: "editor.action.insertAfter",
-      icon: "↧",
+      icon: "arrow-down",
       group: "insert",
       shortcut: "Mod-Alt-y",
     },
@@ -168,7 +168,7 @@ export const EDIT_BLOCK_ACTIONS: readonly BlockAction[] = [
     {
       id: "block.remove",
       label: "editor.action.remove",
-      icon: "⌫",
+      icon: "trash-2",
       group: "remove",
       shortcut: "Shift-Alt-z",
       aliases: ["Access-z"],

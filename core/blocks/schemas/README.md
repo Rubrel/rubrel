@@ -15,6 +15,10 @@ last remaining child.
 Every keyword below is checked when a block registers (`admin/src/editor/schema.ts`): an unknown one
 is an error, never silently ignored.
 
+`x-rubrel.icon` is the block's icon in the inserter, the `/` menu, the toolbar, the list view and
+the inspector (ADR 0048): a Lucide icon name among those of `admin/src/editor/icon-set.ts`. A block
+without one, or with a name outside the set, shows a box.
+
 `x-rubrel.content` says what a block holds:
 
 - `"none"` (default): a leaf, edited only through the inspector (spacer, theme hero).

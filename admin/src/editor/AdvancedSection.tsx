@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import type { SelectedBlock } from "./inspector-fields";
 import { updateAttributes } from "./inspector-update";
 import { anchorProblem, anchorTaken, MAX_CLASSES, parseClasses } from "./advanced-rules";
+import { Section } from "./Section";
 import { supportsOf } from "./styles/supports";
 import { styleSchema } from "./native-blocks";
 import type { BlockRegistry } from "./registry";
@@ -55,32 +56,29 @@ export function AdvancedSection(props: { editor: Editor; registry: BlockRegistry
     updateAttributes(editor, selected, { [key]: value === "" ? null : value });
   const stored = (key: string) => (typeof selected.attrs[key] === "string" ? selected.attrs[key] : "");
   return (
-    <details className="rubrel-section">
-      <summary>{t("editor.advanced.title")}</summary>
-      <div className="flex flex-col gap-4">
-        {supports.has("anchor") && (
-          <Field
-            key={`anchor-${selected.pos}`}
-            label={t("editor.advanced.anchor")}
-            help={t("editor.advanced.anchor.help")}
-            stored={stored("anchor")}
-            problem={(value) =>
-              anchorProblem(value, value !== "" && anchorTaken(editor.state.doc, value, selected.pos))
-            }
-            write={write("anchor")}
-          />
-        )}
-        {supports.has("className") && (
-          <Field
-            key={`classes-${selected.pos}`}
-            label={t("editor.advanced.classes")}
-            help={t("editor.advanced.classes.help", { max: String(MAX_CLASSES) })}
-            stored={stored("className")}
-            problem={(value) => parseClasses(value).problem}
-            write={(value) => write("className")(parseClasses(value).classes)}
-          />
-        )}
-      </div>
-    </details>
+    <Section closed title={t("editor.advanced.title")}>
+      {supports.has("anchor") && (
+        <Field
+          key={`anchor-${selected.pos}`}
+          label={t("editor.advanced.anchor")}
+          help={t("editor.advanced.anchor.help")}
+          stored={stored("anchor")}
+          problem={(value) =>
+            anchorProblem(value, value !== "" && anchorTaken(editor.state.doc, value, selected.pos))
+          }
+          write={write("anchor")}
+        />
+      )}
+      {supports.has("className") && (
+        <Field
+          key={`classes-${selected.pos}`}
+          label={t("editor.advanced.classes")}
+          help={t("editor.advanced.classes.help", { max: String(MAX_CLASSES) })}
+          stored={stored("className")}
+          problem={(value) => parseClasses(value).problem}
+          write={(value) => write("className")(parseClasses(value).classes)}
+        />
+      )}
+    </Section>
   );
 }

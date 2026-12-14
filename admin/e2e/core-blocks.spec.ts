@@ -226,7 +226,8 @@ test("spacer: a theme spacing step, chosen with the mouse or the keyboard", asyn
 
   await spacer.click();
   const settings = inspector(page, "Spacer");
-  await settings.getByLabel("Height").selectOption("space-9");
+  const height = settings.getByRole("radiogroup", { name: "Height" });
+  await height.getByRole("radio", { name: "2XL" }).click();
   await expect(spacer).toHaveAttribute("data-height", "space-9");
   expect((await spacer.boundingBox())?.height ?? 0).toBeGreaterThan(before);
 
@@ -234,8 +235,9 @@ test("spacer: a theme spacing step, chosen with the mouse or the keyboard", asyn
   await editor(page).locator("p").last().click();
   await page.keyboard.press("ArrowUp");
   await expect(spacer).toHaveClass(/ProseMirror-selectednode/);
-  await tabTo(page, settings.getByLabel("Height"));
-  await page.keyboard.type("space-4");
+  await tabTo(page, height.getByRole("radio", { name: "2XL" }));
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
   await expect(spacer).toHaveAttribute("data-height", "space-4");
 });
 

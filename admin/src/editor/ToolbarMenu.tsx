@@ -30,6 +30,8 @@ export function ToolbarMenu(props: {
   empty?: string;
   // menuitemradio for one-of choices (block type, alignment), menuitemcheckbox for toggles.
   kind: "radio" | "checkbox";
+  // Without the caret after the trigger's content (an options button, which is an icon).
+  bare?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -63,9 +65,11 @@ export function ToolbarMenu(props: {
         }}
       >
         {props.children}
-        <span aria-hidden="true" className="text-xs text-muted-foreground">
-          ▾
-        </span>
+        {!props.bare && (
+          <span aria-hidden="true" className="text-xs text-muted-foreground">
+            ▾
+          </span>
+        )}
       </button>
       {shown && (
         <controls.ToolbarMenuList
