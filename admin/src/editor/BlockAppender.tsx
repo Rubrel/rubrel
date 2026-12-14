@@ -10,34 +10,34 @@ const QuickInserter = lazy(() => import("./Inserter").then((module) => ({ defaul
 // empty containers (block-appender.ts). Blocks go after the current block, in its container.
 export function Appender(props: { editor: Editor; registry: BlockRegistry; onBrowseAll: () => void }) {
   const { editor } = props;
-  const [rect, setRect] = useState<DOMRect | null>(null);
+  const [plus, setPlus] = useState<Element | null>(null);
 
   useEffect(() => {
     const dom = editor.view.dom;
-    const open = (event: Event) => setRect((event as CustomEvent<DOMRect>).detail);
+    const open = (event: Event) => setPlus((event as CustomEvent<Element>).detail);
     dom.addEventListener(APPENDER_EVENT, open);
     return () => dom.removeEventListener(APPENDER_EVENT, open);
   }, [editor]);
 
   const close = useCallback(
     (inserted: boolean) => {
-      setRect(null);
+      setPlus(null);
       if (!inserted) editor.commands.focus();
     },
     [editor],
   );
 
-  if (!rect) return null;
+  if (!plus) return null;
   return (
     <Suspense fallback={null}>
       <QuickInserter
         editor={editor}
         registry={props.registry}
         at="current"
-        rect={rect}
+        plus={plus}
         close={close}
         onBrowseAll={() => {
-          setRect(null);
+          setPlus(null);
           props.onBrowseAll();
         }}
       />

@@ -5,8 +5,8 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { t } from "../i18n";
 import type { BlockRegistry } from "./registry";
 
-// Fired on the editor's element when an empty container's "+" is clicked; detail: the "+" box,
-// where the quick inserter opens.
+// Fired on the editor's element when an empty container's "+" is clicked; detail: the "+",
+// which the quick inserter opens next to.
 export const APPENDER_EVENT = "rubrel-appender";
 
 const isEmptyParagraph = (node: Node | null) => node?.type.name === "paragraph" && node.content.size === 0;
@@ -23,7 +23,7 @@ function appenderDOM(view: EditorView, getPos: () => number | undefined): HTMLEl
     // The empty paragraph just before the "+": the quick inserter replaces it.
     view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos - 1), -1)));
     view.focus();
-    view.dom.dispatchEvent(new CustomEvent(APPENDER_EVENT, { detail: element.getBoundingClientRect() }));
+    view.dom.dispatchEvent(new CustomEvent(APPENDER_EVENT, { detail: element }));
   });
   return element;
 }

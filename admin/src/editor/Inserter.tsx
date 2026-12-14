@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { t } from "../i18n";
+import { useFloating } from "./floating";
 import { insertBlocks, type InsertAt } from "./insert-blocks";
 import { blockGroups, filterPatterns, patternGroups, type InserterGroup } from "./inserter-items";
 import type { PanelProps } from "./panels";
@@ -86,7 +87,7 @@ function SearchList(props: {
         role="listbox"
         aria-label={props.label}
         hidden={entries.length === 0}
-        className="mt-2 max-h-96 overflow-y-auto"
+        className="mt-2 max-h-96 min-h-0 overflow-y-auto"
       >
         {props.groups.map((group, index) => (
           <div key={group.id} role="group" aria-label={group.label}>
@@ -181,23 +182,28 @@ export default function InserterPanel({ editor, registry, close }: PanelProps) {
   );
 }
 
-// Height kept free under the "+" before the quick inserter opens above it instead.
-const ROOM = 360;
-
 // The quick inserter of a block appender: a small dialog under the "+", with a search and the
 // blocks; "Browse all" opens the inserter panel. `close(inserted)` returns focus when nothing was.
 export function QuickInserter(props: {
   editor: Editor;
   registry: BlockRegistry;
   at: InsertAt;
-  rect: DOMRect;
+  // The "+" it opens next to.
+  plus: Element;
   close: (inserted: boolean) => void;
   onBrowseAll: () => void;
 }) {
-  const { editor, registry, at, rect, close } = props;
+  const { editor, registry, at, plus, close } = props;
   const dialog = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const items = useMemo(() => slashItems(registry), [registry]);
+  // The "+" may be drawn again or hidden while the dialog is open: it stays where it last was.
+  const box = useRef<DOMRect>(undefined);
+  useFloating(dialog, () => {
+    const now = plus.isConnected ? plus.getBoundingClientRect() : undefined;
+    if (now?.width) box.current = now;
+    return box.current;
+  });
 
   useEffect(() => {
     const outside = (event: MouseEvent) => {
@@ -207,17 +213,12 @@ export function QuickInserter(props: {
     return () => document.removeEventListener("mousedown", outside);
   }, [close]);
 
-  const below = window.innerHeight - rect.bottom > ROOM;
-  const style = below
-    ? { top: rect.bottom + 4, left: rect.left }
-    : { bottom: window.innerHeight - rect.top + 4, left: rect.left };
   return (
     <div
       ref={dialog}
       role="dialog"
       aria-label={t("editor.inserter.add")}
-      className="fixed z-50 flex w-72 flex-col gap-2 rounded-sm border border-border bg-popover p-2 text-popover-foreground"
-      style={style}
+      className="flex w-72 flex-col gap-2 rounded-sm border border-border bg-popover p-2 text-popover-foreground"
     >
       <SearchList
         label={t("editor.inserter.blocks")}

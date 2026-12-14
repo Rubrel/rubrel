@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { t } from "../i18n";
+import { useFloating } from "./floating";
 import { optionId, type MenuStore } from "./slash-menu";
 
 // Listbox of insertable blocks. Focus stays in the editor; the active option is exposed to
@@ -7,12 +8,16 @@ import { optionId, type MenuStore } from "./slash-menu";
 export function SlashMenu({ store, editorElement }: { store: MenuStore; editorElement: HTMLElement | null }) {
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
   const active = state?.items[state.active];
+  const list = useRef<HTMLDivElement>(null);
+  useFloating(list, () => state?.rect?.());
 
   useEffect(() => {
     if (!editorElement) return;
     if (active) {
       editorElement.setAttribute("aria-activedescendant", optionId(active.id));
       editorElement.setAttribute("aria-controls", "rubrel-slash-menu");
+      // The list scrolls under the keys: the active option stays in sight.
+      document.getElementById(optionId(active.id))?.scrollIntoView?.({ block: "nearest" });
     } else {
       editorElement.removeAttribute("aria-activedescendant");
       editorElement.removeAttribute("aria-controls");
@@ -20,14 +25,13 @@ export function SlashMenu({ store, editorElement }: { store: MenuStore; editorEl
   }, [active, editorElement]);
 
   if (!state) return null;
-  const style = state.rect ? { top: state.rect.bottom + 4, left: state.rect.left } : undefined;
   return (
     <div
+      ref={list}
       id="rubrel-slash-menu"
       role="listbox"
       aria-label={t("editor.insert.menu")}
-      className="fixed z-50 max-h-80 w-72 overflow-y-auto rounded-sm border border-border bg-popover p-1 text-popover-foreground"
-      style={style}
+      className="max-h-80 w-72 overflow-y-auto rounded-sm border border-border bg-popover p-1 text-popover-foreground"
     >
       {state.items.length === 0 && (
         <p className="px-3 py-2 text-muted-foreground">{t("editor.insert.empty")}</p>

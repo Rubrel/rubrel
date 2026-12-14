@@ -359,6 +359,9 @@ textarea.rubrel-input {
 .rubrel-block-toolbar {
   visibility: hidden;
   inline-size: max-content;
+  /* On a phone the tools take a second row rather than leave the screen. */
+  flex-wrap: wrap;
+  max-inline-size: calc(100vw - var(--space-8));
 }
 
 .rubrel-add-below {
@@ -986,4 +989,18 @@ textarea.rubrel-input {
   border: 1px solid var(--border);
   padding: var(--space-2);
   pointer-events: none;
+}
+
+/* Floating surfaces (floating.ts) are popovers: the browser's own centring and frame are undone in a
+   layer under the utilities, which give each surface its look. */
+@layer base {
+  .rubrel-floating {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
 }
