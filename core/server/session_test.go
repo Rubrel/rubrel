@@ -14,6 +14,7 @@ import (
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/database/databasetest"
+	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
 )
@@ -25,7 +26,7 @@ type adminSite struct {
 	admin, editor string // personal tokens
 }
 
-func newAdminSite(t *testing.T) *adminSite {
+func newAdminSite(t *testing.T, options ...func(*server.Config)) *adminSite {
 	t.Helper()
 	db := databasetest.Open(t)
 	if err := database.Migrate(t.Context(), db); err != nil {
@@ -34,16 +35,20 @@ func newAdminSite(t *testing.T) *adminSite {
 	store := authpg.NewStore(db)
 	perms := permission.NewService(store)
 	tokens := auth.NewService(store, perms)
+	cfg := server.Config{
+		Content:      content.NewService(postgres.NewRepository(db)),
+		Authenticate: server.Authentication(tokens),
+		Authorizer:   server.Authorizer(),
+		Sessions:     auth.NewSessions(tokens, store),
+		Theme:        "demo",
+	}
+	for _, option := range options {
+		option(&cfg)
+	}
 	return &adminSite{t: t, db: db,
-		admin:  userToken(t, store, perms, tokens, "admin@example.com", "technical_admin"),
-		editor: userToken(t, store, perms, tokens, "editor@example.com", "editor"),
-		handler: server.Handler(server.Config{
-			Content:      content.NewService(postgres.NewRepository(db)),
-			Authenticate: server.Authentication(tokens),
-			Authorizer:   server.Authorizer(),
-			Sessions:     auth.NewSessions(tokens, store),
-			Theme:        "demo",
-		})}
+		admin:   userToken(t, store, perms, tokens, "admin@example.com", "technical_admin"),
+		editor:  userToken(t, store, perms, tokens, "editor@example.com", "editor"),
+		handler: server.Handler(cfg)}
 }
 
 type call struct {
@@ -193,5 +198,28 @@ func TestSessionStoreFailuresOnTheServer(t *testing.T) {
 	s.db.Close()
 	if rec := s.do(call{method: http.MethodGet, path: "/session", cookie: cookie}); rec.Code != 500 {
 		t.Fatalf("session = %d %s", rec.Code, rec.Body)
+	}
+}
+
+// F-MED-01, F-USR-01: the session says what its holder may do with the media library, and only where
+// there is one.
+func TestTheSessionNamesMediaPermissionsWithALibrary(t *testing.T) {
+	plain := newAdminSite(t)
+	if _, view := plain.signIn(plain.admin); view.Permissions.ReadMedia || view.Permissions.DeleteMedia {
+		t.Fatalf("without a library: %+v", view.Permissions)
+	}
+	library, err := media.NewService(media.NewMemoryRepository(), nil, media.DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := newAdminSite(t, func(cfg *server.Config) {
+		cfg.Media = &server.Library{Service: library, Delivery: media.NewDelivery("", nil),
+			Uploads: http.NotFoundHandler(), Files: http.NotFoundHandler()}
+	})
+	if _, view := s.signIn(s.admin); !view.Permissions.ReadMedia || !view.Permissions.DeleteMedia {
+		t.Fatalf("technical administrator: %+v", view.Permissions)
+	}
+	if _, view := s.signIn(s.editor); !view.Permissions.ReadMedia || view.Permissions.ReadUsers {
+		t.Fatalf("editor: %+v", view.Permissions)
 	}
 }
