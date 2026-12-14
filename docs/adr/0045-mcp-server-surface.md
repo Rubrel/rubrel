@@ -28,8 +28,8 @@ from the capability registry. This ADR records what building the first surface r
 - `core/entrycapability` declares, per collection, `list`, `get`, `createDraft` and `updateDraft`, and adds those
   of `core/publishing` (ADR 0044); the registry is rebuilt when collections appear, disappear or are renamed, so
   a collection made in the admin is served without a restart. The MCP server declares no tool. Of the workflow,
-  MCP gets `submit`, `returnToDraft`, `unarchive`, `listRevisions` and `compareRevisions`: nothing that takes
-  content online or offline.
+  MCP gets `submit`, `listRevisions` and `compareRevisions`: nothing that takes content online or offline, and
+  nothing that makes an entry writable again.
 - Listing collections spans several permissions. The registry gains `OrAllowedBy`: any one of several
   permissions of the same resource and action grants the capability, and its handler returns only what the
   caller holds. ADR 0013 bars tokens from `schema`, so the schema of a collection is given to whoever holds a
@@ -55,8 +55,8 @@ from the capability registry. This ADR records what building the first surface r
 - A write is a draft. Only a draft is updated, with the `updatedAt` the client read, and the statement that
   writes is conditional on the status and revision that were checked: an entry changed, published or sent to
   review in between is left as it is. A published copy of the draft is never touched (ADR 0044).
-- A token with the update permission can return an entry in review to draft, or unarchive one, and then change
-  it. Both are audited, and neither puts anything online.
+- Only an entry that already is a draft is writable: returning an entry in review to draft and unarchiving one
+  are not tools, whatever the token holds. Those two moves stay with a person.
 - Every tool call is in the audit log with `ai: true` and the surface; a write is logged before it runs (no
   log, no write) and after, with the names of the fields written. A read that cannot be logged is not answered.
   This is the record of what AI wrote per entry (ADR 0024). Marks on the entry and on blocks, and a diff to

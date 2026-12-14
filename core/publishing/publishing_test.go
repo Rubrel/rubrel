@@ -53,7 +53,8 @@ func setup(t *testing.T) (*capability.Registry, *content.Service, content.Entry)
 	return registry, service, e
 }
 
-// F-EDIT-03, F-IA-06, ADR 0016: nothing that changes what is online reaches MCP or agents.
+// F-EDIT-03, F-IA-06, ADR 0016: nothing that changes what is online reaches MCP or agents, nor what
+// would make an entry in review or archived writable again.
 func TestPublishingIsNeverExposedToAgents(t *testing.T) {
 	registry, _, _ := setup(t)
 	for _, surface := range []capability.Surface{capability.MCP, capability.Agents} {
@@ -61,7 +62,7 @@ func TestPublishingIsNeverExposedToAgents(t *testing.T) {
 		for _, c := range registry.ExposedTo(surface) {
 			got = append(got, c.ID())
 		}
-		want := []string{"pressReleases.compareRevisions", "pressReleases.listRevisions", "pressReleases.returnToDraft", "pressReleases.submit", "pressReleases.unarchive"}
+		want := []string{"pressReleases.compareRevisions", "pressReleases.listRevisions", "pressReleases.submit"}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", surface, got, want)
 		}

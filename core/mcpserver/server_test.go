@@ -207,7 +207,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Errorf("protocol version = %s, want 2026-07-28 (ADR 0020)", v)
 	}
 	want := "articles.compareRevisions articles.createDraft articles.get articles.list articles.listRevisions " +
-		"articles.returnToDraft articles.submit articles.unarchive articles.updateDraft site.listCollections"
+		"articles.submit articles.updateDraft site.listCollections"
 	if got := tools(t, session); got != want {
 		t.Fatalf("tools = %q", got)
 	}
@@ -572,5 +572,52 @@ func TestPanicInATool(t *testing.T) {
 	got, failed := call(t, s.connect(token), "a.boom", nil)
 	if !failed || got["code"] != "internal_error" || strings.Contains(fmt.Sprint(got), "boom") {
 		t.Fatalf("got %v", got)
+	}
+}
+
+// F-IA-03, ADR 0045: a token that may publish, and so may move entries through the workflow, still writes
+// drafts only through MCP. An entry in review or archived is changed and moved by a person.
+func TestOnlyDraftsAreWritable(t *testing.T) {
+	s := newSite(t, Limits{})
+	session := s.connect(s.token("admin@example.com", permission.Role{}, auth.Personal))
+	admin := auth.WithPrincipal(t.Context(), auth.UserPrincipal("editor", permission.Compile(
+		role("editor", permission.All, capability.Read, capability.Update, capability.Publish))))
+	for slug, leave := range map[string]func(context.Context, string, string, content.Transition) (content.Entry, error){
+		"in-review": s.content.Submit,
+		"archived":  s.content.Archive,
+	} {
+		created, failed := call(t, session, "articles.createDraft", map[string]any{"slug": slug, "data": map[string]any{"title": "A"}})
+		if failed {
+			t.Fatalf("created = %v", created)
+		}
+		before, err := leave(admin, "articles", created["id"].(string), content.Transition{})
+		if err != nil {
+			t.Fatalf("%s: %v", slug, err)
+		}
+		refusedOutsideDraft(t, session, before)
+		after, err := s.content.Entry(admin, "articles", before.ID)
+		if err != nil || after.Status != before.Status || after.Revision != before.Revision || !after.UpdatedAt.Equal(before.UpdatedAt) {
+			t.Errorf("%s: entry = %+v %v, want it unchanged", slug, after, err)
+		}
+	}
+}
+
+// refusedOutsideDraft tries every way MCP could change or move an entry that is not a draft.
+func refusedOutsideDraft(t *testing.T, session *mcp.ClientSession, e content.Entry) {
+	t.Helper()
+	// The updatedAt is the current one: the status alone refuses the write.
+	got, failed := call(t, session, "articles.updateDraft", map[string]any{
+		"id": e.ID, "updatedAt": e.UpdatedAt.Format(time.RFC3339Nano), "data": map[string]any{"title": "B"},
+	})
+	if !failed || got["code"] != "conflict" {
+		t.Errorf("%s: update = %v, want a conflict", e.Status, got)
+	}
+	if got, failed := call(t, session, "articles.submit", map[string]any{"id": e.ID}); !failed {
+		t.Errorf("%s: submit = %v, want a refusal", e.Status, got)
+	}
+	for _, name := range []string{"articles.returnToDraft", "articles.unarchive"} {
+		if _, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: map[string]any{"id": e.ID}}); err == nil {
+			t.Errorf("%s: %s was called", e.Status, name)
+		}
 	}
 }

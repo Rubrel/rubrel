@@ -40,7 +40,7 @@ The status says where the working copy stands. Whether the entry is online is to
 
 ### Surfaces
 
-- Capability identifiers are `<camelCasedCollection>.<action>`, such as `pressReleases.publish`. Publish, schedule, unpublish, cancel schedule, archive and restore are exposed to the API and the palette only, autosave to the API only; submit, return to draft, unarchive and the revision reads also to MCP and agents.
+- Capability identifiers are `<camelCasedCollection>.<action>`, such as `pressReleases.publish`. Publish, schedule, unpublish, cancel schedule, archive, restore, return to draft and unarchive are exposed to the API and the palette only, autosave to the API only; submit and the revision reads also to MCP and agents.
 - Public read tokens read published copies, without any planned date, and get no revisions and no preview link.
 
 ### What the service applies to every surface

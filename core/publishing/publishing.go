@@ -3,7 +3,9 @@
 // declaration. Capabilities are per collection (ADR 0013), named `<collection>.<action>`.
 //
 // What takes content online or offline is never exposed to MCP or agents (ADR 0016): the registry
-// refuses it for publish permissions, and archiving, restoring and autosaving stay off them too.
+// refuses it for publish permissions, and archiving, restoring and autosaving stay off them too. So do
+// returning an entry to draft and unarchiving one: AI writes drafts only, and only a person decides that
+// an entry in review or archived is one again.
 package publishing
 
 import (
@@ -168,8 +170,8 @@ func (d declarer) workflow() []capability.Definition {
 	plain := input(onlyID, id, revision)
 	return []capability.Definition{
 		d.step("submit", capability.Update, "Send to review", "Send a draft to review, for someone who may publish it.", plain, everywhere, s.Submit),
-		d.step("returnToDraft", capability.Update, "Return to draft", "Return an entry in review to draft.", plain, everywhere, s.SendBack),
-		d.step("unarchive", capability.Update, "Unarchive", "Make an archived entry a draft again.", plain, everywhere, s.Unarchive),
+		d.step("returnToDraft", capability.Update, "Return to draft", "Return an entry in review to draft.", plain, people, s.SendBack),
+		d.step("unarchive", capability.Update, "Unarchive", "Make an archived entry a draft again.", plain, people, s.Unarchive),
 		d.step("publish", capability.Publish, "Publish", "Put an entry online now.", input(approval, id, revision, end), people, s.Publish),
 		d.step("schedule", capability.Publish, "Schedule", "Put an entry online later.", input(append(approval, "publish_at"), id, revision, start, end), people, s.Schedule),
 		d.step("unpublish", capability.Publish, "Unpublish", "Take an entry offline, now or at a given time.", input(onlyID, id, revision, end), people, unpublish),

@@ -69,8 +69,11 @@ Collections give the tools: each one, as its handle in camelCase (`blog-posts` g
 | `<collection>.createDraft` | A new draft. |
 | `<collection>.updateDraft` | Changes top-level fields of a draft. It needs the `updatedAt` read before; `null` removes a field. |
 | `<collection>.submit` | Sends a draft to review, for someone who may publish it. |
-| `<collection>.returnToDraft`, `<collection>.unarchive` | Makes an entry in review, or an archived one, a draft again. |
 | `<collection>.listRevisions`, `<collection>.compareRevisions` | The revisions of an entry and what differs between them. |
+
+MCP writes drafts only, whatever the token may do elsewhere: an entry in review, scheduled, published or
+archived is not changed, and returning it to draft or unarchiving it is done by a person, in the admin or
+through the REST API.
 
 A tool your token may not use is not listed. Errors are the Problem Details of the API
 ([ADR 0011](adr/0011-api-query-grammar-and-error-format.md)).
