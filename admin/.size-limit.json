@@ -16,7 +16,7 @@
   },
   {
     "name": "Admin media library: list, search, filters and resumable upload (lazy, fetched at #/media, brotli)",
-    "path": "dist/assets/MediaScreen-*.js",
+    "path": "dist/assets/MediaBrowser-*.js",
     "limit": "4 kB"
   },
   {
@@ -26,8 +26,28 @@
   },
   {
     "name": "Admin media library stylesheet (lazy, brotli)",
-    "path": "dist/assets/MediaScreen-*.css",
+    "path": "dist/assets/MediaBrowser-*.css",
     "limit": "700 B"
+  },
+  {
+    "name": "Admin media blocks: their schemas and the library behind them (lazy, fetched with an entry, brotli)",
+    "path": "dist/assets/media-blocks-*.js",
+    "limit": "1 kB"
+  },
+  {
+    "name": "Admin media picker dialog of the editor (lazy, fetched when first used, brotli)",
+    "path": "dist/assets/library-host-*.js",
+    "limit": "700 B"
+  },
+  {
+    "name": "Editor image and file blocks: canvas view and upload of pasted or dropped files (lazy, brotli)",
+    "path": "dist/assets/media-view-*.js",
+    "limit": "1.6 kB"
+  },
+  {
+    "name": "Editor image and file blocks stylesheet (lazy, brotli)",
+    "path": "dist/assets/media-view-*.css",
+    "limit": "350 B"
   },
   {
     "name": "Admin screens' stylesheet (lazy, brotli)",

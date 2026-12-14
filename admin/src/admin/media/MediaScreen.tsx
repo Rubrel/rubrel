@@ -21,7 +21,7 @@ export default function MediaScreen({ id }: { id?: string }) {
   return (
     <>
       <Heading>{mm("media.title")}</Heading>
-      <MediaBrowser onSelect={(asset) => go(href.asset(asset.id))} />
+      <MediaBrowser pasteAnywhere onSelect={(asset) => go(href.asset(asset.id))} />
     </>
   );
 }

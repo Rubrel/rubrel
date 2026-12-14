@@ -1,0 +1,44 @@
+/* Image and file blocks in the canvas, on the design tokens; a chunk fetched with the first of them. */
+
+.rubrel-media-shown img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 24rem;
+}
+
+.rubrel-media-caption,
+.rubrel-media-warning,
+.rubrel-media-status {
+  margin: var(--space-1) 0;
+  font-size: var(--text-caption);
+}
+
+.rubrel-media-caption:empty,
+.rubrel-media-status:empty {
+  margin: 0;
+}
+
+.rubrel-media-warning {
+  color: var(--destructive);
+}
+
+.rubrel-media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rubrel-media-actions[hidden],
+.rubrel-media-warning[hidden] {
+  display: none;
+}
+
+.rubrel-media-button {
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+}

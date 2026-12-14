@@ -310,6 +310,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         registry={theme.registry}
         loadStyles={theme.loadStyles}
         loadTheme={theme.loadTheme}
+        media={theme.media}
         title={heading}
         back={back}
         header={header}

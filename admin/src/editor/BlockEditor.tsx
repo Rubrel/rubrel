@@ -32,6 +32,7 @@ import { FormatToolbar } from "./FormatToolbar";
 import { Formatting } from "./formatting";
 import { SETTINGS_SHORTCUT } from "./editor-chords";
 import { keyboardParityExtension } from "./keyboard-parity";
+import { mediaExtension } from "./media";
 import { preloadWhenIdle } from "./lazy-module";
 import { MARKDOWN } from "./markdown-module";
 import { moveBlockExtension } from "./move-block";
@@ -165,6 +166,7 @@ export default function BlockEditor({
   actions: hostActions,
   onContentError,
   readOnly,
+  media,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -186,6 +188,7 @@ export default function BlockEditor({
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry, themeViews),
+      mediaExtension(registry, media),
       slashMenu(registry, store),
       moveBlockExtension(registry),
       currentBlockExtension(registry),
@@ -201,7 +204,7 @@ export default function BlockEditor({
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
       ...lockedWhen(readOnly),
     ],
-    [registry, store, actions, styleSource, themeViews, readOnly],
+    [registry, store, actions, styleSource, themeViews, readOnly, media],
   );
   const editor = useEditor(
     {

@@ -60,6 +60,8 @@ export const en = {
   "media.delete.used": "Entries use this file. Deleted, it disappears from their pages.",
   "media.delete.anyway": "Delete anyway",
   "media.cancel": "Cancel",
+  "media.pick.image": "Choose an image",
+  "media.pick.file": "Choose a file",
 } as const;
 
 export type MediaMessageKey = keyof typeof en;

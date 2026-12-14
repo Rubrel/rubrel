@@ -1,3 +1,4 @@
+import { chosen, mediaHost, mediaKind } from "./media-host";
 import type { Editor } from "@tiptap/core";
 import { useId } from "react";
 import { t } from "../i18n";
@@ -166,6 +167,23 @@ const choices = (field: Field, config: StylesConfig | undefined, current: unknow
   return { options, labels: labelsOf(field, config, options) };
 };
 
+// The file of an image or file block is chosen in the host's library, never typed. From the settings,
+// so the keyboard reaches it as it does every prop.
+function AssetButton({ editor, selected }: { editor: Editor; selected: SelectedBlock }) {
+  const host = mediaHost(editor);
+  if (!host) return null;
+  const kind = mediaKind(selected.type);
+  const choose = () =>
+    void host.pick(kind).then((file) => {
+      if (file) updateAttributes(editor, selected, chosen(kind, selected.attrs, file));
+    });
+  return (
+    <button type="button" className="rubrel-button-secondary" onClick={choose}>
+      {t(`editor.media.${selected.attrs.asset ? "replace" : "choose"}.${kind}`)}
+    </button>
+  );
+}
+
 export function SchemaForm(props: {
   editor: Editor;
   registry: BlockRegistry;
@@ -189,7 +207,9 @@ export function SchemaForm(props: {
       {fieldsFor(schema)
         .filter((field) => !(rendered && field.property["x-rubrel-inline"]))
         .map((field) =>
-          field.control === "rich" ? (
+          field.control === "asset" ? (
+            <AssetButton key={`${selected.pos}-${field.key}`} editor={editor} selected={selected} />
+          ) : field.control === "rich" ? (
             controls && (
               <controls.RichControl
                 key={`${selected.pos}-${field.key}`}

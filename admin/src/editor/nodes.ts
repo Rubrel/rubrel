@@ -68,7 +68,13 @@ export function summary(schema: BlockSchema, attrs: Record<string, unknown>): st
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     const rich = property["x-rubrel-inline"] === "rich" ? richPlainText(attrs[key]) : "";
     if (rich !== "") return rich;
-    if (property.type === "string" && !property.enum && typeof attrs[key] === "string" && attrs[key] !== "") {
+    if (
+      property.type === "string" &&
+      !property.enum &&
+      !property["x-rubrel-widget"] &&
+      typeof attrs[key] === "string" &&
+      attrs[key] !== ""
+    ) {
       return attrs[key];
     }
   }

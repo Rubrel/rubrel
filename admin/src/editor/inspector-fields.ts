@@ -4,7 +4,7 @@ import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema, PropertySchema } from "./schema";
 
-export type Control = "text" | "textarea" | "url" | "number" | "checkbox" | "select" | "rich";
+export type Control = "text" | "textarea" | "url" | "number" | "checkbox" | "select" | "rich" | "asset";
 
 export type Field = {
   key: string;
@@ -21,7 +21,7 @@ function controlFor(property: PropertySchema): Control {
   if (property.type === "boolean") return "checkbox";
   if (property.type === "number" || property.type === "integer") return "number";
   if (property.format === "uri") return "url";
-  return property["x-rubrel-widget"] === "textarea" ? "textarea" : "text";
+  return property["x-rubrel-widget"] ?? "text";
 }
 
 // The inspector form is derived from the block's schema: no block has a hand-written form.

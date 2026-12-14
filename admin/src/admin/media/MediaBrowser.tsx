@@ -16,6 +16,10 @@ type BrowserProps = {
   onSelect: (asset: Asset) => void;
   // Narrows the library to one kind, such as the images an image block takes.
   kind?: "image" | "file";
+  // Uploads an image pasted anywhere on the page: for the library's own screen, not for the picker,
+  // where a paste belongs to the field it is made in.
+  pasteAnywhere?: boolean;
+  onUploaded?: (asset: Asset) => void;
 };
 
 function Filters(props: {
@@ -73,7 +77,7 @@ function Grid({ assets, onSelect }: { assets: Asset[]; onSelect: (asset: Asset) 
   );
 }
 
-export function MediaBrowser({ onSelect, kind }: BrowserProps) {
+export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded }: BrowserProps) {
   const [query, setQuery] = useState<AssetQuery>({ kind: kind ?? "" });
   const [search, setSearch] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -91,17 +95,18 @@ export function MediaBrowser({ onSelect, kind }: BrowserProps) {
     const asset = await getAsset(id);
     load.reload();
     return asset;
-  });
+  }, onUploaded);
 
   // Wherever the focus is: an image pasted on the screen is uploaded.
   const paste = useEffectEvent((event: ClipboardEvent) =>
     uploads.add([...(event.clipboardData?.files ?? [])]),
   );
   useEffect(() => {
+    if (!pasteAnywhere) return;
     const listener = (event: ClipboardEvent) => paste(event);
     document.addEventListener("paste", listener);
     return () => document.removeEventListener("paste", listener);
-  }, []);
+  }, [pasteAnywhere]);
 
   const drop = (event: DragEvent) => {
     event.preventDefault();
