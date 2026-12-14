@@ -82,13 +82,13 @@ func TestSchemaRevisionsAreAppendOnly(t *testing.T) {
 	newCollection(t, repo, "articles")
 	v2 := json.RawMessage(`{"type": "object", "required": ["title"]}`)
 
-	rev, err := repo.AddSchemaRevision(ctx, "articles", 1, v2)
+	rev, err := revise(repo, "articles", 1, v2)
 	if err != nil || rev.Version != 2 {
 		t.Fatalf("AddSchemaRevision() = %+v, %v; want version 2", rev, err)
 	}
-	_, err = repo.AddSchemaRevision(ctx, "articles", 1, v2)
+	_, err = revise(repo, "articles", 1, v2)
 	wantErr(t, "revision based on a stale version", err, content.ErrConflict)
-	_, err = repo.AddSchemaRevision(ctx, "missing", 1, v2)
+	_, err = revise(repo, "missing", 1, v2)
 	wantErr(t, "revision of an unknown collection", err, content.ErrNotFound)
 
 	first, err := repo.SchemaRevision(ctx, "articles", 1)
@@ -163,7 +163,7 @@ func TestEntryUpdatesRecordTheCurrentSchemaVersion(t *testing.T) {
 	ctx := t.Context()
 	newCollection(t, repo, "articles")
 	e := newEntry(t, repo, "articles", "draft-one")
-	if _, err := repo.AddSchemaRevision(ctx, "articles", 1, emptySchema); err != nil {
+	if _, err := revise(repo, "articles", 1, emptySchema); err != nil {
 		t.Fatal(err)
 	}
 
@@ -216,12 +216,13 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 			_, err := repo.CreateCollection(ctx, content.Collection{Handle: "a"}, emptySchema)
 			return err
 		},
-		"Collection":        func() error { _, err := repo.Collection(ctx, "a"); return err },
-		"Collections":       func() error { _, err := repo.Collections(ctx); return err },
-		"AddSchemaRevision": func() error { _, err := repo.AddSchemaRevision(ctx, "a", 1, emptySchema); return err },
-		"SchemaRevision":    func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
-		"SchemaRevisions":   func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
-		"CreateEntry":       func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
+		"Collection":      func() error { _, err := repo.Collection(ctx, "a"); return err },
+		"Collections":     func() error { _, err := repo.Collections(ctx); return err },
+		"ApplySchema":     func() error { _, err := revise(repo, "a", 1, emptySchema); return err },
+		"LockSchemas":     func() error { _, err := repo.LockSchemas(ctx); return err },
+		"SchemaRevision":  func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
+		"SchemaRevisions": func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
+		"CreateEntry":     func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
 		"UpdateEntry": func() error {
 			_, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev())
 			return err
@@ -260,4 +261,16 @@ func jsonEqual(a, b json.RawMessage) bool {
 	ja, _ := json.Marshal(x)
 	jb, _ := json.Marshal(y)
 	return string(ja) == string(jb)
+}
+
+// revise publishes the next schema of a collection, keeping its entries as they are.
+func revise(repo *Repository, collection string, basedOn int, schema json.RawMessage) (content.SchemaRevision, error) {
+	all, err := repo.ApplySchema(context.Background(), []content.SchemaChange{{
+		Kind: content.CollectionDefinition, Handle: collection, BasedOn: basedOn, Schema: schema,
+		Event: audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "schema.update", Target: collection},
+	}}, func() error { return nil })
+	if err != nil {
+		return content.SchemaRevision{}, err
+	}
+	return all[0], nil
 }

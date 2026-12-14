@@ -53,6 +53,8 @@ type SchemaRevision struct {
 	Version    int
 	Schema     json.RawMessage
 	CreatedAt  time.Time
+	// AuthorKind and AuthorID name who published the version, as in the audit log.
+	AuthorKind, AuthorID string
 }
 
 // Entry is one piece of content in a collection; its fields live in Data as a JSON object.
@@ -96,9 +98,12 @@ type Repository interface {
 	// still has entries.
 	DeleteCollection(ctx context.Context, handle string) error
 
-	// AddSchemaRevision stores schema as version current+1, provided the current version is still
-	// basedOn; otherwise it returns ErrConflict, so concurrent edits never overwrite each other.
-	AddSchemaRevision(ctx context.Context, collection string, basedOn int, schema json.RawMessage) (SchemaRevision, error)
+	// LockSchemas keeps schema changes one at a time until the returned function is called.
+	LockSchemas(ctx context.Context) (func(), error)
+	// ApplySchema stores the next revision of each definition, all or none. It locks them, returns
+	// ErrConflict when one is no longer at its BasedOn version, hands every stored copy of their
+	// entries to Review and then asks decide: an error from it stores nothing and is returned.
+	ApplySchema(ctx context.Context, changes []SchemaChange, decide func() error) ([]SchemaRevision, error)
 	SchemaRevision(ctx context.Context, collection string, version int) (SchemaRevision, error)
 	// SchemaRevisions lists every version of a collection's schema, oldest first.
 	SchemaRevisions(ctx context.Context, collection string) ([]SchemaRevision, error)

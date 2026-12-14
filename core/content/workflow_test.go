@@ -464,9 +464,7 @@ func TestARevisionMustFitWhatItIsUsedFor(t *testing.T) {
 		t.Errorf("Compare(published) of a draft = %v", err)
 	}
 	// Restored data must still fit the schema.
-	if _, err := f.service.ReviseSchema(ctx, "news", 1, json.RawMessage(`{"type": "object", "required": ["summary"]}`)); err != nil {
-		t.Fatal(err)
-	}
+	tighten(t, f.db, "news", 1, `{"type": "object", "required": ["summary"]}`)
 	if _, err := f.service.Restore(ctx, "news", e.ID, 1, nil); !errors.Is(err, content.ErrInvalid) {
 		t.Errorf("Restore() against a newer schema = %v, want ErrInvalid", err)
 	}

@@ -72,3 +72,12 @@ func TestProblemIsAnHTTPError(t *testing.T) {
 		t.Fatal("Error() should carry the detail")
 	}
 }
+
+// F-CONT-09: a refused schema change names the values it would lose.
+func TestADataLossIsAConflictNamingTheValues(t *testing.T) {
+	p := From(&content.DataLossError{Impact: content.Impact{Refused: 2, Problems: []content.Refusal{
+		{Collection: "talks", EntryID: "e1", Slug: "go", Copy: content.PublishedCopy, Field: "summary", Reason: "removed"}}}})
+	if p.Code != Conflict || len(p.Errors) != 1 || p.Errors[0].Pointer != "/entries/e1/data/summary" || !strings.Contains(p.Detail, "2 stored values") {
+		t.Fatalf("From() = %+v", p)
+	}
+}

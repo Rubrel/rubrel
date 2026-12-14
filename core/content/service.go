@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/model"
 	"github.com/rubrel/rubrel/core/validation"
 )
 
@@ -43,6 +44,7 @@ type Service struct {
 type compiledSchema struct {
 	validator *validation.Schema
 	fields    schemaFields
+	model     model.Model
 }
 
 type schemaKey struct {
@@ -150,28 +152,6 @@ func (s *Service) DeleteCollection(ctx context.Context, handle string) error {
 	return s.changed(s.repo.DeleteCollection(ctx, handle), Change{Collection: handle})
 }
 
-// ReviseSchema publishes a new version of a collection's schema. basedOn is the version the change
-// was made from: if the schema changed since, it returns ErrConflict (F-CONT-09). Existing entries
-// keep the version they were written with.
-func (s *Service) ReviseSchema(ctx context.Context, collection string, basedOn int, schema json.RawMessage) (SchemaRevision, error) {
-	if _, err := compile(schema); err != nil {
-		return SchemaRevision{}, err
-	}
-	revision, err := s.repo.AddSchemaRevision(ctx, collection, basedOn, schema)
-	return revision, s.changed(err, Change{Collection: collection})
-}
-
-// RevertSchema undoes schema changes by publishing version `to` again as a new version, so the
-// history keeps every step (F-CONT-09).
-func (s *Service) RevertSchema(ctx context.Context, collection string, basedOn, to int) (SchemaRevision, error) {
-	old, err := s.repo.SchemaRevision(ctx, collection, to)
-	if err != nil {
-		return SchemaRevision{}, err
-	}
-	revision, err := s.repo.AddSchemaRevision(ctx, collection, basedOn, old.Schema)
-	return revision, s.changed(err, Change{Collection: collection})
-}
-
 // CreateEntry validates e.Data against the collection's current schema and stores it as a draft.
 func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 	e.AuthorID = authorOf(ctx)
@@ -187,6 +167,9 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 	rules := rulesOf(ctx, e.Collection)
 	var err error
 	if e.Data, err = rules.merge(nil, e.Data); err != nil {
+		return Entry{}, err
+	}
+	if e.Data, err = s.withDefaults(ctx, e.Collection, e.Data); err != nil {
 		return Entry{}, err
 	}
 	version, err := s.validate(ctx, e.Collection, e.Data)
@@ -276,11 +259,9 @@ func (s *Service) schema(ctx context.Context, collection string, version int) (c
 	if err != nil {
 		return compiledSchema{}, err
 	}
-	validator, err := compile(revision.Schema)
-	if err != nil {
+	if schema, err = newCompiled(revision.Schema); err != nil {
 		return compiledSchema{}, err
 	}
-	schema = compiledSchema{validator: validator, fields: newSchemaFields(revision.Schema)}
 	s.mu.Lock()
 	s.schemas[key] = schema
 	s.mu.Unlock()
@@ -295,6 +276,17 @@ func (s *Service) currentFields(ctx context.Context, collection string) (schemaF
 	}
 	schema, err := s.schema(ctx, c.Handle, c.SchemaVersion)
 	return schema.fields, err
+}
+
+// newCompiled prepares everything the service reads of a schema. The model of a recorded schema is
+// already expanded by nothing: its field sets are inlined in the properties, so it is expanded here
+// from the fields the schema was compiled with.
+func newCompiled(raw json.RawMessage) (compiledSchema, error) {
+	validator, err := compile(raw)
+	if err != nil {
+		return compiledSchema{}, err
+	}
+	return compiledSchema{validator: validator, fields: newSchemaFields(raw), model: model.Expanded(raw)}, nil
 }
 
 func compile(schema json.RawMessage) (*validation.Schema, error) {
@@ -313,20 +305,6 @@ func (s *Service) Collection(ctx context.Context, handle string) (Collection, er
 // Collections lists every collection, by handle.
 func (s *Service) Collections(ctx context.Context) ([]Collection, error) {
 	return s.repo.Collections(ctx)
-}
-
-// SchemaRevisions lists every version of a collection's schema, oldest first.
-func (s *Service) SchemaRevisions(ctx context.Context, collection string) ([]SchemaRevision, error) {
-	return s.repo.SchemaRevisions(ctx, collection)
-}
-
-// CurrentSchema returns the current revision of a collection's schema.
-func (s *Service) CurrentSchema(ctx context.Context, collection string) (SchemaRevision, error) {
-	c, err := s.repo.Collection(ctx, collection)
-	if err != nil {
-		return SchemaRevision{}, err
-	}
-	return s.repo.SchemaRevision(ctx, c.Handle, c.SchemaVersion)
 }
 
 // Entry returns an entry of a collection. An entry of another collection is ErrNotFound, so that a

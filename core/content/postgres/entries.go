@@ -88,6 +88,7 @@ func (r *Repository) CreateEntry(ctx context.Context, e content.Entry, ev audit.
 		err := tx.QueryRow(ctx, `INSERT INTO entries (collection_id, schema_version, slug, locale, data, author_id)
 			SELECT id, current_version, $3, $4, $5, $6 FROM schema_definitions
 			WHERE kind = 'collection' AND handle = $1 AND current_version = $2
+			FOR SHARE
 			RETURNING id::text`,
 			e.Collection, e.SchemaVersion, e.Slug, e.Locale, e.Data, e.AuthorID).Scan(&id)
 		if err != nil {
@@ -106,7 +107,12 @@ func (r *Repository) CreateEntry(ctx context.Context, e content.Entry, ev audit.
 func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason string, expect content.Expect, ev audit.Event) (content.Entry, error) {
 	id := e.ID
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
-		// Lock the entry first: concurrent writers then number their revisions one after the other,
+		// The schema cannot change under the write (ApplySchema locks it for update).
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM schema_definitions d JOIN entries e ON e.collection_id = d.id
+			WHERE e.id = $1 FOR SHARE OF d`, e.ID); err != nil {
+			return err
+		}
+		// Lock the entry too: concurrent writers then number their revisions one after the other,
 		// each in a statement that sees the previous one.
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM entries WHERE id = $1 FOR UPDATE`, e.ID); err != nil {
 			return err
