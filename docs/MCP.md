@@ -71,6 +71,9 @@ Collections give the tools: each one, as its handle in camelCase (`blog-posts` g
 | `<collection>.submit` | Sends a draft to review, for someone who may publish it. |
 | `<collection>.listRevisions`, `<collection>.compareRevisions` | The revisions of an entry and what differs between them. |
 
+Global content and menus (F-CONT-07) are collections too: `site.listCollections` marks them with `kind`
+and each holds one entry per locale. Agents read them by default and do not write them.
+
 MCP writes drafts only, whatever the token may do elsewhere: an entry in review, scheduled, published or
 archived is not changed, and returning it to draft or unarchiving it is done by a person, in the admin or
 through the REST API.
