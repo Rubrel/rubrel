@@ -15,6 +15,21 @@
     "limit": "1.5 kB"
   },
   {
+    "name": "Admin words of the entry form and its dialogs, shared by their chunks (lazy, brotli)",
+    "path": "dist/assets/entry-messages-*.js",
+    "limit": "0.7 kB"
+  },
+  {
+    "name": "Admin new entry form (lazy, fetched with a list one may add to, brotli)",
+    "path": "dist/assets/NewEntry-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin media field of an entry, with the library behind it (lazy, fetched with such a field, brotli)",
+    "path": "dist/assets/MediaField-*.js",
+    "limit": "0.8 kB"
+  },
+  {
     "name": "Admin entry editor: fields, autosave, preview link (lazy, fetched when an entry opens, brotli)",
     "path": "dist/assets/EntryEditor-*.js",
     "limit": "2.5 kB"

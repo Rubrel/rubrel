@@ -48,11 +48,24 @@ type Usage struct {
 	Others  int
 }
 
-// reference is one entry ID held by the data.
+// reference is one ID held by the data: of an entry of the collections a reference field names, or of
+// a file of the media library.
 type reference struct {
 	path string
 	id   string
 	to   []string
+	// media is the field when it holds files, nil when it points to entries.
+	media *model.Field
+}
+
+// holdsIDs reports whether a value of f is the ID of an entry or of a file.
+func holdsIDs(f model.Field) bool { return f.Type == model.Reference || f.Type == model.Media }
+
+func referenceAt(f model.Field, path, id string) reference {
+	if f.Type == model.Media {
+		return reference{path: path, id: id, to: []string{"media", f.Accept}, media: &f}
+	}
+	return reference{path: path, id: id, to: f.To}
 }
 
 // referencesIn collects the references of a value shaped by fields.
@@ -62,8 +75,8 @@ func referencesIn(fields []model.Field, data map[string]any, parent string) []re
 		path := parent + "/" + f.Key
 		switch value := data[f.Key].(type) {
 		case string:
-			if f.Type == model.Reference {
-				out = append(out, reference{path, value, f.To})
+			if holdsIDs(f) {
+				out = append(out, referenceAt(f, path, value))
 			}
 		case map[string]any:
 			out = append(out, referencesIn(f.Fields, value, path)...)
@@ -78,8 +91,8 @@ func referencesInList(f model.Field, list []any, path string) []reference {
 	var out []reference
 	for i, item := range list {
 		at := path + "/" + strconv.Itoa(i)
-		if id, ok := item.(string); ok && f.Type == model.Reference {
-			out = append(out, reference{at, id, f.To})
+		if id, ok := item.(string); ok && holdsIDs(f) {
+			out = append(out, referenceAt(f, at, id))
 		}
 		if object, ok := item.(map[string]any); ok {
 			out = append(out, referencesIn(f.Fields, object, at)...)
@@ -110,24 +123,77 @@ func (s *Service) checkReferences(ctx context.Context, collection string, stored
 	if len(added) == 0 {
 		return nil
 	}
-	ids := make([]string, len(added))
-	for i, r := range added {
-		ids[i] = r.id
+	invalid := &validation.Error{}
+	if err := s.checkEntries(ctx, added, invalid); err != nil {
+		return err
+	}
+	if err := s.checkFiles(ctx, added, invalid); err != nil {
+		return err
+	}
+	if len(invalid.Fields) > 0 {
+		return fmt.Errorf("%w: %w", ErrInvalid, invalid)
+	}
+	return nil
+}
+
+// checkEntries refuses the references that name no entry the field and the caller allow.
+func (s *Service) checkEntries(ctx context.Context, added []reference, invalid *validation.Error) error {
+	var ids []string
+	for _, r := range added {
+		if r.media == nil {
+			ids = append(ids, r.id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
 	}
 	found, err := s.repo.EntryCollections(ctx, ids)
 	if err != nil {
 		return err
 	}
-	invalid := &validation.Error{}
 	for _, r := range added {
 		target, ok := found[r.id]
-		if !ok || !slices.Contains(r.to, target.Collection) || !readable(ctx, target.Collection, target.AuthorID) {
+		if r.media == nil && (!ok || !slices.Contains(r.to, target.Collection) || !readable(ctx, target.Collection, target.AuthorID)) {
 			invalid.Fields = append(invalid.Fields, validation.FieldError{Path: r.path, Code: "reference",
 				Message: "no such entry in the collections this field points to"})
 		}
 	}
-	if len(invalid.Fields) > 0 {
-		return fmt.Errorf("%w: %w", ErrInvalid, invalid)
+	return nil
+}
+
+// File says what a media field needs to know of a file.
+type File struct{ Image bool }
+
+// Files finds a file of the media library the caller of ctx may read; false when there is none.
+type Files func(ctx context.Context, id string) (File, bool, error)
+
+// SetFiles gives the service the media library that media fields point to (ADR 0049). It is set once,
+// while the server is assembled. Without it, no file can be added to an entry.
+func (s *Service) SetFiles(files Files) { s.files = files }
+
+// checkFiles refuses the media values that name no file the caller may read, or a file of another
+// kind than the field takes.
+func (s *Service) checkFiles(ctx context.Context, added []reference, invalid *validation.Error) error {
+	for _, r := range added {
+		if r.media == nil {
+			continue
+		}
+		var file File
+		found := false
+		if s.files != nil {
+			var err error
+			if file, found, err = s.files(ctx, r.id); err != nil {
+				return err
+			}
+		}
+		switch {
+		case !found:
+			invalid.Fields = append(invalid.Fields, validation.FieldError{Path: r.path, Code: "media",
+				Message: "no such file in the media library"})
+		case r.media.Accept == model.AcceptImage && !file.Image:
+			invalid.Fields = append(invalid.Fields, validation.FieldError{Path: r.path, Code: "media",
+				Message: "this field takes images only"})
+		}
 	}
 	return nil
 }

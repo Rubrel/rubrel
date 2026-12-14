@@ -11,6 +11,7 @@ export const TYPES = [
   "datetime",
   "select",
   "reference",
+  "media",
   "link",
   "color",
   "geolocation",

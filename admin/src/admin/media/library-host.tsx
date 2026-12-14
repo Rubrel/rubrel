@@ -20,11 +20,12 @@ export const upload = async (file: File) => get(await send(file));
 
 // The library in a modal dialog over the editor: the browser keeps the focus in it, Escape closes it,
 // and the focus goes back where it was.
-export function pick(kind: MediaKind): Promise<MediaFile | null> {
+export function pick(kind?: MediaKind): Promise<MediaFile | null> {
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "admin-dialog media-picker";
-    dialog.setAttribute("aria-label", mm(`media.pick.${kind}`));
+    const title = mm(`media.pick.${kind ?? "file"}`);
+    dialog.setAttribute("aria-label", title);
     const before = document.activeElement;
     document.body.append(dialog);
     const root = createRoot(dialog);
@@ -42,7 +43,7 @@ export function pick(kind: MediaKind): Promise<MediaFile | null> {
     root.render(
       <>
         <div className="media-picker-head">
-          <h2>{mm(`media.pick.${kind}`)}</h2>
+          <h2>{title}</h2>
           <button type="button" className="admin-button" onClick={() => dialog.close()}>
             {mm("media.cancel")}
           </button>

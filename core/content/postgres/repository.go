@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/content"
 )
 
@@ -33,6 +34,8 @@ type collectionSettings struct {
 	URLPattern string           `json:"url_pattern,omitempty"`
 	Icon       string           `json:"icon,omitempty"`
 	Sort       content.SortMode `json:"sort"`
+	// Classification marks a collection of terms (F-CONT-06).
+	Classification bool `json:"classification,omitempty"`
 }
 
 const selectCollections = `SELECT handle, name, settings, current_version, created_at, updated_at
@@ -44,8 +47,8 @@ const (
 )
 
 // CreateCollection implements content.Repository.
-func (r *Repository) CreateCollection(ctx context.Context, c content.Collection, schema json.RawMessage) (content.Collection, error) {
-	settings := collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort}
+func (r *Repository) CreateCollection(ctx context.Context, c content.Collection, schema json.RawMessage, grants []content.RoleGrant, ev audit.Event) (content.Collection, error) {
+	settings := collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Classification: c.Classification}
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		var id int64
 		err := tx.QueryRow(ctx, `INSERT INTO schema_definitions (kind, handle, name, settings, current_version)
@@ -54,8 +57,13 @@ func (r *Repository) CreateCollection(ctx context.Context, c content.Collection,
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO schema_revisions (definition_id, version, schema) VALUES ($1, 1, $2)`, id, schema)
-		return err
+		if _, err = tx.Exec(ctx, `INSERT INTO schema_revisions (definition_id, version, schema) VALUES ($1, 1, $2)`, id, schema); err != nil {
+			return err
+		}
+		if err := give(ctx, tx, grants); err != nil {
+			return err
+		}
+		return record(ctx, tx, ev)
 	})
 	return c, translate(err)
 }
@@ -75,18 +83,25 @@ func (r *Repository) Collections(ctx context.Context) ([]content.Collection, err
 }
 
 // UpdateCollection implements content.Repository.
-func (r *Repository) UpdateCollection(ctx context.Context, c content.Collection) (content.Collection, error) {
-	settings := collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort}
-	rows, _ := r.db.Query(ctx, `UPDATE schema_definitions SET name = $2, settings = $3, updated_at = now()
-		WHERE kind = 'collection' AND handle = $1
-		RETURNING handle, name, settings, current_version, created_at, updated_at`, c.Handle, c.Name, settings)
-	updated, err := pgx.CollectExactlyOneRow(rows, scanCollection)
+func (r *Repository) UpdateCollection(ctx context.Context, c content.Collection, ev audit.Event) (content.Collection, error) {
+	settings := collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Classification: c.Classification}
+	var updated content.Collection
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		rows, _ := tx.Query(ctx, `UPDATE schema_definitions SET name = $2, settings = $3, updated_at = now()
+			WHERE kind = 'collection' AND handle = $1
+			RETURNING handle, name, settings, current_version, created_at, updated_at`, c.Handle, c.Name, settings)
+		var err error
+		if updated, err = pgx.CollectExactlyOneRow(rows, scanCollection); err != nil {
+			return err
+		}
+		return record(ctx, tx, ev)
+	})
 	return updated, translate(err)
 }
 
 // DeleteCollection implements content.Repository. Entries in the trash go with the collection: their
 // schema history is deleted, so they could never be restored.
-func (r *Repository) DeleteCollection(ctx context.Context, handle string) error {
+func (r *Repository) DeleteCollection(ctx context.Context, handle string, ev audit.Event) error {
 	return translate(pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		var id int64
 		var live bool
@@ -101,8 +116,13 @@ func (r *Repository) DeleteCollection(ctx context.Context, handle string) error 
 		if _, err := tx.Exec(ctx, `DELETE FROM entries WHERE collection_id = $1`, id); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `DELETE FROM schema_definitions WHERE id = $1`, id)
-		return err
+		if _, err = tx.Exec(ctx, `DELETE FROM schema_definitions WHERE id = $1`, id); err != nil {
+			return err
+		}
+		if err := takeBack(ctx, tx, handle); err != nil {
+			return err
+		}
+		return record(ctx, tx, ev)
 	}))
 }
 
@@ -110,7 +130,7 @@ func scanCollection(row pgx.CollectableRow) (content.Collection, error) {
 	var c content.Collection
 	var s collectionSettings
 	err := row.Scan(&c.Handle, &c.Name, &s, &c.SchemaVersion, &c.CreatedAt, &c.UpdatedAt)
-	c.URLPattern, c.Icon, c.Sort = s.URLPattern, s.Icon, s.Sort
+	c.URLPattern, c.Icon, c.Sort, c.Classification = s.URLPattern, s.Icon, s.Sort, s.Classification
 	return c, err
 }
 

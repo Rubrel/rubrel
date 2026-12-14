@@ -205,6 +205,14 @@
       "Collection": {
         "additionalProperties": false,
         "properties": {
+          "can_create": {
+            "description": "You may create entries in it (single collection only).",
+            "type": "boolean"
+          },
+          "can_delete": {
+            "description": "You may delete its entries, your own at least (single collection only).",
+            "type": "boolean"
+          },
           "can_publish": {
             "description": "You may publish its entries, your own at least (single collection only).",
             "type": "boolean"
@@ -315,6 +323,10 @@
       "CreateCollectionInputBody": {
         "additionalProperties": false,
         "properties": {
+          "classification": {
+            "description": "A collection of terms others point to; default roles read all of it.",
+            "type": "boolean"
+          },
           "handle": {
             "description": "Unique lowercase slug, used in URLs.",
             "type": "string"
@@ -563,6 +575,9 @@
       "Field": {
         "additionalProperties": false,
         "properties": {
+          "accept": {
+            "type": "string"
+          },
           "default": {},
           "fields": {
             "items": {

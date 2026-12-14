@@ -25,6 +25,8 @@ type FakeCollection = {
   schema?: unknown;
   model?: unknown;
   can_publish?: boolean;
+  can_create?: boolean;
+  can_delete?: boolean;
   read_only_fields?: string[];
 };
 
@@ -37,6 +39,8 @@ export const SESSION = {
     manage_settings: true,
     read_users: true,
     read_audit: true,
+    read_media: true,
+    delete_media: true,
   },
 };
 
@@ -45,6 +49,8 @@ export const ARTICLES: FakeCollection = {
   name: "Articles",
   url_pattern: "/articles/{slug}",
   can_publish: true,
+  can_create: true,
+  can_delete: true,
   sort: "date",
   model: {
     blueprints: [
@@ -124,7 +130,7 @@ function session(api: FakeApi, route: Route) {
 function collections(api: FakeApi, route: Route, handle: string | undefined) {
   if (route.request().method() === "POST") {
     const created = route.request().postDataJSON() as FakeCollection;
-    api.collections.push(created);
+    api.collections.push({ ...created, can_create: true, can_delete: true });
     return json(route, created, 201);
   }
   if (!handle) return json(route, { collections: api.collections });

@@ -64,6 +64,8 @@ const en = {
   "type.datetime": "Date and time",
   "type.select": "Choice list",
   "type.reference": "Reference",
+  "type.media": "Media",
+  "setting.images": "Images only",
   "type.link": "Link",
   "type.color": "Colour",
   "type.geolocation": "Location",

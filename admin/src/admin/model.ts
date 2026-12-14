@@ -23,6 +23,8 @@ export type Field = {
   options?: { value: string; label?: string }[];
   multiple?: boolean;
   to?: string[];
+  // "image" limits a media field to images.
+  accept?: string;
   fields?: Field[];
   set?: string;
   schema?: unknown;

@@ -40,6 +40,9 @@ type Collection struct {
 	URLPattern string
 	Icon       string
 	Sort       SortMode
+	// Classification marks a collection of terms that others point to (F-CONT-06): it decides what the
+	// default roles receive on it. Set at creation.
+	Classification bool
 	// SchemaVersion is the current version of the collection's schema, starting at 1.
 	SchemaVersion int
 	CreatedAt     time.Time
@@ -89,14 +92,15 @@ type Expect struct {
 // Repository stores collections, schema revisions and entries. It does not validate: the Service does.
 type Repository interface {
 	// CreateCollection stores a collection with its first schema revision (version 1).
-	CreateCollection(ctx context.Context, c Collection, schema json.RawMessage) (Collection, error)
+	// The default roles receive their grants and the event is recorded in the same transaction.
+	CreateCollection(ctx context.Context, c Collection, schema json.RawMessage, grants []RoleGrant, ev audit.Event) (Collection, error)
 	Collection(ctx context.Context, handle string) (Collection, error)
 	Collections(ctx context.Context) ([]Collection, error)
 	// UpdateCollection stores the name and settings of an existing collection.
-	UpdateCollection(ctx context.Context, c Collection) (Collection, error)
+	UpdateCollection(ctx context.Context, c Collection, ev audit.Event) (Collection, error)
 	// DeleteCollection deletes a collection with its schema history, or returns ErrConflict while it
 	// still has entries.
-	DeleteCollection(ctx context.Context, handle string) error
+	DeleteCollection(ctx context.Context, handle string, ev audit.Event) error
 
 	// LockSchemas keeps schema changes one at a time until the returned function is called.
 	LockSchemas(ctx context.Context) (func(), error)

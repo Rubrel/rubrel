@@ -171,7 +171,7 @@ type memoryRepo struct {
 	lastQuery   EntryQuery
 }
 
-func (m *memoryRepo) CreateCollection(_ context.Context, c Collection, schema json.RawMessage) (Collection, error) {
+func (m *memoryRepo) CreateCollection(_ context.Context, c Collection, schema json.RawMessage, _ []RoleGrant, _ audit.Event) (Collection, error) {
 	c.SchemaVersion = 1
 	m.collections[c.Handle] = c
 	m.revisions[c.Handle] = []SchemaRevision{{Collection: c.Handle, Version: 1, Schema: schema}}
@@ -297,13 +297,13 @@ func (m *memoryRepo) FindEntries(_ context.Context, q EntryQuery) ([]Entry, erro
 	return all[:min(len(all), q.Limit)], nil
 }
 
-func (m *memoryRepo) UpdateCollection(_ context.Context, c Collection) (Collection, error) {
+func (m *memoryRepo) UpdateCollection(_ context.Context, c Collection, _ audit.Event) (Collection, error) {
 	c.SchemaVersion = m.collections[c.Handle].SchemaVersion // the schema changes through revisions only
 	m.collections[c.Handle] = c
 	return c, nil
 }
 
-func (m *memoryRepo) DeleteCollection(_ context.Context, handle string) error {
+func (m *memoryRepo) DeleteCollection(_ context.Context, handle string, _ audit.Event) error {
 	if _, ok := m.collections[handle]; !ok {
 		return ErrNotFound
 	}

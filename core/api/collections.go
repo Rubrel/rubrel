@@ -70,6 +70,8 @@ type Collection struct {
 	Definition    *model.Model    `json:"definition,omitempty" doc:"The model as written, to edit it; for whoever manages the schema (single collection only)."`
 	ReadOnly      []string        `json:"read_only_fields,omitempty" doc:"Fields you may read but not write (single collection only)."`
 	CanPublish    bool            `json:"can_publish,omitempty" doc:"You may publish its entries, your own at least (single collection only)."`
+	CanCreate     bool            `json:"can_create,omitempty" doc:"You may create entries in it (single collection only)."`
+	CanDelete     bool            `json:"can_delete,omitempty" doc:"You may delete its entries, your own at least (single collection only)."`
 	CreatedAt     time.Time       `json:"created_at"`
 	UpdatedAt     time.Time       `json:"updated_at"`
 }
@@ -151,20 +153,22 @@ func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*Co
 	}
 	out.Body.Model = &definition.Fields
 	out.Body.ReadOnly = content.ReadOnlyFields(ctx, handle)
-	out.Body.CanPublish = h.authz.Authorize(ctx, entriesPermission(handle, capability.Publish)) == nil
+	may := func(action capability.Action) bool { return h.authz.Authorize(ctx, entriesPermission(handle, action)) == nil }
+	out.Body.CanPublish, out.Body.CanCreate, out.Body.CanDelete = may(capability.Publish), may(capability.Create), may(capability.Delete)
 	return out, nil
 }
 
 // CreateCollectionInput creates a collection.
 type CreateCollectionInput struct {
 	Body struct {
-		Handle     string          `json:"handle" doc:"Unique lowercase slug, used in URLs."`
-		Name       string          `json:"name"`
-		URLPattern string          `json:"url_pattern,omitempty"`
-		Icon       string          `json:"icon,omitempty"`
-		Sort       string          `json:"sort,omitempty" doc:"date (default), manual or tree."`
-		Schema     json.RawMessage `json:"schema,omitempty" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model."`
-		Model      *model.Model    `json:"model,omitempty" doc:"The fields as a content model, compiled into the schema."`
+		Handle         string          `json:"handle" doc:"Unique lowercase slug, used in URLs."`
+		Name           string          `json:"name"`
+		URLPattern     string          `json:"url_pattern,omitempty"`
+		Icon           string          `json:"icon,omitempty"`
+		Sort           string          `json:"sort,omitempty" doc:"date (default), manual or tree."`
+		Classification bool            `json:"classification,omitempty" doc:"A collection of terms others point to; default roles read all of it."`
+		Schema         json.RawMessage `json:"schema,omitempty" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model."`
+		Model          *model.Model    `json:"model,omitempty" doc:"The fields as a content model, compiled into the schema."`
 	}
 }
 
@@ -174,7 +178,7 @@ func (h *Handlers) CreateCollection(ctx context.Context, in *CreateCollectionInp
 		return nil, err
 	}
 	b := in.Body
-	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort)}
+	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort), Classification: b.Classification}
 	schema := b.Schema
 	if b.Model != nil {
 		compiled, err := h.content.CompileModel(ctx, *b.Model)

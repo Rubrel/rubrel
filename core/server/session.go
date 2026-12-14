@@ -47,6 +47,9 @@ type SessionView struct {
 		ReadAudit    bool `json:"read_audit"`
 		// ManageSettings opens the settings for search engines and agents, and the redirects.
 		ManageSettings bool `json:"manage_settings"`
+		// ReadMedia opens the media library, when the server has one; DeleteMedia removes its files.
+		ReadMedia   bool `json:"read_media"`
+		DeleteMedia bool `json:"delete_media"`
 	} `json:"permissions"`
 }
 
@@ -63,6 +66,10 @@ func (g sessionGate) viewOf(s auth.Session) SessionView {
 	}
 	v.Permissions.ReadUsers, v.Permissions.ReadAudit = everywhere("users"), everywhere("audit")
 	v.Permissions.ManageSettings = s.Principal.Allows(capability.Permission{Resource: "settings", Action: capability.Manage})
+	if g.media {
+		v.Permissions.ReadMedia = s.Principal.Allows(capability.Permission{Resource: "assets", Action: capability.Read})
+		v.Permissions.DeleteMedia = s.Principal.Allows(capability.Permission{Resource: "assets", Action: capability.Delete})
+	}
 	return v
 }
 
@@ -71,11 +78,13 @@ type sessionGate struct {
 	sessions *auth.Sessions
 	origin   *http.CrossOriginProtection
 	theme    string
+	// media says whether the server has a media library.
+	media bool
 	next     http.Handler
 }
 
-func withSessions(next http.Handler, sessions *auth.Sessions, theme string) http.Handler {
-	return sessionGate{sessions: sessions, theme: theme, origin: http.NewCrossOriginProtection(), next: next}
+func withSessions(next http.Handler, sessions *auth.Sessions, theme string, media bool) http.Handler {
+	return sessionGate{sessions: sessions, theme: theme, media: media, origin: http.NewCrossOriginProtection(), next: next}
 }
 
 func (g sessionGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {

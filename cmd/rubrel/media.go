@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/media/imgproxy"
@@ -114,6 +115,7 @@ func attachMedia(ctx context.Context, cfg *server.Config, mc *mediaConfig, db *d
 			slog.Warn("renditions not removed", "asset", id, "error", err)
 		}
 	})
+	contentFiles(cfg.Content, service)
 	uploads, err := tus.NewHandler(tus.Config{
 		Path: server.UploadPath, StagingDir: mc.staging, Authorize: server.UploadAuthorizer(cfg.Authorizer),
 	}, service)
@@ -127,6 +129,21 @@ func attachMedia(ctx context.Context, cfg *server.Config, mc *mediaConfig, db *d
 		stop()
 		_ = store.Close()
 	}, nil
+}
+
+// contentFiles lets the media fields of entries point to the library: a file the caller may not read is
+// as good as absent.
+func contentFiles(entries *content.Service, library *media.Service) {
+	if entries == nil {
+		return
+	}
+	entries.SetFiles(func(ctx context.Context, id string) (content.File, bool, error) {
+		asset, err := library.Asset(ctx, id)
+		if errors.Is(err, media.ErrNotFound) || errors.Is(err, media.ErrForbidden) {
+			return content.File{}, false, nil
+		}
+		return content.File{Image: asset.IsImage()}, err == nil, err
+	})
 }
 
 // sweepUploads removes abandoned uploads at startup and then at every interval.

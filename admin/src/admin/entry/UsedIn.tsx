@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { href } from "../router";
 import { Pending } from "../ui";
-import { m } from "./messages";
+import { m } from "./entry-messages";
 import { countOf, useUsage, type Usage } from "./usage";
 
 // Spec: F-CONT-08: the entries that point to one, in its detail view and before it is deleted.

@@ -3,7 +3,7 @@ import { useLoad } from "../load";
 import type { Field } from "../model";
 import { Labelled, Pending } from "../ui";
 import { Choices } from "./FieldList";
-import { m } from "./messages";
+import { m } from "./entry-messages";
 
 // Spec: F-CONT-08: picking the entries a reference points to, among the collections it names.
 

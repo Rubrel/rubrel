@@ -30,6 +30,8 @@ var (
 // Service is the single entry point to content: it validates every write against the collection's
 // JSON Schema before handing it to the repository.
 type Service struct {
+	// files is the media library of the media fields; nil without one (SetFiles).
+	files   Files
 	repo    Repository
 	cursors cursorSigner
 
@@ -118,7 +120,8 @@ func (s *Service) CreateCollection(ctx context.Context, c Collection, schema jso
 	if _, err := compile(schema); err != nil {
 		return Collection{}, err
 	}
-	created, err := s.repo.CreateCollection(ctx, c, schema)
+	grants := defaultGrants(ctx, c)
+	created, err := s.repo.CreateCollection(ctx, c, schema, grants, collectionEvent(ctx, "collection.create", c.Handle, grants))
 	return created, s.changed(err, Change{Collection: c.Handle})
 }
 
@@ -145,14 +148,16 @@ func (s *Service) UpdateCollection(ctx context.Context, c Collection) (Collectio
 	if err := checkCollection(c); err != nil {
 		return Collection{}, err
 	}
-	updated, err := s.repo.UpdateCollection(ctx, c)
+	c.Classification = stored.Classification // set when the collection is made
+	updated, err := s.repo.UpdateCollection(ctx, c, collectionEvent(ctx, "collection.update", c.Handle, nil))
 	return updated, s.changed(err, Change{Collection: c.Handle})
 }
 
 // DeleteCollection deletes a collection and its schema history. It returns ErrConflict while the
 // collection still has entries, so that deleting a collection never deletes content by surprise.
 func (s *Service) DeleteCollection(ctx context.Context, handle string) error {
-	return s.changed(s.repo.DeleteCollection(ctx, handle), Change{Collection: handle})
+	err := s.repo.DeleteCollection(ctx, handle, collectionEvent(ctx, "collection.delete", handle, nil))
+	return s.changed(err, Change{Collection: handle})
 }
 
 // CreateEntry validates e.Data against the collection's current schema and stores it as a draft.

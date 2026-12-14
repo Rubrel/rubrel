@@ -21,7 +21,7 @@ func newCollection(t *testing.T, repo *Repository, handle string) content.Collec
 	t.Helper()
 	c, err := repo.CreateCollection(t.Context(), content.Collection{
 		Handle: handle, Name: "Name of " + handle, URLPattern: "/" + handle + "/{slug}", Icon: "file-text", Sort: content.SortManual,
-	}, emptySchema)
+	}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"})
 	if err != nil {
 		t.Fatalf("CreateCollection(%q) = %v", handle, err)
 	}
@@ -70,7 +70,7 @@ func TestCollectionsAreStoredWithTheirSettings(t *testing.T) {
 		t.Fatalf("Collections() = %+v, %v; want articles then pages", all, err)
 	}
 
-	_, err = repo.CreateCollection(ctx, content.Collection{Handle: "pages", Name: "Again", Sort: content.SortByDate}, emptySchema)
+	_, err = repo.CreateCollection(ctx, content.Collection{Handle: "pages", Name: "Again", Sort: content.SortByDate}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"})
 	wantErr(t, "duplicate handle", err, content.ErrConflict)
 	_, err = repo.Collection(ctx, "missing")
 	wantErr(t, "unknown collection", err, content.ErrNotFound)
@@ -213,7 +213,7 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 
 	calls := map[string]func() error{
 		"CreateCollection": func() error {
-			_, err := repo.CreateCollection(ctx, content.Collection{Handle: "a"}, emptySchema)
+			_, err := repo.CreateCollection(ctx, content.Collection{Handle: "a"}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"})
 			return err
 		},
 		"Collection":       func() error { _, err := repo.Collection(ctx, "a"); return err },
@@ -232,12 +232,17 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 			_, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev())
 			return err
 		},
-		"Entry":            func() error { _, err := repo.Entry(ctx, e.ID); return err },
-		"FindEntries":      func() error { _, err := repo.FindEntries(ctx, newestFirst("a")); return err },
-		"UpdateCollection": func() error { _, err := repo.UpdateCollection(ctx, content.Collection{Handle: "a"}); return err },
-		"DeleteCollection": func() error { return repo.DeleteCollection(ctx, "a") },
-		"DeleteEntry":      func() error { return repo.DeleteEntry(ctx, e.ID, ev()) },
-		"PublishedEntry":   func() error { _, err := repo.PublishedEntry(ctx, e.ID); return err },
+		"Entry":       func() error { _, err := repo.Entry(ctx, e.ID); return err },
+		"FindEntries": func() error { _, err := repo.FindEntries(ctx, newestFirst("a")); return err },
+		"UpdateCollection": func() error {
+			_, err := repo.UpdateCollection(ctx, content.Collection{Handle: "a"}, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.update"})
+			return err
+		},
+		"DeleteCollection": func() error {
+			return repo.DeleteCollection(ctx, "a", audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.delete"})
+		},
+		"DeleteEntry":    func() error { return repo.DeleteEntry(ctx, e.ID, ev()) },
+		"PublishedEntry": func() error { _, err := repo.PublishedEntry(ctx, e.ID); return err },
 		"ChangeEntry": func() error {
 			_, err := repo.ChangeEntry(ctx, e.ID, func(e content.Entry) (content.Entry, audit.Event, error) { return e, ev(), nil })
 			return err

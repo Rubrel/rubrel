@@ -34,6 +34,7 @@ const NUMBERS: Record<string, [keyof Field, ModelKey][]> = {
     ["max", "setting.max"],
   ],
   repeater: ITEMS,
+  media: ITEMS,
 };
 
 // The types whose default is typed with their own control.
@@ -165,7 +166,7 @@ const number = (value: string) => (value === "" ? undefined : Number(value));
 
 export function Settings(props: Props) {
   const { field, onChange } = props;
-  const choice = field.type === "select" || field.type === "reference";
+  const choice = ["select", "reference", "media"].includes(field.type);
   return (
     <>
       <TextField label={m("setting.help")} value={field.help ?? ""} onValue={(help) => onChange({ help })} />
@@ -181,6 +182,13 @@ export function Settings(props: Props) {
       />
       {field.type === "select" && <Options {...props} />}
       {field.type === "reference" && <Targets {...props} />}
+      {field.type === "media" && (
+        <Check
+          label="setting.images"
+          checked={field.accept === "image"}
+          onChange={(images) => onChange({ accept: images ? "image" : undefined })}
+        />
+      )}
       {choice && (
         <Check
           label="setting.multiple"
@@ -195,15 +203,17 @@ export function Settings(props: Props) {
           onChange={(integer) => onChange({ integer })}
         />
       )}
-      {(NUMBERS[field.type] ?? []).map(([setting, label]) => (
-        <TextField
-          key={setting}
-          type="number"
-          label={m(label)}
-          defaultValue={String(field[setting as keyof DraftField] ?? "")}
-          onValue={(value) => onChange({ [setting]: number(value) })}
-        />
-      ))}
+      {((field.type === "media" && !field.multiple ? undefined : NUMBERS[field.type]) ?? []).map(
+        ([setting, label]) => (
+          <TextField
+            key={setting}
+            type="number"
+            label={m(label)}
+            defaultValue={String(field[setting as keyof DraftField] ?? "")}
+            onValue={(value) => onChange({ [setting]: number(value) })}
+          />
+        ),
+      )}
       {(field.type === "text" || field.type === "textarea") && (
         <TextField
           label={m("setting.pattern")}

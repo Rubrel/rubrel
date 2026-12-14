@@ -142,6 +142,7 @@ func TestUploadingServingAndDeletingAFile(t *testing.T) {
 			t.Errorf("GET %s with a public token = %d %s, want %d", path, status, p.lastRaw, want)
 		}
 	}
+	heldByAField(t, p, id)
 	p.admin(http.MethodDelete, "/assets/"+id, "", http.StatusNoContent)
 	p.page(thumbnail, http.StatusNotFound)
 	if _, err := os.ReadDir(filepath.Join(dir, "renditions", strings.ReplaceAll(id, "-", ""))); err == nil {
@@ -289,4 +290,18 @@ func publicToken(t *testing.T, db *database.Pool, secret string) string {
 		t.Fatal(err)
 	}
 	return public.Reveal()
+}
+
+// Spec: F-CONT-04, F-CONT-08, F-MED-06: a file a media field holds is used, so it is not deleted
+// without saying so.
+func heldByAField(t *testing.T, p *person, id string) {
+	t.Helper()
+	handle := "covers" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	p.admin(http.MethodPost, "/collections", `{"handle": "`+handle+`", "name": "Covers", "model": {"blueprints": [{"key": "default",
+		"fields": [{"key": "cover", "type": "media", "accept": "image"}]}]}}`, http.StatusCreated)
+	entries := "/collections/" + handle + "/entries"
+	p.admin(http.MethodPost, entries, `{"slug": "gone", "data": {"cover": "00000000-0000-0000-0000-000000000000"}}`, http.StatusUnprocessableEntity)
+	entry := p.admin(http.MethodPost, entries, `{"slug": "cover", "data": {"cover": "`+id+`"}}`, http.StatusCreated)
+	p.admin(http.MethodDelete, "/assets/"+id, "", http.StatusConflict)
+	p.admin(http.MethodDelete, entries+"/"+entry["id"].(string), "", http.StatusNoContent)
 }

@@ -33,6 +33,7 @@ const (
 	DateTime    Type = "datetime"
 	Select      Type = "select"
 	Reference   Type = "reference"
+	Media       Type = "media"
 	Link        Type = "link"
 	Color       Type = "color"
 	Geolocation Type = "geolocation"
@@ -43,6 +44,9 @@ const (
 	Custom      Type = "custom"
 	Set         Type = "set"
 )
+
+// AcceptImage is the Accept of a media field that holds images only.
+const AcceptImage = "image"
 
 // BlueprintKey is the reserved property of an entry's data that names its blueprint; an entry without
 // it follows the first one.
@@ -86,10 +90,12 @@ type Field struct {
 	MaxItems  *int     `json:"max_items,omitempty"`
 	// Options are the choices of a select field.
 	Options []Option `json:"options,omitempty"`
-	// Multiple lets a select or a reference hold several values.
+	// Multiple lets a select, a reference or a media field hold several values.
 	Multiple bool `json:"multiple,omitempty"`
 	// To names the collections a reference may point to; several make it polymorphic (F-CONT-08).
 	To []string `json:"to,omitempty"`
+	// Accept limits a media field to "image"; "" takes any file of the media library.
+	Accept string `json:"accept,omitempty"`
 	// Fields are those of a group or of each item of a repeater.
 	Fields []Field `json:"fields,omitempty"`
 	// Set names the field set whose fields take this place.

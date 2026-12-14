@@ -35,6 +35,8 @@ const collection = (handle: string, name: string, list: unknown[]) => ({
   handle,
   name,
   sort: "date",
+  can_create: true,
+  can_delete: true,
   schema_version: 1,
   model: { blueprints: [{ key: "default", fields: list }] },
   definition: { blueprints: [{ key: "default", fields: list }] },

@@ -178,6 +178,8 @@ var builders = map[Type]func(Field) object{
 		return many(f, object{"type": "string", "enum": values})
 	},
 	Reference: func(f Field) object { return many(f, object{"type": "string", "pattern": idPattern}) },
+	// A media value is the ID of a file of the library (ADR 0049), alone or in a list.
+	Media: func(f Field) object { return many(f, object{"type": "string", "pattern": idPattern}) },
 	Link: func(Field) object {
 		return closed([]string{"url"}, object{
 			"url":   object{"type": "string", "pattern": linkPattern, "maxLength": 2048},
@@ -316,6 +318,8 @@ func checkSettings(f Field) error {
 		return invalid("field %q: a choice list needs options", f.Key)
 	case f.Type == Reference && len(f.To) == 0:
 		return invalid("field %q: a reference needs a target collection", f.Key)
+	case f.Accept != "" && (f.Type != Media || f.Accept != AcceptImage):
+		return invalid("field %q: only a media field takes a kind of file, and only %q", f.Key, AcceptImage)
 	case (f.Type == Group || f.Type == Repeater) && len(f.Fields) == 0:
 		return invalid("field %q needs fields of its own", f.Key)
 	}

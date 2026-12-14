@@ -239,7 +239,7 @@ function UsageList({ used }: { used: Used }) {
 }
 
 // Where the file is used, and its deletion: a used file asks twice.
-function Usages({ asset }: { asset: Asset }) {
+function Usages({ asset, canDelete }: { asset: Asset; canDelete: boolean }) {
   const load = useLoad(asset.id, () => usagesOf(asset.id));
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -260,7 +260,7 @@ function Usages({ asset }: { asset: Asset }) {
     <section aria-labelledby="media-usage" className="admin-form">
       <h2 id="media-usage">{mm("media.usage")}</h2>
       {used ? <UsageList used={used} /> : <Pending load={load} />}
-      {used && !confirming && (
+      {canDelete && used && !confirming && (
         <button type="button" className="admin-button" onClick={() => setConfirming(true)}>
           {mm("media.delete")}
         </button>
@@ -285,7 +285,7 @@ function Usages({ asset }: { asset: Asset }) {
   );
 }
 
-export default function AssetDetail({ id }: { id: string }) {
+export default function AssetDetail({ id, canDelete }: { id: string; canDelete: boolean }) {
   const load = useLoad(id, () => getAsset(id));
   const asset = load.data;
   if (!asset) return <Pending load={load} />;
@@ -310,7 +310,7 @@ export default function AssetDetail({ id }: { id: string }) {
           <Crops asset={asset} onSaved={load.set} />
         </>
       )}
-      <Usages asset={asset} />
+      <Usages asset={asset} canDelete={canDelete} />
     </div>
   );
 }

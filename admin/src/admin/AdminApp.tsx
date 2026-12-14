@@ -93,6 +93,33 @@ function ExpiredDialog(props: { onSignedIn: (session: Session) => void; onDiscar
   );
 }
 
+// One navigation: content first, then the site and its people, then oneself. A section the session
+// cannot open is not offered; the server checks every request whatever it says.
+const sections = (may: Session["permissions"]) =>
+  (
+    [
+      [href.collections, "nav.collections", true],
+      [href.media, "nav.media", may.read_media],
+      [href.seo, "nav.seo", may.manage_settings],
+      [href.access("users"), "nav.users", may.read_users],
+      [href.access("audit"), "nav.audit", may.read_audit],
+      [href.access("profile"), "nav.profile", true],
+    ] as const
+  ).filter(([, , shown]) => shown);
+
+// A screen whose code is fetched when it is opened.
+const later = (screen: ReactNode) => (
+  <Suspense fallback={<p role="status">{m("session.loading")}</p>}>{screen}</Suspense>
+);
+
+// The title is here, not in the lazy screen, so that the focus finds it at once.
+const titled = (title: string, screen: ReactNode) => (
+  <>
+    <Heading>{title}</Heading>
+    {later(screen)}
+  </>
+);
+
 function Shell(props: { session: Session; onSignOut: () => void; children: ReactNode }) {
   return (
     <div className="admin-shell">
@@ -107,30 +134,11 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
       <header className="admin-sidebar">
         <span className="admin-brand">rubrel</span>
         <nav aria-label={m("nav.label")}>
-          <a href={href.collections} className="admin-nav-link">
-            {m("nav.collections")}
-          </a>
-          <a href={href.media} className="admin-nav-link">
-            {m("nav.media")}
-          </a>
-          {props.session.permissions.read_users && (
-            <a href={href.access("users")} className="admin-nav-link">
-              {m("nav.users")}
+          {sections(props.session.permissions).map(([to, label]) => (
+            <a key={to} href={to} className="admin-nav-link">
+              {m(label)}
             </a>
-          )}
-          {props.session.permissions.read_audit && (
-            <a href={href.access("audit")} className="admin-nav-link">
-              {m("nav.audit")}
-            </a>
-          )}
-          <a href={href.access("profile")} className="admin-nav-link">
-            {m("nav.profile")}
-          </a>
-          {props.session.permissions.manage_settings && (
-            <a href={href.seo} className="admin-nav-link">
-              {m("nav.seo")}
-            </a>
-          )}
+          ))}
         </nav>
         <div className="admin-user">
           <span>{props.session.user.name}</span>
@@ -147,56 +155,28 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
 }
 
 function Screen({ route, session }: { route: Route; session: Session }) {
-  const manage = session.permissions.manage_schema;
-  if (route.screen === "newCollection" && manage) {
-    return (
-      <>
-        <Heading>{m("collections.new")}</Heading>
-        <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
-          <NewCollection />
-        </Suspense>
-      </>
-    );
-  }
-  if (route.screen === "entries") return <Entries collection={route.collection} canModel={manage} />;
-  if (route.screen === "seo" && session.permissions.manage_settings) {
-    // The title is here, not in the lazy screen, so that the focus finds it at once.
-    return (
-      <>
-        <Heading>{m("nav.seo")}</Heading>
-        <Suspense>
-          <SeoScreen />
-        </Suspense>
-      </>
-    );
-  }
-  if (route.screen === "access") {
-    return (
-      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
-        <Access page={route.page} id={route.id} session={session} />
-      </Suspense>
-    );
-  }
-  if (route.screen === "media") {
-    return (
-      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
-        <MediaScreen id={route.id} />
-      </Suspense>
-    );
-  }
-  if (route.screen === "fieldSets" && manage) {
-    return (
-      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
-        <FieldSets />
-      </Suspense>
-    );
-  }
-  if (route.screen === "fields" && manage) {
-    return (
-      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
-        <FieldEditor key={route.collection} collection={route.collection} />
-      </Suspense>
-    );
+  const may = session.permissions;
+  const manage = may.manage_schema;
+  switch (route.screen) {
+    case "newCollection":
+      if (manage) return titled(m("collections.new"), <NewCollection />);
+      break;
+    case "entries":
+      return <Entries collection={route.collection} canModel={manage} />;
+    case "seo":
+      if (may.manage_settings) return titled(m("nav.seo"), <SeoScreen />);
+      break;
+    case "access":
+      return later(<Access page={route.page} id={route.id} session={session} />);
+    case "media":
+      if (may.read_media) return later(<MediaScreen id={route.id} canDelete={may.delete_media} />);
+      break;
+    case "fieldSets":
+      if (manage) return later(<FieldSets />);
+      break;
+    case "fields":
+      if (manage) return later(<FieldEditor key={route.collection} collection={route.collection} />);
+      break;
   }
   return <Collections canCreate={manage} />;
 }

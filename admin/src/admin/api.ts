@@ -12,6 +12,8 @@ export type Session = {
     manage_schema: boolean;
     manage_styles: boolean;
     manage_settings: boolean;
+    read_media: boolean;
+    delete_media: boolean;
     read_users: boolean;
     read_audit: boolean;
   };
@@ -32,6 +34,8 @@ export type Collection = {
   definition?: Model;
   read_only_fields?: string[];
   can_publish?: boolean;
+  can_create?: boolean;
+  can_delete?: boolean;
 };
 
 export type Entry = {

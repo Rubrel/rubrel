@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { shown, type Field } from "../model";
 import { Labelled } from "../ui";
-import { m } from "./messages";
+import { m } from "./entry-messages";
 import { Reference } from "./Reference";
 import { RichText } from "./RichText";
+
+// The library is fetched with the first field that holds files.
+const MediaField = lazy(() => import("./MediaField"));
 
 // Spec: F-CONT-04, F-CONT-05, ADR-0050: the fields of an entry, drawn from the content model. Each
 // control holds no state of its own: it shows a value and reports the next one, undefined to remove it.
@@ -350,6 +353,11 @@ const BLOCKS: Record<string, (props: OneProps) => React.ReactNode> = {
   ),
   richtext: (p) => <RichText {...p} />,
   reference: (p) => <Reference {...p} />,
+  media: (p) => (
+    <Suspense fallback={<p role="status">{m("field.loading")}</p>}>
+      <MediaField {...p} />
+    </Suspense>
+  ),
 };
 
 // Fields this screen cannot edit: a second block document, and what a hand-written schema describes.

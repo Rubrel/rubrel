@@ -16,7 +16,7 @@ func TestRepositoryStoresRevisionsAndPublishedCopies(t *testing.T) {
 	db := testDB(t)
 	repo := NewRepository(db)
 	ctx := t.Context()
-	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "a", Name: "A"}, emptySchema); err != nil {
+	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "a", Name: "A"}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"}); err != nil {
 		t.Fatal(err)
 	}
 	e := newEntry(t, repo, "a", "one")
@@ -44,7 +44,7 @@ func TestRepositoryStoresRevisionsAndPublishedCopies(t *testing.T) {
 
 	storeAutosaveAndDue(t, repo, e.ID, now, online)
 	var lines int
-	if err := db.QueryRow(ctx, `SELECT count(*) FROM audit_log`).Scan(&lines); err != nil || lines != 6 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM audit_log WHERE action NOT LIKE 'collection.%'`).Scan(&lines); err != nil || lines != 6 {
 		t.Fatalf("%d audit lines, %v; want one per write and one for the autosave", lines, err)
 	}
 }

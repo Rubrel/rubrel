@@ -82,6 +82,7 @@ export default function NewCollection() {
       url_pattern: form.url,
       icon: form.icon,
       sort: form.sort,
+      classification: form.kind !== "content",
       model: modelFor(form.kind, form.handle),
     }).then(
       (created) => go(href.entries(created.handle)),

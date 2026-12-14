@@ -87,7 +87,7 @@ func Handler(cfg Config) http.Handler {
 		routes = cfg.Authenticate(routes)
 	}
 	if cfg.Sessions != nil {
-		routes = withSessions(routes, cfg.Sessions, cfg.Theme) // ahead of the token middleware
+		routes = withSessions(routes, cfg.Sessions, cfg.Theme, cfg.Media != nil) // ahead of the token middleware
 	}
 	if cfg.Accounts != nil {
 		routes = withPrefix(routes, accountshttp.PublicPrefix, cfg.Accounts) // signing in: ahead of the sessions

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useId, useRef, useState } from "react";
 import type { Field } from "../model";
-import { m } from "./messages";
+import { m } from "./entry-messages";
 
 const RichField = lazy(() => import("../../editor/rich-field"));
 

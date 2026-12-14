@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { entryPath, request } from "../api";
 import { Pending, Problems } from "../ui";
-import { m } from "./messages";
+import { m } from "./entry-messages";
 import { countOf, useUsage } from "./usage";
 import { Referrers } from "./UsedIn";
 
