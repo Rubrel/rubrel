@@ -62,3 +62,13 @@ test("a spacer never shows its token, in the canvas or the list view", async ({ 
   await page.getByRole("button", { name: "Document overview" }).click();
   await expect(page.getByRole("treeitem", { name: /Spacer/ })).not.toContainText("space-");
 });
+
+test("in a dark admin, the add button over the page keeps the page's colours", async ({ page }) => {
+  await page.goto("/?demo=empty");
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  await editor(page).click();
+  await page.keyboard.type("Words");
+  await editor(page).locator("p").click();
+  // The light theme's cinnabar (3:1 and more on its paper), not the dark admin's lighter one.
+  await expect(page.locator(".rubrel-add-below > span")).toHaveCSS("background-color", "rgb(184, 54, 26)");
+});
