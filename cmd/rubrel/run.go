@@ -100,16 +100,26 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	attachSessions(&cfg, db)
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
-	if err := attachMCP(&cfg, getenv, db, pages, open); err != nil {
+	closeSite := func() {
 		if pages.close != nil {
 			pages.close()
 		}
+	}
+	library, err := readMediaConfig(getenv)
+	closeMedia := func() {}
+	if err == nil {
+		closeMedia, err = attachMedia(ctx, &cfg, library, db, cache)
+	}
+	if err == nil {
+		err = attachMCP(&cfg, getenv, db, pages, open)
+	}
+	if err != nil {
+		closeSite()
 		return server.Config{}, nil, err
 	}
 	return cfg, func() {
-		if pages.close != nil {
-			pages.close()
-		}
+		closeMedia()
+		closeSite()
 	}, nil
 }
 

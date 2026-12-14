@@ -54,6 +54,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0046 | [Admin sign-in with a token-backed session, and how the admin is built](0046-admin-sessions-and-admin-app.md) | Proposed |
 | 0047 | [A theme declares the stylesheets and fonts of its pages](0047-theme-stylesheets-and-fonts.md) | Proposed |
 | 0048 | [Editor panels: block icons from the schema, shared list, controls of the inspector](0048-editor-panels-icons-and-controls.md) | Proposed |
+| 0049 | [Media library: uploads, renditions and serving](0049-media-library-uploads-renditions-and-serving.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

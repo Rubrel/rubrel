@@ -110,3 +110,11 @@ func (s *LocalStorage) Delete(_ context.Context, key string) error {
 	}
 	return nil
 }
+
+// DeleteAll removes every file under the directory prefix, which has the shape of a key.
+func (s *LocalStorage) DeleteAll(_ context.Context, prefix string) error {
+	if err := checkKey(prefix); err != nil {
+		return err
+	}
+	return s.root.RemoveAll(prefix)
+}

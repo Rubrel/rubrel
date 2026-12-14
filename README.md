@@ -92,6 +92,25 @@ token. Safari refuses the
 `Secure` session cookie over plain HTTP, ADR 0046). The demo editor still runs with no server:
 `cd admin && npm run build && npx vite preview`.
 
+### Media library
+
+The media library (F-MED-01, [ADR 0049](docs/adr/0049-media-library-uploads-renditions-and-serving.md)) is on when
+`RUBREL_MEDIA_DIR` names a directory the server may write to. Nothing else is needed in development: images are
+resized by the server itself (JPEG or PNG, no WebP or AVIF, GIF animations show their first frame).
+
+```bash
+RUBREL_MEDIA_DIR=$PWD/var/media RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 ./bin/rubrel
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `RUBREL_MEDIA_DIR` | Where uploads and renditions are kept. Unset, there is no media library. Back it up with the database. |
+| `RUBREL_MEDIA_MAX_SIZE` | Largest upload in bytes (default 2147483648). |
+| `RUBREL_MEDIA_URL` | Separate origin for public media, pointing at this server or a CDN in front of it (recommended in production). |
+| `RUBREL_IMGPROXY_URL`, `_KEY`, `_SALT`, `_SOURCE` | imgproxy, for WebP and AVIF. `_SOURCE=local:///` with `IMGPROXY_LOCAL_FILESYSTEM_ROOT` set to `RUBREL_MEDIA_DIR`; `_KEY` and `_SALT` are imgproxy's own hex values. |
+
+Media addresses are public to whoever holds them: they cannot be guessed, but do not upload confidential files.
+
 | Location | Role |
 | --- | --- |
 | `harness/` | Harness thresholds and allowlists (protected zone: tighten yes, loosen never without Olivier) |
