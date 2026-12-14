@@ -51,7 +51,14 @@ func (b *sqlBuilder) param(v any) string {
 // findEntries compiles a query to SQL.
 func findEntries(q content.EntryQuery) (string, []any) {
 	b := &sqlBuilder{}
-	b.write(selectEntries, ` AND d.kind = 'collection' AND d.handle = `, b.param(q.Collection))
+	selectFrom := selectEntries
+	if q.Published {
+		selectFrom = selectPublished
+	}
+	b.write(selectFrom, ` AND d.kind = 'collection' AND d.handle = `, b.param(q.Collection))
+	if q.AuthorID != "" {
+		b.write(` AND e.author_id = `, b.param(q.AuthorID))
+	}
 	if q.Locale != "" {
 		b.write(` AND e.locale = `, b.param(q.Locale))
 	}

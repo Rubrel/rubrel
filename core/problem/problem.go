@@ -153,6 +153,8 @@ func From(err error) *Problem {
 		return New(ValidationFailed, "The JSON Schema is invalid.").With(InvalidField{Pointer: "/schema", Code: "invalid_schema", Detail: err.Error()})
 	case errors.Is(err, content.ErrInvalid):
 		return New(ValidationFailed, after(err, content.ErrInvalid))
+	case errors.Is(err, content.ErrForbidden):
+		return New(Forbidden, "")
 	case errors.Is(err, content.ErrNotFound):
 		return New(NotFound, "")
 	case errors.Is(err, content.ErrConflict):
