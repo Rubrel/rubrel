@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { ApiError, onSessionEnd, request, setCsrf, type Session } from "./api";
-import { Collections, NewCollection } from "./Collections";
+import { Collections } from "./Collections";
 import { Entries } from "./Entries";
 import { m } from "./messages";
 import { go, href, mayLeave, useRoute, type Route } from "./router";
@@ -16,6 +16,7 @@ const FieldSets = lazy(() => import("./modelling/FieldSets"));
 const MediaScreen = lazy(() => import("./media/MediaScreen"));
 const Access = lazy(() => import("./access/Access"));
 const SeoScreen = lazy(() => import("./SeoScreen"));
+const NewCollection = lazy(() => import("./NewCollection"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -147,7 +148,16 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
 
 function Screen({ route, session }: { route: Route; session: Session }) {
   const manage = session.permissions.manage_schema;
-  if (route.screen === "newCollection" && manage) return <NewCollection />;
+  if (route.screen === "newCollection" && manage) {
+    return (
+      <>
+        <Heading>{m("collections.new")}</Heading>
+        <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+          <NewCollection />
+        </Suspense>
+      </>
+    );
+  }
   if (route.screen === "entries") return <Entries collection={route.collection} canModel={manage} />;
   if (route.screen === "seo" && session.permissions.manage_settings) {
     // The title is here, not in the lazy screen, so that the focus finds it at once.

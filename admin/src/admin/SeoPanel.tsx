@@ -1,6 +1,7 @@
 import { useState } from "react";
 import schema from "../../../core/content/seo.schema.json";
-import { fieldOf, SchemaControl } from "./SchemaControl";
+import { fieldOf } from "./scalar";
+import { SchemaControl } from "./SchemaControl";
 
 // Spec: F-SEO-01, ADR-0051: what search engines and shared links show of an entry. The fields, their
 // words and their limits are the core's JSON Schema, which the server validates with.

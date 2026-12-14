@@ -93,7 +93,7 @@ test("an entry is filled with the fields of its model", async ({ page }) => {
   await page.getByLabel("Level").selectOption("intro");
   await page.getByRole("checkbox", { name: "go" }).check();
   await page.getByLabel("Speaker").selectOption({ label: "Ada" });
-  await page.getByLabel("Address").fill("https://example.com");
+  await page.getByLabel("Address", { exact: true }).fill("https://example.com");
   await page.getByLabel("Latitude").fill("48");
   await page.getByLabel("Longitude").fill("-1");
   await page.getByLabel("Email").fill("a@example.com");

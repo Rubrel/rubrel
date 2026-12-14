@@ -10,6 +10,11 @@
     "limit": "6 kB"
   },
   {
+    "name": "Admin new collection form (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/NewCollection-*.js",
+    "limit": "1.5 kB"
+  },
+  {
     "name": "Admin entry editor: fields, autosave, preview link (lazy, fetched when an entry opens, brotli)",
     "path": "dist/assets/EntryEditor-*.js",
     "limit": "2.5 kB"
