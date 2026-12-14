@@ -12,7 +12,6 @@ export const en = {
   "signIn.token": "API token",
   "signIn.help":
     "It is not kept by the browser. The first one comes from “rubrel admin <email>” on the server.",
-  "signIn.code": "I have a sign-in code",
   "signIn.submit": "Sign in",
   "signIn.refused": "This token does not open the admin. Check it and try again.",
   "signIn.limited": "Too many failed sign-ins. Try again later.",

@@ -136,11 +136,58 @@ test("the log is filtered and read further", async ({ page }) => {
 
 test("a sign-in code opens the admin and gives a token to keep", async ({ page }) => {
   await open(page, "", false);
-  await page.getByRole("button", { name: "I have a sign-in code" }).click();
-  await page.getByLabel("Sign-in code").fill("rbi_code");
+  await page.getByRole("button", { name: "I have a sign-in or recovery code" }).click();
+  await page.getByLabel("Sign-in or recovery code").fill("rbi_code");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Your new token" });
   await expect(dialog).toContainText("good-token");
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("heading", { name: "Collections" })).toBeVisible();
+});
+
+// Chromium's virtual authenticator stands for a device with a screen lock.
+async function authenticator(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+    },
+  });
+}
+
+test("a passkey is added, then confirms who you are and signs in", async ({ page }) => {
+  await authenticator(page);
+  const access = await open(page, "#/profile");
+  await page.getByRole("form", { name: "New passkey" }).getByLabel("Name").fill("Phone");
+  await page.getByRole("button", { name: "Add a passkey" }).click();
+  const codes = page.getByRole("dialog", { name: "Recovery codes" });
+  await expect(codes).toContainText("rbi_second");
+  await noSeriousViolation(page);
+  await codes.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("rbi_second")).toHaveCount(0);
+
+  access.stale = true;
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Remove the passkey Laptop key" }).click();
+  await page.getByRole("button", { name: "Use a passkey" }).click();
+  await expect
+    .poll(() => access.writes.map((w) => w.route))
+    .toEqual(["POST passkeys", "POST reauth/passkey", "DELETE users/me/passkeys/p1"]);
+  expect(access.writes[0]?.body).toMatchObject({
+    ceremony: "handle",
+    name: "Phone",
+    credential: { type: "public-key" },
+  });
+
+  await fakeApi(page, { signedIn: false });
+  const after = await fakeAccess(page);
+  await page.reload();
+  await noSeriousViolation(page);
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+  await expect.poll(() => after.writes.map((w) => w.route)).toEqual(["POST passkey"]);
 });

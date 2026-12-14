@@ -385,9 +385,19 @@
     "limit": "1.4 kB"
   },
   {
-    "name": "Admin sign-in with a code (lazy, fetched when asked, brotli)",
-    "path": "dist/assets/RedeemCode-*.js",
-    "limit": "0.65 kB"
+    "name": "Admin sign-in by passkey or code (lazy, brotli)",
+    "path": "dist/assets/SignInMore-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin passkey ceremonies (lazy, brotli)",
+    "path": "dist/assets/passkey-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin passkeys, recovery codes and sessions (lazy, brotli)",
+    "path": "dist/assets/Credentials-*.js",
+    "limit": "1.35 kB"
   },
   {
     "name": "Admin CSS (brotli)",

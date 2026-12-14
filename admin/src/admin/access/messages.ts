@@ -3,6 +3,9 @@ import { format, type Values } from "../../i18n";
 // Accounts, roles, credentials and the audit log (F-USR-01, F-USR-03, ADR 0052): a catalog of its own,
 // loaded with these screens. English by default (ADR 0036).
 export const en = {
+  "signIn.passkey": "Sign in with a passkey",
+  "signIn.code": "I have a sign-in or recovery code",
+  "code.label": "Sign-in or recovery code",
   "code.submit": "Sign in with the code",
   "code.keep": "Keep it: you need it to sign in again. It is not shown a second time.",
   "users.title": "Users",
@@ -77,6 +80,22 @@ export const en = {
   "sessions.endOthers": "End all other sessions",
   "sessions.endAll": "End all sessions",
   "sessions.unknown": "Unknown",
+  "passkeys.title": "Passkeys",
+  "passkeys.empty": "No passkey.",
+  "passkeys.new": "New passkey",
+  "passkeys.name.help": "Something that says which device holds it.",
+  "passkeys.add": "Add a passkey",
+  "passkeys.off": "Passkeys are not set up on this server.",
+  "passkeys.used": "Last used {date}",
+  "passkeys.unused": "Never used",
+  "passkeys.remove": "Remove",
+  "passkeys.remove.label": "Remove the passkey {name}",
+  "passkeys.remove.confirm":
+    "Remove the passkey {name}? The sessions it opened end. If you signed in with it, you are signed out.",
+  "codes.title": "Recovery codes",
+  "codes.help":
+    "Keep them somewhere safe: each signs you in once if you lose your passkeys. They are not shown again.",
+  "codes.renew": "New recovery codes",
   "roles.title": "Roles",
   "roles.new": "New role",
   "roles.accounts": "Accounts",
@@ -145,6 +164,7 @@ export const en = {
   "reauth.help": "Enter one of your tokens without restrictions to carry on.",
   "reauth.token": "API token",
   "reauth.submit": "Confirm",
+  "reauth.passkey": "Use a passkey",
 };
 
 export type AccessKey = keyof typeof en;

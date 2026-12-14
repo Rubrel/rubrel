@@ -2,7 +2,7 @@ import { useLoad } from "../load";
 import { Heading, Pending } from "../ui";
 import { dateTime, getUser } from "./api";
 import { m } from "./messages";
-import { Sessions } from "./Sessions";
+import { SignInCredentials } from "./SignInCredentials";
 import { Tokens } from "./Tokens";
 import { NameForm } from "./UserScreen";
 
@@ -18,7 +18,7 @@ export default function ProfileScreen() {
           <p className="admin-data">{me.data.email}</p>
           <p>
             {me.data.roles.length
-              ? m("profile.roles", { roles: me.data.roles.join(", ") })
+              ? m("profile.roles", { roles: me.data.roles.join(", ").replaceAll("_", " ") })
               : m("profile.noRoles")}
           </p>
           {me.data.invited_until && (
@@ -26,7 +26,7 @@ export default function ProfileScreen() {
           )}
           <NameForm user={me.data} onSaved={() => void getUser("me").then(me.set)} />
           <Tokens user="me" own />
-          <Sessions user="me" own />
+          <SignInCredentials user="me" own />
         </>
       )}
     </>

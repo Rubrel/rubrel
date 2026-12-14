@@ -3,7 +3,7 @@ import { ApiError, request, type Session } from "./api";
 import { m, type AdminKey } from "./messages";
 import { TextField } from "./ui";
 
-const RedeemCode = lazy(() => import("./RedeemCode"));
+const SignInMore = lazy(() => import("./SignInMore"));
 
 const FAILURES: Record<number, AdminKey> = { 401: "signIn.refused", 429: "signIn.limited" };
 
@@ -29,19 +29,12 @@ function failureOf(error: unknown): string {
 type Props = { onSignedIn: (session: Session) => void };
 
 export function SignInForm({ onSignedIn }: Props) {
-  const [withCode, setWithCode] = useState(false);
   return (
     <>
       <TokenSignIn onSignedIn={onSignedIn} />
-      {withCode ? (
-        <Suspense fallback={null}>
-          <RedeemCode onSignedIn={onSignedIn} />
-        </Suspense>
-      ) : (
-        <button type="button" className="admin-button" onClick={() => setWithCode(true)}>
-          {m("signIn.code")}
-        </button>
-      )}
+      <Suspense fallback={null}>
+        <SignInMore onSignedIn={onSignedIn} />
+      </Suspense>
     </>
   );
 }

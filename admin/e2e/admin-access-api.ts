@@ -82,11 +82,14 @@ function auditPage(query: URLSearchParams) {
   return { lines: [line(3, "accounts.disable", "refused"), line(2, "roles.assign", "")], next: 2 };
 }
 
+const PASSKEYS = [{ id: "p1", name: "Laptop key", created_at: AT, last_used_at: null }];
+
 function read(data: State, url: URL, [root, id, sub]: string[]) {
   if (root === "audit") return auditPage(url.searchParams);
   if (root === "roles") return { roles: data.roles };
   if (sub === "tokens") return { tokens: data.tokens };
   if (sub === "sessions") return { sessions: data.sessions };
+  if (sub === "passkeys") return { passkeys: PASSKEYS };
   if (!id) return { users: data.users };
   return data.users.find((u) => u.id === (id === "me" ? "u1" : id));
 }
@@ -102,11 +105,41 @@ function write(data: State, method: string, [root, id, sub]: string[]) {
   return undefined;
 }
 
+// The options a real authenticator accepts; what it answers is not verified here.
+const CHALLENGE = "c2VydmVyLWNoYWxsZW5nZS1ieXRlcw";
+
+const CREATION = {
+  rp: { name: "Rubrel", id: "localhost" },
+  user: { id: "dTE", name: "ada@example.com", displayName: "Ada" },
+  challenge: CHALLENGE,
+  pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+  authenticatorSelection: { residentKey: "required", userVerification: "required" },
+};
+
+const REQUEST = { challenge: CHALLENGE, rpId: "localhost", userVerification: "required" };
+
+function passkeys(api: FakeAccess, route: Route, path: string) {
+  const request = route.request();
+  if (path.endsWith("options")) {
+    const options = path.startsWith("passkeys") ? CREATION : REQUEST;
+    return route.fulfill({ json: { ceremony: "handle", options } });
+  }
+  api.writes.push({ route: `${request.method()} ${path}`, body: request.postDataJSON() });
+  if (path === "reauth/passkey") api.stale = false;
+  if (path === "passkeys") return route.fulfill({ json: { recovery_codes: ["rbi_first", "rbi_second"] } });
+  return route.fulfill({ status: 204 });
+}
+
 function answer(api: FakeAccess, data: State, route: Route) {
   const request = route.request();
   const method = request.method();
   const url = new URL(request.url());
   const path = url.pathname.split("/").slice(4);
+  if (url.pathname.endsWith("/auth/methods")) return route.fulfill({ json: { passkeys: true } });
+  // The ceremonies; removing a passkey is an ordinary write.
+  if (/^(passkeys?|reauth\/passkey)(\/|$)/.test(path.join("/")) && method === "POST") {
+    return passkeys(api, route, path.join("/"));
+  }
   if (url.pathname.endsWith("/auth/invitation")) {
     return route.fulfill({ json: { token: "good-token" } });
   }

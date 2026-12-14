@@ -9,7 +9,7 @@ import { m } from "./messages";
 import { useAction } from "./Reauth";
 import { RoleChoices } from "./RoleChoices";
 import { SecretDialog } from "./Secret";
-import { Sessions } from "./Sessions";
+import { SignInCredentials } from "./SignInCredentials";
 import { Tokens } from "./Tokens";
 
 export function NameForm({ user, onSaved }: { user: Account; onSaved: () => void }) {
@@ -143,7 +143,7 @@ export default function UserScreen({ id, self }: { id: string; self: string }) {
             </>
           )}
           <Tokens key={`t${version}`} user={id} agent={user.data.agent} own={id === self} />
-          {!user.data.agent && <Sessions key={`s${version}`} user={id} own={id === self} />}
+          {!user.data.agent && <SignInCredentials key={`s${version}`} user={id} own={id === self} />}
         </>
       )}
     </>
