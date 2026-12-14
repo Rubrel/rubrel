@@ -72,12 +72,14 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	if err != nil {
 		return site{}, err
 	}
-	builder, err := themeBuilder(dir, manifest, contentReader)
+	// A style file with a mistake, or a declared file that cannot be served, stops the server before it
+	// listens, whatever the engine: the error names the file (ADR 0043, ADR 0047).
+	themeStyles, assets, err := themeFiles(dir, manifest)
 	if err != nil {
 		return site{}, err
 	}
-	pages := &render.Site{Builder: builder, Mode: render.Public, Markdown: writer, Cache: cache}
-	out := site{handler: pages, close: func() {}, styles: builder.Styles}
+	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest, Styles: themeStyles}, Mode: render.Public, Markdown: writer, Cache: cache}
+	out := site{handler: pages, close: func() {}, styles: themeStyles}
 	switch {
 	case override == "debug" && development:
 		pages.Engine, pages.Mode = debug.Engine{}, render.Preview
@@ -104,6 +106,7 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	default:
 		return site{}, fmt.Errorf("theme %s: has the unknown engine %q", manifest.Name, manifest.Engine)
 	}
+	pages.Builder.Assets = assets
 	out.previewer = &render.Previewer{Builder: pages.Builder}
 	if pages.Engine != nil {
 		// The preview renders drafts: its own site in preview mode, with no cache, on the same engine.
@@ -112,19 +115,14 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	return out, nil
 }
 
-// themeBuilder reads what the theme's pages are built with. A style file with a mistake, or a declared
-// file that cannot be served, stops the server before it listens, whatever the engine: the error names
-// the file (ADR 0043, ADR 0047).
-func themeBuilder(dir string, manifest *render.Manifest, contentReader render.Content) (*render.Builder, error) {
+// themeFiles reads the theme's style file and its declared stylesheets and fonts.
+func themeFiles(dir string, manifest *render.Manifest) (*render.Styles, *render.Assets, error) {
 	themeStyles, err := render.LoadStyles(os.DirFS(dir), manifest)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	assets, err := themeAssets(dir, manifest)
-	if err != nil {
-		return nil, err
-	}
-	return &render.Builder{Content: contentReader, Manifest: manifest, Styles: themeStyles, Assets: assets}, nil
+	return themeStyles, assets, err
 }
 
 // themeAssets reads the stylesheets and fonts the theme declares (ADR 0047). The folder is opened as
