@@ -34,7 +34,7 @@ func TestRepositoryStoresRevisionsAndPublishedCopies(t *testing.T) {
 		t.Fatalf("ChangeEntry() = %+v, %v", got.Publication, err)
 	}
 	e.Data = json.RawMessage(`{"title": "two"}`)
-	if e, err = repo.UpdateEntry(ctx, e, content.RevisionUpdate, ev()); err != nil || e.Revision != 2 {
+	if e, err = repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev()); err != nil || e.Revision != 2 {
 		t.Fatalf("UpdateEntry() = %+v, %v", e, err)
 	}
 	published, err := repo.PublishedEntry(ctx, e.ID)

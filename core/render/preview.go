@@ -3,6 +3,7 @@ package render
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -66,6 +67,7 @@ func (p *PreviewHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.Site.writeError(w, r, http.StatusConflict, errPreviewStale)
 		return
 	}
+	entry.Data = content.WithoutFields(entry.Data, p.hidden(claims, entry.Data))
 	built, err := p.Site.Builder.ForEntry(r.Context(), entry, nonce)
 	if err != nil {
 		p.Site.fail(w, r, err)
@@ -101,7 +103,7 @@ type Previewer struct {
 // /preview/<token>; for a headless theme it is the theme's preview URL template, filled in with the
 // token and the entry's path.
 func (p *Previewer) Link(ctx context.Context, e content.Entry) (Link, error) {
-	token, expires := p.Signer.Sign(e.Collection, e.ID, e.UpdatedAt)
+	token, expires := p.Signer.Sign(e.Collection, e.ID, e.UpdatedAt, content.HiddenFields(ctx, e.Collection)...)
 	link := Link{Token: token, URL: PreviewPrefix + token, ExpiresAt: expires}
 	if p.Builder.Manifest.Engine != EngineHeadless {
 		return link, nil
@@ -117,4 +119,20 @@ func (p *Previewer) Link(ctx context.Context, e content.Entry) (Link, error) {
 // PreviewURL fills a headless theme's preview URL template: {token} and {path} are query-escaped.
 func (m *Manifest) PreviewURL(token, path string) string {
 	return strings.NewReplacer("{token}", url.QueryEscape(token), "{path}", url.QueryEscape(path)).Replace(m.Preview)
+}
+
+// hidden names the fields of data the token leaves out.
+func (p *PreviewHandler) hidden(claims preview.Claims, data json.RawMessage) []string {
+	var fields map[string]json.RawMessage
+	_ = json.Unmarshal(data, &fields) // data that is not an object is dropped whole by WithoutFields
+	var names []string
+	for name := range fields {
+		if p.Signer.Hides(claims, name) {
+			names = append(names, name)
+		}
+	}
+	if fields == nil && len(claims.Hidden) > 0 {
+		names = []string{""}
+	}
+	return names
 }

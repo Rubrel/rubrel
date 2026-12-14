@@ -335,6 +335,24 @@ func TestAScheduleThatCannotBeAppliedIsDroppedAndDoesNotBlockOthers(t *testing.T
 	}
 }
 
+// ADR 0012: a scheduled revision goes online at its own slug, which caches must forget.
+func TestAScheduledPublicationPurgesThePublishedSlug(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	e := f.create(ctx, "approved", "A")
+	f.must(f.service.Schedule(ctx, "news", e.ID, content.Transition{PublishAt: f.now.Add(time.Minute)}))
+	if _, err := f.service.UpdateEntry(ctx, content.Entry{Collection: "news", ID: e.ID, Slug: "renamed", Data: doc("B")}); err != nil {
+		t.Fatal(err)
+	}
+	f.now, f.changes = f.now.Add(time.Hour), nil
+	if n, err := f.service.RunDue(ctx); n != 1 || err != nil {
+		t.Fatalf("RunDue() = %d, %v", n, err)
+	}
+	if len(f.changes) != 1 || f.changes[0].Slug != "approved" {
+		t.Fatalf("changes %+v, want the published slug", f.changes)
+	}
+}
+
 func TestTheSchedulerRunsUntilStopped(t *testing.T) {
 	f := newFlow(t)
 	ctx := t.Context()
@@ -406,11 +424,15 @@ func restoreAndList(f *flow, ctx context.Context, e content.Entry) {
 	t := f.t
 	t.Helper()
 	f.now = f.now.Add(time.Minute)
-	restored := f.must(f.service.Restore(ctx, "news", e.ID, 1))
+	refused := errors.New("refused by the guard")
+	if _, err := f.service.Restore(ctx, "news", e.ID, 1, func(context.Context, json.RawMessage, json.RawMessage) error { return refused }); !errors.Is(err, refused) {
+		t.Fatalf("Restore() past its guard = %v", err)
+	}
+	restored := f.must(f.service.Restore(ctx, "news", e.ID, 1, nil))
 	if restored.Revision != 3 || restored.Slug != "a" || title(restored.Data) != "One" || f.online(e.ID) != "One" {
 		t.Fatalf("restored = %+v", restored)
 	}
-	if _, err := f.service.Restore(ctx, "news", e.ID, 9); !errors.Is(err, content.ErrNotFound) {
+	if _, err := f.service.Restore(ctx, "news", e.ID, 9, nil); !errors.Is(err, content.ErrNotFound) {
 		t.Errorf("Restore(9) = %v", err)
 	}
 	all, more, err := f.service.Revisions(ctx, "news", e.ID, 0, 2)
@@ -445,7 +467,7 @@ func TestARevisionMustFitWhatItIsUsedFor(t *testing.T) {
 	if _, err := f.service.ReviseSchema(ctx, "news", 1, json.RawMessage(`{"type": "object", "required": ["summary"]}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.service.Restore(ctx, "news", e.ID, 1); !errors.Is(err, content.ErrInvalid) {
+	if _, err := f.service.Restore(ctx, "news", e.ID, 1, nil); !errors.Is(err, content.ErrInvalid) {
 		t.Errorf("Restore() against a newer schema = %v, want ErrInvalid", err)
 	}
 }
@@ -639,6 +661,14 @@ func TestAPublicTokenSeesPublishedContentOnly(t *testing.T) {
 	page, err = f.service.Entries(public, "news", content.QueryParams{Filter: `{"title": {"contains": "draft"}}`})
 	if err != nil || len(page.Entries) != 0 {
 		t.Fatalf("a filter reaches the working copy: %+v, %v", page.Entries, err)
+	}
+	for name, query := range map[string]content.QueryParams{
+		"status filter": {Filter: `{"status": "draft"}`},
+		"draft by slug": {Filter: `{"slug": "b"}`},
+	} {
+		if page, err := f.service.Entries(public, "news", query); err != nil || len(page.Entries) != 0 {
+			t.Errorf("public %s = %+v, %v", name, page.Entries, err)
+		}
 	}
 	got, err := f.service.Entry(public, "news", live.ID)
 	if err != nil || title(got.Data) != "Online" || got.Status != content.Published {

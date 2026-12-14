@@ -60,6 +60,7 @@ type Collection struct {
 	Sort          string          `json:"sort" doc:"date, manual or tree."`
 	SchemaVersion int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
 	Schema        json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
+	ReadOnly      []string        `json:"read_only_fields,omitempty" doc:"Fields you may read but not write (single collection only)."`
 	CreatedAt     time.Time       `json:"created_at"`
 	UpdatedAt     time.Time       `json:"updated_at"`
 }
@@ -126,7 +127,13 @@ func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*Co
 		return nil, Problem(ctx, err)
 	}
 	out := &CollectionOutput{Body: collectionOf(c)}
+	// Hidden fields do not exist for the caller (ADR 0013). Whoever manages the schema gets all of it:
+	// a redacted one, sent back, would drop them.
 	out.Body.Schema = rev.Schema
+	if h.authz.Authorize(ctx, manageSchema) != nil {
+		out.Body.Schema = content.VisibleSchema(ctx, handle, rev.Schema)
+	}
+	out.Body.ReadOnly = content.ReadOnlyFields(ctx, handle)
 	return out, nil
 }
 

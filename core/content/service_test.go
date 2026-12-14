@@ -225,7 +225,7 @@ func (m *memoryRepo) CreateEntry(_ context.Context, e Entry, _ audit.Event) (Ent
 	return e, nil
 }
 
-func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry, _ string, _ audit.Event) (Entry, error) {
+func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry, _ string, _ Expect, _ audit.Event) (Entry, error) {
 	stored := m.entries[e.ID]
 	stored.Slug, stored.Locale, stored.Data, stored.SchemaVersion = e.Slug, e.Locale, e.Data, e.SchemaVersion
 	m.entries[e.ID] = stored

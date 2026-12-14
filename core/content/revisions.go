@@ -52,11 +52,16 @@ func (s *Service) Autosave(ctx context.Context, e Entry, basedOn int) (Revision,
 	if json.Unmarshal(e.Data, &object) != nil || object == nil {
 		return Revision{}, fmt.Errorf("%w: data must be a JSON object", ErrInvalid)
 	}
+	rules := rulesOf(ctx, e.Collection)
+	if e.Data, err = rules.merge(stored.Data, e.Data); err != nil {
+		return Revision{}, err
+	}
 	r := Revision{
 		SchemaVersion: stored.SchemaVersion, Slug: cmp.Or(e.Slug, stored.Slug), Locale: cmp.Or(e.Locale, stored.Locale),
 		Data: e.Data, Reason: RevisionAutosave, BasedOn: cmp.Or(basedOn, stored.Revision), Author: actorOf(ctx),
 	}
-	return s.repo.SaveAutosave(ctx, e.ID, r, event(ctx, "entries.autosave", e.Collection, e.ID, nil))
+	saved, err := s.repo.SaveAutosave(ctx, e.ID, r, event(ctx, "entries.autosave", e.Collection, e.ID, nil))
+	return rules.revision(saved), err
 }
 
 // writable returns an entry the caller may update.
@@ -73,7 +78,7 @@ func (s *Service) workingCopy(ctx context.Context, collection, id string) (Entry
 	if PublishedOnly(ctx) {
 		return Entry{}, ErrNotFound
 	}
-	return s.Entry(ctx, collection, id)
+	return s.entry(ctx, collection, id)
 }
 
 // Revisions lists an entry's revisions, newest first: at most size of them, numbered below before (0
@@ -91,6 +96,10 @@ func (s *Service) Revisions(ctx context.Context, collection, id string, before, 
 		return nil, false, err
 	}
 	all, err := s.repo.Revisions(ctx, id, before, size+1)
+	rules := rulesOf(ctx, collection)
+	for i := range all {
+		all[i] = rules.revision(all[i])
+	}
 	if len(all) > size {
 		return all[:size], true, err
 	}
@@ -102,18 +111,36 @@ func (s *Service) Revision(ctx context.Context, collection, id string, number in
 	if _, err := s.workingCopy(ctx, collection, id); err != nil {
 		return Revision{}, err
 	}
-	return s.repo.Revision(ctx, id, number)
+	r, err := s.repo.Revision(ctx, id, number)
+	return rulesOf(ctx, collection).revision(r), err
 }
 
+// WriteGuard is a check a surface runs on the data a write is about to store, against what is stored
+// now, such as the theme's block styles (ADR 0042).
+type WriteGuard func(ctx context.Context, stored, next json.RawMessage) error
+
 // Restore makes a revision the working copy again, as a new revision. What is online stays: publishing
-// is a separate step. The data must still fit the collection's current schema.
-func (s *Service) Restore(ctx context.Context, collection, id string, number int) (Entry, error) {
+// is a separate step. The data must still fit the collection's current schema, and pass guard (nil for
+// none), which sees the very data that is written.
+func (s *Service) Restore(ctx context.Context, collection, id string, number int, guard WriteGuard) (Entry, error) {
 	r, err := s.Revision(ctx, collection, id, number)
 	if err != nil {
 		return Entry{}, err
 	}
+	// Fields the caller may not write are not restored: they keep their current value.
+	rules := rulesOf(ctx, collection)
+	r.Data = rules.unrestricted(r.Data)
+	if guard != nil {
+		e, err := s.Entry(ctx, collection, id)
+		if err == nil {
+			err = guard(ctx, rules.unrestricted(e.Data), r.Data)
+		}
+		if err != nil {
+			return Entry{}, err
+		}
+	}
 	return s.update(ctx, Entry{Collection: collection, ID: id, Slug: r.Slug, Locale: r.Locale, Data: r.Data},
-		RevisionRestore, "entries.restoreRevision")
+		RevisionRestore, "entries.restoreRevision", Expect{})
 }
 
 // The operations of a difference.
@@ -162,6 +189,8 @@ func (s *Service) Compare(ctx context.Context, collection, id string, number int
 	if c.To, err = s.repo.Revision(ctx, id, other); err != nil {
 		return Comparison{}, err
 	}
+	rules := rulesOf(ctx, collection)
+	c.From, c.To = rules.revision(c.From), rules.revision(c.To)
 	c.Changes = differences(c.From, c.To)
 	return c, nil
 }
@@ -238,7 +267,16 @@ func object(raw json.RawMessage) map[string]json.RawMessage {
 	return m
 }
 
+// sameJSON compares two values as written, numbers included: large integers keep every digit.
 func sameJSON(a, b json.RawMessage) bool {
-	var x, y any
-	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
+	x, okA := decodeExact(a)
+	y, okB := decodeExact(b)
+	return okA && okB && reflect.DeepEqual(x, y)
+}
+
+func decodeExact(raw json.RawMessage) (any, bool) {
+	var v any
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	return v, decoder.Decode(&v) == nil
 }

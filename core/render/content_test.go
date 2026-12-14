@@ -38,8 +38,7 @@ func TestBuildOnPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// No publishing workflow exists yet (F-EDIT-03): the fixture publishes the entry in SQL.
-	if _, err := db.Exec(ctx, `UPDATE entries SET status = 'published' WHERE id = $1`, published.ID); err != nil {
+	if _, err := service.Publish(ctx, "articles", published.ID, content.Transition{}); err != nil {
 		t.Fatal(err)
 	}
 	manifest, err := render.ParseManifest("theme.json", []byte(`{"name": "t", "version": "1.0.0", "engine": "react", "templates": {"entry": {}}}`))
@@ -62,8 +61,6 @@ func TestBuildOnPostgres(t *testing.T) {
 	}
 }
 
-// ADR 0012: no stale page after a write. The cache is purged by the service once a write has
-// committed, and the page is built again from PostgreSQL.
 func seedNews(t *testing.T, service *content.Service) content.Entry {
 	t.Helper()
 	for _, c := range []content.Collection{{Handle: "advice", Name: "Advice", URLPattern: "/news/{slug}"}, {Handle: "articles", Name: "Articles", URLPattern: "/news/{slug}"}} {
@@ -78,6 +75,8 @@ func seedNews(t *testing.T, service *content.Service) content.Entry {
 	return entry
 }
 
+// ADR 0012: no stale page after a write. The cache is purged by the service once a write has
+// committed, and the page is built again from PostgreSQL (F-EDIT-03).
 func TestNoStalePageAfterAWrite(t *testing.T) {
 	db := databasetest.Open(t)
 	ctx := t.Context()
@@ -87,15 +86,13 @@ func TestNoStalePageAfterAWrite(t *testing.T) {
 	cache := pagecache.New(pagecache.Config{})
 	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
 	entry := seedNews(t, service)
-	// No publishing workflow exists yet (F-EDIT-03): the fixture publishes in SQL and purges as it will.
-	publish := func(id string) {
+	publish := func(collection, id string) {
 		t.Helper()
-		if _, err := db.Exec(ctx, `UPDATE entries SET status = 'published' WHERE id = $1`, id); err != nil {
+		if _, err := service.Publish(ctx, collection, id, content.Transition{}); err != nil {
 			t.Fatal(err)
 		}
-		cache.Purge("entry:" + id)
 	}
-	publish(entry.ID)
+	publish("articles", entry.ID)
 	site, renders := staleTestSite(t, service, cache)
 	if got := pageBody(site, "/news/a"); !strings.Contains(got, "First") {
 		t.Fatal(got)
@@ -107,15 +104,19 @@ func TestNoStalePageAfterAWrite(t *testing.T) {
 	if _, err := service.UpdateEntry(ctx, content.Entry{Collection: "articles", ID: entry.ID, Data: json.RawMessage(`{"title": "Second"}`)}); err != nil {
 		t.Fatal(err)
 	}
+	if got := pageBody(site, "/news/a"); !strings.Contains(got, "First") || strings.Contains(got, "Second") {
+		t.Errorf("an edit reached the public before publishing: %s", got)
+	}
+	publish("articles", entry.ID)
 	if got := pageBody(site, "/news/a"); !strings.Contains(got, "Second") || strings.Contains(got, "First") {
-		t.Errorf("stale after an edit: %s", got)
+		t.Errorf("stale after publishing: %s", got)
 	}
 	// A new entry in a collection that is looked at first (collections are walked by handle) takes the path over.
 	winner, err := service.CreateEntry(ctx, content.Entry{Collection: "advice", Slug: "a", Data: json.RawMessage(`{"title": "Winner"}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	publish(winner.ID)
+	publish("advice", winner.ID)
 	if got := pageBody(site, "/news/a"); !strings.Contains(got, "Winner") {
 		t.Errorf("stale after a new entry shadowed the page: %s", got)
 	}
@@ -124,6 +125,17 @@ func TestNoStalePageAfterAWrite(t *testing.T) {
 	}
 	if got := pageBody(site, "/news/a"); !strings.Contains(got, "Second") {
 		t.Errorf("stale after a delete: %s", got)
+	}
+	unpublishing(t, service, site, entry.ID)
+}
+
+func unpublishing(t *testing.T, service *content.Service, site *render.Site, id string) {
+	t.Helper()
+	if _, err := service.Unpublish(t.Context(), "articles", id, content.Transition{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := pageBody(site, "/news/a"); strings.Contains(got, "Second") {
+		t.Errorf("stale after unpublishing: %s", got)
 	}
 }
 
@@ -137,6 +149,9 @@ func staleTestSite(t *testing.T, service *content.Service, cache *pagecache.Cach
 	renders := new(int)
 	engine := render.EngineFunc(func(_ context.Context, v render.View) (render.Page, error) {
 		*renders++
+		if v.Entry == nil {
+			return render.Page{Body: []byte("<p>" + v.Template + "</p>")}, nil
+		}
 		return render.Page{Body: []byte("<p>" + v.Template + " " + string(v.Entry.Fields) + "</p>")}, nil
 	})
 	return &render.Site{Builder: &render.Builder{Content: service, Manifest: manifest}, Engine: engine, Mode: render.Public, Cache: cache}, renders

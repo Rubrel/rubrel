@@ -21,7 +21,7 @@ A published entry can therefore be edited, reviewed and scheduled again while it
 
 ### Statuses
 
-The status says where the working copy stands. Whether the entry is online is told by the published copy, not by the status.
+The status says where the working copy stands. Whether the entry is online is told by the published copy, not by the status: an entry is online when it has a `published_revision`, and it can then be `in_review`, `scheduled` or `draft`.
 
 | Transition | From | To | Permission |
 | --- | --- | --- | --- |
@@ -35,8 +35,21 @@ The status says where the working copy stands. Whether the entry is online is to
 | unarchive | archived | draft | update |
 
 - **Permissions** are the entry permissions of ADR 0013, checked by the content service on the principal of the request, own and all scopes included. An agent is refused publish and delete whatever it was granted.
-- **What was approved is what goes online.** Scheduling pins the current revision: later edits wait for another publication. A transition can name the revision the caller looked at, and is refused with a conflict if the entry moved on.
+- **What was approved is what goes online.** Publishing and scheduling over the API and the capability registry **require** the revision the caller read, and are refused with a conflict if the entry moved on, so an edit made meanwhile, by a person or an agent, never rides on an approval. Scheduling pins that revision: later edits wait for another publication. Other transitions can name a revision.
 - **Planned ends are not lost.** Publishing or scheduling again keeps the planned unpublishing; only cancelling or unpublishing removes it.
+
+### Surfaces
+
+- Capability identifiers are `<camelCasedCollection>.<action>`, such as `pressReleases.publish`. Publish, schedule, unpublish, cancel schedule, archive and restore are exposed to the API and the palette only, autosave to the API only; submit, return to draft, unarchive and the revision reads also to MCP and agents.
+- Public read tokens read published copies, without any planned date, and get no revisions and no preview link.
+
+### What the service applies to every surface
+
+The content service applies ADR 0013 to the principal of the request, so REST, the capabilities and MCP cannot differ:
+
+- **Own scope.** An entry records its author. A grant limited to one's own entries reaches no other, and none of the entries written before this migration, which have no author.
+- **Field rules.** A hidden field leaves no response (entries, revisions, comparisons, previews), is an unknown field in filters, sorts and fieldsets, and is left out of the collection schema, except for whoever manages the schema. A write that names it is refused whatever the value; a read-only field may be sent back unchanged. A write and a restore keep the stored value of what the caller may not write. A single collection also lists the fields the caller may only read (`read_only_fields`). A preview token carries keyed digests of the hidden fields, not their names.
+- **Conditional writes.** `UpdateEntryIf` can require a status and a revision, checked in the statement that writes, such as "only while a draft" for a write by AI.
 
 ### Scheduling
 
@@ -52,7 +65,7 @@ The status says where the working copy stands. Whether the entry is online is to
 
 ### Audit
 
-Every write of an entry and every transition appends its line in the same transaction. Autosaves are audited when an author's autosave is first created, not on each overwrite.
+Every write of an entry and every transition appends its line in the same transaction. A write made by the server itself, or with the API open for local development, is audited as `user/system`; revisions back-filled by the migration are authored `user/migration`. Autosaves are audited when an author's autosave is first created, not on each overwrite.
 
 ## Rejected options
 

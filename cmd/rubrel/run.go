@@ -76,6 +76,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	defer closeSite()
+	defer cfg.Content.StartScheduler(ctx, content.SchedulerInterval)() // scheduled publishing (ADR 0044)
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return err

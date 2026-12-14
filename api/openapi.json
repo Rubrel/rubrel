@@ -1,6 +1,52 @@
 {
   "components": {
     "schemas": {
+      "Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "description": "The revision you approve, as read: the request answers 409 if the entry changed since.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unpublish_at": {
+            "description": "Take the entry offline at this time. Absent keeps what was planned.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
+      "AutosaveInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The entry's fields, validated against the collection's current JSON Schema."
+          },
+          "locale": {
+            "description": "BCP 47 tag. Default: en on creation; absent on update keeps it.",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision the work started from. Default: the current one.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "slug": {
+            "description": "Lowercase slug, unique per collection and locale. Required on creation; absent on update keeps it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "BlockStyle": {
         "additionalProperties": false,
         "properties": {
@@ -61,6 +107,16 @@
           "name": {
             "type": "string"
           },
+          "read_only_fields": {
+            "description": "Fields you may read but not write (single collection only).",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "schema": {
             "description": "Current JSON Schema of the entries' data (single collection only)."
           },
@@ -89,6 +145,32 @@
           "schema_version",
           "created_at",
           "updated_at"
+        ],
+        "type": "object"
+      },
+      "CompareRevisionOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Revision"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "changes"
         ],
         "type": "object"
       },
@@ -123,6 +205,26 @@
         ],
         "type": "object"
       },
+      "Difference": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {},
+          "op": {
+            "description": "added, removed or changed.",
+            "type": "string"
+          },
+          "pointer": {
+            "description": "JSON Pointer, such as /data/title or /slug.",
+            "type": "string"
+          },
+          "to": {}
+        },
+        "required": [
+          "pointer",
+          "op"
+        ],
+        "type": "object"
+      },
       "Entry": {
         "additionalProperties": false,
         "properties": {
@@ -136,15 +238,38 @@
           "data": {
             "description": "The entry's fields, described by the collection's JSON Schema."
           },
+          "has_unpublished_changes": {
+            "description": "The entry is online with an older revision than this one.",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "locale": {
             "type": "string"
           },
+          "publish_at": {
+            "description": "When the scheduled revision goes online.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "published_revision": {
+            "description": "Revision the public sees; absent while the entry is offline.",
+            "format": "int64",
+            "type": "integer"
+          },
           "resolved": {
             "$ref": "#/components/schemas/ResolvedStyles",
             "description": "Present with resolve=styles: the classes, ids and CSS values the theme resolves from the data's style attributes. The data itself is always as stored."
+          },
+          "revision": {
+            "description": "Revision of the data returned.",
+            "format": "int64",
+            "type": "integer"
           },
           "schema_version": {
             "description": "Schema version the data was validated against.",
@@ -155,6 +280,11 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          },
+          "unpublish_at": {
+            "description": "When the entry goes offline.",
+            "format": "date-time",
             "type": "string"
           },
           "updated_at": {
@@ -269,6 +399,28 @@
         ],
         "type": "object"
       },
+      "ListRevisionsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "revisions",
+          "page"
+        ],
+        "type": "object"
+      },
       "PageInfo": {
         "additionalProperties": false,
         "properties": {
@@ -373,6 +525,85 @@
         "required": [
           "based_on",
           "schema"
+        ],
+        "type": "object"
+      },
+      "Revision": {
+        "additionalProperties": false,
+        "properties": {
+          "author_id": {
+            "type": "string"
+          },
+          "author_kind": {
+            "description": "user, token or agent.",
+            "type": "string"
+          },
+          "based_on": {
+            "description": "The revision an autosave was made from.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "data": {
+            "description": "Absent from lists."
+          },
+          "locale": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "create, update, restore or autosave.",
+            "type": "string"
+          },
+          "schema_version": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "reason",
+          "schema_version",
+          "slug",
+          "locale",
+          "author_kind",
+          "author_id",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "ScheduleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "publish_at": {
+            "description": "Put the approved revision online at this time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision you approve, as read: the request answers 409 if the entry changed since.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unpublish_at": {
+            "description": "Take the entry offline at this time. Absent keeps what was planned.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publish_at",
+          "revision"
         ],
         "type": "object"
       },
@@ -518,6 +749,35 @@
           "name",
           "value"
         ],
+        "type": "object"
+      },
+      "TransitionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "description": "The revision you looked at: the transition answers 409 if the entry changed since.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UnpublishInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "description": "The revision you looked at: the transition answers 409 if the entry changed since.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unpublish_at": {
+            "description": "Absent takes the entry offline now and cancels what was scheduled.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateCollectionInputBody": {
@@ -1618,6 +1878,261 @@
         ]
       }
     },
+    "/api/v1/collections/{collection}/entries/{id}/archive": {
+      "post": {
+        "operationId": "archiveEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Archive an entry",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/autosave": {
+      "put": {
+        "operationId": "autosaveEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutosaveInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Keep unsaved work without changing the entry",
+        "tags": [
+          "Revisions"
+        ]
+      }
+    },
     "/api/v1/collections/{collection}/entries/{id}/preview": {
       "post": {
         "operationId": "createEntryPreview",
@@ -1708,6 +2223,1380 @@
         "summary": "Create a short-lived link that shows the entry's draft in the theme",
         "tags": [
           "Entries"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/publish": {
+      "post": {
+        "operationId": "publishEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Put an entry online now",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/return": {
+      "post": {
+        "operationId": "returnEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Return an entry in review to draft",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/revisions": {
+      "get": {
+        "operationId": "listEntryRevisions",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Revisions per page, 1 to 100. Default: 20.",
+            "explode": false,
+            "in": "query",
+            "name": "page[size]",
+            "schema": {
+              "description": "Revisions per page, 1 to 100. Default: 20.",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from the previous page's page.next.",
+            "explode": false,
+            "in": "query",
+            "name": "page[after]",
+            "schema": {
+              "description": "Opaque cursor from the previous page's page.next.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListRevisionsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List an entry's revisions, newest first",
+        "tags": [
+          "Revisions"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/revisions/{revision}": {
+      "get": {
+        "operationId": "getEntryRevision",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Revision number.",
+            "in": "path",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "description": "Revision number.",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get a revision",
+        "tags": [
+          "Revisions"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/revisions/{revision}/diff": {
+      "get": {
+        "operationId": "compareEntryRevision",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Revision number.",
+            "in": "path",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "description": "Revision number.",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "current (default), published, or a revision number.",
+            "explode": false,
+            "in": "query",
+            "name": "against",
+            "schema": {
+              "description": "current (default), published, or a revision number.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareRevisionOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Compare a revision with another version",
+        "tags": [
+          "Revisions"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/revisions/{revision}/restore": {
+      "post": {
+        "operationId": "restoreEntryRevision",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Revision number.",
+            "in": "path",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "description": "Revision number.",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Make a revision the working copy again",
+        "tags": [
+          "Revisions"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/schedule": {
+      "delete": {
+        "operationId": "cancelEntrySchedule",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Cancel the planned publication and unpublishing",
+        "tags": [
+          "Publishing"
+        ]
+      },
+      "post": {
+        "operationId": "scheduleEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Put an entry online later",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/submit": {
+      "post": {
+        "operationId": "submitEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Send an entry to review",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/unarchive": {
+      "post": {
+        "operationId": "unarchiveEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Make an archived entry a draft again",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/unpublish": {
+      "post": {
+        "operationId": "unpublishEntry",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnpublishInputBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Take an entry offline, now or later",
+        "tags": [
+          "Publishing"
         ]
       }
     },
