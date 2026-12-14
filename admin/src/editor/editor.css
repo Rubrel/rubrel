@@ -452,27 +452,30 @@ textarea.rubrel-input {
   outline: 2px solid var(--ring);
 }
 
-/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. */
-.rubrel-editor h1 {
-  font-size: var(--text-title-1);
-  line-height: var(--text-title-1--line-height);
-  font-family: var(--font-display);
-}
+/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. In
+   the lowest layer, so a paragraph's or a heading's own styles (presets) win. */
+@layer rubrel.theme {
+  .rubrel-editor h1 {
+    font-size: var(--text-title-1);
+    line-height: var(--text-title-1--line-height);
+    font-family: var(--font-display);
+  }
 
-.rubrel-editor h2 {
-  font-size: var(--text-title-2);
-  line-height: var(--text-title-2--line-height);
-  font-family: var(--font-display);
-}
+  .rubrel-editor h2 {
+    font-size: var(--text-title-2);
+    line-height: var(--text-title-2--line-height);
+    font-family: var(--font-display);
+  }
 
-.rubrel-editor h3 {
-  font-size: var(--text-heading);
-  line-height: var(--text-heading--line-height);
-  font-weight: 600;
-}
+  .rubrel-editor h3 {
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: 600;
+  }
 
-.rubrel-editor :is(p, h1, h2, h3, ul, ol, blockquote, pre) + :is(p, h1, h2, h3, ul, ol, blockquote, pre) {
-  margin-block-start: var(--space-2);
+  .rubrel-editor :is(p, h1, h2, h3, ul, ol, blockquote, pre) + :is(p, h1, h2, h3, ul, ol, blockquote, pre) {
+    margin-block-start: var(--space-2);
+  }
 }
 
 .rubrel-editor ul {

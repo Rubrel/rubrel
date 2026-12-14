@@ -7,7 +7,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/rubrel/rubrel/core/blocks/schemas"
 )
 
 // A theme's styles.json is checked when the theme registers (ADR 0043): every problem names the file
@@ -16,7 +15,7 @@ import (
 func registeredBlocks(t *testing.T) map[string]Supports {
 	t.Helper()
 	blocks := map[string]Supports{}
-	if err := ReadBlocks(schemas.FS, ".", blocks); err != nil {
+	if err := ReadCoreBlocks(blocks); err != nil {
 		t.Fatal(err)
 	}
 	if err := ReadBlocks(os.DirFS("../../themes/demo"), "blocks", blocks); err != nil {

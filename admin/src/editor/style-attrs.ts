@@ -1,5 +1,4 @@
 import type { Attributes } from "@tiptap/core";
-import type { BlockSchema } from "./schema";
 import { fromStored, toStored } from "./styles/style";
 import { styleFeatures, supportsOf } from "./styles/supports";
 import { NAME_PATTERN, parseValue } from "./styles/value";
@@ -38,7 +37,8 @@ const cleanClasses = (raw: string | null): string | null => {
   return names.length > 0 ? names.slice(0, 4).join(" ") : null;
 };
 
-export function styleAttributes(schema: BlockSchema): Attributes {
+// Takes anything that declares supports: a block schema, or a text node's own declaration.
+export function styleAttributes(schema: { "x-rubrel": { supports?: unknown } }): Attributes {
   const supports = supportsOf(schema);
   const attributes: Attributes = {};
   if (styleFeatures(supports).some((feature) => !feature.startsWith("align."))) {
@@ -84,6 +84,8 @@ export function styleAttributes(schema: BlockSchema): Attributes {
     attributes.anchor = {
       default: null,
       parseHTML: () => null,
+      // Two blocks never share an anchor, so splitting one does not copy it.
+      keepOnSplit: false,
       renderHTML: (attrs: Record<string, unknown>) =>
         attrs.anchor ? { "data-anchor": String(attrs.anchor) } : {},
     };

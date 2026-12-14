@@ -5,7 +5,6 @@ import { BreakpointSwitcher } from "./style-controls";
 import { applyRenames, BASE, fromStored, toStored, type StyleValues } from "./style";
 import { styleFeatures, supportsOf, type Supports } from "./supports";
 import { hasBlockStyles, isResponsive, type StylesConfig } from "./config";
-import type { BlockSchema } from "../schema";
 
 // The Styles tab of the inspector (ADR 0042, docs/specs/Block-styles.md section 8), a lazy chunk of
 // its own (styles-module.ts), loaded the first time the tab opens and prefetched when idle. Each
@@ -25,7 +24,8 @@ const STYLE_PANELS: readonly string[] = [
 ];
 
 export type StylesPanelProps = {
-  schema: BlockSchema;
+  // The block schema, or a text block's declaration of what it takes.
+  schema: { "x-rubrel": { supports?: unknown } };
   // The block type, for its theme defaults.
   block: string;
   config: StylesConfig;
