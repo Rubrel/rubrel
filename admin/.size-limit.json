@@ -140,6 +140,11 @@
     "limit": "2 kB"
   },
   {
+    "name": "Admin warning about images without alternative text (lazy, fetched with the publication dialog, brotli)",
+    "path": "dist/assets/AltWarning-*.js",
+    "limit": "0.65 kB"
+  },
+  {
     "name": "Admin conflict notice (lazy, fetched on a conflicting save, brotli)",
     "path": "dist/assets/ConflictNotice-*.js",
     "limit": "0.6 kB"
@@ -478,6 +483,11 @@
     "name": "Admin role list (lazy, brotli)",
     "path": "dist/assets/RolesScreen-*.js",
     "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin notice of collections no role can reach (lazy, fetched with the role list, brotli)",
+    "path": "dist/assets/Ungranted-*.js",
+    "limit": "0.45 kB"
   },
   {
     "name": "Admin role editor: permission grid and field rules (lazy, brotli)",
