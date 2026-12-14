@@ -146,12 +146,14 @@ func serverConfig(db *database.Pool, cursorKey string, open bool, options ...con
 	cfg := server.Config{
 		Content: content.NewService(postgres.NewRepository(db), options...),
 	}
+	store := authpg.NewStore(db)
+	tokens := auth.NewService(store, permission.NewService(store))
+	cfg.Sessions = auth.NewSessions(tokens, store)
 	if open {
 		cfg.Authorizer = api.AllowAll{}
 		return cfg
 	}
-	store := authpg.NewStore(db)
-	cfg.Authenticate = server.Authentication(auth.NewService(store, permission.NewService(store)))
+	cfg.Authenticate = server.Authentication(tokens)
 	cfg.Authorizer = server.Authorizer()
 	return cfg
 }

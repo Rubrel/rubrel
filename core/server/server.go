@@ -15,6 +15,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
+	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/problem"
@@ -28,6 +29,8 @@ type Config struct {
 	Authenticate func(http.Handler) http.Handler
 	// Authorizer checks the actor's permissions; nil denies every request (ADR 0013).
 	Authorizer capability.Authorizer
+	// Sessions signs admin users in with a cookie (ADR 0046); nil has no sign-in.
+	Sessions *auth.Sessions
 	// Styles is the theme's style configuration; when set, writes are checked against it (ADR 0042).
 	Styles *styles.Config
 	// Site serves the theme's pages on every path outside the API; nil serves no pages (no theme, or
@@ -55,6 +58,9 @@ func Handler(cfg Config) http.Handler {
 	routes := problemsForUnknownRoutes(mux)
 	if cfg.Authenticate != nil {
 		routes = cfg.Authenticate(routes)
+	}
+	if cfg.Sessions != nil {
+		routes = withSessions(routes, cfg.Sessions) // ahead of the token middleware
 	}
 	if cfg.Site != nil {
 		routes = withSite(routes, cfg.Site)

@@ -16,6 +16,8 @@ const (
 	User  ActorKind = "user"
 	Token ActorKind = "token"
 	Agent ActorKind = "agent"
+	// Anonymous is a caller nobody identified, such as a failed sign-in (ADR 0046).
+	Anonymous ActorKind = "anonymous"
 )
 
 // Actor identifies who acted. ID is a user, token or agent identifier; the log keeps it even after the
