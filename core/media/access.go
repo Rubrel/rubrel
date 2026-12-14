@@ -32,6 +32,16 @@ func permit(ctx context.Context, action capability.Action, owner string) error {
 	return nil
 }
 
+// permitSurvey is permit for what tells about more than one known file: the list, and where a file
+// is used. A public read token, meant for published content, gets neither: it would learn of files
+// and entries not yet published.
+func permitSurvey(ctx context.Context) error {
+	if p, ok := auth.PrincipalFrom(ctx); ok && p.PublishedOnly() {
+		return ErrForbidden
+	}
+	return permit(ctx, capability.Read, "")
+}
+
 // visible returns a usage as the caller may see it, and whether they may see it at all: the entry's
 // collection decides, and a role that hides the title field gets no title.
 func visible(ctx context.Context, u Usage) (Usage, bool) {
