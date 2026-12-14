@@ -123,11 +123,17 @@ export function mountBlock(dom: HTMLElement, input: Input) {
       shown.dataset.asset = asset;
       shown.replaceChildren();
       if (asset && host) {
-        const file = await host.get(asset).catch(() => undefined);
+        // Deleted, or not the reader's to see: the server says which.
+        const file = await host.get(asset).catch((error: Error) => error);
         if (shown.dataset.asset !== asset) return;
+        const gone = (reason: string) =>
+          element("p", {
+            className: "rubrel-media-warning",
+            textContent: t("editor.media.gone", { reason }),
+          });
         shown.replaceChildren(
-          !file
-            ? element("p", { className: "rubrel-media-warning", textContent: t("editor.media.gone") })
+          file instanceof Error
+            ? gone(file.message)
             : file.preview
               ? element("img", { src: file.preview, alt: "" })
               : element("span", { textContent: file.name }),

@@ -13,7 +13,7 @@ export const en = {
   "editor.media.upload": "Upload from this device",
   "editor.media.uploading": "Uploading {name}…",
   "editor.media.failed": "{name} was not uploaded: {reason}",
-  "editor.media.gone": "This file is no longer in the library.",
+  "editor.media.gone": "This file cannot be shown: {reason}",
   "editor.media.noAlt":
     "Alternative text missing: describe the image in the settings, or mark it decorative.",
   "editor.loading": "Loading the editor…",

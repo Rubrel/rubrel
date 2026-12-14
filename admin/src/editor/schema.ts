@@ -123,6 +123,9 @@ function checkProperty(id: string, key: string, raw: unknown): void {
   if (role !== undefined && !(MARKDOWN_ROLES as readonly unknown[]).includes(role)) {
     fail(id, `property "${key}" has an unknown Markdown role`);
   }
+  if (![undefined, "textarea", "asset"].includes(property["x-rubrel-widget"] as string | undefined)) {
+    fail(id, `property "${key}" has an unknown x-rubrel-widget value`);
+  }
   checkInline(id, key, property);
 }
 
