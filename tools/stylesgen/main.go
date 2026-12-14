@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/rubrel/rubrel/core/blocks/schemas"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -40,7 +39,7 @@ func run(args []string, out io.Writer) error {
 		return fmt.Errorf("stylesgen: -theme is required")
 	}
 	blocks := map[string]styles.Supports{}
-	if err := styles.ReadBlocks(schemas.FS, ".", blocks); err != nil {
+	if err := styles.ReadCoreBlocks(blocks); err != nil {
 		return err
 	}
 	themeFS := os.DirFS(*theme)

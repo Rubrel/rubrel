@@ -3,6 +3,7 @@ import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/st
 import type { MessageKey } from "../i18n";
 import type { BlockAction, BlockTarget } from "./block-actions";
 import { blockNode, transactionAction } from "./block-edit";
+import { carriedAttrs } from "./native-styles";
 
 // Lot A: "Transform to", between the text blocks. The text and its formatting are kept (code keeps
 // the text only); a one-to-one transform keeps the block's id, so provenance stays attached to it.
@@ -39,12 +40,18 @@ function linesOf(node: PMNode, schema: Schema): Fragment[] {
   return lines;
 }
 
-function build(schema: Schema, target: Target, lines: Fragment[], id: unknown): PMNode | PMNode[] | null {
+function build(
+  schema: Schema,
+  target: Target,
+  lines: Fragment[],
+  id: unknown,
+  carried: Record<string, unknown>,
+): PMNode | PMNode[] | null {
   const { paragraph, listItem } = schema.nodes;
   const type = schema.nodes[target.type];
   if (!type || !paragraph || !listItem) return null;
-  const attrs = { id, level: target.level };
-  const paragraphs = lines.map((line, index) => paragraph.create(index ? null : { id }, line));
+  const attrs = { id, level: target.level, ...carried };
+  const paragraphs = lines.map((line, index) => paragraph.create(index ? null : { id, ...carried }, line));
   switch (target.type) {
     case "paragraph":
       return paragraphs;
@@ -80,7 +87,9 @@ export function transformTransaction(
 ): Transaction | null {
   const node = blockNode(state, block);
   if (!node || !SOURCES.has(node.type.name) || sameKind(node, target)) return null;
-  const built = build(state.schema, target, linesOf(node, state.schema), node.attrs.id);
+  // Alignment and styles go from a text block to a text block (lists and quotes take none).
+  const carried = node.isTextblock ? carriedAttrs(node, target.type) : {};
+  const built = build(state.schema, target, linesOf(node, state.schema), node.attrs.id, carried);
   const content = built && Fragment.from(built);
   const $start = state.doc.resolve(block.start);
   if (!content || content.size === 0 || !$start.parent.canReplace(block.index, block.index + 1, content))

@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { formatShortcut } from "./block-actions";
 import { copyAllBlocks } from "./block-clipboard";
 import type { BlockRegistry } from "./registry";
+import { boxOf, useFloating } from "./floating";
 import { itemFor } from "./roving";
 import { HELP_SHORTCUTS } from "./shortcuts-help";
 
@@ -24,6 +25,7 @@ export default function EditorOptionsMenu(props: {
 }) {
   const { editor, registry, close, button } = props;
   const menu = useRef<HTMLDivElement>(null);
+  useFloating(menu, () => boxOf(button.current), { align: "end" });
   const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function EditorOptionsMenu(props: {
       id={props.id}
       role="menu"
       aria-label={t("editor.topBar.options")}
-      className="absolute end-0 top-full z-50 mt-1 w-64 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-overlay"
+      className="w-64 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-overlay"
       onKeyDown={onKeyDown}
     >
       <div role="group" aria-label={t("editor.topBar.tools")}>

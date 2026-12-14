@@ -1,0 +1,12 @@
+{
+  "$id": "urn:rubrel:block:paragraph",
+  "title": "Paragraph",
+  "x-rubrel": {
+    "name": "paragraph",
+    "supports": {
+      "spacing": { "padding": true, "margin": ["top", "bottom"] },
+      "typography": { "fontSize": true, "lineHeight": true, "letterCase": true },
+      "color": { "text": true, "background": true, "link": true }
+    }
+  }
+}

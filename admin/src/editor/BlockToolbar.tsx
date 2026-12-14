@@ -439,9 +439,7 @@ function AddBelow(props: {
           runBlockAction(action, editor, registry);
           return;
         }
-        editor.view.dom.dispatchEvent(
-          new CustomEvent(APPENDER_EVENT, { detail: event.currentTarget.getBoundingClientRect() }),
-        );
+        editor.view.dom.dispatchEvent(new CustomEvent(APPENDER_EVENT, { detail: event.currentTarget }));
       }}
     >
       <span aria-hidden="true">+</span>

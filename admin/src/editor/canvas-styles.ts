@@ -4,6 +4,7 @@ import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { StylesConfig } from "./styles/config";
+import { NATIVE_STYLED, styleSchema } from "./native-blocks";
 import type { BlockRegistry } from "./registry";
 
 // The canvas applies each block's resolved classes (ADR 0042, docs/specs/Block-styles.md sections 4
@@ -74,8 +75,16 @@ function decorate(
   const decorations: Decoration[] = [];
   const found = new Map<string, string>();
   doc.descendants((node, pos) => {
-    if (!registry.get(node.type.name)) return node.isBlock && !node.isTextblock;
-    const classes = runtime.resolve(runtime.config, node.type.name, node.attrs, source.breakpoint, found);
+    const type = node.type.name;
+    if (!styleSchema(registry, type)) return node.isBlock && !node.isTextblock;
+    // A registered block renders the class its theme defaults and block styles aim at; a text block
+    // gets it here, when the theme styles its type. A plain paragraph costs nothing.
+    const defaults = runtime.config.blocks[type];
+    const marker = NATIVE_STYLED[type] && (defaults?.style || defaults?.styles);
+    const { style, variant, className } = node.attrs;
+    if (NATIVE_STYLED[type] && !marker && !style && !variant && !className) return false;
+    const classes = runtime.resolve(runtime.config, type, node.attrs, source.breakpoint, found);
+    if (marker) classes.push(`rubrel-block-${type}`);
     if (classes.length > 0)
       decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes.join(" ") }));
     return true;
