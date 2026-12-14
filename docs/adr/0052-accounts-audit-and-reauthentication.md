@@ -56,8 +56,8 @@ passkeys.
 ### Re-authentication
 
 - A sensitive action (every change above, and creating a token) needs a proof of identity no older than
-  10 minutes: signing in counts, and `POST /api/v1/admin/reauth` renews it with a passkey or with a
-  full-access personal token of the same user. A stolen session cookie therefore changes nothing by
+  10 minutes: signing in counts, and it is renewed with a full-access personal token of the same user
+  (`POST /api/v1/admin/reauth`) or with a passkey (`POST /api/v1/admin/reauth/passkey`). A stolen session cookie therefore changes nothing by
   itself. Failures share the sign-in rate limit.
 - A refusal for lack of re-authentication is a 403 carrying `Rubrel-Reauthenticate: required`.
 - Revoking one's own token or session does not ask for it: it only takes access away.

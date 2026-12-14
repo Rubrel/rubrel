@@ -187,20 +187,30 @@ func hashOf(s string) []byte {
 	return sum[:]
 }
 
-// sensitive lets a change of one's credentials through with full access and a fresh proof of identity.
-func (s *Service) sensitive(by auth.Session) error {
-	if !by.Principal.FullAccess() {
-		return fmt.Errorf("this session is restricted by its token: %w", permission.ErrForbidden)
+// sensitive lets a change of one's credentials through with full access and a fresh proof of identity,
+// and records a refusal.
+func (s *Service) sensitive(ctx context.Context, by auth.Session, action string) error {
+	var reason string
+	var err error
+	switch {
+	case !by.Principal.FullAccess():
+		reason, err = "permission", fmt.Errorf("this session is restricted by its token: %w", permission.ErrForbidden)
+	case !s.sessions.Fresh(by):
+		reason, err = "reauthentication", auth.ErrReauth
+	default:
+		return nil
 	}
-	if !s.sessions.Fresh(by) {
-		return auth.ErrReauth
+	e := audit.New(ctx, by.Principal.AuditActor(), action, by.Principal.UserID())
+	e.Detail = json.RawMessage(`{"outcome":"refused","reason":"` + reason + `"}`)
+	if lost := s.store.Append(context.WithoutCancel(ctx), e); lost != nil {
+		return errors.Join(err, lost)
 	}
-	return nil
+	return err
 }
 
 // BeginRegistration starts adding a passkey to the caller's account.
 func (s *Service) BeginRegistration(ctx context.Context, by auth.Session) (string, any, error) {
-	if err := s.sensitive(by); err != nil {
+	if err := s.sensitive(ctx, by, "passkeys.add"); err != nil {
 		return "", nil, err
 	}
 	a, err := s.account(ctx, by.Principal.UserID())
@@ -218,7 +228,7 @@ func (s *Service) BeginRegistration(ctx context.Context, by auth.Session) (strin
 
 // Register stores the passkey the browser made. The first one comes with recovery codes, returned once.
 func (s *Service) Register(ctx context.Context, by auth.Session, handle, name string, response []byte) ([]string, error) {
-	if err := s.sensitive(by); err != nil {
+	if err := s.sensitive(ctx, by, "passkeys.add"); err != nil {
 		return nil, err
 	}
 	if name = strings.TrimSpace(name); name == "" || utf8.RuneCountInString(name) > maxName {
@@ -255,13 +265,20 @@ func (s *Service) Register(ctx context.Context, by auth.Session, handle, name st
 
 // NewRecoveryCodes replaces the caller's recovery codes and returns them once.
 func (s *Service) NewRecoveryCodes(ctx context.Context, by auth.Session) ([]string, error) {
-	if err := s.sensitive(by); err != nil {
+	if err := s.sensitive(ctx, by, "passkeys.codes"); err != nil {
 		return nil, err
 	}
-	id := by.Principal.UserID()
+	a, err := s.account(ctx, by.Principal.UserID())
+	if err != nil {
+		return nil, err
+	}
+	// Recovery codes stand in for passkeys and go with the last one.
+	if len(a.Passkeys) == 0 {
+		return nil, fmt.Errorf("%w: add a passkey first", ErrInvalid)
+	}
 	codes, hashes := newCodes()
-	e := audit.New(ctx, by.Principal.AuditActor(), "passkeys.codes", id)
-	if err := s.store.RenewRecoveryCodes(ctx, id, hashes, e); err != nil {
+	e := audit.New(ctx, by.Principal.AuditActor(), "passkeys.codes", a.ID)
+	if err := s.store.RenewRecoveryCodes(ctx, a.ID, hashes, e); err != nil {
 		return nil, err
 	}
 	return codes, nil

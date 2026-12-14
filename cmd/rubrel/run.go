@@ -102,22 +102,22 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	}
 	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, pages.checks, pages.theme
 	cfg.Admin = adminui.Handler(adminui.Files())
+	closeSite := func() {
+		if pages.close != nil {
+			pages.close()
+		}
+	}
 	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv)); err != nil {
+		closeSite()
 		return server.Config{}, nil, err
 	}
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	if err := attachMCP(&cfg, getenv, db, pages, open); err != nil {
-		if pages.close != nil {
-			pages.close()
-		}
+		closeSite()
 		return server.Config{}, nil, err
 	}
-	return cfg, func() {
-		if pages.close != nil {
-			pages.close()
-		}
-	}, nil
+	return cfg, closeSite, nil
 }
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.

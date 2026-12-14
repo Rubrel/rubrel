@@ -13,7 +13,7 @@ import { SecretDialog } from "./Secret";
 type Passkey = { id: string; name: string; created_at: string; last_used_at: string | null };
 
 // One's own passkeys are added here, with their recovery codes; another account's are only removed.
-function Add({ onAdded }: { onAdded: () => void }) {
+function Add({ onAdded, renewable }: { onAdded: () => void; renewable: boolean }) {
   const [name, setName] = useState("");
   const [codes, setCodes] = useState<string[]>([]);
   const action = useAction();
@@ -43,9 +43,11 @@ function Add({ onAdded }: { onAdded: () => void }) {
         <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
           {m("passkeys.add")}
         </button>
-        <button type="button" className="admin-button" onClick={renew}>
-          {m("codes.renew")}
-        </button>
+        {renewable && (
+          <button type="button" className="admin-button" onClick={renew}>
+            {m("codes.renew")}
+          </button>
+        )}
       </div>
       {codes.length > 0 && (
         <SecretDialog
@@ -103,7 +105,7 @@ export default function Passkeys({ user, own }: { user: string; own: boolean }) 
         </ul>
       )}
       {action.feedback}
-      {own && available && <Add onAdded={refresh} />}
+      {own && available && <Add onAdded={refresh} renewable={!!list?.passkeys.length} />}
       {own && available === false && <p className="admin-help">{m("passkeys.off")}</p>}
     </section>
   );
