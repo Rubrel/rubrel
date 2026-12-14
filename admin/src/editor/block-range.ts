@@ -113,7 +113,7 @@ export const RANGE_BLOCK_ACTIONS: readonly BlockAction[] = [
   {
     id: "blocks.remove",
     label: "editor.range.remove",
-    icon: "×",
+    icon: "trash-2",
     group: "toolbar",
     contextual: true,
     range: true,

@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import type { Editor } from "@tiptap/core";
 import { Fragment, useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { t, type MessageKey } from "../i18n";
@@ -130,7 +131,7 @@ export default function BlockMenuList({ editor, registry, actions, id, anchor, c
                 onClick={() => choose(action, enabled)}
               >
                 <span aria-hidden="true" className="w-4 text-center">
-                  {action.icon}
+                  <Icon name={action.icon} size={16} />
                 </span>
                 <span className="flex-1">{actionLabel(action, context)}</span>
                 {chord(action) && (

@@ -13,7 +13,8 @@ import {
 } from "react";
 import { t } from "../i18n";
 import { matchesShortcut } from "./block-actions";
-import { blockLabel } from "./block-label";
+import { blockIcon, blockLabel } from "./block-label";
+import { Icon } from "./Icon";
 import { selectBlocks } from "./block-range";
 import type { Overview } from "./DocumentOverview";
 import {
@@ -35,6 +36,7 @@ type Drop = { key: string; side: Side } | null;
 type RowProps = {
   row: TreeRow;
   label: string;
+  icon: string;
   excerpt: string;
   selected: boolean;
   focusable: boolean;
@@ -68,6 +70,7 @@ const sameRow = (a: TreeRow, b: TreeRow) =>
 const sameProps = (a: RowProps, b: RowProps) =>
   sameRow(a.row, b.row) &&
   a.label === b.label &&
+  a.icon === b.icon &&
   a.excerpt === b.excerpt &&
   a.selected === b.selected &&
   a.focusable === b.focusable &&
@@ -80,6 +83,7 @@ const sameProps = (a: RowProps, b: RowProps) =>
 const Row = memo(function Row({
   row,
   label,
+  icon,
   excerpt,
   selected,
   focusable,
@@ -124,8 +128,9 @@ const Row = memo(function Row({
           events.current.toggle(node.key);
         }}
       >
-        {node.container ? (expanded ? "▾" : "▸") : ""}
+        {node.container && <Icon name={expanded ? "chevron-down" : "chevron-right"} size={14} />}
       </span>
+      <Icon name={icon} size={16} />
       <span id={`${id}-label`} className="shrink-0 font-medium">
         {label}
       </span>
@@ -164,7 +169,7 @@ const Row = memo(function Row({
           events.current.menu(node.key, { x: box.left, y: box.bottom });
         }}
       >
-        <span aria-hidden="true">⋮</span>
+        <Icon name="ellipsis-vertical" size={16} />
       </button>
     </li>
   );
@@ -472,6 +477,7 @@ export function ListView({
             key={row.node.key}
             row={row}
             label={blockLabel(row.node.type, registry, row.node.styled)}
+            icon={blockIcon(row.node.type, registry)}
             excerpt={excerpts.get(row.node.key) ?? ""}
             selected={selectedSet.has(row.node.key)}
             focusable={row.node.key === focusable}

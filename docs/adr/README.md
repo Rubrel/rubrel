@@ -49,6 +49,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0041 | [Theme blocks in the canvas, device preview in a sandboxed iframe](0041-theme-blocks-in-the-canvas-device-preview-in-a-sandboxed-iframe.md) | Proposed |
 | 0042 | [Block styles: supports, theme presets, guarded custom values, responsive values](0042-block-styles-presets-custom-values-responsive.md) | Proposed |
 | 0043 | [Theme style configuration file and breakpoints](0043-theme-style-configuration-and-breakpoints.md) | Proposed |
+| 0048 | [Editor panels: block icons from the schema, shared list, controls of the inspector](0048-editor-panels-icons-and-controls.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -85,5 +86,6 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Brand | [0030](0030-rubrel-brand-paper-and-ink.md) |
 | Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
+| Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

@@ -24,6 +24,8 @@ import { createThemeViews } from "./theme-views";
 import { useThemeCanvas } from "./use-theme-canvas";
 import { CONTROLS } from "./controls-module";
 import "./editor.css";
+import "./panels.css";
+import { ICONS } from "./icon-module";
 import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
 import { FormatToolbar } from "./FormatToolbar";
@@ -80,9 +82,18 @@ function panelHeader(
   closeLabel: string,
   onClose: () => void,
   titleId?: string,
+  short?: string,
 ) {
   if (!topBar) return null;
-  return <topBar.PanelHeader title={title} titleId={titleId} closeLabel={closeLabel} onClose={onClose} />;
+  return (
+    <topBar.PanelHeader
+      title={title}
+      titleId={titleId}
+      short={short}
+      closeLabel={closeLabel}
+      onClose={onClose}
+    />
+  );
 }
 
 const WIDE = "(min-width: 48rem)";
@@ -184,7 +195,7 @@ export default function BlockEditor({
 
   // The controls that show after a selection, and Markdown for copy and paste, load while editors
   // read the page.
-  useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
+  useEffect(() => (editor ? preloadWhenIdle(ICONS, CONTROLS, MARKDOWN) : undefined), [editor]);
 
   useThemeCanvas(themeViews, registry, loadTheme);
   const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
@@ -288,8 +299,8 @@ export default function BlockEditor({
               styles={styles}
               breakpoint={breakpoint}
               onBreakpoint={setBreakpointState}
-              header={(title, titleId) =>
-                panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
+              header={(title, titleId, short) =>
+                panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId, short)
               }
             />
           ) : (

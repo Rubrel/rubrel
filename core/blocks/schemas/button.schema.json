@@ -20,6 +20,7 @@
   "x-rubrel": {
     "supports": { "spacing": { "padding": true }, "dimensions": { "width": true }, "typography": { "fontSize": true, "letterCase": true }, "color": { "text": true, "background": true }, "border": true, "shadow": true },
     "name": "button",
+    "icon": "mouse-pointer-click",
     "category": "layout",
     "content": "text",
     "parent": "buttons",

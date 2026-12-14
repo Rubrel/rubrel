@@ -3,8 +3,10 @@ import { type ControlDef, usePanelState } from "./panel-controls";
 import type { PanelProps } from "./panels";
 import { RULES } from "./rules";
 import { BASE, withValue } from "./style";
-import { Choice, PanelFrame, TokenSlider } from "./style-controls";
+import { Choice, PanelFrame } from "./style-controls";
+import { TokenControl } from "./TokenControl";
 import { Swatches } from "./swatches";
+import { humanize } from "../values";
 
 // The Border panel (ADR 0042, docs/specs/Block-styles.md section 8): width, style, colour and corner
 // radius, all from the theme's presets. None of them is responsive.
@@ -42,7 +44,7 @@ export function BorderPanel(props: PanelProps) {
       onResetAll={panel.resetAll}
     >
       {panel.shown("width") && (
-        <TokenSlider
+        <TokenControl
           label={panel.label("width")}
           scale={config.tokens.borderWidth ?? []}
           value={panel.valueOf("border.width")}
@@ -52,7 +54,7 @@ export function BorderPanel(props: PanelProps) {
       {panel.shown("style") && (
         <Choice
           label={panel.label("style")}
-          options={STYLES.map((name) => ({ value: name, label: name }))}
+          options={STYLES.map((name) => ({ value: name, label: humanize(name) }))}
           value={panel.valueOf("border.style")}
           onChange={(value) => panel.setMany(["border.style"], value)}
         />
@@ -66,7 +68,7 @@ export function BorderPanel(props: PanelProps) {
         />
       )}
       {panel.shown("radius") && (
-        <TokenSlider
+        <TokenControl
           label={panel.label("radius")}
           scale={config.tokens.radius ?? []}
           value={panel.valueOf("border.radius")}

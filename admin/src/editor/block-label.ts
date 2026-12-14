@@ -18,3 +18,21 @@ export function blockLabel(type: string, registry: BlockRegistry, styled = false
   const label = registry.get(type)?.title ?? (key ? t(key) : type);
   return styled ? `${label} · ${t("editor.listView.styled")}` : label;
 }
+
+const CORE_ICONS: Record<string, string> = {
+  paragraph: "pilcrow",
+  heading: "heading",
+  blockquote: "quote",
+  bulletList: "list",
+  orderedList: "list-ordered",
+  listItem: "list",
+  codeBlock: "code",
+  horizontalRule: "minus",
+};
+
+// Icon of a block type (icon-set.ts): the schema's for registered blocks, ours for the core text
+// blocks. A heading shows its level.
+export function blockIcon(type: string, registry: BlockRegistry, level?: number | null): string {
+  if (type === "heading" && level) return `heading-${level}`;
+  return registry.get(type)?.["x-rubrel"].icon ?? CORE_ICONS[type] ?? "box";
+}

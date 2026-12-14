@@ -64,6 +64,7 @@
       }
     },
     "name": "hero",
+    "icon": "panel-top",
     "category": "theme",
     "content": "none"
   }

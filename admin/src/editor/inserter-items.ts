@@ -1,19 +1,8 @@
-import { t, type MessageKey } from "../i18n";
+import { t } from "../i18n";
 import type { Pattern } from "./patterns";
-import type { BlockCategory } from "./schema";
-import type { SlashItem } from "./slash-menu";
+import { CATEGORIES, CATEGORY_LABELS, type SlashItem } from "./slash-menu";
 
 export type InserterGroup<T> = { id: string; label: string; items: T[] };
-
-// Order of the block categories in the inserter.
-const CATEGORIES: readonly BlockCategory[] = ["text", "layout", "media", "theme"];
-
-const CATEGORY_LABELS: Record<BlockCategory, MessageKey> = {
-  text: "editor.category.text",
-  layout: "editor.category.layout",
-  media: "editor.category.media",
-  theme: "editor.category.theme",
-};
 
 // Blocks grouped by category, in the order above; empty categories are left out.
 export function blockGroups(items: readonly SlashItem[]): InserterGroup<SlashItem>[] {
@@ -41,4 +30,28 @@ export function filterPatterns(patterns: readonly Pattern[], query: string): Pat
       text.toLowerCase().includes(needle),
     ),
   );
+}
+
+// Where an arrow key goes in a list of groups laid out in rows of `columns` tiles. Up and down move
+// by row, keeping the column, across groups; with no row that way they step to the next or previous
+// tile, wrapping, as in a plain list. Left and right step.
+export function gridMove(sizes: readonly number[], index: number, key: string, columns: number): number {
+  const total = sizes.reduce((sum, size) => sum + size, 0);
+  const forward = key === "ArrowDown" || key === "ArrowRight";
+  const step = (index + (forward ? 1 : -1) + total) % total;
+  if (key === "ArrowLeft" || key === "ArrowRight") return step;
+  const rows: number[][] = [];
+  let start = 0;
+  for (const size of sizes) {
+    for (let row = 0; row < size; row += columns) {
+      const length = Math.min(columns, size - row);
+      rows.push(Array.from({ length }, (_, column) => start + row + column));
+    }
+    start += size;
+  }
+  const at = rows.findIndex((row) => row.includes(index));
+  const next = rows[at + (forward ? 1 : -1)];
+  if (!next) return step;
+  const column = rows[at]?.indexOf(index) ?? 0;
+  return next[Math.min(column, next.length - 1)] ?? step;
 }

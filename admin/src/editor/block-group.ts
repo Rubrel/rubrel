@@ -53,7 +53,7 @@ export const GROUP_BLOCK_ACTIONS: readonly BlockAction[] = [
     {
       id: "block.group",
       label: "editor.action.group",
-      icon: "▣",
+      icon: "group",
       group: "transform",
       // Gutenberg's chord (⌘G), which browsers otherwise use for "find next".
       shortcut: "Mod-g",
@@ -62,7 +62,7 @@ export const GROUP_BLOCK_ACTIONS: readonly BlockAction[] = [
     (state, block) => groupTransaction(state, block, block.index, block.index + (block.count ?? 1) - 1),
   ),
   transactionAction(
-    { id: "block.ungroup", label: "editor.action.ungroup", icon: "▢", group: "transform" },
+    { id: "block.ungroup", label: "editor.action.ungroup", icon: "ungroup", group: "transform" },
     ungroupTransaction,
   ),
 ];

@@ -151,6 +151,10 @@ days), L (a week or more). No blocker was found.
 
 ### Index
 
+Since this review, the design pass on the panels (ADR 0048) has delivered C10, C11, C12 (icons), C16,
+C17 (icons; still no heading 1), E8, E12, E14, G30, G41 (icon and description; no example) and G51,
+with category filters and larger previews for patterns.
+
 | ID  | Journey           | Difference                                                   | Severity | Size | Intentional        |
 | --- | ----------------- | ------------------------------------------------------------ | -------- | ---- | ------------------ |
 | C1  | 5. Shortcuts      | Extra modifiers are ignored: a move chord inserts a block    | major    | S    |                    |

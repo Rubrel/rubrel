@@ -2,6 +2,7 @@ import { Extension, type Editor, type Range } from "@tiptap/core";
 import { PluginKey, TextSelection } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import { t, type MessageKey } from "../i18n";
+import { blockIcon } from "./block-label";
 import { newBlock, type BlockRegistry } from "./registry";
 import type { BlockCategory } from "./schema";
 import { firstTextblock } from "./text-cursor";
@@ -12,39 +13,57 @@ export type SlashItem = {
   id: string;
   title: string;
   description?: string;
+  icon: string;
   category: BlockCategory;
   content: BlockDocument;
+};
+
+// Order of the block categories, and their names, in every insertion list.
+export const CATEGORIES: readonly BlockCategory[] = ["text", "layout", "media", "theme"];
+
+export const CATEGORY_LABELS: Record<BlockCategory, MessageKey> = {
+  text: "editor.category.text",
+  layout: "editor.category.layout",
+  media: "editor.category.media",
+  theme: "editor.category.theme",
 };
 
 // Core blocks are text blocks, except the divider.
 const coreCategory = (id: string): BlockCategory => (id === "horizontalRule" ? "layout" : "text");
 
-const CORE_ITEMS: { id: string; key: MessageKey; content: BlockDocument }[] = [
-  { id: "heading2", key: "editor.insert.heading2", content: { type: "heading", attrs: { level: 2 } } },
-  { id: "heading3", key: "editor.insert.heading3", content: { type: "heading", attrs: { level: 3 } } },
-  {
-    id: "bulletList",
-    key: "editor.insert.bulletList",
-    content: { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph" }] }] },
-  },
-  {
-    id: "orderedList",
-    key: "editor.insert.orderedList",
-    content: { type: "orderedList", content: [{ type: "listItem", content: [{ type: "paragraph" }] }] },
-  },
-  {
-    id: "blockquote",
-    key: "editor.insert.blockquote",
-    content: { type: "blockquote", content: [{ type: "paragraph" }] },
-  },
-  { id: "codeBlock", key: "editor.insert.codeBlock", content: { type: "codeBlock" } },
-  { id: "horizontalRule", key: "editor.insert.horizontalRule", content: { type: "horizontalRule" } },
+type CoreItem = { id: string; key: MessageKey; hint: MessageKey; icon: string; content: BlockDocument };
+
+const list = (type: string): BlockDocument => ({
+  type,
+  content: [{ type: "listItem", content: [{ type: "paragraph" }] }],
+});
+
+const core = (id: string, hint: string, icon: string, content: BlockDocument): CoreItem => ({
+  id,
+  key: `editor.insert.${id}` as MessageKey,
+  hint: `editor.describe.${hint}` as MessageKey,
+  icon,
+  content,
+});
+
+const CORE_ITEMS: CoreItem[] = [
+  core("heading2", "heading2", "heading-2", { type: "heading", attrs: { level: 2 } }),
+  core("heading3", "heading3", "heading-3", { type: "heading", attrs: { level: 3 } }),
+  core("bulletList", "bulletList", "list", list("bulletList")),
+  core("orderedList", "orderedList", "list-ordered", list("orderedList")),
+  core("blockquote", "blockquote", "quote", { type: "blockquote", content: [{ type: "paragraph" }] }),
+  core("codeBlock", "codeBlock", "code", { type: "codeBlock" }),
+  core("horizontalRule", "horizontalRule", "minus", { type: "horizontalRule" }),
 ];
 
+// The blocks of every category together, in the categories' order, so that the arrow keys follow
+// what the lists show.
 export function slashItems(registry: BlockRegistry): SlashItem[] {
-  const core = CORE_ITEMS.map(({ id, key, content }) => ({
+  const text = CORE_ITEMS.map(({ id, key, hint, icon, content }) => ({
     id,
     title: t(key),
+    description: t(hint),
+    icon,
     category: coreCategory(id),
     content,
   }));
@@ -55,10 +74,11 @@ export function slashItems(registry: BlockRegistry): SlashItem[] {
       id: schema["x-rubrel"].name,
       title: schema.title,
       description: schema.description,
+      icon: blockIcon(schema["x-rubrel"].name, registry),
       category: schema["x-rubrel"].category,
       content: newBlock(registry, schema),
     }));
-  return [...core, ...blocks];
+  return [...text, ...blocks].sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category));
 }
 
 export const optionId = (id: string) => `rubrel-slash-${id}`;

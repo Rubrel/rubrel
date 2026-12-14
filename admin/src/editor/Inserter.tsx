@@ -1,43 +1,21 @@
 import type { Editor } from "@tiptap/core";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { t } from "../i18n";
 import { useFloating } from "./floating";
+import { Icon } from "./Icon";
 import { insertBlocks, type InsertAt } from "./insert-blocks";
-import { blockGroups, filterPatterns, patternGroups, type InserterGroup } from "./inserter-items";
+import { blockGroups, type InserterGroup } from "./inserter-items";
 import { lazyModule } from "./lazy-module";
 import type { PanelProps } from "./panels";
-import type PatternPreview from "./PatternPreview";
 import type { BlockRegistry } from "./registry";
 import { filterItems, slashItems, type SlashItem } from "./slash-menu";
-import { MenuOption } from "./SlashMenu";
+import { SearchList, type Entry } from "./SearchList";
 
 // The inserter panel and the quick inserter of the block appender: one lazy chunk, loaded the
 // first time either opens. Both list the `/` menu's items (slash-menu.ts), so the three agree.
 
-type Entry = {
-  key: string;
-  title: string;
-  description?: string;
-  choose: () => void;
-  preview?: ReactNode;
-};
-
-// The previews of patterns (PatternPreview.tsx), fetched when the patterns are first listed.
-const PREVIEW = lazyModule(() => import("./PatternPreview"));
-
-function Preview(props: ComponentProps<typeof PatternPreview>) {
-  const preview = PREVIEW.use();
-  return preview ? <preview.default {...props} /> : null;
-}
+// The Patterns tab, with its previews: fetched when first opened.
+const PATTERNS = lazyModule(() => import("./PatternsTab"));
 
 const blockEntries = (
   items: readonly SlashItem[],
@@ -48,100 +26,10 @@ const blockEntries = (
     items: group.items.map((item) => ({ ...item, key: item.id, choose: () => choose(item) })),
   }));
 
-// A search box driving a grouped listbox (WAI-ARIA combobox): focus stays in the box, the arrows
-// move the active option, Enter chooses it, Escape leaves.
-function SearchList(props: {
-  label: string;
-  empty: string;
-  groups: InserterGroup<Entry>[];
-  query: string;
-  onQuery: (query: string) => void;
-  onEscape: () => void;
-}) {
-  const id = useId();
-  const [active, setActive] = useState(0);
-  const entries = props.groups.flatMap((group) => group.items);
-  const current = Math.min(active, entries.length - 1);
-  const optionId = (index: number) => `${id}-option-${index}`;
-  const starts = props.groups.map((_, index) =>
-    props.groups.slice(0, index).reduce((count, group) => count + group.items.length, 0),
-  );
-
-  useEffect(() => {
-    document.getElementById(optionId(current))?.scrollIntoView?.({ block: "nearest" });
-  });
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && entries.length > 0) {
-      event.preventDefault();
-      setActive((current + (event.key === "ArrowDown" ? 1 : -1) + entries.length) % entries.length);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      entries[current]?.choose();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      props.onEscape();
-    }
-  };
-
-  return (
-    <>
-      <input
-        type="search"
-        role="combobox"
-        aria-label={t("editor.inserter.search")}
-        aria-expanded="true"
-        aria-autocomplete="list"
-        aria-controls={`${id}-list`}
-        aria-activedescendant={current >= 0 ? optionId(current) : undefined}
-        // The inserter opens to search: focus goes to the box, as in Gutenberg.
-        autoFocus
-        className="rubrel-input"
-        placeholder={t("editor.inserter.search")}
-        value={props.query}
-        onChange={(event) => {
-          props.onQuery(event.target.value);
-          setActive(0);
-        }}
-        onKeyDown={onKeyDown}
-      />
-      {entries.length === 0 && <p className="px-3 py-2 text-muted-foreground">{props.empty}</p>}
-      <div
-        id={`${id}-list`}
-        role="listbox"
-        aria-label={props.label}
-        hidden={entries.length === 0}
-        className="mt-2 max-h-96 min-h-0 overflow-y-auto"
-      >
-        {props.groups.map((group, index) => (
-          <div key={group.id} role="group" aria-label={group.label}>
-            <div aria-hidden="true" className="px-3 pt-2 text-sm text-muted-foreground">
-              {group.label}
-            </div>
-            {group.items.map((entry, offset) => (
-              <MenuOption
-                key={entry.key}
-                id={optionId((starts[index] ?? 0) + offset)}
-                selected={(starts[index] ?? 0) + offset === current}
-                title={entry.title}
-                description={entry.description}
-                onChoose={entry.choose}
-              >
-                {entry.preview}
-              </MenuOption>
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
 const TABS = ["blocks", "patterns"] as const;
 type Tab = (typeof TABS)[number];
 
-const tabClass = "rubrel-tab";
+const TAB_ICONS: Record<Tab, string> = { blocks: "layout-grid", patterns: "layout-template" };
 
 // The inserter panel, like Gutenberg's: blocks by category and the theme's patterns, with a search.
 // A choice is inserted next to the current block and the panel stays open for the next one.
@@ -149,32 +37,23 @@ export default function InserterPanel({ editor, registry, theme, close }: PanelP
   const id = useId();
   const [tab, setTab] = useState<Tab>("blocks");
   const [query, setQuery] = useState("");
+  // The box takes focus as the panel opens; after a tab change, focus stays on the tabs.
+  const [opening, setOpening] = useState(true);
   const items = useMemo(() => slashItems(registry), [registry]);
-  const loaded = theme();
-  const groups =
-    tab === "blocks"
-      ? blockEntries(filterItems(items, query), (item) => insertBlocks(editor, registry, [item.content]))
-      : patternGroups(filterPatterns(registry.patterns(), query)).map((group) => ({
-          ...group,
-          items: group.items.map((pattern) => ({
-            ...pattern,
-            key: pattern.name,
-            choose: () => insertBlocks(editor, registry, pattern.content),
-            preview: loaded && <Preview content={pattern.content} registry={registry} theme={loaded} />,
-          })),
-        }));
-
+  const patterns = PATTERNS.use();
+  useEffect(() => void PATTERNS.load().catch(() => undefined), []);
   // Arrow keys move between the tabs and select them (WAI-ARIA tabs, automatic activation).
   const onTabKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? "blocks";
     setTab(next);
+    setOpening(false);
     document.getElementById(`${id}-${next}`)?.focus();
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="rubrel-inserter">
       <div
         role="tablist"
         aria-label={t("editor.inserter.label")}
@@ -190,22 +69,41 @@ export default function InserterPanel({ editor, registry, theme, close }: PanelP
             aria-selected={tab === name}
             aria-controls={`${id}-panel`}
             tabIndex={tab === name ? 0 : -1}
-            className={tabClass}
-            onClick={() => setTab(name)}
+            className="rubrel-tab"
+            onClick={() => {
+              setTab(name);
+              setOpening(false);
+            }}
           >
+            <Icon name={TAB_ICONS[name]} size={16} />
             {t(name === "blocks" ? "editor.inserter.blocks" : "editor.inserter.patterns")}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
-        <SearchList
-          label={t(tab === "blocks" ? "editor.inserter.blocks" : "editor.inserter.patterns")}
-          empty={t(tab === "blocks" ? "editor.insert.empty" : "editor.inserter.noPatterns")}
-          groups={groups}
-          query={query}
-          onQuery={setQuery}
-          onEscape={close}
-        />
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="rubrel-tab-panel">
+        {tab === "blocks" ? (
+          <SearchList
+            label={t("editor.inserter.blocks")}
+            empty={t("editor.insert.empty")}
+            variant="tile"
+            autoFocus={opening}
+            groups={blockEntries(filterItems(items, query), (item) =>
+              insertBlocks(editor, registry, [item.content]),
+            )}
+            query={query}
+            onQuery={setQuery}
+            onEscape={close}
+          />
+        ) : (
+          patterns && (
+            <patterns.default
+              registry={registry}
+              theme={theme()}
+              insert={(pattern) => insertBlocks(editor, registry, pattern.content)}
+              onEscape={close}
+            />
+          )
+        )}
       </div>
     </div>
   );
@@ -247,11 +145,13 @@ export function QuickInserter(props: {
       ref={dialog}
       role="dialog"
       aria-label={t("editor.inserter.add")}
-      className="flex w-72 flex-col gap-2 rounded-sm border border-border bg-popover p-2 text-popover-foreground"
+      className="rubrel-popup rubrel-quick"
     >
       <SearchList
         label={t("editor.inserter.blocks")}
         empty={t("editor.insert.empty")}
+        variant="tile"
+        autoFocus
         groups={blockEntries(filterItems(items, query), (item) => {
           insertBlocks(editor, registry, [item.content], at);
           close(true);
@@ -260,11 +160,7 @@ export function QuickInserter(props: {
         onQuery={setQuery}
         onEscape={() => close(false)}
       />
-      <button
-        type="button"
-        className="self-start rounded-sm border border-input px-3 py-1.5 hover:bg-accent"
-        onClick={props.onBrowseAll}
-      >
+      <button type="button" className="rubrel-button-secondary" onClick={props.onBrowseAll}>
         {t("editor.inserter.browseAll")}
       </button>
     </div>

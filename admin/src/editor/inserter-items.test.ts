@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { registerDemoTheme } from "../demo-theme";
-import { blockGroups, filterPatterns, patternGroups } from "./inserter-items";
+import { blockGroups, filterPatterns, gridMove, patternGroups } from "./inserter-items";
 import { createBlockRegistry } from "./registry";
 import { slashItems } from "./slash-menu";
 
@@ -38,5 +38,24 @@ describe("inserter items", () => {
       "demo/two-column-feature",
     ]);
     expect(filterPatterns(patterns, "")).toHaveLength(patterns.length);
+  });
+});
+
+// Spec: ADR-0048 (the tiles are a grid: the arrows move by rows and columns, across the categories).
+describe("grid moves", () => {
+  // Two categories of five and two tiles, three columns: rows 0-2, 3-4, then 5-6.
+  const move = (index: number, key: string) => gridMove([5, 2], index, key, 3);
+
+  it("goes up and down by rows, keeping the column where the row has it", () => {
+    expect([move(0, "ArrowDown"), move(2, "ArrowDown"), move(4, "ArrowDown")]).toEqual([3, 4, 6]);
+    expect([move(6, "ArrowUp"), move(3, "ArrowUp")]).toEqual([4, 0]);
+  });
+
+  it("goes left and right one tile at a time", () => {
+    expect([move(2, "ArrowRight"), move(5, "ArrowLeft")]).toEqual([3, 4]);
+  });
+
+  it("wraps at both ends", () => {
+    expect([move(6, "ArrowDown"), move(0, "ArrowUp"), move(0, "ArrowLeft")]).toEqual([0, 6, 6]);
   });
 });

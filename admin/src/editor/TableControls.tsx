@@ -5,9 +5,6 @@ import { useEditorState } from "@tiptap/react";
 import { t, type MessageKey } from "../i18n";
 import { addColumn, addRow, removeColumn, removeRow, tableAt, tableSize } from "./table";
 
-const buttonClass =
-  "min-h-8 rounded-sm border border-input px-2 py-1 text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50";
-
 type Action = { key: MessageKey; run: (state: EditorState) => Transaction | null };
 
 const ROWS: Action[] = [
@@ -35,13 +32,13 @@ export function TableControls({ editor }: { editor: Editor }) {
   const [rows = 0, columns = 0] = size.split(":").map(Number);
   const group = (legend: MessageKey, actions: Action[]) => (
     <fieldset>
-      <legend className="font-medium">{t(legend)}</legend>
-      <div className="mt-1 flex flex-wrap gap-1">
+      <legend className="rubrel-control-header">{t(legend)}</legend>
+      <div className="rubrel-picks">
         {actions.map(({ key, run }) => (
           <button
             key={key}
             type="button"
-            className={buttonClass}
+            className="rubrel-pick"
             disabled={run(editor.state) === null}
             onClick={() => {
               const tr = run(editor.state);

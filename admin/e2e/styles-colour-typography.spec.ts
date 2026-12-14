@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { editor, group, openGroupStyles } from "./styles-helpers";
+import { editor, group, openGroupStyles, scale, step } from "./styles-helpers";
 
 // Spec: ADR-0042, milestone 5 of docs/specs/Block-styles.md: the Colour and Typography panels.
 test("colours come from the palette; the canvas shows them; low contrast is announced", async ({ page }) => {
@@ -36,17 +36,14 @@ test("colours come from the palette; the canvas shows them; low contrast is anno
 test("typography: font size on the scale, per screen size", async ({ page }) => {
   const inspector = await openGroupStyles(page);
   const panel = inspector.getByRole("region", { name: "Typography" });
-  const size = panel.getByRole("slider", { name: "Font size" });
-  await size.fill("2");
-  await expect(size).toHaveAttribute("aria-valuetext", /^md, 1rem/);
+  const size = scale(panel, "Font size");
+  await step(panel, "Font size", "M").click();
+  await expect(size).toHaveAccessibleDescription("M · 1rem");
   await expect(group(page)).toHaveClass(/rubrel-font-size-md/);
 
   // The font size varies per screen size; family does not.
   await inspector.getByRole("button", { name: "Tablet, 48rem and up" }).click();
-  await expect(panel.getByRole("slider", { name: "Font size" })).toHaveAttribute(
-    "aria-valuetext",
-    /from All sizes/,
-  );
+  await expect(size).toHaveAccessibleDescription(/from All sizes/);
 });
 
 test("a button takes a letter case; only the controls its supports allow are offered", async ({ page }) => {

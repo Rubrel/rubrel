@@ -5,6 +5,8 @@ import { t } from "../i18n";
 import { updateAttributes } from "./inspector-update";
 import { LayoutControls } from "./LayoutControls";
 import { safeUrl } from "./safe-url";
+import { Segmented } from "./Segmented";
+import { humanize, tokenLabels } from "./values";
 import { CONTROLS } from "./controls-module";
 import { fieldsFor, valueFrom, type Field, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
@@ -14,7 +16,9 @@ import type { StylesConfig } from "./styles/config";
 // The form of the inspector, one control per schema property (lazy, in the controls chunk: the
 // inspector's frame is in the editor chunk and shows it once loaded).
 
-const inputClass = "rubrel-input mt-1";
+const inputClass = "rubrel-input";
+// The most choices shown as joined buttons.
+const SEGMENTS = 6;
 
 // A link that safeUrl refuses is kept as typed, but editors are told it will not be published.
 function linkCheck(field: Field, value: unknown, id: string, helpId: string | undefined) {
@@ -27,24 +31,51 @@ function Control({
   field,
   value,
   options,
+  labels,
   onChange,
 }: {
   field: Field;
   value: unknown;
   // The choices of a select: the prop's enum, or the tokens of its scale.
   options: readonly (string | number)[];
+  // Their names, in words.
+  labels: readonly string[];
   onChange: (raw: string | boolean) => void;
 }) {
   const id = useId();
   const helpId = field.help ? `${id}-help` : undefined;
   const { property } = field;
   const common = { id, required: field.required, ...linkCheck(field, value, id, helpId) };
+  const help = field.help && (
+    <p id={helpId} className="rubrel-hint">
+      {field.help}
+    </p>
+  );
+  // A few choices are joined buttons, more are a list.
+  if (field.control === "select" && options.length <= SEGMENTS) {
+    return (
+      <div className="rubrel-control">
+        <span id={id} className="rubrel-control-header">
+          {field.label}
+        </span>
+        <Segmented
+          labelledBy={id}
+          describedBy={helpId}
+          options={options.map((option, index) => ({ value: String(option), label: labels[index] ?? "" }))}
+          value={String(value ?? "")}
+          onChange={onChange}
+        />
+        {help}
+      </div>
+    );
+  }
   let control;
   if (field.control === "checkbox") {
     control = (
       <input
         {...common}
         type="checkbox"
+        className="rubrel-switch"
         checked={value === true}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -57,9 +88,9 @@ function Control({
         value={String(value ?? "")}
         onChange={(e) => onChange(e.target.value)}
       >
-        {options.map((option) => (
+        {options.map((option, index) => (
           <option key={option} value={option}>
-            {option}
+            {labels[index]}
           </option>
         ))}
       </select>
@@ -94,24 +125,29 @@ function Control({
     );
   }
   return (
-    <div
-      className={field.control === "checkbox" ? "flex flex-row-reverse items-center justify-end gap-2" : ""}
-    >
-      <label htmlFor={id} className="font-medium">
+    <div className={field.control === "checkbox" ? "rubrel-check" : "rubrel-control"}>
+      <label htmlFor={id} className="rubrel-control-header">
         {field.label}
       </label>
       {control}
-      {field.help && (
-        <p id={helpId} className="mt-1 text-sm text-muted-foreground">
-          {field.help}
-        </p>
-      )}
+      {help}
       {common["aria-invalid"] && (
-        <p id={`${id}-unsafe`} className="mt-1 text-sm text-destructive">
+        <p id={`${id}-unsafe`} className="rubrel-warning">
           {t("editor.inspector.unsafeUrl")}
         </p>
       )}
     </div>
+  );
+}
+
+// The names of a prop's choices: its scale's steps (S, M, L…), or its values in words.
+function labelsOf(field: Field, config: StylesConfig | undefined, options: (string | number)[]): string[] {
+  const scale = field.property["x-rubrel-token"];
+  if (!scale) return options.map(humanize);
+  const tokens = config?.tokens[scale] ?? [];
+  const names = tokenLabels(tokens);
+  return options.map(
+    (option) => names[tokens.findIndex((token) => token.name === option)] ?? humanize(option),
   );
 }
 
@@ -125,6 +161,11 @@ function optionsOf(field: Field, config: StylesConfig | undefined, current: unkn
     ? [current, ...names]
     : names;
 }
+
+const choices = (field: Field, config: StylesConfig | undefined, current: unknown) => {
+  const options = optionsOf(field, config, current);
+  return { options, labels: labelsOf(field, config, options) };
+};
 
 export function SchemaForm(props: {
   editor: Editor;
@@ -168,7 +209,7 @@ export function SchemaForm(props: {
             <Control
               key={`${selected.pos}-${field.key}`}
               field={field}
-              options={optionsOf(field, config, selected.attrs[field.key])}
+              {...choices(field, config, selected.attrs[field.key])}
               value={selected.attrs[field.key]}
               onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
             />
