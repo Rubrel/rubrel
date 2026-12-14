@@ -29,7 +29,7 @@ type FakeCollection = {
 export const SESSION = {
   user: { id: "u1", email: "ada@example.com", name: "Ada" },
   csrf_token: "csrf-value",
-  permissions: { manage_schema: true, manage_styles: true },
+  permissions: { manage_schema: true, manage_styles: true, manage_settings: true },
 };
 
 export const ARTICLES: FakeCollection = {
@@ -75,7 +75,11 @@ export type FakeApi = {
   theme?: string;
   // The data of each revision, by number, kept as it was saved.
   revisions: Map<number, Data>;
+  settings: Data;
+  redirects: FakeRedirect[];
 };
+
+type FakeRedirect = { id: string; from: string; to: string; status: number; automatic: boolean };
 
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, json: body });
 
@@ -180,6 +184,27 @@ function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
   return method === "PUT" ? save(api, route, found) : json(route, found);
 }
 
+function redirects(api: FakeApi, route: Route, id: string | undefined) {
+  const request = route.request();
+  if (request.method() === "DELETE") {
+    api.redirects = api.redirects.filter((r) => r.id !== id);
+    return route.fulfill({ status: 204 });
+  }
+  if (request.method() === "GET") return json(route, { redirects: api.redirects });
+  const given = request.postDataJSON() as FakeRedirect;
+  if (!given.to.startsWith("/") || given.to.startsWith("//")) {
+    return refuse(route, 422, "Both addresses must be paths of this site.");
+  }
+  const added = { ...given, id: `manual-${api.redirects.length + 1}`, automatic: false };
+  api.redirects.push(added);
+  return json(route, added, 201);
+}
+
+function settings(api: FakeApi, route: Route) {
+  if (route.request().method() === "PUT") api.settings = route.request().postDataJSON();
+  return json(route, api.settings);
+}
+
 function answer(api: FakeApi, route: Route) {
   const request = route.request();
   const method = request.method();
@@ -190,6 +215,8 @@ function answer(api: FakeApi, route: Route) {
   if (method !== "GET" && request.headers()["x-csrf-token"] !== SESSION.csrf_token) {
     return refuse(route, 403, "no CSRF value");
   }
+  if (root === "seo") return settings(api, route);
+  if (root === "redirects") return redirects(api, route, handle);
   if (sub === "entries") return entries(api, route, rest);
   return collections(api, route, handle);
 }
@@ -202,6 +229,14 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
     writes: [],
     failSaves: 0,
     revisions: new Map(),
+    settings: {
+      title: "",
+      description: "",
+      details: "",
+      llms_txt: true,
+      content_signals: { search: "yes", ai_input: "", ai_train: "no" },
+    },
+    redirects: [{ id: "moved-1", from: "/old", to: "/articles/first", status: 301, automatic: true }],
     ...initial,
   };
   await page.route("**/api/v1/**", (route) => answer(api, route));

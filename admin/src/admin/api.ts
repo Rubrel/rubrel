@@ -8,7 +8,7 @@ export type Session = {
   csrf_token: string;
   // The active theme's name, absent without one.
   theme?: string;
-  permissions: { manage_schema: boolean; manage_styles: boolean };
+  permissions: { manage_schema: boolean; manage_styles: boolean; manage_settings: boolean };
 };
 
 export type Collection = {

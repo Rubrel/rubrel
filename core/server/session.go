@@ -42,6 +42,8 @@ type SessionView struct {
 	Permissions struct {
 		ManageSchema bool `json:"manage_schema"`
 		ManageStyles bool `json:"manage_styles"`
+		// ManageSettings opens the settings for search engines and agents, and the redirects.
+		ManageSettings bool `json:"manage_settings"`
 	} `json:"permissions"`
 }
 
@@ -51,6 +53,7 @@ func (g sessionGate) viewOf(s auth.Session) SessionView {
 	v.CSRF, v.ExpiresAt = s.CSRF, s.ExpiresAt
 	v.Permissions.ManageSchema = s.Principal.Allows(capability.Permission{Resource: "schema", Action: capability.Manage})
 	v.Permissions.ManageStyles = s.Principal.Allows(capability.Permission{Resource: "styles", Action: capability.Manage})
+	v.Permissions.ManageSettings = s.Principal.Allows(capability.Permission{Resource: "settings", Action: capability.Manage})
 	return v
 }
 

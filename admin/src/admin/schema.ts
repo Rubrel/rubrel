@@ -6,6 +6,7 @@ import { m } from "./messages";
 
 type Property = {
   type?: string;
+  maxLength?: number;
   title?: string;
   description?: string;
   enum?: unknown[];
@@ -21,6 +22,10 @@ export type ScalarField = {
   help?: string;
   kind: "string" | "number" | "integer" | "boolean";
   options?: unknown[];
+  // The words shown for the options, when they are not their own.
+  labels?: Record<string, string>;
+  // A text long enough to be written on several lines.
+  long?: boolean;
   required: boolean;
 };
 
@@ -32,13 +37,15 @@ export type EntryShape = {
   fields: ScalarField[];
   // Fields this screen cannot edit; saving keeps them.
   others: string[];
+  // The core's search and sharing field, unless the collection has a field of that name (ADR 0051).
+  seo: boolean;
 };
 
 const SCALARS = new Set(["string", "number", "integer", "boolean"]);
 
 export function shapeOf(schema: EntrySchema): EntryShape {
   const required = new Set(schema.required ?? []);
-  const shape: EntryShape = { fields: [], others: [] };
+  const shape: EntryShape = { fields: [], others: [], seo: !schema.properties?.seo };
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     if (!shape.document && property.properties?.type?.const === "doc") {
       shape.document = key;
@@ -48,18 +55,23 @@ export function shapeOf(schema: EntrySchema): EntryShape {
       shape.others.push(key);
       continue;
     }
-    const field: ScalarField = {
-      key,
-      label: property.title ?? key,
-      help: property.description,
-      kind: property.type as ScalarField["kind"],
-      options: property.enum,
-      required: required.has(key),
-    };
+    const field = fieldOf(key, property, required.has(key));
     if (key === "title" && field.kind === "string") shape.title = field;
     else shape.fields.push(field);
   }
   return shape;
+}
+
+export function fieldOf(key: string, property: Property, required = false): ScalarField {
+  return {
+    key,
+    label: property.title ?? key,
+    help: property.description,
+    kind: (property.type ?? "string") as ScalarField["kind"],
+    options: property.enum,
+    long: (property.maxLength ?? 0) > 200,
+    required,
+  };
 }
 
 // A field's value from what its control holds; undefined removes the field.

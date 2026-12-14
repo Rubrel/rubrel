@@ -19,6 +19,7 @@ export const en = {
   "nav.label": "Main",
   "nav.skip": "Skip to content",
   "nav.collections": "Collections",
+  "nav.seo": "Search and agents",
   "common.retry": "Try again",
   "common.cancel": "Cancel",
   "common.name": "Name",

@@ -11,6 +11,7 @@ import "./admin.css";
 // Spec: F-CONT-01, F-EDIT-01, ADR-0046: the admin served at /admin/. The entry editor, with the block
 // editor, is a chunk of its own.
 const EntryEditor = lazy(() => import("./EntryEditor"));
+const SeoScreen = lazy(() => import("./SeoScreen"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -104,6 +105,11 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
           <a href={href.collections} className="admin-nav-link">
             {m("nav.collections")}
           </a>
+          {props.session.permissions.manage_settings && (
+            <a href={href.seo} className="admin-nav-link">
+              {m("nav.seo")}
+            </a>
+          )}
         </nav>
         <div className="admin-user">
           <span>{props.session.user.name}</span>
@@ -123,6 +129,17 @@ function Screen({ route, session }: { route: Route; session: Session }) {
   const manage = session.permissions.manage_schema;
   if (route.screen === "newCollection" && manage) return <NewCollection />;
   if (route.screen === "entries") return <Entries collection={route.collection} />;
+  if (route.screen === "seo" && session.permissions.manage_settings) {
+    // The title is here, not in the lazy screen, so that the focus finds it at once.
+    return (
+      <>
+        <Heading>{m("nav.seo")}</Heading>
+        <Suspense>
+          <SeoScreen />
+        </Suspense>
+      </>
+    );
+  }
   return <Collections canCreate={manage} />;
 }
 
