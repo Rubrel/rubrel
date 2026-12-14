@@ -6,11 +6,11 @@ import { blockLabel } from "./block-label";
 import { editingStarted } from "./current-block";
 import { SchemaForm } from "./InspectorForm";
 import { updateAttributes } from "./inspector-update";
+import { styleSchema } from "./native-blocks";
 import { preloadWhenIdle } from "./lazy-module";
 import { locateBlock } from "./move-block";
 import { selectedBlock, type SelectedBlock } from "./inspector-fields";
 import type { BlockRegistry } from "./registry";
-import type { BlockSchema } from "./schema";
 import type { StylesConfig } from "./styles/config";
 import { ADVANCED } from "./advanced-module";
 import { STYLES } from "./styles-module";
@@ -86,7 +86,9 @@ export function Inspector({
     const settings = (
       <SettingsSection editor={editor} registry={registry} selected={selected} config={theme?.config} />
     );
-    const styled = selected.schema && theme && hasStylesTab(theme.config, selected.schema, selected.type);
+    // A text block has no settings schema, but declares the styles it takes (native-blocks.ts).
+    const schema = styleSchema(registry, selected.type);
+    const styled = schema && theme && hasStylesTab(theme.config, schema, selected.type);
     body = styled ? (
       <div>
         <InspectorTabs id={tabsId} tab={tab} onChange={setTab} />
@@ -95,7 +97,7 @@ export function Inspector({
             ? settings
             : panels && (
                 <panels.StylesPanel
-                  schema={selected.schema as BlockSchema}
+                  schema={schema}
                   block={selected.type}
                   config={theme.config}
                   breakpoint={breakpoint}
@@ -182,7 +184,7 @@ function SettingsSection(props: {
             {t("editor.inspector.none", { block: blockLabel(selected.type, registry) })}
           </p>
         )}
-        {advanced && <advanced.AdvancedSection editor={editor} selected={selected} />}
+        {advanced && <advanced.AdvancedSection editor={editor} registry={registry} selected={selected} />}
         {parent && (
           <button
             type="button"

@@ -1580,6 +1580,98 @@
         ]
       },
       "markdown": "## Rich\n\na **bold** [link](</x>) \\*literal\\*"
+    },
+    {
+      "name": "block styles of text blocks are left out",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2,
+              "anchor": "intro",
+              "style": {
+                "color": {
+                  "text": "paper",
+                  "background": "ink",
+                  "link": "cinnabar-soft"
+                },
+                "spacing": {
+                  "padding": {
+                    "top": {
+                      "base": "space-4",
+                      "lg": "space-8"
+                    },
+                    "right": "space-2",
+                    "bottom": "space-4",
+                    "left": "space-2"
+                  },
+                  "margin": {
+                    "top": "space-6"
+                  }
+                },
+                "typography": {
+                  "fontSize": {
+                    "base": "lg",
+                    "md": "xl"
+                  },
+                  "lineHeight": "tight",
+                  "letterCase": "capitalize"
+                }
+              }
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Title"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "attrs": {
+              "style": {
+                "color": {
+                  "text": "paper",
+                  "background": "ink",
+                  "link": "cinnabar-soft"
+                },
+                "spacing": {
+                  "padding": {
+                    "top": {
+                      "base": "space-4",
+                      "lg": "space-8"
+                    },
+                    "right": "space-2",
+                    "bottom": "space-4",
+                    "left": "space-2"
+                  },
+                  "margin": {
+                    "top": "space-6"
+                  }
+                },
+                "typography": {
+                  "fontSize": {
+                    "base": "lg",
+                    "md": "xl"
+                  },
+                  "lineHeight": "tight",
+                  "letterCase": "capitalize"
+                }
+              },
+              "className": "lead"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Words"
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "## Title\n\nWords"
     }
   ]
 }

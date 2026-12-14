@@ -5,6 +5,8 @@ import type { SelectedBlock } from "./inspector-fields";
 import { updateAttributes } from "./inspector-update";
 import { anchorProblem, anchorTaken, MAX_CLASSES, parseClasses } from "./advanced-rules";
 import { supportsOf } from "./styles/supports";
+import { styleSchema } from "./native-blocks";
+import type { BlockRegistry } from "./registry";
 
 // The Advanced section of the Settings tab (ADR 0042, docs/specs/Block-styles.md section 8): the
 // block's HTML anchor and its additional CSS classes, collapsed, each with its rule as help text.
@@ -44,8 +46,10 @@ function Field(props: {
   );
 }
 
-export function AdvancedSection({ editor, selected }: { editor: Editor; selected: SelectedBlock }) {
-  const supports = selected.schema ? supportsOf(selected.schema) : null;
+export function AdvancedSection(props: { editor: Editor; registry: BlockRegistry; selected: SelectedBlock }) {
+  const { editor, selected } = props;
+  const schema = styleSchema(props.registry, selected.type);
+  const supports = schema ? supportsOf(schema) : null;
   if (!supports || (!supports.has("anchor") && !supports.has("className"))) return null;
   const write = (key: string) => (value: string) =>
     updateAttributes(editor, selected, { [key]: value === "" ? null : value });

@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { announce } from "./block-clipboard";
 import type { BlockAction, BlockActionContext } from "./block-actions";
 import { dispatch } from "./block-edit";
+import { styleSchema } from "./native-blocks";
 import { fromStored, toStored } from "./styles/style";
 import { styleFeatures, supportsOf } from "./styles/supports";
 import { isCustom, parseValue } from "./styles/value";
@@ -28,7 +29,7 @@ const typeOf = ({ editor, block }: BlockActionContext) =>
   editor.state.doc.nodeAt(block.start)?.type.name ?? "";
 
 function supportsFor(context: BlockActionContext) {
-  const schema = context.registry.get(typeOf(context));
+  const schema = styleSchema(context.registry, typeOf(context));
   return schema ? supportsOf(schema) : null;
 }
 
@@ -68,7 +69,7 @@ type Supported = ReturnType<typeof supportsOf>;
 
 // The values of a stored style the target can take: its features, and custom values only for an actor
 // with styles.manage. Counts the others.
-function keepStyle(style: unknown, supports: Supported, canManage: boolean) {
+export function keepStyle(style: unknown, supports: Supported, canManage: boolean) {
   let skipped = 0;
   const kept: Record<string, Record<string, string>> = {};
   for (const [feature, perBreakpoint] of Object.entries(fromStored(style))) {

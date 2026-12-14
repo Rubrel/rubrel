@@ -71,7 +71,8 @@ export function filterItems(items: SlashItem[], query: string): SlashItem[] {
 export type MenuState = {
   items: SlashItem[];
   active: number;
-  rect: DOMRect | null;
+  // Where the "/" is now: read again as the page scrolls.
+  rect: (() => DOMRect | null) | null;
   choose: (item: SlashItem) => void;
 };
 
@@ -160,14 +161,14 @@ export function slashMenu(registry: BlockRegistry, store: MenuStore) {
               store.set({
                 items: props.items,
                 active: 0,
-                rect: props.clientRect?.() ?? null,
+                rect: props.clientRect ?? null,
                 choose: props.command,
               }),
             onUpdate: (props) =>
               store.set({
                 items: props.items,
                 active: 0,
-                rect: props.clientRect?.() ?? null,
+                rect: props.clientRect ?? null,
                 choose: props.command,
               }),
             onExit: () => store.set(null),

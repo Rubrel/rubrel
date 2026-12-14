@@ -306,3 +306,14 @@ func TestResolveStylesSkipsNodesThatAreNotObjectsAndTruncatedFields(t *testing.T
 		}
 	}
 }
+
+// A theme's styles load with the supports of the editor's own text nodes, so what the admin writes on
+// a paragraph or a heading passes the write guard.
+func TestLoadedStylesTakeTheStylesOfTextBlocks(t *testing.T) {
+	doc := json.RawMessage(`{"type":"doc","content":[
+		{"type":"paragraph","attrs":{"id":"a","style":{"color":{"background":"ink"},"spacing":{"padding":{"top":{"md":"space-4"}}}}}},
+		{"type":"heading","attrs":{"id":"b","level":6,"anchor":"end","style":{"typography":{"fontFamily":"display"}}}}]}`)
+	if got := demoStyles(t).Config.CheckWrite(nil, doc, false); !got.None() {
+		t.Errorf("%+v", got)
+	}
+}

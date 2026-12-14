@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { Fragment, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { t, type MessageKey } from "../i18n";
 import {
   actionContext,
@@ -12,6 +12,7 @@ import {
   type BlockActions,
 } from "./block-actions";
 import type { BlockRegistry } from "./registry";
+import { boxOf, pointBox, useFloating } from "./floating";
 import { itemFor } from "./roving";
 
 // Lot A: the "Options" menu (lazy chunk). It lists the block actions of every group but the block
@@ -29,8 +30,8 @@ const chord = (action: BlockAction) => action.shortcut ?? action.hint;
 const itemClass =
   "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm hover:bg-accent focus:bg-accent focus:outline-none aria-disabled:opacity-40";
 
-// Where the menu opens: under its button (the block toolbar), or at a point of the screen (a
-// right-click on a block or a list view row, Shift+F10), kept inside the window.
+// Where the menu opens: by its button (the block toolbar), or at a point of the screen (a
+// right-click on a block or a list view row, Shift+F10).
 export type BlockMenuAnchor = { button: RefObject<HTMLButtonElement | null> } | { x: number; y: number };
 
 type Props = {
@@ -43,21 +44,19 @@ type Props = {
   close: (focusBack: boolean) => void;
 };
 
-const MARGIN = 8;
-
 export default function BlockMenuList({ editor, registry, actions, id, anchor, close }: Props) {
   const menu = useRef<HTMLDivElement>(null);
   const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
   const button = "button" in anchor ? anchor.button : null;
   const point = "button" in anchor ? null : anchor;
 
-  useLayoutEffect(() => {
-    const element = menu.current;
-    if (!point || !element) return;
-    const x = Math.min(point.x, window.innerWidth - element.offsetWidth - MARGIN);
-    const y = Math.min(point.y, window.innerHeight - element.offsetHeight - MARGIN);
-    element.style.transform = `translate(${Math.max(MARGIN, x)}px, ${Math.max(MARGIN, y)}px)`;
-  }, [point]);
+  // Beside its button (the block toolbar), or at the point asked (a right-click on a block or a list
+  // view row, Shift+F10).
+  useFloating(
+    menu,
+    () => (point ? pointBox(point.x, point.y) : boxOf(button?.current)),
+    point ? { gap: 0 } : { side: "right" },
+  );
 
   // Opening (Enter, Space or a click on the button, a right-click) focuses the first item.
   useEffect(() => {
@@ -103,7 +102,7 @@ export default function BlockMenuList({ editor, registry, actions, id, anchor, c
       role="menu"
       aria-labelledby={button ? `${id}-button` : undefined}
       aria-label={button ? undefined : t("editor.menu.options")}
-      className={`${point ? "fixed top-0 left-0" : "absolute start-full top-0 ms-1"} z-50 w-64 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-sm`}
+      className="w-64 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-sm"
       onKeyDown={onKeyDown}
       // Closes when the focus goes elsewhere in the page, once it has landed (the window losing
       // the focus, to another tab or app, leaves the menu open).

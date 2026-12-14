@@ -5,6 +5,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { INLINE_EDIT } from "./inline-text";
 import type { StylesConfig } from "./styles/config";
+import { NATIVE_STYLED, styleSchema } from "./native-blocks";
 import type { BlockRegistry } from "./registry";
 
 // The canvas applies each block's resolved classes (ADR 0042, docs/specs/Block-styles.md sections 4
@@ -75,6 +76,9 @@ function addRules(found: Map<string, string>, source: StyleSource) {
   }
 }
 
+// The classes of one block as its decoration. A registered block renders the class its theme defaults
+// and block styles aim at; a text block gets it here, when the theme styles its type. A plain
+// paragraph costs nothing.
 function blockDecoration(
   node: PMNode,
   pos: number,
@@ -82,7 +86,13 @@ function blockDecoration(
   runtime: StylesRuntime,
   found: Map<string, string>,
 ): Decoration | null {
-  const classes = runtime.resolve(runtime.config, node.type.name, node.attrs, source.breakpoint, found);
+  const type = node.type.name;
+  const defaults = runtime.config.blocks[type];
+  const marker = NATIVE_STYLED[type] && (defaults?.style || defaults?.styles);
+  const { style, variant, className } = node.attrs;
+  if (NATIVE_STYLED[type] && !marker && !style && !variant && !className) return null;
+  const classes = runtime.resolve(runtime.config, type, node.attrs, source.breakpoint, found);
+  if (marker) classes.push(`rubrel-block-${type}`);
   return classes.length > 0 ? Decoration.node(pos, pos + node.nodeSize, { class: classes.join(" ") }) : null;
 }
 
@@ -95,7 +105,7 @@ function decorate(
   const decorations: Decoration[] = [];
   const found = new Map<string, string>();
   doc.descendants((node, pos) => {
-    if (!registry.get(node.type.name)) return node.isBlock && !node.isTextblock;
+    if (!styleSchema(registry, node.type.name)) return node.isBlock && !node.isTextblock;
     const decoration = blockDecoration(node, pos, source, runtime, found);
     if (decoration) decorations.push(decoration);
     return true;

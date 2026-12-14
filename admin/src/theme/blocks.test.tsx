@@ -22,6 +22,8 @@ const DIFFERENCES: Record<string, string> = {
   "link around marks": "Same: plain links.",
   "layout and theme blocks in reading order":
     "The editor writes a block's stored style as data-style, to read it back when HTML is pasted; the public site prints the classes Go resolved from it instead (ADR 0042).",
+  "block styles of text blocks are left out":
+    "Same on paragraphs and headings: the editor writes data-style; the public site prints resolved classes.",
   "unsafe and unusual links":
     "An unsafe link keeps its text and loses the link, instead of an <a> with an empty href.",
 };

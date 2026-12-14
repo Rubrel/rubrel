@@ -42,8 +42,8 @@ Core blocks:
 
 | Block | spacing | dimensions | typography | color | border, shadow | align | anchor |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| paragraph | margin top and bottom | — | size, line height, case | text, background, link | — | — | — |
-| heading | margin top and bottom | — | size, line height, family, case | text, background, link | — | — | yes |
+| paragraph | padding, margin top and bottom | — | size, line height, case | text, background, link | — | — | — |
+| heading (every level) | padding, margin top and bottom | — | size, line height, family, case | text, background, link | — | — | yes |
 | list, quote | margin, padding | — | size, line height | text, background, link | border | — | — |
 | code | margin, padding | — | size | text, background | border | — | — |
 | section | padding, margin top and bottom, gap | min height | — | text, background, link | border, shadow | wide, full | yes |
@@ -54,6 +54,8 @@ Core blocks:
 | button | padding | width | size, case | text, background | border, shadow | — | — |
 | table, details | margin, padding | — | size | text, background | border | wide | yes |
 | separator, spacer | margin top and bottom | — | — | `separator`: text | — | wide, full | — |
+
+Paragraphs and headings are the editor's own nodes, with no block schema. They declare their supports in `core/blocks/schemas/native/`, which Go and the editor both read. A split with Enter keeps the styles on both halves (never the anchor); a heading's Enter at its end starts a bare paragraph. A transform between paragraph and heading keeps what the target supports; turning a text block into a list or a quote drops its styles, as those take none yet.
 
 The ad hoc style props move to the new model. They are not in production, so no data migration is needed:
 

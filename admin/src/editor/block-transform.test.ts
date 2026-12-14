@@ -83,3 +83,48 @@ describe("transform to", () => {
     expect(schema.nodes.heading).toBeDefined();
   });
 });
+
+// Spec: ADR-0042 (block styles on text blocks): a transform keeps what the target takes.
+describe("transform of a styled text block", () => {
+  const style = {
+    color: { text: "ink" },
+    typography: { fontFamily: "display" },
+    spacing: { padding: { top: "2rem" } },
+  };
+  const heading = () =>
+    docOf({
+      ...node("heading", [], { level: 2, style, anchor: "intro", className: "lead", textAlign: "center" }),
+      content: [{ type: "text", text: "Title" }],
+    });
+
+  it("keeps the styles, custom values, classes and alignment the target takes", () => {
+    const paragraph = transformed(heading(), "Title", "paragraph").doc.child(0);
+    expect(paragraph.attrs.style).toEqual({
+      color: { text: "ink" },
+      spacing: { padding: { top: "2rem" } },
+    });
+    expect(paragraph.attrs).toMatchObject({ className: "lead", textAlign: "center" });
+    expect(paragraph.attrs).not.toHaveProperty("anchor");
+  });
+
+  it("keeps everything between heading levels", () => {
+    const next = transformed(heading(), "Title", "heading3").doc.child(0);
+    expect(next.attrs).toMatchObject({ level: 3, style, anchor: "intro", className: "lead" });
+  });
+
+  it("drops a block style when the block changes type", () => {
+    const styled = docOf({ ...p("Text"), attrs: { id: "v", variant: "lead" } });
+    expect(transformed(styled, "Text", "heading2").doc.child(0).attrs.variant).toBeNull();
+  });
+
+  it("drops the styles of a block that becomes a list or a quote", () => {
+    for (const id of ["bulletList", "blockquote"]) {
+      const next = transformed(heading(), "Title", id).doc.child(0);
+      let styled = false;
+      next.descendants((child) => {
+        styled ||= child.attrs.style != null;
+      });
+      expect(styled).toBe(false);
+    }
+  });
+});

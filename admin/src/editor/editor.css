@@ -399,6 +399,9 @@ textarea.rubrel-input {
 .rubrel-block-toolbar {
   visibility: hidden;
   inline-size: max-content;
+  /* On a phone the tools take a second row rather than leave the screen. */
+  flex-wrap: wrap;
+  max-inline-size: calc(100vw - var(--space-8));
 }
 
 .rubrel-add-below {
@@ -492,31 +495,34 @@ textarea.rubrel-input {
   outline: 2px solid var(--ring);
 }
 
-/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. These rules
-   stop at a theme block's rendering (`.rubrel-block-render`): the admin's styles never reach the theme's
-   elements (ADR 0041), so its own stylesheet decides how they look. */
-.rubrel-editor h1:not(.rubrel-block-render *) {
-  font-size: var(--text-title-1);
-  line-height: var(--text-title-1--line-height);
-  font-family: var(--font-display);
-}
+/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. In
+   the lowest layer, so a paragraph's or a heading's own styles (presets) win. They stop at a theme
+   block's rendering (`.rubrel-block-render`): the admin's styles never reach the theme's elements
+   (ADR 0041), so its own stylesheet decides how they look. */
+@layer rubrel.theme {
+  .rubrel-editor h1:not(.rubrel-block-render *) {
+    font-size: var(--text-title-1);
+    line-height: var(--text-title-1--line-height);
+    font-family: var(--font-display);
+  }
 
-.rubrel-editor h2:not(.rubrel-block-render *) {
-  font-size: var(--text-title-2);
-  line-height: var(--text-title-2--line-height);
-  font-family: var(--font-display);
-}
+  .rubrel-editor h2:not(.rubrel-block-render *) {
+    font-size: var(--text-title-2);
+    line-height: var(--text-title-2--line-height);
+    font-family: var(--font-display);
+  }
 
-.rubrel-editor h3:not(.rubrel-block-render *) {
-  font-size: var(--text-heading);
-  line-height: var(--text-heading--line-height);
-  font-weight: 600;
-}
+  .rubrel-editor h3:not(.rubrel-block-render *) {
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: 600;
+  }
 
-.rubrel-editor
-  :is(p, h1, h2, h3, ul, ol, blockquote, pre)
-  + :is(p, h1, h2, h3, ul, ol, blockquote, pre):not(.rubrel-block-render *) {
-  margin-block-start: var(--space-2);
+  .rubrel-editor
+    :is(p, h1, h2, h3, ul, ol, blockquote, pre)
+    + :is(p, h1, h2, h3, ul, ol, blockquote, pre):not(.rubrel-block-render *) {
+    margin-block-start: var(--space-2);
+  }
 }
 
 .rubrel-editor ul:not(.rubrel-block-render *) {
@@ -1099,4 +1105,18 @@ textarea.rubrel-input {
   border: 0;
   background: var(--card);
   transform-origin: top left;
+}
+
+/* Floating surfaces (floating.ts) are popovers: the browser's own centring and frame are undone in a
+   layer under the utilities, which give each surface its look. */
+@layer base {
+  .rubrel-floating {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
 }

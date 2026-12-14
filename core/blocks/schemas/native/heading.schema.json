@@ -1,0 +1,13 @@
+{
+  "$id": "urn:rubrel:block:heading",
+  "title": "Heading",
+  "x-rubrel": {
+    "name": "heading",
+    "supports": {
+      "spacing": { "padding": true, "margin": ["top", "bottom"] },
+      "typography": { "fontSize": true, "lineHeight": true, "fontFamily": true, "letterCase": true },
+      "color": { "text": true, "background": true, "link": true },
+      "anchor": true
+    }
+  }
+}
