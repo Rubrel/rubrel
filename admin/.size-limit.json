@@ -97,7 +97,7 @@
   {
     "name": "Inserter search list: tiles, rows and cards with their keyboard (lazy, brotli)",
     "path": "dist/assets/SearchList-*.js",
-    "limit": "1.85 kB"
+    "limit": "1.4 kB"
   },
   {
     "name": "Block options menu chunk (lazy, brotli)",
