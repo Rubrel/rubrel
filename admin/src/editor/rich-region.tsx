@@ -18,6 +18,7 @@ export default function RichRegion({ prop, as, className, host }: RegionProps & 
       description={property?.description}
       required={schema?.required?.includes(prop)}
       maxLength={property?.maxLength}
+      owner={host.view}
       onChange={(value) => commit(host, prop, value)}
       onHistory={(action) => history(host, action)}
       onFocus={() => selectBlock(host)}

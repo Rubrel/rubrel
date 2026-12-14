@@ -86,7 +86,8 @@ export default function TextRegion({ prop, as, className, host }: RegionProps & 
       ref={element}
       className={className}
       role="textbox"
-      contentEditable={PLAIN ? "plaintext-only" : true}
+      contentEditable={host.view.editable && (PLAIN ? "plaintext-only" : true)}
+      aria-readonly={!host.view.editable || undefined}
       suppressContentEditableWarning
       // A drag from the text selects it: the block's own drag starts from its toolbar.
       draggable={false}

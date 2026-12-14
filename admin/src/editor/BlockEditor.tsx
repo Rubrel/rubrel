@@ -37,6 +37,7 @@ import { MARKDOWN } from "./markdown-module";
 import { moveBlockExtension } from "./move-block";
 import { INSPECTOR } from "./inspector-module";
 import { PANELS } from "./panels";
+import { lockedWhen } from "./read-only";
 import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
@@ -198,8 +199,9 @@ export default function BlockEditor({
       canvasStylesExtension(registry, styleSource),
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
+      ...lockedWhen(readOnly),
     ],
-    [registry, store, actions, styleSource, themeViews],
+    [registry, store, actions, styleSource, themeViews, readOnly],
   );
   const editor = useEditor(
     {

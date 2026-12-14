@@ -114,3 +114,18 @@ test("the theme's blocks are drawn in the admin with its styles", async ({ page 
   // The demo theme's display face, from the files the site serves.
   await expect.poll(() => drawn.evaluate((node) => getComputedStyle(node).fontFamily)).toContain("Bodoni");
 });
+
+test("a read-only theme block takes no text either", async ({ page }) => {
+  const hero = { type: "hero", attrs: { id: "h1", headline: "Fixed headline" } };
+  await open(page, {
+    theme: "demo",
+    collections: [{ ...ARTICLES, read_only_fields: ["body"] }],
+    entries: [entryOf("Hello", { type: "doc", content: [hero] })],
+  });
+  const content = page.getByRole("textbox", { name: "Content" });
+  await content.getByText("Fixed headline").click();
+  await page.keyboard.type("changed ");
+  await page.waitForTimeout(500);
+  await expect(content).toContainText("Fixed headline");
+  await expect(content).not.toContainText("changed");
+});
