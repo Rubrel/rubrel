@@ -79,9 +79,9 @@ test("files pasted or dropped on the page are uploaded into blocks", async ({ pa
   await expect(page.getByText("logo.svg was not uploaded: this file type is not accepted")).toBeVisible();
   expect(api.assets.map((a) => a.filename)).toEqual(["report.pdf", "pasted.png", "harbour.png"]);
   await expect.poll(() => saved(api)).toContain('"type":"file"');
-  await page.getByRole("button", { name: "Upload from this device" }).first().focus();
+  // Focused and pressed in one step: a late redraw of the editor cannot come between the two.
   const chooser = page.waitForEvent("filechooser");
-  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Upload from this device" }).first().press("Enter");
   await (await chooser).setFiles({ name: "boat.png", mimeType: "image/png", buffer: PIXEL });
   await expect.poll(() => api.assets.length).toBe(4);
 });
