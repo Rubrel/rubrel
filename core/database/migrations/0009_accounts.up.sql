@@ -14,20 +14,6 @@ CREATE TABLE invitations (
     expires_at timestamptz NOT NULL
 );
 
--- A session is listed and ended by its id, never by its secret. A passkey session has no token.
-ALTER TABLE sessions
-    ADD COLUMN id                 uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
-    ADD COLUMN user_id            uuid REFERENCES users (id) ON DELETE CASCADE,
-    ADD COLUMN address            inet,
-    ADD COLUMN user_agent         text NOT NULL DEFAULT '',
-    ADD COLUMN reauthenticated_at timestamptz;
-UPDATE sessions s SET user_id = t.owner_id, reauthenticated_at = s.created_at FROM api_tokens t WHERE t.id = s.token_id;
-ALTER TABLE sessions
-    ALTER COLUMN user_id SET NOT NULL,
-    ALTER COLUMN reauthenticated_at SET NOT NULL,
-    ALTER COLUMN token_id DROP NOT NULL;
-CREATE INDEX sessions_user_idx ON sessions (user_id);
-
 CREATE TABLE passkeys (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id       uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -39,6 +25,22 @@ CREATE TABLE passkeys (
     last_used_at  timestamptz
 );
 CREATE INDEX passkeys_user_idx ON passkeys (user_id);
+
+-- A session is listed and ended by its id, never by its secret. A passkey session has no token.
+ALTER TABLE sessions
+    ADD COLUMN id                 uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+    ADD COLUMN user_id            uuid REFERENCES users (id) ON DELETE CASCADE,
+    ADD COLUMN address            inet,
+    ADD COLUMN user_agent         text NOT NULL DEFAULT '',
+    ADD COLUMN reauthenticated_at timestamptz,
+    -- Removing a passkey ends the sessions it opened.
+    ADD COLUMN passkey_id         uuid REFERENCES passkeys (id) ON DELETE CASCADE;
+UPDATE sessions s SET user_id = t.owner_id, reauthenticated_at = s.created_at FROM api_tokens t WHERE t.id = s.token_id;
+ALTER TABLE sessions
+    ALTER COLUMN user_id SET NOT NULL,
+    ALTER COLUMN reauthenticated_at SET NOT NULL,
+    ALTER COLUMN token_id DROP NOT NULL;
+CREATE INDEX sessions_user_idx ON sessions (user_id);
 
 -- A WebAuthn challenge in progress: used once, short-lived, keyed by the hash of a random handle.
 CREATE TABLE webauthn_ceremonies (
