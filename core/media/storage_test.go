@@ -129,3 +129,19 @@ func TestNewLocalStorageNeedsADirectory(t *testing.T) {
 		t.Fatal("NewLocalStorage() of a missing directory succeeded")
 	}
 }
+
+func TestLocalStorageDeletesADirectory(t *testing.T) {
+	s, _ := newStorage(t)
+	if err := s.Put(t.Context(), "renditions/abc/one.img", strings.NewReader("x")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteAll(t.Context(), "renditions/abc"); err != nil {
+		t.Fatalf("DeleteAll() = %v", err)
+	}
+	if _, err := s.Open(t.Context(), "renditions/abc/one.img"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Open() after DeleteAll() = %v", err)
+	}
+	if err := s.DeleteAll(t.Context(), "../outside"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("DeleteAll() outside = %v, want ErrInvalid", err)
+	}
+}

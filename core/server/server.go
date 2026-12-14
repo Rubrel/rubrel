@@ -46,6 +46,8 @@ type Config struct {
 	Previews api.Previewer
 	// Admin serves the admin app at /admin and under it (ADR 0046); nil serves none.
 	Admin http.Handler
+	// Media is the media library, its uploads and files; nil has none.
+	Media *Library
 	// MCP serves /mcp (ADR 0045); nil serves none. It authenticates its own requests.
 	MCP http.Handler
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
@@ -60,6 +62,10 @@ func Handler(cfg Config) http.Handler {
 	options := []api.HandlerOption{api.WithStyles(cfg.Styles)}
 	if cfg.Previews != nil {
 		options = append(options, api.WithPreviews(cfg.Previews))
+	}
+	if cfg.Media != nil {
+		options = append(options, api.WithMedia(cfg.Media.Service, cfg.Media.Delivery))
+		mux.Handle(UploadPath, cfg.Media.Uploads)
 	}
 	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, options...))
 	routes := problemsForUnknownRoutes(mux)
@@ -77,6 +83,9 @@ func Handler(cfg Config) http.Handler {
 	}
 	if cfg.Admin != nil {
 		routes = withAdmin(routes, cfg.Admin) // ahead of the site too
+	}
+	if cfg.Media != nil {
+		routes = withFiles(routes, cfg.Media.Files) // ahead of the site too
 	}
 	if cfg.MCP != nil {
 		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it

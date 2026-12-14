@@ -230,7 +230,7 @@ func TestUploadSniffsTheFinishedFile(t *testing.T) {
 			t.Errorf("%s: PATCH = %d %q, want %d without an asset or a server path", name, w.Code, w.Body, tc.want)
 		}
 	}
-	if all, _ := f.svc.Assets(t.Context()); len(all) != 0 {
+	if all, _ := f.svc.Assets(t.Context(), media.Query{}); len(all.Assets) != 0 {
 		t.Fatalf("refused uploads became assets: %+v", all)
 	}
 	stagingIsClean(t, f.staging)

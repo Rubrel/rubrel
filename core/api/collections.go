@@ -8,6 +8,7 @@ import (
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/model"
+	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -19,6 +20,8 @@ type Handlers struct {
 	styles   *styles.Config
 	sheet    styles.Stylesheet
 	previews Previewer
+	media    *media.Service
+	delivery *media.Delivery
 }
 
 // HandlerOption configures the handlers.

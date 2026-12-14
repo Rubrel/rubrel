@@ -3,6 +3,19 @@ import type { BlockSchema } from "../editor/schema";
 import { CORE_BLOCKS } from "./core-blocks";
 import type { BlockProps } from "./types";
 
+export type Media = {
+  image?: boolean;
+  src: string;
+  srcset?: string;
+  sizes?: string;
+  width?: number;
+  height?: number;
+  sources?: { type: string; srcset: string }[];
+  alt?: string;
+  filename?: string;
+  detail?: string;
+};
+
 export type Node = {
   type: string;
   attrs?: Record<string, unknown>;
@@ -10,6 +23,8 @@ export type Node = {
   // (ADR 0042). Engines print them as they are and never compute them.
   classes?: string[];
   id?: string;
+  // What an image or file block shows, resolved by Go's view builder (ADR 0049).
+  media?: Media;
   content?: Node[];
   marks?: { type: string; attrs?: Record<string, unknown> }[];
   text?: string;

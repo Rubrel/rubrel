@@ -20,9 +20,12 @@ const Prefix = "/admin/"
 
 // policy allows the admin its own scripts only. Styles may be inline: the editor places its toolbars
 // and renders theme styles that way. Previews are framed from this site or a headless front end.
-const policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; " +
-	"font-src 'self' data:; frame-src 'self' https: http:; object-src 'none'; base-uri 'none'; " +
-	"form-action 'self'; frame-ancestors 'none'"
+func policy(imageOrigins []string) string {
+	images := strings.Join(append([]string{"'self' data: blob: https:"}, imageOrigins...), " ")
+	return "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src " + images + "; " +
+		"font-src 'self' data:; frame-src 'self' https: http:; object-src 'none'; base-uri 'none'; " +
+		"form-action 'self'; frame-ancestors 'none'"
+}
 
 const notBuilt = "The admin is not in this binary. Build it with `make build`.\n"
 
@@ -32,8 +35,9 @@ func Files() fs.FS {
 	return files
 }
 
-// Handler serves the admin from files: index.html at /admin/, and its hashed assets.
-func Handler(files fs.FS) http.Handler {
+// Handler serves the admin from files: index.html at /admin/, and its hashed assets. imageOrigins are
+// where the media library's images come from besides this site and HTTPS, such as a local imgproxy.
+func Handler(files fs.FS, imageOrigins ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			http.NotFound(w, r)
@@ -45,7 +49,7 @@ func Handler(files fs.FS) http.Handler {
 		}
 		switch name := strings.TrimPrefix(r.URL.Path, Prefix); {
 		case name == "" || name == "index.html":
-			serveIndex(w, files)
+			serveIndex(w, files, policy(imageOrigins))
 		case strings.HasPrefix(name, "assets/"):
 			serveAsset(w, r, files, path.Clean(name))
 		default:
@@ -54,14 +58,14 @@ func Handler(files fs.FS) http.Handler {
 	})
 }
 
-func serveIndex(w http.ResponseWriter, files fs.FS) {
+func serveIndex(w http.ResponseWriter, files fs.FS, csp string) {
 	page, err := fs.ReadFile(files, "index.html")
 	if err != nil {
 		http.Error(w, notBuilt, http.StatusNotFound)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", policy)
+	w.Header().Set("Content-Security-Policy", csp)
 	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(page)
 }

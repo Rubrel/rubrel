@@ -9,6 +9,7 @@ package markdown
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"regexp"
 	"strconv"
@@ -28,6 +29,12 @@ type Node struct {
 	Content []Node         `json:"content,omitempty"`
 	Marks   []Mark         `json:"marks,omitempty"`
 	Text    string         `json:"text,omitempty"`
+	// Media is where the view builder found the file of an image or file block (ADR 0049).
+	Media *struct {
+		Src      string `json:"src"`
+		Alt      string `json:"alt"`
+		Filename string `json:"filename"`
+	} `json:"media,omitempty"`
 }
 
 // Mark is an inline mark (bold, link…).
@@ -101,6 +108,9 @@ func (w Writer) block(n Node, depth int) string {
 		return "---"
 	}
 	b, known := w.Blocks.Lookup(n.Type)
+	if known && n.Media != nil {
+		return file(b, n)
+	}
 	if !known {
 		// A block the theme no longer declares is read as layout, so its text is not lost.
 		return w.blocks(n.Content, depth)
@@ -115,6 +125,22 @@ func (w Writer) block(n Node, depth int) string {
 	}
 	// Layout reads in document order: a container is its children, one after another.
 	return join(leaf(b, n.Attrs, ""), w.blocks(n.Content, depth))
+}
+
+// file writes an image or a download, then the block's own text (caption or link label).
+func file(b blocks.Block, n Node) string {
+	text := func(key string) string {
+		s, _ := n.Attrs[key].(string)
+		return strings.TrimSpace(s)
+	}
+	if n.Type == "file" {
+		return "[" + escapeProp(cmp.Or(text("label"), n.Media.Filename)) + "](" + SafeURL(n.Media.Src) + ")"
+	}
+	alt := ""
+	if !boolAttr(n.Attrs, "decorative", false) {
+		alt = cmp.Or(text("alt"), n.Media.Alt)
+	}
+	return join("!["+escapeProp(alt)+"]("+SafeURL(n.Media.Src)+")", leaf(b, n.Attrs, ""))
 }
 
 func join(parts ...string) string {

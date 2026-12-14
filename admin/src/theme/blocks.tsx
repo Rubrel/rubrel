@@ -148,6 +148,50 @@ const CORE: Record<string, CoreBlock> = {
   spacer: (n) => (
     <div {...blockAttributes(n)} data-height={String(n.attrs?.height ?? "")} aria-hidden="true" />
   ),
+  // Image and file show what Go's view builder resolved (ADR 0049); without a file they print nothing.
+  image: (n) => {
+    const media = n.media;
+    if (!media) return null;
+    const alt = n.attrs?.decorative === true ? "" : trimmed(n.attrs?.alt) || (media.alt ?? "");
+    const caption = trimmed(n.attrs?.caption);
+    const image = (
+      <img
+        src={media.src}
+        srcSet={media.srcset}
+        sizes={media.srcset && media.sizes}
+        width={media.width}
+        height={media.height}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+    return (
+      <figure {...blockAttributes(n)}>
+        {media.sources ? (
+          <picture>
+            {media.sources.map((source) => (
+              <source key={source.type} type={source.type} srcSet={source.srcset} sizes={media.sizes} />
+            ))}
+            {image}
+          </picture>
+        ) : (
+          image
+        )}
+        {caption !== "" && <figcaption>{caption}</figcaption>}
+      </figure>
+    );
+  },
+  file: (n) =>
+    n.media && (
+      <div {...blockAttributes(n)}>
+        <a href={n.media.src} download>
+          {trimmed(n.attrs?.label) || n.media.filename}
+        </a>
+        {n.media.detail && <span>{n.media.detail}</span>}
+      </div>
+    ),
+  gallery: (n, inner) => <div {...blockAttributes(n)}>{inner()}</div>,
 };
 
 const SPECIAL: Record<string, (n: Node, inner: ReactNode[]) => ReactNode> = {

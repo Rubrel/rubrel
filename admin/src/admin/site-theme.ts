@@ -8,13 +8,17 @@ export type SiteTheme = {
   registry: BlockRegistry;
   loadStyles?: BlockEditorProps["loadStyles"];
   loadTheme?: BlockEditorProps["loadTheme"];
+  media?: BlockEditorProps["media"];
 };
 
 const load = async (name: string): Promise<SiteTheme> => {
   const registry = createBlockRegistry();
-  if (name !== "demo") return { registry };
+  // The image, file and gallery blocks and the library behind them: the admin's, not the demo's.
+  const { addMedia } = await import("./media/media-blocks");
+  const media = addMedia(registry);
+  if (name !== "demo") return { registry, media };
   const { demoEditorTheme } = await import("../demo-theme/setup");
-  return { registry, ...demoEditorTheme(registry) };
+  return { registry, media, ...demoEditorTheme(registry) };
 };
 
 const themes = new Map<string, Promise<SiteTheme>>();

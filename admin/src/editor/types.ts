@@ -20,7 +20,23 @@ export type ThemeCanvas = {
   css?: string;
 };
 
+// A file of the host's media library, as the editor shows it (ADR 0049).
+export type MediaFile = { id: string; name: string; alt?: string; preview?: string };
+
+export type MediaKind = "image" | "file";
+
+// What a host with a media library gives the editor, which knows no API: without it, image and file
+// blocks keep what they hold and offer no file.
+export type MediaHost = {
+  // Opens the library; null when the person closes it without choosing.
+  pick(kind: MediaKind): Promise<MediaFile | null>;
+  get(id: string): Promise<MediaFile>;
+  upload(file: File): Promise<MediaFile>;
+};
+
 export type BlockEditorProps = {
+  // The host's media library, for image and file blocks.
+  media?: MediaHost;
   value: BlockDocument;
   onChange: (value: BlockDocument) => void;
   // The text may be read and not changed, such as a field the actor's role may not write.

@@ -44,6 +44,11 @@ The ad hoc style props of the first layout blocks moved to supports (`group.padd
 `columns.gap` to `spacing`, `section.background` to `color`, `section.width` to `align`,
 `section.anchor` to `anchor`): they are not in production, so no data migration was needed.
 
+`x-rubrel-widget` changes the control of a string prop: `"textarea"`, or `"asset"` for the ID of a
+file of the media library, chosen with the host's picker and never typed (ADR 0049). Any other value
+is an error. The `image` and `file` blocks hold such a prop; the server resolves it when it renders a
+page.
+
 `x-rubrel-markdown` gives a prop a role in the block's Markdown export; unmarked props are not
 exported, and a leaf block with no marked prop is left out of the Markdown entirely (spacer):
 

@@ -53,8 +53,8 @@ func TestJPEGOrientation(t *testing.T) {
 		"directory without the tag": {withSegment(jpeg, tiffSegment([]byte("II*\x00\x08\x00\x00\x00\x01\x00\x0f\x01\x02\x00\x01\x00\x00\x00\x00\x00\x00\x00"))), 1},
 	}
 	for name, tc := range cases {
-		if got := jpegOrientation(tc.data); got != tc.want {
-			t.Errorf("%s: jpegOrientation() = %d, want %d", name, got, tc.want)
+		if got := Orientation(tc.data); got != tc.want {
+			t.Errorf("%s: Orientation() = %d, want %d", name, got, tc.want)
 		}
 	}
 }

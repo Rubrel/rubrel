@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 export type Route =
   | { screen: "collections" }
   | { screen: "newCollection" }
+  | { screen: "media"; id?: string }
   | { screen: "entries"; collection: string }
   | { screen: "fields"; collection: string }
   | { screen: "fieldSets" }
@@ -15,6 +16,7 @@ export function routeOf(hash: string): Route {
   if (first === "new-collection") return { screen: "newCollection" };
   if (first === "field-sets") return { screen: "fieldSets" };
   if (first === "fields" && collection) return { screen: "fields", collection };
+  if (first === "media") return { screen: "media", id: collection };
   if (first !== "collections" || !collection) return { screen: "collections" };
   return id ? { screen: "entry", collection, id } : { screen: "entries", collection };
 }
@@ -22,6 +24,8 @@ export function routeOf(hash: string): Route {
 export const href = {
   collections: "#/collections",
   newCollection: "#/new-collection",
+  media: "#/media",
+  asset: (id: string) => `#/media/${encodeURIComponent(id)}`,
   entries: (collection: string) => `#/collections/${encodeURIComponent(collection)}`,
   fieldSets: () => "#/field-sets",
   fields: (collection: string) => `#/fields/${encodeURIComponent(collection)}`,

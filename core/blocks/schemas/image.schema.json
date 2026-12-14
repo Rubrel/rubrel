@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:image",
+  "title": "Image",
+  "description": "A picture from the media library, served in the sizes each screen needs.",
+  "type": "object",
+  "properties": {
+    "asset": { "type": "string", "title": "File", "default": "", "x-rubrel-widget": "asset" },
+    "alt": {
+      "type": "string",
+      "title": "Alternative text",
+      "description": "What the picture shows, for readers who cannot see it. Needed unless it is decorative.",
+      "maxLength": 1000,
+      "default": "",
+      "x-rubrel-widget": "textarea"
+    },
+    "decorative": {
+      "type": "boolean",
+      "title": "Decorative",
+      "description": "The picture adds nothing to the text: screen readers skip it.",
+      "default": false
+    },
+    "caption": {
+      "type": "string",
+      "title": "Caption",
+      "maxLength": 500,
+      "default": "",
+      "x-rubrel-markdown": "paragraph"
+    },
+    "ratio": {
+      "type": "string",
+      "title": "Format",
+      "enum": ["original", "square", "wide", "portrait"],
+      "default": "original"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "image", "icon": "image", "category": "media",
+    "supports": { "spacing": { "margin": true }, "anchor": true }
+  }
+}

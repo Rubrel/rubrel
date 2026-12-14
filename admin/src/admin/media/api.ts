@@ -1,0 +1,72 @@
+import { request } from "../api";
+
+// The media library's calls (ADR 0049).
+
+export type Ratio = "square" | "wide" | "portrait";
+
+export type Rect = { x: number; y: number; width: number; height: number };
+
+export type Asset = {
+  id: string;
+  filename: string;
+  mime_type: string;
+  size: number;
+  width?: number;
+  height?: number;
+  alt?: string;
+  credit?: string;
+  license?: string;
+  expires_on?: string;
+  rights?: "expiring" | "expired";
+  focal_point?: { x: number; y: number };
+  crops?: Partial<Record<Ratio, Rect>>;
+  thumbnail_url?: string;
+  preview_url?: string;
+  url?: string;
+};
+
+export type Usage = {
+  collection: string;
+  entry_id: string;
+  slug: string;
+  title?: string;
+  published: boolean;
+};
+
+export type AssetQuery = { q?: string; kind?: "image" | "file" | ""; expiring?: boolean; after?: string };
+
+export type AssetPage = { assets: Asset[]; page: { next?: string } };
+
+const assetPath = (id: string) => `/assets/${encodeURIComponent(id)}`;
+
+export function listAssets({ q, kind, expiring, after }: AssetQuery): Promise<AssetPage> {
+  const query = new URLSearchParams({
+    ...(q ? { q } : {}),
+    ...(kind ? { kind } : {}),
+    ...(expiring ? { expiring: "true" } : {}),
+    ...(after ? { "page[after]": after } : {}),
+  });
+  return request<AssetPage>("GET", `/assets?${query}`);
+}
+
+export const getAsset = (id: string) => request<Asset>("GET", assetPath(id));
+
+export const describeAsset = (
+  id: string,
+  details: { alt: string; credit: string; license: string; expires_on: string },
+) => request<Asset>("PATCH", assetPath(id), details);
+
+export const setFocalPoint = (id: string, point: { x: number; y: number }) =>
+  request<Asset>("PUT", `${assetPath(id)}/focal-point`, point);
+
+export const setCrop = (id: string, ratio: Ratio, rect: Rect) =>
+  request<Asset>("PUT", `${assetPath(id)}/crops/${ratio}`, rect);
+
+export const removeCrop = (id: string, ratio: Ratio) =>
+  request<Asset>("DELETE", `${assetPath(id)}/crops/${ratio}`);
+
+export const usagesOf = (id: string) =>
+  request<{ usages: Usage[]; hidden: number }>("GET", `${assetPath(id)}/usages`);
+
+export const deleteAsset = (id: string, force: boolean) =>
+  request<undefined>("DELETE", `${assetPath(id)}${force ? "?force=true" : ""}`);

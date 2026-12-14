@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { media, photoOf, PIXEL, type FakeAsset } from "./media-api";
 
 // The server of the admin tests: the API routes the screens call, kept in memory, so the end-to-end
 // gate runs with no server. The Go tests cover the real ones.
@@ -88,6 +89,7 @@ export type FakeApi = {
   theme?: string;
   // The data of each revision, by number, kept as it was saved.
   revisions: Map<number, Data>;
+  assets: FakeAsset[];
 };
 
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, json: body });
@@ -203,6 +205,7 @@ function answer(api: FakeApi, route: Route) {
   if (method !== "GET" && request.headers()["x-csrf-token"] !== SESSION.csrf_token) {
     return refuse(route, 403, "no CSRF value");
   }
+  if (root === "assets" || root === "uploads") return media(api.assets, route, [root, handle, sub]);
   if (sub === "entries") return entries(api, route, rest);
   return collections(api, route, handle);
 }
@@ -215,9 +218,11 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
     writes: [],
     failSaves: 0,
     revisions: new Map(),
+    assets: [photoOf("a1", "harbour.png")],
     ...initial,
   };
   await page.route("**/api/v1/**", (route) => answer(api, route));
+  await page.route("**/media/**", (route) => route.fulfill({ contentType: "image/png", body: PIXEL }));
   await page.route("**/preview/abc", (route) =>
     route.fulfill({ contentType: "text/html", body: "<!doctype html><title>p</title><main>page</main>" }),
   );

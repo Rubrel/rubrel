@@ -1,0 +1,18 @@
+import file from "../../../../core/blocks/schemas/file.schema.json";
+import gallery from "../../../../core/blocks/schemas/gallery.schema.json";
+import image from "../../../../core/blocks/schemas/image.schema.json";
+import type { BlockEditorProps, BlockRegistry } from "../../editor";
+
+// Spec: F-MED-01, F-MED-03, ADR-0049: the media blocks of the admin's editor and the library they
+// choose from. The picker and the upload are fetched when first used.
+
+const host = () => import("./library-host");
+
+export function addMedia(registry: BlockRegistry): NonNullable<BlockEditorProps["media"]> {
+  for (const schema of [image, gallery, file]) registry.register(schema);
+  return {
+    pick: async (kind) => (await host()).pick(kind),
+    get: async (id) => (await host()).get(id),
+    upload: async (source) => (await host()).upload(source),
+  };
+}

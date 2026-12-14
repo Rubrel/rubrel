@@ -13,6 +13,7 @@ import "./admin.css";
 const EntryEditor = lazy(() => import("./EntryEditor"));
 const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
+const MediaScreen = lazy(() => import("./media/MediaScreen"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -106,6 +107,9 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
           <a href={href.collections} className="admin-nav-link">
             {m("nav.collections")}
           </a>
+          <a href={href.media} className="admin-nav-link">
+            {m("nav.media")}
+          </a>
         </nav>
         <div className="admin-user">
           <span>{props.session.user.name}</span>
@@ -125,6 +129,13 @@ function Screen({ route, session }: { route: Route; session: Session }) {
   const manage = session.permissions.manage_schema;
   if (route.screen === "newCollection" && manage) return <NewCollection />;
   if (route.screen === "entries") return <Entries collection={route.collection} canModel={manage} />;
+  if (route.screen === "media") {
+    return (
+      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <MediaScreen id={route.id} />
+      </Suspense>
+    );
+  }
   if (route.screen === "fieldSets" && manage) {
     return (
       <Suspense fallback={<p role="status">{m("session.loading")}</p>}>

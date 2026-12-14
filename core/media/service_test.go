@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"image"
@@ -14,7 +15,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/rubrel/rubrel/core/audit"
 )
 
 // Unit and security tests of the media library service (F-MED-01, F-MED-03, ADR 0026), on the
@@ -174,7 +180,7 @@ func TestIngestRefusesFilesOutsideThePolicy(t *testing.T) {
 	if files := storedFiles(t, f.dir); len(files) != 0 {
 		t.Fatalf("refused uploads left files in the storage: %v", files)
 	}
-	if all, _ := f.svc.Assets(t.Context()); len(all) != 0 {
+	if all, _ := f.svc.Assets(t.Context(), Query{}); len(all.Assets) != 0 {
 		t.Fatalf("refused uploads left records: %+v", all)
 	}
 }
@@ -216,7 +222,9 @@ type failingRepo struct {
 	err error
 }
 
-func (r failingRepo) Create(context.Context, Asset) (Asset, error) { return Asset{}, r.err }
+func (r failingRepo) Create(context.Context, Asset, audit.Event) (Asset, error) {
+	return Asset{}, r.err
+}
 
 func TestIngestRemovesTheFileWhenTheRecordFails(t *testing.T) {
 	dir := t.TempDir()
@@ -346,73 +354,196 @@ func TestCropsAreNamedAndInsideTheImage(t *testing.T) {
 	}
 }
 
-func TestAltText(t *testing.T) {
+func TestDescribeChangesOnlyWhatIsSent(t *testing.T) {
 	f := newFixture(t, DefaultLimits())
 	img := ingestImage(t, f, 2, 2)
-	if got, err := f.svc.SetAlt(t.Context(), img.ID, "A red pixel on white"); err != nil || got.Alt != "A red pixel on white" {
-		t.Fatalf("SetAlt() = %q, %v", got.Alt, err)
+	text := func(v string) *string { return &v }
+	got, err := f.svc.Describe(t.Context(), img.ID, Description{Alt: text(" A red pixel on white "), Credit: text("Ada"), License: text("CC BY 4.0"), ExpiresOn: text("2027-01-31")})
+	if err != nil || got.Alt != "A red pixel on white" || got.Credit != "Ada" || got.License != "CC BY 4.0" || got.ExpiresOn.Format(time.DateOnly) != "2027-01-31" {
+		t.Fatalf("Describe() = %+v, %v", got, err)
 	}
-	for name, alt := range map[string]string{"too long": string(bytes.Repeat([]byte("é"), maxAltLength+1)), "invalid UTF-8": "\xff"} {
-		if _, err := f.svc.SetAlt(t.Context(), img.ID, alt); !errors.Is(err, ErrInvalid) {
-			t.Errorf("%s: SetAlt() = %v, want ErrInvalid", name, err)
+	got, err = f.svc.Describe(t.Context(), img.ID, Description{ExpiresOn: text("")})
+	if err != nil || got.ExpiresOn != nil || got.Alt != "A red pixel on white" || got.Credit != "Ada" {
+		t.Fatalf("Describe() = %+v, %v; want only the expiry cleared", got, err)
+	}
+	for name, d := range map[string]Description{
+		"alt too long":  {Alt: text(strings.Repeat("é", maxAltLength+1))},
+		"alt not UTF-8": {Alt: text("\xff")},
+		"long credit":   {Credit: text(strings.Repeat("a", maxRightsLength+1))},
+		"long license":  {License: text(strings.Repeat("a", maxRightsLength+1))},
+		"not a day":     {ExpiresOn: text("next week")},
+	} {
+		if _, err := f.svc.Describe(t.Context(), img.ID, d); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: Describe() = %v, want ErrInvalid", name, err)
+		}
+	}
+	if _, err := f.svc.Describe(t.Context(), "nope", Description{}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Describe() of a missing asset = %v", err)
+	}
+}
+
+func TestAssetsSearchFiltersAndPages(t *testing.T) {
+	f := newFixture(t, DefaultLimits())
+	first := ingestImage(t, f, 2, 2)
+	second := ingestImage(t, f, 3, 3)
+	doc, err := f.svc.Ingest(t.Context(), upload("Annual report.pdf", []byte("%PDF-1.4\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	soon, agency := "2027-01-01", "Agence Mistral"
+	if _, err := f.svc.Describe(t.Context(), first.ID, Description{ExpiresOn: &soon, Credit: &agency}); err != nil {
+		t.Fatal(err)
+	}
+	before := time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
+	cases := map[string]struct {
+		q    Query
+		want []string
+	}{
+		"everything, newest first": {Query{}, []string{doc.ID, second.ID, first.ID}},
+		"by name":                  {Query{Search: "annual"}, []string{doc.ID}},
+		"by credit":                {Query{Search: "mistral"}, []string{first.ID}},
+		"images":                   {Query{Kind: KindImage}, []string{second.ID, first.ID}},
+		"files":                    {Query{Kind: KindFile}, []string{doc.ID}},
+		"expiring":                 {Query{ExpiringBefore: &before}, []string{first.ID}},
+	}
+	ids := func(p Page) []string {
+		out := []string{}
+		for _, a := range p.Assets {
+			out = append(out, a.ID)
+		}
+		return out
+	}
+	for name, tc := range cases {
+		page, err := f.svc.Assets(t.Context(), tc.q)
+		if err != nil || !slices.Equal(ids(page), tc.want) || page.Next != "" {
+			t.Errorf("%s: Assets() = %v %q, %v; want %v", name, ids(page), page.Next, err, tc.want)
+		}
+	}
+	page, err := f.svc.Assets(t.Context(), Query{Limit: 2})
+	if err != nil || len(page.Assets) != 2 || page.Next == "" {
+		t.Fatalf("first page = %v, %v", ids(page), err)
+	}
+	page, err = f.svc.Assets(t.Context(), Query{Limit: 2, After: page.Next})
+	if err != nil || !slices.Equal(ids(page), []string{first.ID}) || page.Next != "" {
+		t.Fatalf("second page = %v %q, %v", ids(page), page.Next, err)
+	}
+	for name, q := range map[string]Query{
+		"unknown kind": {Kind: "video"}, "long search": {Search: strings.Repeat("a", maxSearchLength+1)},
+		"huge page": {Limit: MaxPageSize + 1}, "negative page": {Limit: -1}, "bad cursor": {After: "%%%"},
+		"cursor without an id":  {After: base64.RawURLEncoding.EncodeToString([]byte("2027-01-01T00:00:00Z|"))},
+		"cursor without a date": {After: base64.RawURLEncoding.EncodeToString([]byte("yesterday|x"))},
+	} {
+		if _, err := f.svc.Assets(t.Context(), q); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: Assets() = %v, want ErrInvalid", name, err)
 		}
 	}
 }
 
-func TestAssetsAndDelete(t *testing.T) {
+func TestDeleteChecksWhereAFileIsUsed(t *testing.T) {
 	f := newFixture(t, DefaultLimits())
+	var changed []string
+	f.svc.OnChange(func(id string) { changed = append(changed, id) })
 	first := ingestImage(t, f, 2, 2)
 	second := ingestImage(t, f, 3, 3)
-	all, err := f.svc.Assets(t.Context())
-	if err != nil || len(all) != 2 || all[0].ID != second.ID || all[1].ID != first.ID {
-		t.Fatalf("Assets() = %+v, %v; want newest first", all, err)
-	}
+	f.repo.Used = map[string][]Usage{second.ID: {{Collection: "articles", EntryID: "e1", Title: "News"}}}
 	if err := f.svc.Delete(t.Context(), first.ID); err != nil {
 		t.Fatalf("Delete() = %v", err)
 	}
-	if _, err := f.svc.Asset(t.Context(), first.ID); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("Asset() after Delete() = %v, want ErrNotFound", err)
+	if err := f.svc.Delete(t.Context(), second.ID); !errors.Is(err, ErrInUse) {
+		t.Fatalf("Delete() of a used asset = %v, want ErrInUse", err)
 	}
-	if files := storedFiles(t, f.dir); len(files) != 1 {
-		t.Fatalf("storage after Delete() = %v, want only the second original", files)
+	usages, hidden, err := f.svc.Usages(t.Context(), second.ID)
+	if err != nil || hidden != 0 || len(usages) != 1 || usages[0].Title != "News" {
+		t.Fatalf("Usages() = %+v, %d, %v", usages, hidden, err)
 	}
-	if err := f.svc.Delete(t.Context(), first.ID); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("Delete() twice = %v, want ErrNotFound", err)
+	if err := f.svc.ForceDelete(t.Context(), second.ID); err != nil {
+		t.Fatalf("ForceDelete() = %v", err)
+	}
+	if files := storedFiles(t, f.dir); len(files) != 0 {
+		t.Fatalf("storage after deletions = %v", files)
+	}
+	if !slices.Equal(changed, []string{first.ID, second.ID}) {
+		t.Fatalf("changes = %v", changed)
+	}
+	for _, err := range []error{f.svc.Delete(t.Context(), first.ID), f.svc.ForceDelete(t.Context(), first.ID)} {
+		if !errors.Is(err, ErrNotFound) {
+			t.Errorf("deleting twice = %v, want ErrNotFound", err)
+		}
+	}
+	if _, _, err := f.svc.Usages(t.Context(), first.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Usages() of a deleted asset = %v", err)
 	}
 	if _, err := f.svc.Open(t.Context(), first.ID); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("Open() after Delete() = %v, want ErrNotFound", err)
+		t.Errorf("Open() after Delete() = %v", err)
+	}
+	var actions []string
+	for _, e := range f.repo.Events {
+		actions = append(actions, e.Action+" "+e.Target+" "+e.Actor.ID)
+	}
+	want := []string{"assets.create assets/asset-1 system", "assets.create assets/asset-2 system", "assets.delete assets/asset-1 system", "assets.delete assets/asset-2 system"}
+	if !slices.Equal(actions, want) {
+		t.Fatalf("audit log = %v, want %v", actions, want)
 	}
 }
 
-func TestDeleteReportsARepositoryFailure(t *testing.T) {
-	boom := errors.New("database down")
-	repo := deleteFailingRepo{NewMemoryRepository(), boom}
-	svc, _ := NewService(repo, nil, DefaultLimits())
-	a, _ := repo.Create(t.Context(), Asset{StorageKey: "originals/x.png"})
-	if err := svc.Delete(t.Context(), a.ID); !errors.Is(err, boom) {
-		t.Fatalf("Delete() = %v, want %v", err, boom)
-	}
-}
-
-type deleteFailingRepo struct {
+// brokenRepo fails the call a test names.
+type brokenRepo struct {
 	*MemoryRepository
-	err error
+	update, remove, usages error
 }
 
-func (r deleteFailingRepo) Delete(context.Context, string) error { return r.err }
+func (r brokenRepo) Update(ctx context.Context, a Asset, e audit.Event) (Asset, error) {
+	if r.update != nil {
+		return Asset{}, r.update
+	}
+	return r.MemoryRepository.Update(ctx, a, e)
+}
+
+func (r brokenRepo) Delete(ctx context.Context, id string, e audit.Event) error {
+	if r.remove != nil {
+		return r.remove
+	}
+	return r.MemoryRepository.Delete(ctx, id, e)
+}
+
+func (r brokenRepo) Usages(ctx context.Context, id string) ([]Usage, error) {
+	if r.usages != nil {
+		return nil, r.usages
+	}
+	return r.MemoryRepository.Usages(ctx, id)
+}
+
+func TestRepositoryFailuresAreReported(t *testing.T) {
+	boom := errors.New("database down")
+	memory := NewMemoryRepository()
+	a, _ := memory.Create(t.Context(), Asset{StorageKey: "originals/x.png", Width: 1, Height: 1}, audit.Event{})
+	svc, _ := NewService(brokenRepo{MemoryRepository: memory, update: boom, remove: boom, usages: boom}, nil, DefaultLimits())
+	_, _, usagesErr := svc.Usages(t.Context(), a.ID)
+	_, updateErr := svc.SetFocalPoint(t.Context(), a.ID, Center)
+	for name, err := range map[string]error{
+		"usages": usagesErr, "update": updateErr, "delete": svc.Delete(t.Context(), a.ID), "force": svc.ForceDelete(t.Context(), a.ID),
+	} {
+		if !errors.Is(err, boom) {
+			t.Errorf("%s = %v, want %v", name, err, boom)
+		}
+	}
+}
 
 func TestMemoryRepositoryDoesNotShareMaps(t *testing.T) {
 	repo := NewMemoryRepository()
 	crops := map[string]Rect{"a": {Width: 1, Height: 1}}
-	a, _ := repo.Create(t.Context(), Asset{Crops: crops})
+	a, _ := repo.Create(t.Context(), Asset{Crops: crops}, audit.Event{})
 	crops["b"] = Rect{}
 	a.Crops["c"] = Rect{}
 	stored, _ := repo.Asset(t.Context(), a.ID)
 	if len(stored.Crops) != 1 {
 		t.Fatalf("stored crops = %v, want the caller's later changes ignored", stored.Crops)
 	}
-	if _, err := repo.Update(t.Context(), Asset{ID: "missing"}); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.Update(t.Context(), Asset{ID: "missing"}, audit.Event{}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Update() of a missing asset = %v, want ErrNotFound", err)
+	}
+	if err := repo.Delete(t.Context(), "missing", audit.Event{}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Delete() of a missing asset = %v, want ErrNotFound", err)
 	}
 }
 
@@ -438,5 +569,28 @@ func TestSanitizeFilename(t *testing.T) {
 		if got := SanitizeFilename(in); got != want {
 			t.Errorf("SanitizeFilename(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// Spec: F-MED-01, ADR-0049: the public side reads a file and its bytes without a permission, and the
+// service's clock is the one given.
+func TestPublicReadsAndClock(t *testing.T) {
+	f := newFixture(t, DefaultLimits())
+	img := ingestImage(t, f, 2, 2)
+	a, err := f.svc.Lookup(t.Context(), img.ID)
+	if err != nil || a.ID != img.ID {
+		t.Fatalf("Lookup() = %+v, %v", a, err)
+	}
+	r, err := f.svc.Original(t.Context(), a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc, err := NewService(NewMemoryRepository(), nil, DefaultLimits(), WithClock(func() time.Time { return at }))
+	if err != nil || !svc.now().Equal(at) {
+		t.Fatalf("WithClock: %v", err)
 	}
 }

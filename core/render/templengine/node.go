@@ -11,6 +11,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/rubrel/rubrel/core/render"
 )
 
 // Node is a node of the stored block tree.
@@ -24,6 +26,8 @@ type Node struct {
 	// the engine prints them and computes nothing.
 	Classes []string `json:"classes,omitempty"`
 	ID      string   `json:"id,omitempty"`
+	// Media is what an image or file block shows, resolved by the view builder (ADR 0049).
+	Media *render.Media `json:"media,omitempty"`
 }
 
 // Style is the resolved style of a block: the classes and the HTML id its element carries.

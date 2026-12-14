@@ -131,4 +131,5 @@ func register(a huma.API, h *api.Handlers) {
 	huma.Register(a, op("deleteEntry", http.MethodDelete, entry, "Move an entry to the trash", "Entries", http.StatusNoContent, 403, 404, 409), h.DeleteEntry)
 	registerWorkflow(a, h, entry)
 	registerModelling(a, h, collection)
+	registerMedia(a, h)
 }

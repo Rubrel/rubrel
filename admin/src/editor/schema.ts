@@ -16,7 +16,8 @@ export type PropertySchema = {
   maximum?: number;
   pattern?: string;
   format?: "uri";
-  "x-rubrel-widget"?: "textarea";
+  // "asset" is the ID of a file of the media library, chosen with the host's picker (ADR 0049).
+  "x-rubrel-widget"?: "textarea" | "asset";
   // The prop's choices are the tokens of a scale of the theme's styles.json ("spacing"), not an enum.
   "x-rubrel-token"?: string;
   // Role of the prop in the block's Markdown export; unmarked props are not exported.
@@ -121,6 +122,9 @@ function checkProperty(id: string, key: string, raw: unknown): void {
   const role = property["x-rubrel-markdown"];
   if (role !== undefined && !(MARKDOWN_ROLES as readonly unknown[]).includes(role)) {
     fail(id, `property "${key}" has an unknown Markdown role`);
+  }
+  if (![undefined, "textarea", "asset"].includes(property["x-rubrel-widget"] as string | undefined)) {
+    fail(id, `property "${key}" has an unknown x-rubrel-widget value`);
   }
   checkInline(id, key, property);
 }

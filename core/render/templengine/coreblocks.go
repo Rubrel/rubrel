@@ -1,6 +1,7 @@
 package templengine
 
 import (
+	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -14,7 +15,7 @@ import (
 // generated from core/blocks/schemas (props_gen.go), and the blocks whose meaning needs real elements,
 // a table, a disclosure, a link and a spacer. A theme's block of the same name replaces one.
 func CoreBlocks() []Block {
-	return []Block{ColumnBlock, ColumnsBlock, GroupBlock, SectionBlock, ButtonsBlock, tableBlockType, detailsBlockType, buttonBlockType, spacerBlockType}
+	return []Block{ColumnBlock, ColumnsBlock, GroupBlock, SectionBlock, ButtonsBlock, tableBlockType, detailsBlockType, buttonBlockType, spacerBlockType, imageBlockType, fileBlockType, galleryBlockType}
 }
 
 // The elements are those of the editor's server components (admin/src/editor/core-components.tsx) and
@@ -60,6 +61,42 @@ var (
 		return spacerBlock(in.Node, in.Style, jsString(in.Attrs["height"]))
 	}}
 )
+
+// Image, file and gallery show what the view builder resolved (ADR 0049); a block without a file
+// prints nothing.
+var (
+	imageBlockType = Block{Name: "image", Title: "Image", Render: func(in Input) templ.Component {
+		m := in.Node.Media
+		if m == nil {
+			return templ.NopComponent
+		}
+		props, alt := DecodeImageProps(in.Attrs), ""
+		if !props.Decorative {
+			alt = cmp.Or(strings.TrimSpace(props.Alt), m.Alt)
+		}
+		return imageBlock(in.Node, in.Style, m, alt, strings.TrimSpace(props.Caption))
+	}}
+
+	fileBlockType = Block{Name: "file", Title: "File", Render: func(in Input) templ.Component {
+		m := in.Node.Media
+		if m == nil {
+			return templ.NopComponent
+		}
+		return fileBlock(in.Node, in.Style, m, cmp.Or(strings.TrimSpace(DecodeFileProps(in.Attrs).Label), m.Filename))
+	}}
+
+	galleryBlockType = Block{Name: "gallery", Title: "Gallery", Render: func(in Input) templ.Component {
+		return galleryBlock(in.Node, in.Style, in.Children)
+	}}
+)
+
+// dimension writes a size in pixels, none for zero.
+func dimension(v int) string {
+	if v <= 0 {
+		return ""
+	}
+	return strconv.Itoa(v)
+}
 
 // jsString writes an attr the way JavaScript's String() does for the values a document holds.
 func jsString(v any) string {
