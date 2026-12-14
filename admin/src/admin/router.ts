@@ -6,11 +6,15 @@ export type Route =
   | { screen: "collections" }
   | { screen: "newCollection" }
   | { screen: "entries"; collection: string }
-  | { screen: "entry"; collection: string; id: string };
+  | { screen: "entry"; collection: string; id: string }
+  | { screen: "access"; page: string; id?: string };
 
 export function routeOf(hash: string): Route {
   const [first, collection, id] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   if (first === "new-collection") return { screen: "newCollection" };
+  if (/^(users|roles|audit|profile)$/.test(first ?? "")) {
+    return { screen: "access", page: first as string, id: collection };
+  }
   if (first !== "collections" || !collection) return { screen: "collections" };
   return id ? { screen: "entry", collection, id } : { screen: "entries", collection };
 }
@@ -18,6 +22,7 @@ export function routeOf(hash: string): Route {
 export const href = {
   collections: "#/collections",
   newCollection: "#/new-collection",
+  access: (page: string, id?: string) => `#/${page}${id ? `/${encodeURIComponent(id)}` : ""}`,
   entries: (collection: string) => `#/collections/${encodeURIComponent(collection)}`,
   entry: (collection: string, id: string) =>
     `#/collections/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`,

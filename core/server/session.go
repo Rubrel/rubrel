@@ -11,6 +11,7 @@ import (
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/problem"
 )
 
@@ -53,8 +54,12 @@ func (g sessionGate) viewOf(s auth.Session) SessionView {
 	v.CSRF, v.ExpiresAt = s.CSRF, s.ExpiresAt
 	v.Permissions.ManageSchema = s.Principal.Allows(capability.Permission{Resource: "schema", Action: capability.Manage})
 	v.Permissions.ManageStyles = s.Principal.Allows(capability.Permission{Resource: "styles", Action: capability.Manage})
-	v.Permissions.ReadUsers = s.Principal.Allows(capability.Permission{Resource: "users", Action: capability.Read})
-	v.Permissions.ReadAudit = s.Principal.Allows(capability.Permission{Resource: "audit", Action: capability.Read})
+	// The account screens ask for these with scope all (ADR 0052).
+	everywhere := func(resource string) bool {
+		scope, ok := s.Principal.Scope(capability.Permission{Resource: resource, Action: capability.Read})
+		return ok && scope == permission.All
+	}
+	v.Permissions.ReadUsers, v.Permissions.ReadAudit = everywhere("users"), everywhere("audit")
 	return v
 }
 

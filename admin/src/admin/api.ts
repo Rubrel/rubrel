@@ -8,7 +8,7 @@ export type Session = {
   csrf_token: string;
   // The active theme's name, absent without one.
   theme?: string;
-  permissions: { manage_schema: boolean; manage_styles: boolean };
+  permissions: { manage_schema: boolean; manage_styles: boolean; read_users: boolean; read_audit: boolean };
 };
 
 export type Collection = {
@@ -44,6 +44,8 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly fields: FieldProblem[] = [],
+    // The server asks for a confirmation of identity first (ADR 0052).
+    readonly reauth = false,
   ) {
     super(message);
   }
@@ -78,7 +80,9 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   }
   const problem = (await response.json().catch(() => ({}))) as Problem;
   if (response.status === 401 && path !== "/session") ended();
-  throw new ApiError(response.status, problem.detail || problem.title || response.statusText, problem.errors);
+  const reauth = response.headers.has("Rubrel-Reauthenticate");
+  const message = problem.detail || problem.title || response.statusText;
+  throw new ApiError(response.status, message, problem.errors, reauth);
 }
 
 export const collectionPath = (handle: string) => `/collections/${encodeURIComponent(handle)}`;

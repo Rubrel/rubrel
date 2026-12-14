@@ -29,7 +29,7 @@ type FakeCollection = {
 export const SESSION = {
   user: { id: "u1", email: "ada@example.com", name: "Ada" },
   csrf_token: "csrf-value",
-  permissions: { manage_schema: true, manage_styles: true },
+  permissions: { manage_schema: true, manage_styles: true, read_users: true, read_audit: true },
 };
 
 export const ARTICLES: FakeCollection = {
