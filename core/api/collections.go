@@ -153,7 +153,9 @@ func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*Co
 	}
 	out.Body.Model = &definition.Fields
 	out.Body.ReadOnly = content.ReadOnlyFields(ctx, handle)
-	may := func(action capability.Action) bool { return h.authz.Authorize(ctx, entriesPermission(handle, action)) == nil }
+	may := func(action capability.Action) bool {
+		return h.authz.Authorize(ctx, entriesPermission(handle, action)) == nil
+	}
 	out.Body.CanPublish, out.Body.CanCreate, out.Body.CanDelete = may(capability.Publish), may(capability.Create), may(capability.Delete)
 	return out, nil
 }

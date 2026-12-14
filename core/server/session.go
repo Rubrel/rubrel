@@ -80,7 +80,7 @@ type sessionGate struct {
 	theme    string
 	// media says whether the server has a media library.
 	media bool
-	next     http.Handler
+	next  http.Handler
 }
 
 func withSessions(next http.Handler, sessions *auth.Sessions, theme string, media bool) http.Handler {

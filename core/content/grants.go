@@ -65,19 +65,22 @@ func defaultGrants(ctx context.Context, c Collection) []RoleGrant {
 		for _, a := range allowances {
 			g := RoleGrant{Role: row.role, Scope: a.scope,
 				Permission: capability.Permission{Resource: "entries", Qualifier: c.Handle, Action: a.action}}
-			if known {
-				held, ok := creator.Scope(g.Permission)
-				if !ok {
-					continue
-				}
-				if !held.Includes(g.Scope) {
-					g.Scope = held
-				}
+			if known && !g.capBy(creator) {
+				continue
 			}
 			out = append(out, g)
 		}
 	}
 	return out
+}
+
+// capBy narrows the grant to the scope its creator holds, and reports whether they hold it at all.
+func (g *RoleGrant) capBy(creator *auth.Principal) bool {
+	held, ok := creator.Scope(g.Permission)
+	if ok && !held.Includes(g.Scope) {
+		g.Scope = held
+	}
+	return ok
 }
 
 // collectionEvent is the audit line of a change of the collections themselves (F-USR-03).
