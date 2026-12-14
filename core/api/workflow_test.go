@@ -155,6 +155,9 @@ func TestAgentsAndPublicTokensCannotPublishOrSeeDrafts(t *testing.T) {
 		t.Errorf("refusals in the audit log = %d, want 5", got)
 	}
 	p.expect("", http.MethodPost, entry+"/publish", `{"revision": 2}`, http.StatusUnauthorized)
+	if got := p.refusals(); got != 5 {
+		t.Errorf("an anonymous attempt is in the audit log: %d refusals, want 5", got)
+	}
 	// The person approves what they read, revision 1: the agent's edit does not ride along.
 	p.expect(p.admin, http.MethodPost, entry+"/publish", `{"revision": 1}`, http.StatusConflict)
 	p.expect(p.admin, http.MethodPost, entry+"/publish", "", http.StatusBadRequest)

@@ -84,9 +84,10 @@ func WithRefusalLog(r Recorder) Option {
 }
 
 // Refused records that the caller of ctx was refused action on an entry. A line that cannot be written
-// is logged: the refusal stands either way.
+// is logged: the refusal stands either way. A request with no caller leaves no line: anyone could
+// otherwise fill the append-only log, under the server's own name.
 func (s *Service) Refused(ctx context.Context, collection, id, action string) {
-	if s.refusals == nil {
+	if _, known := auth.PrincipalFrom(ctx); !known || s.refusals == nil {
 		return
 	}
 	line := event(ctx, action, collection, id, map[string]any{"outcome": "refused"})
