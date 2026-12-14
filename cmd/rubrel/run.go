@@ -110,6 +110,9 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err == nil {
 		closeMedia, err = attachMedia(ctx, &cfg, library, db, cache)
 	}
+	if err == nil && library != nil {
+		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
+	}
 	if err == nil {
 		err = attachMCP(&cfg, getenv, db, pages, open)
 	}
