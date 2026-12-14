@@ -71,8 +71,9 @@ type View struct {
 	// Styles is what the page needs of the theme's styles outside its blocks; Go writes it into the
 	// head. Nil when the theme has none.
 	Styles *StylesView `json:"styles,omitempty"`
-	// Menus and Globals stay empty until menus and globals exist: a theme cannot declare them yet.
-	Menus   map[string]json.RawMessage `json:"menus,omitempty"`
+	// Menus and Globals are those the template declares, by handle (F-CONT-07): the published links of
+	// each menu, and the published fields of each global.
+	Menus   map[string][]MenuItem      `json:"menus,omitempty"`
 	Globals map[string]json.RawMessage `json:"globals,omitempty"`
 }
 

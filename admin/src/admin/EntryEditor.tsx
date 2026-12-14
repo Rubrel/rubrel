@@ -9,7 +9,7 @@ import { guardLeave, href } from "./router";
 import { emptyDocument, shapeOf, type EntryShape, type Model } from "./model";
 import { siteTheme, type SiteTheme } from "./site-theme";
 import { StatusBadge } from "./StatusBadge";
-import { Heading, Pending, TextField } from "./ui";
+import { Heading, Pending } from "./ui";
 
 // Spec: F-EDIT-01, F-EDIT-04, F-EDIT-06, ADR-0037, ADR-0046: one entry, edited with the block editor,
 // saved as it is typed and previewed in the site's theme.
@@ -17,29 +17,32 @@ import { Heading, Pending, TextField } from "./ui";
 // Publishing, history and the conflict notice are chunks of their own, fetched when first needed.
 const PublishDialog = lazy(() => import("./PublishDialog"));
 const ConflictNotice = lazy(() => import("./ConflictNotice"));
-// So are the fields drawn from the content model.
-const EntryFields = lazy(() => import("./entry/EntryFields"));
-// And where the entry is used.
-const UsedIn = lazy(() => import("./entry/UsedIn"));
-const SeoPanel = lazy(() => import("./SeoPanel"));
-
 type Loaded = {
   collection: Collection;
   entry: Entry;
   shape: EntryShape;
   theme: SiteTheme;
+  // The entry's details, a chunk fetched with the entry.
+  Details: (typeof import("./entry/Details"))["default"];
+  // Where the list it came from is: global content has none, only the global screen.
+  back: string;
   // How an entry is saved and published, a chunk fetched with the entry.
   open: typeof createEntrySession;
 };
 
 async function loadEntry(collection: string, id: string, themeName?: string): Promise<Loaded> {
-  const [found, entry, theme, { createEntrySession: open }] = await Promise.all([
+  const [found, entry, theme, { createEntrySession: open }, { default: Details }] = await Promise.all([
     request<Collection>("GET", collectionPath(collection)),
     request<Entry>("GET", entryPath(collection, id)),
     siteTheme(themeName),
     import("./entry-session"),
+    import("./entry/Details"),
   ]);
-  return { collection: found, entry, theme, open, shape: shapeOf(found.model as Model, entry.data) };
+  const shape = shapeOf(found.model as Model, entry.data);
+  // Global content has no page: no slug of its own, nothing for search engines.
+  if (found.kind) Object.assign(shape, { seo: false, single: true });
+  const back = found.kind ? href.globals : href.entries(collection);
+  return { collection: found, entry, theme, open, shape, back, Details };
 }
 
 // The entry being edited, its autosave, and what makes leaving safe.
@@ -112,57 +115,6 @@ function SaveProblem({ session, onReload }: { session: EntrySession; onReload: (
   );
 }
 
-type FieldsProps = {
-  shape: EntryShape;
-  entry: { collection: string; id: string };
-  initial: Draft;
-  readOnly: string[];
-  change: ReturnType<typeof useDraft>["change"];
-};
-
-// The slug and the fields that are neither the title nor the document.
-function Fields({ shape, entry, initial, readOnly, change }: FieldsProps) {
-  const [slug, setSlug] = useState(initial.slug);
-  return (
-    <>
-      <details className="admin-fields" open={!shape.document}>
-        <summary>{m("editor.details")}</summary>
-        <TextField
-          label={m("common.slug")}
-          help={m("common.slug.help")}
-          value={slug}
-          onValue={(value) => {
-            setSlug(value);
-            change({}, value);
-          }}
-        />
-        {shape.fields.length > 0 && (
-          <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
-            <EntryFields
-              fields={shape.fields}
-              initial={initial.data}
-              readOnly={readOnly}
-              onValue={(key, value) => change({ [key]: value })}
-            />
-          </Suspense>
-        )}
-        <Suspense fallback={null}>
-          <UsedIn {...entry} />
-        </Suspense>
-      </details>
-      {shape.seo && (
-        <Suspense>
-          <SeoPanel
-            initial={initial.data.seo}
-            disabled={readOnly.includes("seo")}
-            onChange={(seo) => change({ seo })}
-          />
-        </Suspense>
-      )}
-    </>
-  );
-}
-
 // Enter in the title moves on to the content, as in a document.
 function toContent(event: KeyboardEvent) {
   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -173,7 +125,7 @@ function toContent(event: KeyboardEvent) {
 type WorkspaceProps = { loaded: Loaded; canManageStyles: boolean; onReload: () => void };
 
 function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
-  const { collection, entry, shape, theme } = loaded;
+  const { collection, entry, shape, theme, Details } = loaded;
   const { session, autosave, change } = useDraft(loaded);
   const [publishing, setPublishing] = useState(false);
   const [initial] = useState(() => autosave.value());
@@ -187,7 +139,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
     touched.current = true;
   };
   const back = {
-    href: href.entries(collection.handle),
+    href: loaded.back,
     label: m("editor.back", { collection: collection.name }),
   };
   const header = (
@@ -206,7 +158,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
           }}
         />
       )}
-      <Fields
+      <Details
         shape={shape}
         entry={{ collection: collection.handle, id: entry.id }}
         initial={initial}

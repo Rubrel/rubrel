@@ -33,6 +33,129 @@
       }
     },
     {
+      "name": "menus and global text",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "home",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "menus": {
+          "header": [
+            {
+              "label": "Home",
+              "url": "/",
+              "current": true
+            },
+            {
+              "label": "Products & <more>",
+              "children": [
+                {
+                  "label": "One",
+                  "url": "/pages/one",
+                  "children": [
+                    {
+                      "label": "Two",
+                      "url": "https://example.com/?a=1&b=2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "footer": [
+            {
+              "label": "Contact",
+              "url": "mailto:hello@example.com"
+            }
+          ]
+        },
+        "globals": {
+          "site": {
+            "text": "Printed with \"care\" & <ink>"
+          }
+        }
+      }
+    },
+    {
+      "name": "menus on a page not found",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "404",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "menus": {
+          "header": [
+            {
+              "label": "Home",
+              "url": "/",
+              "current": true
+            },
+            {
+              "label": "Products & <more>",
+              "children": [
+                {
+                  "label": "One",
+                  "url": "/pages/one",
+                  "children": [
+                    {
+                      "label": "Two",
+                      "url": "https://example.com/?a=1&b=2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "footer": [
+            {
+              "label": "Contact",
+              "url": "mailto:hello@example.com"
+            }
+          ]
+        },
+        "globals": {
+          "site": {
+            "text": "Printed with \"care\" & <ink>"
+          }
+        }
+      }
+    },
+    {
+      "name": "a global without text",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "404",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "globals": {
+          "site": {
+            "text": 3
+          }
+        }
+      }
+    },
+    {
       "name": "entry without a title",
       "view": {
         "theme": {

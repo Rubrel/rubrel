@@ -560,6 +560,21 @@
     "limit": "0.65 kB"
   },
   {
+    "name": "Admin menus and global content screens (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/SiteScreen-*.js",
+    "limit": "4.2 kB"
+  },
+  {
+    "name": "Admin menus and global content stylesheet (lazy, brotli)",
+    "path": "dist/assets/SiteScreen-*.css",
+    "limit": "0.5 kB"
+  },
+  {
+    "name": "Admin entry details: slug, fields, use and search panel (lazy, fetched with an entry, brotli)",
+    "path": "dist/assets/Details-*.js",
+    "limit": "0.8 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"

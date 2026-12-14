@@ -36,6 +36,12 @@ type collectionSettings struct {
 	Sort       content.SortMode `json:"sort"`
 	// Classification marks a collection of terms (F-CONT-06).
 	Classification bool `json:"classification,omitempty"`
+	// Kind is "global" or "menu" for those (F-CONT-07).
+	Kind content.Kind `json:"kind,omitempty"`
+}
+
+func settingsOf(c content.Collection) collectionSettings {
+	return collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Classification: c.Classification, Kind: c.Kind}
 }
 
 const selectCollections = `SELECT handle, name, settings, current_version, created_at, updated_at
@@ -48,7 +54,7 @@ const (
 
 // CreateCollection implements content.Repository.
 func (r *Repository) CreateCollection(ctx context.Context, c content.Collection, schema json.RawMessage, grants []content.RoleGrant, ev audit.Event) (content.Collection, error) {
-	settings := collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Classification: c.Classification}
+	settings := settingsOf(c)
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		var id int64
 		err := tx.QueryRow(ctx, `INSERT INTO schema_definitions (kind, handle, name, settings, current_version)
@@ -84,7 +90,7 @@ func (r *Repository) Collections(ctx context.Context) ([]content.Collection, err
 
 // UpdateCollection implements content.Repository.
 func (r *Repository) UpdateCollection(ctx context.Context, c content.Collection, ev audit.Event) (content.Collection, error) {
-	settings := collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Classification: c.Classification}
+	settings := settingsOf(c)
 	var updated content.Collection
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		rows, _ := tx.Query(ctx, `UPDATE schema_definitions SET name = $2, settings = $3, updated_at = now()
@@ -130,7 +136,7 @@ func scanCollection(row pgx.CollectableRow) (content.Collection, error) {
 	var c content.Collection
 	var s collectionSettings
 	err := row.Scan(&c.Handle, &c.Name, &s, &c.SchemaVersion, &c.CreatedAt, &c.UpdatedAt)
-	c.URLPattern, c.Icon, c.Sort, c.Classification = s.URLPattern, s.Icon, s.Sort, s.Classification
+	c.URLPattern, c.Icon, c.Sort, c.Classification, c.Kind = s.URLPattern, s.Icon, s.Sort, s.Classification, s.Kind
 	return c, err
 }
 

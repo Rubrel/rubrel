@@ -260,22 +260,31 @@ func (b *Builder) entry(ctx context.Context, collection string, params map[strin
 func (b *Builder) showEntry(ctx context.Context, built *Built, e content.Entry, url string) error {
 	v := &built.View
 	v.Entry = entryView(e, url)
-	fields, custom, err := b.Styles.Resolve(v.Entry.Fields)
+	fields, err := b.resolveFields(ctx, built, v.Entry.Fields)
 	if err != nil {
-		return fmt.Errorf("resolve the styles of entry %s: %w", e.ID, err)
+		return fmt.Errorf("entry %s: %w", e.ID, err)
+	}
+	v.Entry.Fields = fields
+	return nil
+}
+
+// resolveFields resolves the styles and files of the blocks in some fields for the view.
+func (b *Builder) resolveFields(ctx context.Context, built *Built, raw json.RawMessage) (json.RawMessage, error) {
+	fields, custom, err := b.Styles.Resolve(raw)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the styles: %w", err)
 	}
 	fields, assets, err := ResolveMedia(ctx, b.Media, fields)
 	if err != nil {
-		return fmt.Errorf("resolve the files of entry %s: %w", e.ID, err)
+		return nil, fmt.Errorf("resolve the files: %w", err)
 	}
 	for _, id := range assets {
 		built.Tags.Add("asset:" + id)
 	}
-	v.Entry.Fields = fields
-	if v.Styles != nil {
-		v.Styles.Custom = custom
+	if built.View.Styles != nil {
+		built.View.Styles.Custom = append(built.View.Styles.Custom, custom...)
 	}
-	return nil
+	return fields, nil
 }
 
 // imageSources is the img-src of a page's content security policy.

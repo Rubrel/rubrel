@@ -67,8 +67,9 @@ type Manifest struct {
 	Templates map[string]Template `json:"templates,omitempty"`
 }
 
-// Template states what a template needs. Includes, menus and globals do not exist yet in the content
-// model, so a manifest that asks for them is refused rather than silently given nothing.
+// Template states what a template needs: the menus and global content to load, by collection handle
+// (F-CONT-07). Includes do not exist yet, so a manifest that asks for them is refused rather than
+// silently given nothing.
 type Template struct {
 	Include []string `json:"include,omitempty"`
 	Menus   []string `json:"menus,omitempty"`
@@ -171,14 +172,9 @@ func (m *Manifest) checkTemplates(add adder) {
 			// Checked here rather than with propertyNames, whose errors do not point at the name.
 			add("/templates/"+escapePointer(name), "template", "unknown template "+name+": home, 404, entry, index, entry/<collection> or index/<collection>")
 		}
-		for _, need := range []struct {
-			key   string
-			names []string
-		}{{"include", t.Include}, {"menus", t.Menus}, {"globals", t.Globals}} {
-			if len(need.names) > 0 {
-				add("/templates/"+escapePointer(name)+"/"+need.key, "unavailable",
-					need.key+" are not available yet: the content model has no "+need.key+" to load")
-			}
+		if len(t.Include) > 0 {
+			add("/templates/"+escapePointer(name)+"/include", "unavailable",
+				"include are not available yet: the content model has no include to load")
 		}
 	}
 }

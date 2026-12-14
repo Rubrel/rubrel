@@ -60,3 +60,10 @@ Run the demo site with `RUBREL_THEME_DIR=themes/demo`. `RUBREL_NODE`, `RUBREL_RE
 ## templ version
 
 `themes/demo/templ` is the same theme in templ (ADR 0007): the page templates in `templates.templ`, the hero in `hero.templ` (its props are generated from `blocks/hero.schema.json` into `props_gen.go`), compiled with the binary and rendered without Node. `RUBREL_RENDER_ENGINE=templ` renders the theme with it, whatever its manifest says, and a manifest with `"engine": "templ"` does so too. The React goldens in `testdata/render/golden` are the reference: `go test ./themes/demo/templ` renders the whole corpus and compares. After editing a `.templ` file, run `make generate`.
+
+## Menus and global content
+
+`theme.json` names, per template, the menus and global content to load (`menus`, `globals`: collection
+handles, F-CONT-07). The demo templates print the `header` menu above the page, and the `text` field of
+the `site` global with the `footer` menu below it. Whatever does not exist, or is not published, is left
+out.

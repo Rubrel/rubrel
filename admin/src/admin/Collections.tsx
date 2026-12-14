@@ -12,7 +12,10 @@ const sortName = (sort: string) => {
 
 export function Collections({ canCreate }: { canCreate: boolean }) {
   const load = useLoad("collections", () =>
-    request<{ collections: Collection[] }>("GET", "/collections").then((body) => body.collections),
+    // Menus and global content have screens of their own.
+    request<{ collections: Collection[] }>("GET", "/collections").then((body) =>
+      body.collections.filter((c) => !c.kind),
+    ),
   );
   return (
     <>

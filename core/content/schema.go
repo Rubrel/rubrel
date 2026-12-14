@@ -222,6 +222,9 @@ func (s *Service) collectionChange(ctx context.Context, collection string, based
 	if err != nil {
 		return SchemaChange{}, err
 	}
+	if err := s.refuseFixed(ctx, collection); err != nil {
+		return SchemaChange{}, err
+	}
 	before, err := s.schema(ctx, collection, basedOn)
 	if errors.Is(err, ErrNotFound) {
 		if _, err := s.repo.Collection(ctx, collection); err != nil {

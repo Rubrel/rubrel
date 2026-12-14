@@ -108,20 +108,29 @@ func (r reference) held() string { return strings.Join(r.to, ",") + " " + r.id }
 // checkReferences refuses a write that adds a reference to an entry that does not exist, is not of a
 // collection the field names, or that the caller may not read. References already stored stay.
 func (s *Service) checkReferences(ctx context.Context, collection string, stored, next json.RawMessage) error {
-	fields, err := s.currentModel(ctx, collection)
+	c, err := s.repo.Collection(ctx, collection)
+	if err != nil {
+		return err
+	}
+	referencesOf, targets, err := s.referenceReader(ctx, c)
 	if err != nil {
 		return err
 	}
 	held := map[string]bool{}
 	before, _ := decodeObject(stored)
-	for _, r := range referencesIn(fields.Blueprint(blueprintOf(before)).Fields, before, "") {
+	for _, r := range referencesOf(before) {
 		held[r.held()] = true
 	}
 	after, _ := decodeObject(next)
-	added := slices.DeleteFunc(referencesIn(fields.Blueprint(blueprintOf(after)).Fields, after, ""),
-		func(r reference) bool { return held[r.held()] })
+	added := slices.DeleteFunc(referencesOf(after), func(r reference) bool { return held[r.held()] })
 	if len(added) == 0 {
 		return nil
+	}
+	// The collections a menu may link to change over time, so they are set on what is new only.
+	for i := range added {
+		if added[i].to == nil {
+			added[i].to = targets
+		}
 	}
 	invalid := &validation.Error{}
 	if err := s.checkEntries(ctx, added, invalid); err != nil {
@@ -134,6 +143,19 @@ func (s *Service) checkReferences(ctx context.Context, collection string, stored
 		return fmt.Errorf("%w: %w", ErrInvalid, invalid)
 	}
 	return nil
+}
+
+// referenceReader returns how the references of a collection's data are found: by the fields of its
+// model, or, for a menu, by its links, which may name the targets returned.
+func (s *Service) referenceReader(ctx context.Context, c Collection) (func(map[string]any) []reference, []string, error) {
+	if c.Kind == KindMenu {
+		targets, err := s.linkable(ctx)
+		return func(data map[string]any) []reference { return menuReferences(data["items"], "/items") }, targets, err
+	}
+	compiled, err := s.schema(ctx, c.Handle, c.SchemaVersion)
+	return func(data map[string]any) []reference {
+		return referencesIn(compiled.model.Blueprint(blueprintOf(data)).Fields, data, "")
+	}, nil, err
 }
 
 // checkEntries refuses the references that name no entry the field and the caller allow.
@@ -228,6 +250,10 @@ func (s *Service) referencing(ctx context.Context, target, id string) (seen, hid
 		compiled, err := s.schema(ctx, c.Handle, c.SchemaVersion)
 		if err != nil {
 			return nil, nil, err
+		}
+		if c.Kind == KindMenu {
+			seen = append(seen, menuContainments(c.Handle, id)...)
+			continue
 		}
 		unreadable := HiddenFields(ctx, c.Handle)
 		for _, f := range allFields(compiled.model) {

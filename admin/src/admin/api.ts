@@ -27,6 +27,8 @@ export type Collection = {
   url_pattern?: string;
   icon?: string;
   sort: string;
+  // Global content or a menu: one entry per locale (F-CONT-07).
+  kind?: "global" | "menu";
   schema?: unknown;
   schema_version?: number;
   // The fields of the schema; the definition is what whoever manages the schema edits.

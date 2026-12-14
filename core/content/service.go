@@ -114,6 +114,12 @@ func (s *Service) CreateCollection(ctx context.Context, c Collection, schema jso
 	if c.Sort == "" {
 		c.Sort = SortByDate
 	}
+	if c.Kind == KindMenu {
+		if len(schema) > 0 {
+			return Collection{}, fmt.Errorf("%w: a menu has fixed fields: give no schema", ErrInvalid)
+		}
+		schema = menuSchema
+	}
 	if err := checkCollection(c); err != nil {
 		return Collection{}, err
 	}
@@ -133,6 +139,10 @@ func checkCollection(c Collection) error {
 		return fmt.Errorf("%w: a collection needs a name", ErrInvalid)
 	case c.Sort != SortByDate && c.Sort != SortManual && c.Sort != SortAsTree:
 		return fmt.Errorf("%w: unknown sort mode %q", ErrInvalid, c.Sort)
+	case c.Kind != KindEntries && c.Kind != KindGlobal && c.Kind != KindMenu:
+		return fmt.Errorf("%w: unknown kind %q", ErrInvalid, c.Kind)
+	case c.Kind.Single() && (c.URLPattern != "" || c.Classification):
+		return fmt.Errorf("%w: a %s has no page of its own and holds no terms", ErrInvalid, c.Kind)
 	}
 	return nil
 }
@@ -145,6 +155,7 @@ func (s *Service) UpdateCollection(ctx context.Context, c Collection) (Collectio
 		return Collection{}, err
 	}
 	c.Sort = cmp.Or(c.Sort, stored.Sort)
+	c.Kind = stored.Kind // set when the collection is made
 	if err := checkCollection(c); err != nil {
 		return Collection{}, err
 	}
@@ -168,6 +179,9 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 	}
 	if e.Locale == "" {
 		e.Locale = DefaultLocale
+	}
+	if err := s.nameSingle(ctx, &e); err != nil {
+		return Entry{}, err
 	}
 	if err := checkEntry(e); err != nil {
 		return Entry{}, err
@@ -214,6 +228,9 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 	}
 	e.Slug = cmp.Or(e.Slug, stored.Slug)
 	e.Locale = cmp.Or(e.Locale, stored.Locale)
+	if err := s.nameSingle(ctx, &e); err != nil {
+		return Entry{}, err
+	}
 	if err := checkEntry(e); err != nil {
 		return Entry{}, err
 	}

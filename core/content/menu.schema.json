@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Menu",
+  "description": "A tree of links, three levels deep at most (F-CONT-07).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "items": { "$ref": "#/$defs/level1" }
+  },
+  "$defs": {
+    "label": { "type": "string", "title": "Label", "maxLength": 200 },
+    "url": {
+      "type": "string",
+      "title": "Address",
+      "maxLength": 2000,
+      "pattern": "^([Hh][Tt][Tt][Pp][Ss]?://|mailto:|tel:|#|/($|[^/\\\\\\x00-\\x1f\\x7f]))[^\\x00-\\x1f\\x7f]*$"
+    },
+    "entry": { "type": "string", "title": "Entry", "minLength": 1, "maxLength": 64 },
+    "link": {
+      "if": { "required": ["entry"] },
+      "then": { "not": { "required": ["url"] } },
+      "else": { "required": ["label", "url"], "properties": { "label": { "minLength": 1 } } }
+    },
+    "level1": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/item1" } },
+    "level2": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/item2" } },
+    "level3": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/item3" } },
+    "item1": {
+      "type": "object",
+      "$ref": "#/$defs/link",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "$ref": "#/$defs/label" },
+        "url": { "$ref": "#/$defs/url" },
+        "entry": { "$ref": "#/$defs/entry" },
+        "children": { "$ref": "#/$defs/level2" }
+      }
+    },
+    "item2": {
+      "type": "object",
+      "$ref": "#/$defs/link",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "$ref": "#/$defs/label" },
+        "url": { "$ref": "#/$defs/url" },
+        "entry": { "$ref": "#/$defs/entry" },
+        "children": { "$ref": "#/$defs/level3" }
+      }
+    },
+    "item3": {
+      "type": "object",
+      "$ref": "#/$defs/link",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "$ref": "#/$defs/label" },
+        "url": { "$ref": "#/$defs/url" },
+        "entry": { "$ref": "#/$defs/entry" }
+      }
+    }
+  }
+}

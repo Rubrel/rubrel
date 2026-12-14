@@ -43,6 +43,7 @@ const (
 	collectionsOutput = `{"type":"object","required":["collections"],"properties":{"collections":{"type":"array","items":{
 		"type":"object","required":["handle","name","toolPrefix","actions","schemaVersion","schema"],"properties":{
 		"handle":{"type":"string"},"name":{"type":"string"},
+		"kind":{"enum":["global","menu"],"description":"Absent for a collection of entries; a global or a menu holds one entry per locale."},
 		"toolPrefix":{"type":"string","description":"The tools of the collection are toolPrefix.list, .get, .createDraft and .updateDraft."},
 		"actions":{"type":"array","items":{"enum":["read","create","update"]}},
 		"schemaVersion":{"type":"integer"},

@@ -62,6 +62,9 @@ func defaultGrants(ctx context.Context, c Collection) []RoleGrant {
 		if c.Classification {
 			allowances = row.terms
 		}
+		if c.Kind.Single() {
+			allowances = singleGrants(row.role)
+		}
 		for _, a := range allowances {
 			g := RoleGrant{Role: row.role, Scope: a.scope,
 				Permission: capability.Permission{Resource: "entries", Qualifier: c.Handle, Action: a.action}}
