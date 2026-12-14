@@ -393,6 +393,13 @@
     gap: 0;
   }
 
+  /* A hidden tooltip still widens the page: at this end of the bar they open inwards, whatever the
+     length of their shortcut ("Ctrl+Shift+," is longer than its Mac symbols). */
+  .admin-editor .rubrel-top-bar-end .rubrel-tip {
+    inset-inline: auto 0;
+    translate: none;
+  }
+
   /* The top bar has no room left: the save state and the status sit just under it. */
   .admin-entry-actions {
     position: fixed;
