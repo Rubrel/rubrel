@@ -87,8 +87,21 @@ func (p *Principal) Allows(perm capability.Permission) bool {
 	return ok
 }
 
-// Unrestricted implements permission.Holder. A token is never unrestricted, even its owner's is.
-func (p *Principal) Unrestricted() bool { return p.token == nil && p.owner.Unrestricted() }
+// Unrestricted implements permission.Holder. A token is never unrestricted, even its owner's is; a
+// session with full access is its owner.
+func (p *Principal) Unrestricted() bool {
+	return (p.token == nil || p.FullAccess()) && p.owner.Unrestricted()
+}
+
+// FullAccess reports whether the caller is a signed-in person whom nothing narrows: a passkey session,
+// or a session opened with an unrestricted personal token (ADR 0052). Only such a caller changes
+// accounts, roles and credentials.
+func (p *Principal) FullAccess() bool {
+	if p.token == nil {
+		return true
+	}
+	return p.session && p.token.unrestricted()
+}
 
 // FieldAccess implements permission.Holder.
 func (p *Principal) FieldAccess(collection, field string) permission.FieldAccess {

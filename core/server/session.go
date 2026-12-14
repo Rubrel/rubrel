@@ -42,6 +42,8 @@ type SessionView struct {
 	Permissions struct {
 		ManageSchema bool `json:"manage_schema"`
 		ManageStyles bool `json:"manage_styles"`
+		ReadUsers    bool `json:"read_users"`
+		ReadAudit    bool `json:"read_audit"`
 	} `json:"permissions"`
 }
 
@@ -51,6 +53,8 @@ func (g sessionGate) viewOf(s auth.Session) SessionView {
 	v.CSRF, v.ExpiresAt = s.CSRF, s.ExpiresAt
 	v.Permissions.ManageSchema = s.Principal.Allows(capability.Permission{Resource: "schema", Action: capability.Manage})
 	v.Permissions.ManageStyles = s.Principal.Allows(capability.Permission{Resource: "styles", Action: capability.Manage})
+	v.Permissions.ReadUsers = s.Principal.Allows(capability.Permission{Resource: "users", Action: capability.Read})
+	v.Permissions.ReadAudit = s.Principal.Allows(capability.Permission{Resource: "audit", Action: capability.Read})
 	return v
 }
 
@@ -82,7 +86,7 @@ func (g sessionGate) serveWithCookie(w http.ResponseWriter, r *http.Request) {
 	if !ok || !g.sameOrigin(w, r, session) {
 		return
 	}
-	g.next.ServeHTTP(w, r.WithContext(auth.WithPrincipal(r.Context(), session.Principal)))
+	g.next.ServeHTTP(w, r.WithContext(auth.WithSession(r.Context(), session)))
 }
 
 // resume opens the request's session, or writes the refusal.
@@ -148,7 +152,7 @@ func (g sessionGate) signIn(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, problem.New(problem.MalformedRequest, `Send {"token": "…"}.`))
 		return
 	}
-	secret, session, err := g.sessions.SignIn(r.Context(), body.Token, auth.RemoteAddr(r))
+	secret, session, err := g.sessions.SignIn(auth.WithUserAgent(r.Context(), r.UserAgent()), body.Token, auth.RemoteAddr(r))
 	var limited auth.RateLimitError
 	switch {
 	case errors.As(err, &limited):

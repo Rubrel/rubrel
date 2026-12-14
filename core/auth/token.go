@@ -122,6 +122,13 @@ type Token struct {
 	CreatedAt  time.Time
 }
 
+// unrestricted reports whether the token is a personal one that narrows nothing of its owner's
+// permissions, so that a session opened with it acts as the owner (ADR 0052).
+func (t Token) unrestricted() bool {
+	r := t.Restrictions
+	return t.Kind == Personal && len(r.Collections) == 0 && len(r.Actions) == 0 && len(r.Networks) == 0
+}
+
 // usableAt reports whether the token may authenticate at now, from address.
 func (t Token) usableAt(now time.Time, from netip.Addr) bool {
 	if !t.RevokedAt.IsZero() || (!t.ExpiresAt.IsZero() && !now.Before(t.ExpiresAt)) {

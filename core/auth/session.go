@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/audit"
@@ -35,19 +36,44 @@ type RateLimitError struct{ RetryAfter time.Duration }
 
 func (e RateLimitError) Error() string { return "too many failed sign-ins" }
 
+// ReauthWindow is how recent a proof of identity must be for a sensitive action (ADR 0052).
+const ReauthWindow = 10 * time.Minute
+
+// MethodToken is how a session was opened.
+const MethodToken = "token"
+
+// NewSession is a session to store, under the hash of its secret.
+type NewSession struct {
+	Hash      []byte
+	UserID    string
+	TokenID   string
+	UserAgent string
+	Address   netip.Addr
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
 // SessionRecord is a stored session with its user and the token it was opened with.
 type SessionRecord struct {
-	LastSeenAt time.Time
-	ExpiresAt  time.Time
-	Email      string
-	Name       string
-	Credential Credential
+	ID                string
+	ReauthenticatedAt time.Time
+	LastSeenAt        time.Time
+	ExpiresAt         time.Time
+	Email             string
+	Name              string
+	Credential        Credential
 }
 
 // SessionStore persists sessions, keyed by the hash of their secret.
 type SessionStore interface {
 	// CreateSession stores a session of a token, forgets the expired ones and appends e.
-	CreateSession(ctx context.Context, hash []byte, tokenID string, at, expiresAt time.Time, e audit.Event) error
+	CreateSession(ctx context.Context, s NewSession, e audit.Event) error
+	// RedeemInvitation consumes the sign-in code with this hash, if it has not expired at now and its
+	// account is a person who is not disabled, and stores t as a token of that account. It fills in the
+	// actor and target of e. It returns ErrNotFound for any other code.
+	RedeemInvitation(ctx context.Context, codeHash []byte, now time.Time, t Token, tokenHash []byte, e audit.Event) error
+	// Reauthenticated records a fresh proof of identity on a session and appends e.
+	Reauthenticated(ctx context.Context, sessionID string, at time.Time, e audit.Event) error
 	// Session returns the session with this hash, or ErrNotFound.
 	Session(ctx context.Context, hash []byte) (SessionRecord, error)
 	TouchSession(ctx context.Context, hash []byte, at time.Time) error
@@ -58,10 +84,14 @@ type SessionStore interface {
 
 // Session is an open session: who it acts for, and what the browser needs to keep using it.
 type Session struct {
+	// ID names the session in the list of a user's sessions; it opens nothing.
+	ID        string
 	Principal *Principal
-	Email     string
-	Name      string
-	ExpiresAt time.Time
+	// ReauthenticatedAt is the last proof of identity: signing in, or signing in again.
+	ReauthenticatedAt time.Time
+	Email             string
+	Name              string
+	ExpiresAt         time.Time
 	// CSRF is the value a state-changing request must repeat in a header.
 	CSRF string
 }
@@ -99,7 +129,9 @@ func (s *Sessions) SignIn(ctx context.Context, raw string, from netip.Addr) (str
 	}
 	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: token.OwnerID}, "session.signIn", token.ID)
 	e.Address = from
-	if err := s.store.CreateSession(ctx, hash(secret), token.ID, now, expires, e); err != nil {
+	n := NewSession{Hash: hash(secret), UserID: token.OwnerID, TokenID: token.ID, UserAgent: userAgent(ctx),
+		Address: from, CreatedAt: now, ExpiresAt: expires}
+	if err := s.store.CreateSession(ctx, n, e); err != nil {
 		return "", Session{}, err
 	}
 	session, err := s.Resume(ctx, secret, from)
@@ -156,6 +188,7 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 		}
 	}
 	return Session{
+		ID: r.ID, ReauthenticatedAt: r.ReauthenticatedAt,
 		Principal: &Principal{userID: c.OwnerID, owner: owner, token: &c.Token, session: true},
 		Email:     r.Email, Name: r.Name, ExpiresAt: r.ExpiresAt, CSRF: csrfToken(secret),
 	}, nil
@@ -165,6 +198,68 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 func (s *Sessions) SignOut(ctx context.Context, secret string, session Session) error {
 	e := audit.New(ctx, session.Principal.AuditActor(), "session.signOut", "")
 	return s.store.DeleteSession(ctx, hash(secret), e)
+}
+
+// Fresh reports whether the last proof of identity is recent enough for a sensitive action.
+func (s Sessions) Fresh(session Session) bool {
+	return s.tokens.now().Sub(session.ReauthenticatedAt) < ReauthWindow
+}
+
+// Reauthenticate renews the proof of identity of a session with a full-access personal token of the
+// same user (ADR 0052). Failures count against the sign-in rate limit and are audited.
+func (s *Sessions) Reauthenticate(ctx context.Context, session Session, raw string, from netip.Addr) error {
+	now := s.tokens.now()
+	if wait := s.attempts.take(from, now); wait > 0 {
+		return RateLimitError{RetryAfter: wait}
+	}
+	p, err := s.tokens.Authenticate(ctx, raw, from)
+	if err != nil && !errors.Is(err, ErrInvalidToken) {
+		return err
+	}
+	user := session.Principal.UserID()
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: user}, "session.reauth", session.ID)
+	e.Address = from
+	if err != nil || p.userID != user || !p.token.unrestricted() {
+		e.Action = "session.reauthRefused"
+		if err := s.store.Append(ctx, e); err != nil {
+			return err
+		}
+		return ErrInvalidToken
+	}
+	s.attempts.giveBack(from)
+	return s.store.Reauthenticated(ctx, session.ID, now, e)
+}
+
+type sessionKeyType struct{}
+
+type userAgentKeyType struct{}
+
+// WithSession returns ctx carrying the open session and its principal.
+func WithSession(ctx context.Context, s Session) context.Context {
+	return context.WithValue(WithPrincipal(ctx, s.Principal), sessionKeyType{}, s)
+}
+
+// SessionFrom returns the session of a request signed in with the admin's cookie.
+func SessionFrom(ctx context.Context) (Session, bool) {
+	s, ok := ctx.Value(sessionKeyType{}).(Session)
+	return s, ok
+}
+
+// WithUserAgent returns ctx carrying the browser's name, which a new session keeps so that its user
+// recognizes it.
+func WithUserAgent(ctx context.Context, agent string) context.Context {
+	return context.WithValue(ctx, userAgentKeyType{}, agent)
+}
+
+// maxUserAgent bounds what a client can make the server store.
+const maxUserAgent = 200
+
+func userAgent(ctx context.Context) string {
+	s, _ := ctx.Value(userAgentKeyType{}).(string)
+	if len(s) > maxUserAgent {
+		s = s[:maxUserAgent]
+	}
+	return strings.ToValidUTF8(s, "")
 }
 
 // csrfToken is derived from the session secret, so nothing more is stored and another site, which

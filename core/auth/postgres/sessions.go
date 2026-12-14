@@ -13,13 +13,15 @@ import (
 var _ auth.SessionStore = (*Store)(nil)
 
 // CreateSession implements auth.SessionStore. Expired sessions are forgotten on the way.
-func (s *Store) CreateSession(ctx context.Context, hash []byte, tokenID string, at, expiresAt time.Time, e audit.Event) error {
+func (s *Store) CreateSession(ctx context.Context, n auth.NewSession, e audit.Event) error {
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= $1`, at); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= $1`, n.CreatedAt); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO sessions (hash, token_id, created_at, last_seen_at, expires_at)
-			VALUES ($1, $2, $3, $3, $4)`, hash, tokenID, at, expiresAt); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO sessions
+				(hash, user_id, token_id, user_agent, address, created_at, last_seen_at, expires_at, reauthenticated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $6)`,
+			n.Hash, n.UserID, n.TokenID, n.UserAgent, address(n.Address), n.CreatedAt, n.ExpiresAt); err != nil {
 			return err
 		}
 		return record(ctx, tx, e)
@@ -27,7 +29,17 @@ func (s *Store) CreateSession(ctx context.Context, hash []byte, tokenID string, 
 	return translate(err, auth.ErrNotFound, auth.ErrInvalid)
 }
 
-const selectSession = `SELECT s.last_seen_at, s.expires_at, u.email, u.name,
+// Reauthenticated implements auth.SessionStore.
+func (s *Store) Reauthenticated(ctx context.Context, sessionID string, at time.Time, e audit.Event) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE sessions SET reauthenticated_at = $2 WHERE id = $1`, sessionID, at); err != nil {
+			return err
+		}
+		return record(ctx, tx, e)
+	})
+}
+
+const selectSession = `SELECT s.id::text, s.reauthenticated_at, s.last_seen_at, s.expires_at, u.email, u.name,
 	t.id::text, t.kind, t.owner_id::text, t.restrictions, t.expires_at, t.revoked_at, u.disabled_at IS NOT NULL
 	FROM sessions s JOIN api_tokens t ON t.id = s.token_id JOIN users u ON u.id = t.owner_id
 	WHERE s.hash = $1`
@@ -37,7 +49,7 @@ func (s *Store) Session(ctx context.Context, hash []byte) (auth.SessionRecord, e
 	var r auth.SessionRecord
 	var expires, revoked *time.Time
 	c := &r.Credential
-	err := s.db.QueryRow(ctx, selectSession, hash).Scan(&r.LastSeenAt, &r.ExpiresAt, &r.Email, &r.Name,
+	err := s.db.QueryRow(ctx, selectSession, hash).Scan(&r.ID, &r.ReauthenticatedAt, &r.LastSeenAt, &r.ExpiresAt, &r.Email, &r.Name,
 		&c.ID, &c.Kind, &c.OwnerID, &c.Restrictions, &expires, &revoked, &c.OwnerDisabled)
 	c.ExpiresAt, c.RevokedAt = orZero(expires), orZero(revoked)
 	return r, translate(err, auth.ErrNotFound, auth.ErrInvalid)

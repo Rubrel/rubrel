@@ -11,6 +11,8 @@ import (
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/auth/accounts"
+	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
@@ -43,6 +45,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 		return serve(ctx, getenv)
 	case "admin":
 		return createAdmin(ctx, args[1:], getenv, stdout)
+	case "recover":
+		return recoverAdmin(ctx, args[1:], getenv, stdout)
 	case "openapi":
 		doc, err := humaapi.OpenAPI()
 		if err == nil {
@@ -50,7 +54,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 		}
 		return err
 	}
-	return fmt.Errorf("unknown command %q: want serve, admin or openapi", command)
+	return fmt.Errorf("unknown command %q: want serve, admin, recover or openapi", command)
 }
 
 func serve(ctx context.Context, getenv func(string) string) error {
@@ -116,7 +120,12 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
 func attachSessions(cfg *server.Config, db *database.Pool) {
 	store := authpg.NewStore(db)
-	cfg.Sessions = auth.NewSessions(auth.NewService(store, permission.NewService(store)), store)
+	roles := permission.NewService(store)
+	tokens := auth.NewService(store, roles)
+	cfg.Sessions = auth.NewSessions(tokens, store)
+	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
+		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
+	}), cfg.Sessions)
 }
 
 // attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against

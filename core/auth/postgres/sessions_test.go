@@ -30,7 +30,8 @@ func sessionStore(t *testing.T) (*pgxpool.Pool, *Store, auth.Token, time.Time, f
 		t.Fatal(err)
 	}
 	open := func(name, tokenID string, now time.Time) error {
-		return s.CreateSession(ctx, sessionKey(name), tokenID, now, now.Add(time.Hour), audit.New(ctx, by, "session.signIn", tokenID))
+		return s.CreateSession(ctx, auth.NewSession{Hash: sessionKey(name), UserID: owner, TokenID: tokenID, CreatedAt: now,
+			ExpiresAt: now.Add(time.Hour)}, audit.New(ctx, by, "session.signIn", tokenID))
 	}
 	return db, s, token, at, open
 }
@@ -48,6 +49,16 @@ func TestSessionsRoundTrip(t *testing.T) {
 	}
 	if _, err := s.Session(ctx, key("old")); !errors.Is(err, auth.ErrNotFound) {
 		t.Fatalf("expired session = %v, want ErrNotFound", err)
+	}
+	stored, err := s.Session(ctx, key("new"))
+	if err != nil || !stored.ReauthenticatedAt.Equal(at) {
+		t.Fatalf("Session() = %+v, %v", stored, err)
+	}
+	if err := s.Reauthenticated(ctx, stored.ID, at.Add(time.Second), audit.New(ctx, by, "session.reauth", stored.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if proven, _ := s.Session(ctx, key("new")); !proven.ReauthenticatedAt.Equal(at.Add(time.Second)) {
+		t.Fatalf("reauthenticated at %v", proven.ReauthenticatedAt)
 	}
 	if err := s.TouchSession(ctx, key("new"), at.Add(time.Minute)); err != nil {
 		t.Fatal(err)

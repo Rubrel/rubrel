@@ -3,11 +3,14 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/rubrel/rubrel/core/audit"
+	"github.com/rubrel/rubrel/core/capability"
 )
 
 // memorySessions is an in-memory SessionStore over the tokens of a fixture.
@@ -15,13 +18,16 @@ type memorySessions struct {
 	tokens *memoryTokens
 	rows   map[string]storedSession
 	events []audit.Event
+	// codes maps the hash of a sign-in code to its account.
+	codes map[string]string
 	// fail names the method that fails.
 	fail string
 }
 
 type storedSession struct {
-	tokenID           string
-	lastSeen, expires time.Time
+	id, tokenID               string
+	lastSeen, expires, proven time.Time
+	opened                    NewSession
 }
 
 var errStore = errors.New("store down")
@@ -33,13 +39,39 @@ func (m *memorySessions) err(method string) error {
 	return nil
 }
 
-func (m *memorySessions) CreateSession(_ context.Context, h []byte, tokenID string, at, expires time.Time, e audit.Event) error {
+func (m *memorySessions) CreateSession(_ context.Context, n NewSession, e audit.Event) error {
 	if err := m.err("create"); err != nil {
 		return err
 	}
-	m.rows[string(h)] = storedSession{tokenID: tokenID, lastSeen: at, expires: expires}
+	m.rows[string(n.Hash)] = storedSession{id: fmt.Sprintf("s%d", len(m.rows)+1), tokenID: n.TokenID, lastSeen: n.CreatedAt,
+		expires: n.ExpiresAt, proven: n.CreatedAt, opened: n}
 	m.events = append(m.events, e)
 	return nil
+}
+
+func (m *memorySessions) RedeemInvitation(ctx context.Context, code []byte, _ time.Time, t Token, h []byte, e audit.Event) error {
+	if err := m.err("redeem"); err != nil {
+		return err
+	}
+	owner, ok := m.codes[string(code)]
+	if !ok {
+		return ErrNotFound
+	}
+	delete(m.codes, string(code))
+	t.OwnerID, e.Actor.ID = owner, owner
+	_, err := m.tokens.CreateToken(ctx, t, h, e)
+	return err
+}
+
+func (m *memorySessions) Reauthenticated(_ context.Context, id string, at time.Time, e audit.Event) error {
+	for h, row := range m.rows {
+		if row.id == id {
+			row.proven = at
+			m.rows[h] = row
+		}
+	}
+	m.events = append(m.events, e)
+	return m.err("reauth")
 }
 
 func (m *memorySessions) Session(_ context.Context, h []byte) (SessionRecord, error) {
@@ -52,7 +84,7 @@ func (m *memorySessions) Session(_ context.Context, h []byte) (SessionRecord, er
 	}
 	_, c, _ := m.tokens.find(row.tokenID)
 	c.OwnerDisabled = m.tokens.disabled[c.OwnerID]
-	return SessionRecord{LastSeenAt: row.lastSeen, ExpiresAt: row.expires, Email: c.OwnerID + "@example.com", Name: c.OwnerID, Credential: c}, nil
+	return SessionRecord{ID: row.id, ReauthenticatedAt: row.proven, LastSeenAt: row.lastSeen, ExpiresAt: row.expires, Email: c.OwnerID + "@example.com", Name: c.OwnerID, Credential: c}, nil
 }
 
 func (m *memorySessions) TouchSession(_ context.Context, h []byte, at time.Time) error {
@@ -101,8 +133,8 @@ func (f *sessionFixture) signIn(t *testing.T, req NewToken) (string, Session, To
 	return cookie, session, token
 }
 
-// F-USR-01, ADR 0046: a personal token opens a session that acts for its owner, keeps the token's
-// restrictions, and cannot mint tokens.
+// F-USR-01, ADR 0046, ADR 0052: a personal token opens a session that acts for its owner, keeps the
+// token's restrictions, and, narrowed, cannot mint tokens.
 func TestSignInOpensASession(t *testing.T) {
 	f := newSessionFixture(t)
 	cookie, session, _ := f.signIn(t, NewToken{Kind: Personal, Restrictions: Restrictions{Collections: []string{"articles"}}})
@@ -269,5 +301,146 @@ func TestSessionStoreFailures(t *testing.T) {
 	f.store.fail = errStore
 	if _, _, err := f.sessions.SignIn(t.Context(), newSecret(Personal).Reveal(), client); !errors.Is(err, errStore) {
 		t.Errorf("tokens: SignIn() = %v", err)
+	}
+}
+
+// ADR 0052: a session opened with an unrestricted personal token acts as its user, so it creates
+// tokens, none of which outlives the token it was opened with.
+func TestFullAccessSessionCreatesBoundedTokens(t *testing.T) {
+	f := newSessionFixture(t)
+	_, session, token := f.signIn(t, NewToken{Kind: Personal})
+	by := session.Principal
+	if !by.FullAccess() {
+		t.Fatal("an unrestricted token opens a full-access session")
+	}
+	if _, _, err := f.svc.CreateToken(t.Context(), by, NewToken{Kind: Personal, Name: "x", ExpiresAt: token.ExpiresAt}); err != nil {
+		t.Fatalf("CreateToken() = %v", err)
+	}
+	for _, expires := range []time.Time{token.ExpiresAt.Add(time.Second), {}} {
+		_, _, err := f.svc.CreateToken(t.Context(), by, NewToken{Kind: PublicRead, Name: "x", ExpiresAt: expires})
+		if !errors.Is(err, ErrInvalid) {
+			t.Errorf("CreateToken() expiring %v = %v, want ErrInvalid", expires, err)
+		}
+	}
+	for _, r := range []Restrictions{{Collections: []string{"a"}}, {Actions: []capability.Action{capability.Read}},
+		{Networks: []netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}}} {
+		_, narrowed, _ := f.signIn(t, NewToken{Kind: Personal, Restrictions: r})
+		if narrowed.Principal.FullAccess() || narrowed.Principal.Unrestricted() {
+			t.Errorf("%+v: a restricted token opens a full-access session", r)
+		}
+	}
+	bearer, err := f.svc.Authenticate(t.Context(), f.mustSecret(t), client)
+	if err != nil || bearer.FullAccess() {
+		t.Fatalf("a bearer token has full access: %v", err)
+	}
+}
+
+func (f *sessionFixture) mustSecret(t *testing.T) string {
+	t.Helper()
+	_, secret := f.create(t, NewToken{Kind: Personal})
+	return secret.Reveal()
+}
+
+// F-USR-02, ADR 0052: signing in is a proof of identity for ten minutes; renewing it takes a
+// full-access token of the same user, and failures are limited and audited.
+func TestReauthentication(t *testing.T) {
+	f := newSessionFixture(t)
+	ctx := WithUserAgent(t.Context(), strings.Repeat("a", 500))
+	_, secret := f.create(t, NewToken{Kind: Personal})
+	_, narrow := f.create(t, NewToken{Kind: Personal, Restrictions: Restrictions{Collections: []string{"articles"}}})
+	cookie, session, err := f.sessions.SignIn(ctx, secret.Reveal(), client)
+	if err != nil || !f.sessions.Fresh(session) {
+		t.Fatalf("SignIn() = %v", err)
+	}
+	if got := f.rows.rows[string(hash(cookie))].opened; len(got.UserAgent) != maxUserAgent || got.UserID != "admin" || got.Address != client {
+		t.Fatalf("stored session = %+v", got)
+	}
+	f.clock = now.Add(ReauthWindow)
+	if f.sessions.Fresh(session) {
+		t.Fatal("a proof older than the window is still fresh")
+	}
+	for name, raw := range map[string]string{"garbage": "nope", "restricted": narrow.Reveal()} {
+		if err := f.sessions.Reauthenticate(ctx, session, raw, client); !errors.Is(err, ErrInvalidToken) {
+			t.Errorf("%s: Reauthenticate() = %v, want ErrInvalidToken", name, err)
+		}
+	}
+	if e := f.rows.events[len(f.rows.events)-1]; e.Action != "session.reauthRefused" || e.Actor.ID != "admin" {
+		t.Fatalf("event = %+v", e)
+	}
+	if err := f.sessions.Reauthenticate(ctx, session, secret.Reveal(), client); err != nil {
+		t.Fatalf("Reauthenticate() = %v", err)
+	}
+	if again, err := f.sessions.Resume(ctx, cookie, client); err != nil || !f.sessions.Fresh(again) {
+		t.Fatalf("Resume() = %+v, %v", again, err)
+	}
+	f.reauthenticationFailures(ctx, t, session, secret.Reveal())
+}
+
+// reauthenticationFailures: the context carries the session, store failures are reported and the
+// attempts are limited.
+func (f *sessionFixture) reauthenticationFailures(ctx context.Context, t *testing.T, session Session, raw string) {
+	t.Helper()
+	var err error
+	ctx = WithSession(ctx, session)
+	if got, ok := SessionFrom(ctx); !ok || got.ID != session.ID {
+		t.Fatalf("SessionFrom() = %+v, %v", got, ok)
+	}
+	if p, ok := PrincipalFrom(ctx); !ok || p != session.Principal {
+		t.Fatal("WithSession does not carry the principal")
+	}
+	f.rows.fail = "append"
+	if err := f.sessions.Reauthenticate(ctx, session, "nope", client); !errors.Is(err, errStore) {
+		t.Fatalf("Reauthenticate() on a failing store = %v", err)
+	}
+	f.store.fail = errStore
+	if err := f.sessions.Reauthenticate(ctx, session, raw, client); !errors.Is(err, errStore) {
+		t.Fatalf("Reauthenticate() on a failing token store = %v", err)
+	}
+	f.store.fail = nil
+	var limited RateLimitError
+	for range signInAttempts + 1 {
+		f.rows.fail = ""
+		err = f.sessions.Reauthenticate(ctx, session, "nope", client)
+	}
+	if !errors.As(err, &limited) {
+		t.Fatalf("Reauthenticate() past the limit = %v", err)
+	}
+}
+
+// ADR 0052: a sign-in code works once and is exchanged for a personal token; anything else is refused,
+// audited and rate limited.
+func TestRedeemSignInCode(t *testing.T) {
+	f := newSessionFixture(t)
+	code, codeHash := NewInviteCode()
+	f.rows.codes = map[string]string{string(codeHash): "admin"}
+	ctx := t.Context()
+	secret, err := f.sessions.Redeem(ctx, " "+code.Reveal()+"\n", client)
+	if err != nil {
+		t.Fatalf("Redeem() = %v", err)
+	}
+	p, err := f.svc.Authenticate(ctx, secret.Reveal(), client)
+	if err != nil || p.UserID() != "admin" {
+		t.Fatalf("Authenticate() = %v", err)
+	}
+	for _, raw := range []string{code.Reveal(), secret.Reveal(), ""} {
+		if _, err := f.sessions.Redeem(ctx, raw, client); !errors.Is(err, ErrInvalidToken) {
+			t.Errorf("Redeem() = %v, want ErrInvalidToken", err)
+		}
+	}
+	f.rows.fail = "append"
+	if _, err := f.sessions.Redeem(ctx, "", client); !errors.Is(err, errStore) {
+		t.Fatalf("Redeem() on a failing log = %v", err)
+	}
+	f.rows.fail = "redeem"
+	if _, err := f.sessions.Redeem(ctx, code.Reveal(), client); !errors.Is(err, errStore) {
+		t.Fatalf("Redeem() on a failing store = %v", err)
+	}
+	f.rows.fail = ""
+	var limited RateLimitError
+	for range signInAttempts + 1 {
+		_, err = f.sessions.Redeem(ctx, "", client)
+	}
+	if !errors.As(err, &limited) {
+		t.Fatalf("Redeem() past the limit = %v", err)
 	}
 }
