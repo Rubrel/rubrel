@@ -28,7 +28,9 @@ const (
 	// NodeMajor is the Node version the renderer is tested on; it must match .nvmrc (a test checks).
 	NodeMajor        = 26
 	DefaultProcesses = 2
-	DefaultQueue     = 16
+	// DefaultQueue bounds the renders waiting for a process (ADR 0039): a few hundred still finish well
+	// inside the deadline, and past it a request is refused at once.
+	DefaultQueue = 256
 	// DefaultMaxRenders recycles a process after this many renders, to bound leaks.
 	DefaultMaxRenders = 10_000
 	defaultPingEvery  = 10 * time.Second

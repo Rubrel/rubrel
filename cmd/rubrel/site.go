@@ -35,7 +35,7 @@ const (
 	engineEnv = "RUBREL_RENDER_ENGINE"
 	// nodeEnv is the node binary of a React theme; unset, the first node on PATH is used.
 	nodeEnv = "RUBREL_NODE"
-	// processesEnv and queueEnv size the pool of Node renderers (defaults 2 and 16).
+	// processesEnv and queueEnv size the pool of Node renderers (defaults 2 and 256).
 	processesEnv = "RUBREL_RENDER_PROCESSES"
 	queueEnv     = "RUBREL_RENDER_QUEUE"
 	// siteURLEnv is the public address of the site, such as https://example.com: canonical addresses,

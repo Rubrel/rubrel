@@ -23,3 +23,6 @@ core/adminui/dist/*
 
 # Theme server bundles, built by `npm run build:server` (ADR 0039)
 themes/*/server/
+
+# Uploads of a local try-out (README, "Trying the admin").
+/var/

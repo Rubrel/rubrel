@@ -50,7 +50,7 @@ page costs more than an entry because it counts and sorts the collection.
 
 ## Under overload (React engine)
 
-The renderer pool accepts two renders in flight and 16 queued (ADR 0039). Past that, a request for an
+The renderer pool accepts two renders in flight and 256 queued (ADR 0039). Past that, a request for an
 **uncached** page is answered at once with `503`, `Retry-After: 5` and a short "try again in a moment"
 page. Cached and stale pages, Markdown and the API are not affected, and one popular page is rendered
 once however many visitors ask for it.
@@ -59,12 +59,12 @@ Share of requests refused, 1,000 distinct uncached pages:
 
 | Simultaneous clients | 10 | 18 | 30 | 100 |
 | --- | --- | --- | --- | --- |
-| Default queue (16) | 0% | 0% | 13 to 17% | 23 to 65% |
-| `RUBREL_RENDER_QUEUE=256` | 0% | 0% | 0% | 0% (p99 19 ms) |
+| Former default, queue of 16 | 0% | 0% | 13 to 17% | 23 to 65% |
+| Queue of 256, now the default | 0% | 0% | 0% | 0% (p99 19 ms) |
 
-The default is too low. A render takes about a millisecond, so a few hundred queued renders still
-finish well inside the one-second deadline, while a crawler or a purge of the cache reaches 30
-simultaneous uncached pages easily. Raising the default is a change to make under ADR 0039.
+A render takes about a millisecond, so a few hundred queued renders still finish well inside the
+one-second deadline, while a crawler or a purge of the cache reaches 30 simultaneous uncached pages
+easily: the default was raised from 16 to 256 (ADR 0039).
 
 ## Memory
 
@@ -76,7 +76,7 @@ Neither is decided.
 
 ## Faults found by these measurements
 
-Both are fixed in the `fix/render-pool-deadlock` branch, with regression tests:
+Both are fixed, with regression tests (ADR 0039):
 
 - the renderer pool could deadlock under load: every uncached page then failed until a restart, while
   `/ready` still answered "ok" and the server did not stop on `SIGTERM`;

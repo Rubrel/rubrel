@@ -88,9 +88,28 @@ RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 ./bin
 ```
 
 Open <http://127.0.0.1:8094/admin/> in a Chromium-based browser (the one tested) and sign in with the
-token. Safari refuses the
-`Secure` session cookie over plain HTTP, ADR 0046). The demo editor still runs with no server:
-`cd admin && npm run build && npx vite preview`.
+token. Safari refuses the `Secure` session cookie over plain HTTP (ADR 0046). The demo editor still runs
+with no server: `cd admin && npm run build && npx vite preview`.
+
+To try everything, give the server a media directory, the site's public address and the origin passkeys
+are bound to. Passkeys need a host name: open the admin at `localhost`, not `127.0.0.1`.
+
+```bash
+RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 \
+  RUBREL_MEDIA_DIR=$PWD/var/media \
+  RUBREL_SITE_URL=http://localhost:8094 \
+  RUBREL_PASSKEY_ORIGIN=http://localhost:8094 \
+  ./bin/rubrel
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `RUBREL_MEDIA_DIR` | Turns the media library on: where uploads and renditions are kept (details below). |
+| `RUBREL_SITE_URL` | Public origin of the site, used in canonical addresses, the sitemap and `llms.txt` (details below). |
+| `RUBREL_PASSKEY_ORIGIN` | Turns passkeys on (F-USR-02, ADR 0052): the public origin of the admin, `https://host`, or `http://localhost:port` in development. A passkey only works at the origin it was made at. |
+
+Create the first passkey from "Your profile" after signing in with the token; its recovery codes are
+shown once. `./bin/rubrel recover <email>` gives an account a new sign-in code.
 
 ### Media library
 
