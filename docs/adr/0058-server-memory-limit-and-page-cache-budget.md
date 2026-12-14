@@ -35,14 +35,23 @@ Heap profiles of the same test showed:
 - **64 MiB of cache with a 112 MiB limit:** 143 MB, but with a full cache the collector ran so often that
   the p95 of uncached Markdown pages went from 1.7 ms to 3.7 to 3.9 ms.
 - **64 MiB with a 128 MiB limit:** 153 to 154 MB, still over the target.
+- **48 MiB of cache with a 112 MiB limit:** 136 MB with a full cache and a p95 of 1.9 ms for uncached
+  Markdown (one run). It leaves more margin under the target and less room for live data; Olivier's call.
 - **A lower `GOGC`:** 75 left a full cache at 190 MB. It grows with the live heap and bounds nothing.
 - **The limit alone, at 96 MiB:** under the target, with markedly slower responses once the cache is full.
 
 ## Consequences
 
+- The footprint target is met after the response-time load and with a full cache, and missed when the API
+  is then used on that full cache: 176 MB (292 before), because freed memory is kept up to the limit.
+  Closing that gap takes a much lower limit, a smaller cache, or returning memory when idle; none is
+  decided.
 - The cache holds about a quarter fewer pages than the old budget allowed. A site with more pages than
   fit builds them again more often; an uncached page takes a few milliseconds.
+- An upload is decoded whole (ADR 0054), hundreds of megabytes at 50 megapixels: the process passes the
+  limit meanwhile, whatever its value here. Decoding a 48-megapixel JPEG beside 70 MB of live pages took
+  227 ms under the limit against 223 ms without, with 15 collections instead of 3.
 - The limit does not make live data smaller. A server whose live heap comes near 128 MiB (a much larger
-  site, many uploads at once) collects continuously, up to the runtime's cap of half the CPU, and needs
+  site) collects continuously, up to the runtime's cap of half the CPU, and needs
   `GOMEMLIMIT` raised. The measurements do not cover that case.
 - A Valkey page cache (ADR 0012) keeps its own index of tags: nothing here changes the interface.

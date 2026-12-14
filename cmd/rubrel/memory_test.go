@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Spec: ADR-0058 (the server's default memory limit).
+// Spec: Vision-and-functional.md, non-functional requirements, Footprint (idle memory < 150 MB); ADR-0058.
 func TestTheDefaultMemoryLimitYieldsToTheOperators(t *testing.T) {
 	before := debug.SetMemoryLimit(math.MaxInt64)
 	defer debug.SetMemoryLimit(before)

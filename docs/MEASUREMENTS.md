@@ -9,7 +9,7 @@ The "Measure" step of the POC (`docs/GETTING-STARTED.md`), against the targets o
 | --- | --- | --- | --- |
 | Binary size | < 100 MB | 29.0 MB | Met |
 | Idle memory at startup, Go binary | < 150 MB | 26 MB | Met |
-| Idle memory after load, Go binary | < 150 MB | 139 to 140 MB, 144 to 145 MB with a full page cache | Met |
+| Idle memory after load, Go binary | < 150 MB | 139 to 140 MB, 144 to 145 MB with a full page cache, 176 MB after API load on a full cache | **Partly met** |
 | Idle memory, Node renderer (two processes) | ≤ 128 MB | 88 to 92 MB | Met |
 | Content API, 50 entries, p95 | < 100 ms | 7 ms alone, 24 to 29 ms with 10 clients | Met |
 | Cached public page, p95 | < 50 ms | under 0.3 ms | Met |
@@ -80,15 +80,25 @@ alternated. Resident size of the Go binary in MB, 180 s after the load:
 | --- | --- | --- |
 | After the response-time load | 141.5 and 142.0 | 138.9 and 140.3 |
 | After reading all 10,000 pages as HTML and Markdown (full cache) | 243.6 and 244.5 | 143.8 and 144.5 |
+| Then 10 clients on the API, lists of 50 entries, for 20 s (one run) | 292.2 | 175.7 |
 
 - The gain is on a full cache. Before it fills, the difference is within the variation between runs:
-  the unchanged binary gave 137 to 147 MB over three runs that day, and 157 to 159 MB (232 MB full) in
-  the first measurements above.
-- The margin is 5 MB, on this workload. A larger live heap (a much larger site, many uploads) would
+  the unchanged binary gave 141 to 147 MB over three runs that day. The first measurements, on the same
+  day but an earlier build, gave 157 to 159 MB, and 232 MB with a full cache.
+- What each change bought on a full cache: the three changes to the cache and to the writing of a page
+  took it from 244 to 212.5 MB (one run); the limit and the 48 MiB cache took it to 144 MB. The index
+  of pages by tag held 8.6 MB. The copy of the page on each hit was 6 GB of the 34 GB allocated during a
+  run: work for the collector rather than resident memory.
+- **The target is still missed once the API is used with a full cache.** About 60 MB is then live, and the
+  runtime keeps the memory it freed, up to the limit: the resident size settles at the limit plus the
+  binary's own pages, and stays there 180 s later. With `GOMEMLIMIT=112MiB` it was 153 MB (one run, 30 s
+  after the load), so a lower default alone does not close the gap.
+- Before that, the margin is 5 MB, on this workload. A larger live heap (a much larger site, many uploads) would
   pass the target: the limit is soft, and the collector then only runs more often.
 - Response times did not move beyond the variation between runs, and no request failed. p95 before and
   after: uncached Markdown with a full cache 1.7 to 1.8 ms and 1.7 ms; API, 10 clients, 21 to 26 ms and
-  17 ms; 100 clients on uncached pages 27 to 39 ms and 27 to 37 ms.
+  17 ms; 100 clients on uncached pages 27 to 39 ms and 27 to 37 ms. With a full cache: cached pages and
+  Markdown, 10 clients, 0.21 ms for both; API, 17 to 25 ms before and 18 to 26 ms after.
 - The price is a smaller cache: about a quarter fewer pages stay in it.
 - The templ engine was not measured again. The Node renderer is unchanged, at 92 to 97 MB.
 
