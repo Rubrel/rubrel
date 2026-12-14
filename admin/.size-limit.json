@@ -215,6 +215,11 @@
     "limit": "2.1 kB"
   },
   {
+    "name": "Pattern preview framing: scale to the card and block style classes (lazy, brotli)",
+    "path": "dist/assets/PreviewFit-*.js",
+    "limit": "0.75 kB"
+  },
+  {
     "name": "Inserter patterns tab: category filters and preview cards (lazy, fetched when opened, brotli)",
     "path": "dist/assets/PatternsTab-*.js",
     "limit": "0.85 kB"

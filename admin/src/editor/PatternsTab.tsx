@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import { t } from "../i18n";
+import type { StylesRuntime } from "./canvas-styles";
 import { filterPatterns, patternGroups } from "./inserter-items";
 import { lazyModule } from "./lazy-module";
 import type PatternPreview from "./PatternPreview";
@@ -12,17 +13,27 @@ import type { ThemeCanvas } from "./types";
 // pattern with its preview. A chunk of its own, fetched when the tab first opens.
 
 // The previews (PatternPreview.tsx), fetched when the patterns are first listed.
-const PREVIEW = lazyModule(() => import("./PatternPreview"));
+const PREVIEW = lazyModule(() => Promise.all([import("./PatternPreview"), import("./PreviewFit")]));
 
-function Preview(props: ComponentProps<typeof PatternPreview>) {
-  const preview = PREVIEW.use();
+function Preview({
+  styles,
+  ...props
+}: ComponentProps<typeof PatternPreview> & { styles: StylesRuntime | null }) {
+  const loaded = PREVIEW.use();
   // The frame holds its place while the preview loads.
-  return preview ? <preview.default {...props} /> : <div className="rubrel-preview-wait" />;
+  if (!loaded) return <div className="rubrel-preview-wait" />;
+  const [preview, fit] = loaded;
+  return (
+    <fit.Fitted styles={styles}>
+      <preview.default {...props} />
+    </fit.Fitted>
+  );
 }
 
 export default function PatternsTab(props: {
   registry: BlockRegistry;
   theme: ThemeCanvas | null;
+  styles: StylesRuntime | null;
   insert: (pattern: Pattern) => void;
   onEscape: () => void;
 }) {
@@ -39,7 +50,9 @@ export default function PatternsTab(props: {
       ...pattern,
       key: pattern.name,
       choose: () => props.insert(pattern),
-      preview: theme && <Preview content={pattern.content} registry={registry} theme={theme} />,
+      preview: theme && (
+        <Preview content={pattern.content} registry={registry} theme={theme} styles={props.styles} />
+      ),
     })),
   }));
   return (

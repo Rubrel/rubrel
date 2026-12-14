@@ -32,7 +32,7 @@ const TAB_ICONS: Record<Tab, string> = { blocks: "layout-grid", patterns: "layou
 
 // The inserter panel, like Gutenberg's: blocks by category and the theme's patterns, with a search.
 // A choice is inserted next to the current block and the panel stays open for the next one.
-export default function InserterPanel({ editor, registry, theme, close }: PanelProps) {
+export default function InserterPanel({ editor, registry, theme, styles, close }: PanelProps) {
   const id = useId();
   const [tab, setTab] = useState<Tab>("blocks");
   const [query, setQuery] = useState("");
@@ -51,7 +51,7 @@ export default function InserterPanel({ editor, registry, theme, close }: PanelP
   };
 
   return (
-    <div className="rubrel-inserter">
+    <div className="rubrel-inserter" data-tab={tab}>
       <div
         role="tablist"
         aria-label={t("editor.inserter.label")}
@@ -97,6 +97,7 @@ export default function InserterPanel({ editor, registry, theme, close }: PanelP
             <patterns.default
               registry={registry}
               theme={theme()}
+              styles={styles}
               insert={(pattern) => insertBlocks(editor, registry, pattern.content)}
               onEscape={close}
             />

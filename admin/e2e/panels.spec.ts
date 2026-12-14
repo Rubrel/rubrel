@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // Spec: ADR-0048 (the inserter, `/` menu, patterns and inspector panels).
@@ -54,7 +55,9 @@ test("patterns are filtered by category; changing tab keeps the focus on the tab
   await expect(cards).toHaveCount(all);
 });
 
-test("the inspector names the block; its sections and Advanced open and close", async ({ page }) => {
+test("a block with no settings of its own shows its styles at once, with Advanced last and closed", async ({
+  page,
+}) => {
   await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("/group");
@@ -62,19 +65,58 @@ test("the inspector names the block; its sections and Advanced open and close", 
   await page.getByRole("button", { name: "Edit Group settings" }).click();
   const panel = inspector(page, "Group");
   await expect(panel.locator(".rubrel-block-card")).toContainText("Group");
+  const colour = panel.getByRole("button", { name: "Colour", exact: true });
+  const swatches = panel.getByRole("radiogroup", { name: "Text colour" });
+  await expect(swatches).toBeVisible();
+  await expect(panel.getByRole("tablist")).toHaveCount(0);
 
+  const headings = panel.getByRole("heading", { level: 3 });
+  await expect(headings.first()).toHaveText("Colour");
+  await expect(headings.last()).toHaveText("Advanced");
   const advanced = panel.getByRole("button", { name: "Advanced" });
   await expect(advanced).toHaveAttribute("aria-expanded", "false");
   await advanced.click();
   await expect(panel.getByLabel("Additional CSS classes")).toBeVisible();
-
-  await panel.getByRole("tab", { name: "Styles" }).click();
-  const colour = panel.getByRole("button", { name: "Colour", exact: true });
-  const swatches = panel.getByRole("radiogroup", { name: "Text colour" });
-  await expect(swatches).toBeVisible();
   await colour.click();
   await expect(colour).toHaveAttribute("aria-expanded", "false");
   await expect(swatches).toBeHidden();
+});
+
+test("a block with settings of its own opens on them, then Styles; Advanced ends both", async ({ page }) => {
+  await page.goto("/?demo=empty");
+  await editor(page).click();
+  await page.keyboard.type("/buttons");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Visit");
+  await editor(page).locator('[data-block="button"]').click();
+  const panel = inspector(page, "Button");
+  await expect(panel.getByRole("tab")).toHaveText(["Settings", "Styles"]);
+  await expect(panel.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel.getByRole("button", { name: "Advanced" })).toBeVisible();
+  await panel.getByRole("tab", { name: "Settings" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(panel.getByRole("tab", { name: "Styles" })).toBeFocused();
+  await expect(panel.getByRole("button", { name: "Advanced" })).toHaveAttribute("aria-expanded", "false");
+  const results = await new AxeBuilder({ page }).include(".rubrel-inspector").analyze();
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+});
+
+test("a pattern preview shows the blocks' styles at a legible scale, as tall as its page", async ({
+  page,
+}) => {
+  await openInserter(page);
+  await page.getByRole("tab", { name: "Patterns" }).click();
+  const band = page.locator('.rubrel-preview [data-block="section"]').first();
+  await expect(band).toHaveClass(/rubrel-bg-cinnabar-soft/);
+  await expect(page.locator(".rubrel-preview .hero").first()).toHaveClass(/rubrel-style-ink/);
+  const zoom = await page
+    .locator(".rubrel-preview-page")
+    .first()
+    .evaluate((element) => Number((element as HTMLElement).style.zoom));
+  expect(zoom).toBeGreaterThan(0.65);
+  const frame = await page.locator(".rubrel-preview-fit").first().boundingBox();
+  const content = await page.locator(".rubrel-preview-page").first().boundingBox();
+  expect(Math.abs((frame?.height ?? 0) - (content?.height ?? 0))).toBeLessThan(4);
 });
 
 test("at 390px the type switcher keeps its name but shows only the icon", async ({ page }) => {

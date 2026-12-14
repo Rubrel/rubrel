@@ -37,6 +37,14 @@ export function fieldsFor(schema: BlockSchema): Field[] {
   }));
 }
 
+// Whether a block has settings of its own to show: a field of its schema (props typed in the canvas
+// apart, while it is rendered there), a number of children to choose, or a table's rows and columns.
+export const hasSettings = (schema: BlockSchema | null, rendered: boolean): boolean =>
+  !!schema &&
+  (schema["x-rubrel"].content === "table" ||
+    childBounds(schema) !== null ||
+    fieldsFor(schema).some((field) => !(rendered && field.property["x-rubrel-inline"])));
+
 // Converts a form value back to the prop's JSON type; an empty number field means "no value".
 export function valueFrom(property: PropertySchema, raw: string | boolean): unknown {
   if (property.type === "boolean") return raw === true;

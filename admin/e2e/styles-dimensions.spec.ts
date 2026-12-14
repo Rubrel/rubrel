@@ -1,24 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { scale, step } from "./styles-helpers";
+import { openGroupStyles, scale, step } from "./styles-helpers";
 
 // Spec: ADR-0042, milestone 3 of docs/specs/Block-styles.md: the Styles tab and its Dimensions panel.
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 const group = (page: Page) => editor(page).locator('[data-block="group"]');
-
-async function openGroupStyles(page: Page) {
-  await page.goto("/?demo=empty");
-  await editor(page).click();
-  await page.keyboard.type("/group");
-  await page.keyboard.press("Enter");
-  await page
-    .getByRole("complementary", { name: /settings$/ })
-    .getByRole("button", { name: "Edit Group settings" })
-    .click();
-  const inspector = page.getByRole("complementary", { name: "Group settings" });
-  await inspector.getByRole("tab", { name: "Styles" }).click();
-  return inspector;
-}
 
 test("padding is picked on the theme's spacing scale; the canvas shows it and Reset removes it", async ({
   page,
@@ -92,7 +78,6 @@ test("a section's width in the layout is a block alignment choice", async ({ pag
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Edit Section settings" }).click();
   const inspector = page.getByRole("complementary", { name: "Section settings" });
-  await inspector.getByRole("tab", { name: "Styles" }).click();
   await inspector.getByRole("radio", { name: "Wide" }).click();
   await expect(editor(page).locator('[data-block="section"]')).toHaveClass(/rubrel-align-wide/);
   await inspector.getByRole("button", { name: "Reset Block width" }).click();
@@ -150,7 +135,6 @@ test("block width is only offered at All sizes", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Edit Section settings" }).click();
   const inspector = page.getByRole("complementary", { name: "Section settings" });
-  await inspector.getByRole("tab", { name: "Styles" }).click();
   await expect(inspector.getByRole("radio", { name: "Wide" })).toBeVisible();
   await inspector.getByRole("button", { name: "Tablet, 48rem and up" }).click();
   await expect(inspector.getByRole("radio", { name: "Wide" })).toHaveCount(0);

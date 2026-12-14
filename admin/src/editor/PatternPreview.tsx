@@ -23,7 +23,8 @@ function framed(theme: ThemeCanvas): Record<string, BlockComponent> {
     Object.entries(theme.components).map(([name, Block]) => [
       name,
       (props) => (
-        <div className="rubrel-block-render">
+        // What preview-classes.ts reads to give the component its block's style classes.
+        <div className="rubrel-block-render" data-render={name} data-attrs={JSON.stringify(props.attrs)}>
           <Block {...props} />
         </div>
       ),
