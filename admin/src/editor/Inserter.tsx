@@ -3,9 +3,9 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { t } from "../i18n";
 import { useFloating } from "./floating";
 import { Icon } from "./Icon";
+import { PATTERNS } from "./inserter-module";
 import { insertBlocks, type InsertAt } from "./insert-blocks";
 import { blockGroups, type InserterGroup } from "./inserter-items";
-import { lazyModule } from "./lazy-module";
 import type { PanelProps } from "./panels";
 import type { BlockRegistry } from "./registry";
 import { filterItems, slashItems, type SlashItem } from "./slash-menu";
@@ -15,7 +15,6 @@ import { SearchList, type Entry } from "./SearchList";
 // first time either opens. Both list the `/` menu's items (slash-menu.ts), so the three agree.
 
 // The Patterns tab, with its previews: fetched when first opened.
-const PATTERNS = lazyModule(() => import("./PatternsTab"));
 
 const blockEntries = (
   items: readonly SlashItem[],
@@ -41,7 +40,6 @@ export default function InserterPanel({ editor, registry, theme, close }: PanelP
   const [opening, setOpening] = useState(true);
   const items = useMemo(() => slashItems(registry), [registry]);
   const patterns = PATTERNS.use();
-  useEffect(() => void PATTERNS.load().catch(() => undefined), []);
   // Arrow keys move between the tabs and select them (WAI-ARIA tabs, automatic activation).
   const onTabKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;

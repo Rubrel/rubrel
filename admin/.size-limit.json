@@ -92,7 +92,12 @@
   {
     "name": "Block inserter chunk (lazy, brotli)",
     "path": "dist/assets/Inserter-*.js",
-    "limit": "3 kB"
+    "limit": "1.6 kB"
+  },
+  {
+    "name": "Inserter search list: tiles, rows and cards with their keyboard (lazy, brotli)",
+    "path": "dist/assets/SearchList-*.js",
+    "limit": "1.85 kB"
   },
   {
     "name": "Block options menu chunk (lazy, brotli)",
