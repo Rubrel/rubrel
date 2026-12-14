@@ -24,7 +24,7 @@ title:
     <h6 class="rubrel-bg-ink rubrel-case-capitalize rubrel-color-paper rubrel-font-family-display rubrel-font-size-lg rubrel-lg-padding-top-space-8 rubrel-line-height-tight rubrel-link-cinnabar-soft rubrel-margin-top-space-6 rubrel-md-font-size-xl rubrel-padding-bottom-space-4 rubrel-padding-left-space-2 rubrel-padding-right-space-2 rubrel-padding-top-space-4" id="level-6">
       "Level 6"
     </h6>
-    <blockquote>
+    <blockquote class="rubrel-block-blockquote">
       <p class="rubrel-color-cinnabar">
         "Quoted"
       </p>

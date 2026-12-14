@@ -72,6 +72,8 @@ export function summary(schema: BlockSchema, attrs: Record<string, unknown>): st
       property.type === "string" &&
       !property.enum &&
       !property["x-rubrel-widget"] &&
+      // A step of a theme scale ("space-6") is a stored name, not something to read.
+      !property["x-rubrel-token"] &&
       typeof attrs[key] === "string" &&
       attrs[key] !== ""
     ) {

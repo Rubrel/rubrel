@@ -117,14 +117,27 @@ describe("transform of a styled text block", () => {
     expect(transformed(styled, "Text", "heading2").doc.child(0).attrs.variant).toBeNull();
   });
 
-  it("drops the styles of a block that becomes a list or a quote", () => {
+  it("carries styles to a list or a quote, and drops what it does not take", () => {
     for (const id of ["bulletList", "blockquote"]) {
       const next = transformed(heading(), "Title", id).doc.child(0);
-      let styled = false;
-      next.descendants((child) => {
-        styled ||= child.attrs.style != null;
-      });
-      expect(styled).toBe(false);
+      expect(next.attrs.style).toEqual({ color: { text: "ink" }, spacing: { padding: { top: "2rem" } } });
+      expect(next.attrs.className).toBe("lead");
     }
+  });
+
+  it("carries a list's styles to a quote and to each of its paragraphs", () => {
+    const styled = () => {
+      const block = list("bulletList", "one", "two");
+      const values = { border: { width: "thin" }, color: { text: "ink" } };
+      return docOf({ ...block, attrs: { ...block.attrs, style: values, variant: "tinted" } });
+    };
+    const quote = transformed(styled(), "one", "blockquote").doc.child(0);
+    expect(quote.attrs.style).toEqual({ border: { width: "thin" }, color: { text: "ink" } });
+    expect(quote.attrs.variant).toBeNull();
+    const next = transformed(styled(), "one", "paragraph").doc;
+    expect([next.child(0).attrs.style, next.child(1).attrs.style]).toEqual([
+      { color: { text: "ink" } },
+      { color: { text: "ink" } },
+    ]);
   });
 });

@@ -40,6 +40,8 @@ test("an image is chosen from the library, described and kept accessible", async
   await page.getByLabel("Decorative").check();
   await expect(block.getByText("Alternative text missing")).toBeHidden();
   await page.getByRole("button", { name: "Replace image" }).last().click();
+  // The dialog opens a moment later: Escape before that would close nothing.
+  await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Choose an image" })).toHaveCount(0);
 });
@@ -91,7 +93,11 @@ test("what is typed while the library closes is kept with the chosen image", asy
   await page.keyboard.press("Enter");
   await page.keyboard.type("/image");
   await page.getByRole("option", { name: "Image" }).first().click();
-  await page.getByRole("button", { name: "Choose image" }).click();
+  // The block's own button: the inspector, once loaded, offers a second one.
+  await page
+    .locator('.rubrel-editor [data-block="image"]')
+    .getByRole("button", { name: "Choose image" })
+    .click();
   // In one step with the choice, ahead of the dialog's close event, which is queued.
   await page.getByRole("dialog").getByRole("button", { name: "harbour.png" }).waitFor();
   await page.evaluate(() => {

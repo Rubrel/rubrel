@@ -2943,6 +2943,160 @@
       }
     },
     {
+      "name": "styled: lists and quotes take presets, block styles and classes",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "bulletList",
+                  "attrs": {
+                    "style": {
+                      "color": {
+                        "text": "paper",
+                        "background": "ink",
+                        "link": "cinnabar-soft"
+                      },
+                      "spacing": {
+                        "padding": {
+                          "left": "space-7",
+                          "top": {
+                            "base": "space-4",
+                            "lg": "space-8"
+                          }
+                        },
+                        "margin": {
+                          "bottom": "space-6"
+                        }
+                      },
+                      "typography": {
+                        "fontSize": "lg",
+                        "lineHeight": "tight"
+                      },
+                      "border": {
+                        "width": "thin",
+                        "style": "solid",
+                        "color": "cinnabar",
+                        "radius": "md"
+                      }
+                    },
+                    "className": "lead"
+                  },
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "One"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "orderedList",
+                  "attrs": {
+                    "start": 3,
+                    "variant": "tinted"
+                  },
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Three"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "blockquote",
+                  "attrs": {
+                    "variant": "tinted",
+                    "style": {
+                      "typography": {
+                        "fontSize": "sm"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Quoted"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "blockquote",
+                  "content": [
+                    {
+                      "type": "bulletList",
+                      "content": [
+                        {
+                          "type": "listItem",
+                          "content": [
+                            {
+                              "type": "paragraph",
+                              "content": [
+                                {
+                                  "type": "text",
+                                  "text": "Plain"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
       "name": "styled: paragraphs and every heading level take colour, typography and spacing",
       "view": {
         "theme": {

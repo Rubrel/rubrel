@@ -434,6 +434,8 @@ function AddBelow(props: {
       ref={setButton}
       type="button"
       tabIndex={-1}
+      // Outside the page's element but drawn over it: it takes the page's tokens (light on a theme's paper).
+      data-theme={editor.view.dom.getAttribute("data-theme") ?? undefined}
       className="rubrel-add-below"
       aria-label={label}
       title={label}

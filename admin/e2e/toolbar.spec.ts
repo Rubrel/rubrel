@@ -215,3 +215,19 @@ test("on first load no block is current until the text takes focus", async ({ pa
   await expect(content.locator(".rubrel-current-block")).toHaveCount(1);
   await expect(page.getByRole("toolbar", { name: /block tools$/ })).toBeVisible();
 });
+
+test("on a phone the block's tools hold in one row", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/?demo=empty");
+  const content = page.getByRole("textbox", { name: "Content" });
+  await content.click();
+  await page.keyboard.type("/group");
+  await page.keyboard.press("Enter");
+  await content.locator("p").first().click();
+  const bar = page.locator(".rubrel-block-toolbar");
+  await expect(bar).toBeVisible();
+  // The most tools a text block has: inside a container, with the button to its parent.
+  expect((await bar.boundingBox())?.height).toBeLessThan(48);
+  for (const tool of await bar.getByRole("button").all())
+    expect((await tool.boundingBox())?.width).toBeGreaterThanOrEqual(24);
+});

@@ -1,0 +1,35 @@
+status: 200
+title: 
+---
+<main>
+  <article class="rubrel-content">
+    <ul class="lead rubrel-bg-ink rubrel-block-bulletList rubrel-border-color-cinnabar rubrel-border-style-solid rubrel-border-width-thin rubrel-color-paper rubrel-font-size-lg rubrel-lg-padding-top-space-8 rubrel-line-height-tight rubrel-link-cinnabar-soft rubrel-margin-bottom-space-6 rubrel-padding-left-space-7 rubrel-padding-top-space-4 rubrel-radius-md">
+      <li>
+        <p>
+          "One"
+        </p>
+      </li>
+    </ul>
+    <ol class="rubrel-block-orderedList rubrel-style-tinted" start="3">
+      <li>
+        <p>
+          "Three"
+        </p>
+      </li>
+    </ol>
+    <blockquote class="rubrel-block-blockquote rubrel-font-size-sm rubrel-style-tinted">
+      <p>
+        "Quoted"
+      </p>
+    </blockquote>
+    <blockquote class="rubrel-block-blockquote">
+      <ul class="rubrel-block-bulletList">
+        <li>
+          <p>
+            "Plain"
+          </p>
+        </li>
+      </ul>
+    </blockquote>
+  </article>
+</main>

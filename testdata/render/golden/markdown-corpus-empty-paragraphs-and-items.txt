@@ -10,7 +10,7 @@ title: empty paragraphs and items
     </p>
     <p>
     </p>
-    <ul>
+    <ul class="rubrel-block-bulletList">
       <li>
         <p>
         </p>

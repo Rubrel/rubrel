@@ -6,7 +6,7 @@ title: blockquote
     <h1>
       "blockquote"
     </h1>
-    <blockquote>
+    <blockquote class="rubrel-block-blockquote">
       <p>
         "q1"
       </p>

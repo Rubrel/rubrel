@@ -25,7 +25,10 @@ describe("block styles of text blocks", () => {
     );
     expect(p?.spec.attrs).not.toHaveProperty("anchor");
     expect(h?.spec.attrs).toHaveProperty("anchor");
-    expect(schema.nodes.bulletList?.spec.attrs).not.toHaveProperty("style");
+    for (const type of ["bulletList", "orderedList", "blockquote"]) {
+      expect(schema.nodes[type]?.spec.attrs).toHaveProperty("style");
+      expect(schema.nodes[type]?.spec.attrs).not.toHaveProperty("anchor");
+    }
   });
 
   it("splits without copying an anchor, or what its author may not add", () => {
