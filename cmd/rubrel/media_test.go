@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -15,9 +16,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rubrel/rubrel/core/auth"
+	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/media/tus"
+	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -131,6 +135,13 @@ func TestUploadingServingAndDeletingAFile(t *testing.T) {
 	if _, err := os.ReadDir(filepath.Join(dir, "renditions", strings.ReplaceAll(id, "-", ""))); err != nil {
 		t.Fatalf("no rendition kept: %v", err)
 	}
+	// A public read token reads a file it knows, and neither the list nor where files are used.
+	bearer := map[string]string{"Authorization": "Bearer " + publicToken(t, db, p.token)}
+	for path, want := range map[string]int{"/assets/" + id: 200, "/assets": 403, "/assets/" + id + "/usages": 403} {
+		if status, _, _ := p.send(http.MethodGet, "/api/v1"+path, "", bearer); status != want {
+			t.Errorf("GET %s with a public token = %d %s, want %d", path, status, p.lastRaw, want)
+		}
+	}
 	p.admin(http.MethodDelete, "/assets/"+id, "", http.StatusNoContent)
 	p.page(thumbnail, http.StatusNotFound)
 	if _, err := os.ReadDir(filepath.Join(dir, "renditions", strings.ReplaceAll(id, "-", ""))); err == nil {
@@ -183,4 +194,26 @@ func (p *person) tus(method, path, body string, headers map[string]string, want 
 		p.t.Fatalf("%s %s = %d, want %d", method, path, res.StatusCode, want)
 	}
 	return res.Header
+}
+
+// publicToken makes a public read token, as the holder of secret would.
+func publicToken(t *testing.T, db *database.Pool, secret string) string {
+	t.Helper()
+	store := authpg.NewStore(db)
+	permissions := permission.NewService(store)
+	tokens := auth.NewService(store, permissions)
+	owner, err := tokens.Authenticate(t.Context(), secret, netip.MustParseAddr("127.0.0.1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := permissions.For(t.Context(), owner.UserID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Only a signed-in person creates tokens, not the holder of one.
+	_, public, err := tokens.CreateToken(t.Context(), auth.UserPrincipal(owner.UserID(), set), auth.NewToken{Kind: auth.PublicRead, Name: "front", ExpiresAt: time.Now().Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return public.Reveal()
 }

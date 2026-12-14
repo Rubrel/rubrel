@@ -27,7 +27,8 @@ installs, without imgproxy or object storage (F-MED-01..06). Uploaded files are 
 
 - Table `assets` (migration 0006). Every write appends an audit line in the same transaction.
 - Permissions: `assets.read`, `assets.create`, `assets.update` (own or all) and `assets.delete`, checked by the
-  service whatever the surface. Listing needs `assets.read` over all files. An agent never deletes.
+  service whatever the surface. Listing needs `assets.read` over all files. An agent never deletes. A public read token
+  reads a file whose ID it knows, never the list or the usages.
 - A file is **used** when its ID appears in the working copy, the published copy or the scheduled revision of an
   entry that is not in the trash. Older revisions and autosaves do not count: restoring one may bring back a
   reference to a deleted file, which renders as nothing.
