@@ -82,10 +82,12 @@ docker run -d --name rubrel-dev-admin -e POSTGRES_HOST_AUTH_METHOD=trust -e POST
 export RUBREL_DATABASE_URL="postgres://postgres@127.0.0.1:55470/rubrel?sslmode=disable"
 make build                                  # the binary, with the admin inside
 ./bin/rubrel admin you@example.com          # prints your API token, once
-RUBREL_THEME_DIR=themes/demo ./bin/rubrel   # the theme gives entries their pages and their preview
+# the theme gives entries their pages and their preview
+RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 ./bin/rubrel
 ```
 
-Open <http://127.0.0.1:8080/admin/> in Chrome or Firefox and sign in with the token (Safari refuses the
+Open <http://127.0.0.1:8094/admin/> in a Chromium-based browser (the one tested) and sign in with the
+token. Safari refuses the
 `Secure` session cookie over plain HTTP, ADR 0046). The demo editor still runs with no server:
 `cd admin && npm run build && npx vite preview`.
 
