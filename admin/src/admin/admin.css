@@ -419,7 +419,7 @@
 /* The narrowest phones have no room for the palette's button in the editor: the way back leads to
    the shell, which has it. */
 @media (width < 24rem) {
-  .rubrel-tip-host:has(.lucide-command) {
+  .rubrel-tip-host:has(.lucide-text-search) {
     display: none;
   }
 }

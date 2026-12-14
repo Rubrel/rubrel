@@ -44,18 +44,6 @@ export type { MessageKey, Catalog };
 
 const APPLE = /Mac|iPhone|iPad/;
 
-// Every chord of an action on this platform, its own shortcut first, without repeats ("Access-z"
-// is "Shift-Alt-z" outside Apple devices).
-export function actionShortcuts(
-  action: { shortcut?: string; aliases?: readonly string[] },
-  platform = globalThis.navigator?.platform ?? "",
-): string[] {
-  const access = APPLE.test(platform) ? "Ctrl-Alt" : "Shift-Alt";
-  const all = [action.shortcut, ...(action.aliases ?? [])].flatMap((shortcut) =>
-    shortcut ? [shortcut.replace("Access", access)] : [],
-  );
-  return [...new Set(all)];
-}
 // Punctuation keys read from their place on the keyboard when Shift changes the character
 // (Shift+, types "<" on a US layout).
 const KEY_CODES: Record<string, string> = { ",": "Comma" };

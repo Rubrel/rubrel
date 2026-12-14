@@ -4,9 +4,9 @@ import { t, type MessageKey } from "../i18n";
 import { blockLabel } from "./block-label";
 import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
-import { actionShortcuts, formatShortcut, matchesShortcut } from "../i18n";
+import { formatShortcut, matchesShortcut } from "../i18n";
 
-export { actionShortcuts, ariaShortcut, formatShortcut, matchesShortcut } from "../i18n";
+export { ariaShortcut, formatShortcut, matchesShortcut } from "../i18n";
 
 // The block the action applies to: the selected node or the block around the cursor.
 export type BlockTarget = NonNullable<ReturnType<typeof locateBlock>>;
@@ -163,6 +163,18 @@ export function blockActionsExtension(actions: BlockActions, registry: BlockRegi
   });
 }
 
+// Every chord of an action on this platform, its own shortcut first, without repeats ("Access-z"
+// is "Shift-Alt-z" outside Apple devices).
+export function actionShortcuts(
+  action: Pick<BlockAction, "shortcut" | "aliases">,
+  platform = globalThis.navigator?.platform ?? "",
+): string[] {
+  const access = /Mac|iPhone|iPad/.test(platform) ? "Ctrl-Alt" : "Shift-Alt";
+  const all = [action.shortcut, ...(action.aliases ?? [])].flatMap((shortcut) =>
+    shortcut ? [shortcut.replace("Access", access)] : [],
+  );
+  return [...new Set(all)];
+}
 export function actionLabel(action: BlockAction, context: BlockActionContext | null): string {
   return context && action.describe ? action.describe(context) : t(action.label);
 }

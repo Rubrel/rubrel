@@ -8,7 +8,7 @@ import {
   PanelRight,
   Plus,
   Redo2,
-  Command,
+  TextSearch,
   Undo2,
   X,
   type LucideIcon,
@@ -238,7 +238,7 @@ export default function TopBar(props: TopBarProps) {
         {props.back && (
           <BarButton
             label={t("editor.topBar.search")}
-            icon={Command}
+            icon={TextSearch}
             shortcut={PALETTE_SHORTCUT}
             onClick={() => window.dispatchEvent(new Event("rubrel:palette"))}
           />
