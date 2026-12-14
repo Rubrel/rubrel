@@ -3,9 +3,9 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
+	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/media"
@@ -107,8 +107,9 @@ type ListCollectionsOutput struct {
 // ListCollections lists the collections the caller may know of, by handle.
 func (h *Handlers) ListCollections(ctx context.Context, _ *ListCollectionsInput) (*ListCollectionsOutput, error) {
 	refused := h.authorize(ctx, readSchema)
-	// An anonymous request learns nothing, not even what exists.
-	if refused != nil && errors.Is(h.authz.Authorize(ctx, readSchema), ErrUnauthenticated) {
+	// A signed-in person or their token gets what they work on, possibly nothing. An anonymous request
+	// and a public token learn nothing, not even what exists.
+	if _, known := auth.PrincipalFrom(ctx); refused != nil && (!known || content.PublishedOnly(ctx)) {
 		return nil, refused
 	}
 	all, err := h.content.Collections(ctx)
@@ -121,9 +122,6 @@ func (h *Handlers) ListCollections(ctx context.Context, _ *ListCollectionsInput)
 		if refused == nil || h.worksOn(ctx, c.Handle) {
 			out.Body.Collections = append(out.Body.Collections, collectionOf(c))
 		}
-	}
-	if refused != nil && len(out.Body.Collections) == 0 {
-		return nil, refused
 	}
 	return out, nil
 }
@@ -139,7 +137,7 @@ func (h *Handlers) GetCollection(ctx context.Context, in *CollectionPath) (*Coll
 // worksOn reports whether the caller reads the entries of a collection. Whoever does needs its name and
 // the fields they may see to edit them, without reading the schema at large (ADR 0013).
 func (h *Handlers) worksOn(ctx context.Context, handle string) bool {
-	return h.authz.Authorize(ctx, entriesPermission(handle, capability.Read)) == nil
+	return !content.PublishedOnly(ctx) && h.authz.Authorize(ctx, entriesPermission(handle, capability.Read)) == nil
 }
 
 func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*CollectionOutput, error) {

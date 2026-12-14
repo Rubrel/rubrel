@@ -232,7 +232,7 @@ func TestAnEditorSeesTheCollectionsTheyWriteIn(t *testing.T) {
 		rec := s.do(call{method: http.MethodGet, path: path, headers: map[string]string{"Authorization": "Bearer " + token}})
 		return rec.Code, rec.Body.String()
 	}
-	if code, body := get("/collections", s.editor); code != http.StatusNotFound {
+	if code, body := get("/collections", s.editor); code != http.StatusOK || !strings.Contains(body, `"collections":[]`) {
 		t.Fatalf("with no collection to write in = %d %s", code, body)
 	}
 	cookie, view := s.signIn(s.admin)
@@ -251,5 +251,14 @@ func TestAnEditorSeesTheCollectionsTheyWriteIn(t *testing.T) {
 	}
 	if code, body := get("/collections/elsewhere", s.editor); code != http.StatusNotFound {
 		t.Fatalf("a collection they do not write in = %d %s", code, body)
+	}
+	// A public token reads published entries, and learns nothing of the collections.
+	store := authpg.NewStore(s.db)
+	perms := permission.NewService(store)
+	public := userToken(t, store, perms, auth.NewService(store, perms), "front@example.com", "technical_admin", auth.PublicRead)
+	for _, path := range []string{"/collections", "/collections/articles"} {
+		if code, body := get(path, public); code != http.StatusNotFound {
+			t.Fatalf("GET %s with a public token = %d %s", path, code, body)
+		}
 	}
 }

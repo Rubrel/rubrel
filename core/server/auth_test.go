@@ -79,7 +79,7 @@ func TestAuthorizerWithoutAPrincipal(t *testing.T) {
 }
 
 // userToken creates a user with one role and returns a personal token of theirs.
-func userToken(t *testing.T, store *authpg.Store, perms *permission.Service, tokens *auth.Service, email, role string) string {
+func userToken(t *testing.T, store *authpg.Store, perms *permission.Service, tokens *auth.Service, email, role string, kind ...auth.Kind) string {
 	t.Helper()
 	ctx := t.Context()
 	id, err := store.CreateUser(ctx, email, email)
@@ -99,7 +99,7 @@ func userToken(t *testing.T, store *authpg.Store, perms *permission.Service, tok
 		t.Fatal(err)
 	}
 	_, secret, err := tokens.CreateToken(ctx, auth.UserPrincipal(id, set), auth.NewToken{
-		Kind: auth.Personal, Name: "test", ExpiresAt: time.Now().Add(time.Hour),
+		Kind: append(kind, auth.Personal)[0], Name: "test", ExpiresAt: time.Now().Add(time.Hour),
 	})
 	if err != nil {
 		t.Fatal(err)
