@@ -11,7 +11,6 @@ async function openStyles(page: Page, text = "Styled words", block = "Paragraph"
   await editor(page).click();
   await page.keyboard.type(type);
   const inspector = inspectorOf(page, block);
-  await inspector.getByRole("tab", { name: "Styles" }).click();
   return inspector;
 }
 

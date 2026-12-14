@@ -301,39 +301,88 @@
   padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
+/* A preview is as tall as its page, between a band and most of a screen. */
 .rubrel-preview-wait,
-.rubrel-option-card > .rubrel-canvas.rubrel-preview {
-  block-size: 11rem;
-  max-block-size: 11rem;
-  margin: 0;
-  border: 0;
+.rubrel-preview-fit {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  min-block-size: 6rem;
+  max-block-size: min(22rem, 50vh);
+  overflow: hidden;
   border-block-end: var(--rule-width) solid var(--border);
 }
 
+.rubrel-option-card .rubrel-canvas.rubrel-preview {
+  max-block-size: none;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  /* The page as published, in the theme's own colours where it names them: a dark admin does not
+     darken the site. */
+  color: var(--rubrel-color-ink, inherit);
+  background: var(--rubrel-color-paper, transparent);
+}
+
+/* The page is narrow, so that scaled to the card its text stays legible; PreviewFit.tsx sets the
+   scale. */
 .rubrel-option-card .rubrel-preview-page {
-  zoom: 0.37;
+  inline-size: 30rem;
+  min-block-size: 0;
+  padding: var(--space-4);
+}
+
+.rubrel-preview-page > :first-child {
+  margin-block-start: 0;
+}
+
+.rubrel-preview-page > :last-child {
+  margin-block-end: 0;
 }
 
 /* A preview shows the page as published: no editing frames. */
 .rubrel-preview .rubrel-editor .rubrel-block {
-  border-color: transparent;
+  margin-block: 0;
+  border: 0;
+  padding-inline: 0;
 }
 
 .rubrel-preview .rubrel-editor .rubrel-block::before {
   content: none;
 }
 
-@media (width < 30rem) {
-  .rubrel-option-card .rubrel-preview-page {
-    zoom: 0.45;
+/* Without the frames, a band still keeps its text off its edges, and blocks stay apart. */
+.rubrel-preview .rubrel-editor .rubrel-block:is([data-block="section"], [data-block="group"]) {
+  padding-inline: var(--space-4);
+}
+
+.rubrel-preview-page > * + * {
+  margin-block-start: var(--space-3);
+}
+
+/* The patterns get a wider panel, over the canvas's edge so that the page does not move. */
+.rubrel-side-panel:has(> .rubrel-inserter[data-tab="patterns"]) {
+  position: relative;
+  z-index: 30;
+  inline-size: 26rem;
+  max-inline-size: 100%;
+  margin-inline-end: calc(var(--inspector-width) - 26rem);
+  box-shadow: var(--shadow-overlay);
+}
+
+@media (width < 84rem) {
+  .rubrel-workspace-body:has(> .rubrel-inspector)
+    > .rubrel-side-panel:has(> .rubrel-inserter[data-tab="patterns"]) {
+    position: absolute;
+    margin-inline-end: 0;
   }
 }
 
-/* A short pattern sits in the middle of its frame. */
-.rubrel-option-card > .rubrel-canvas.rubrel-preview {
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
+@media (width < 64rem) {
+  .rubrel-side-panel:has(> .rubrel-inserter[data-tab="patterns"]) {
+    position: absolute;
+    margin-inline-end: 0;
+  }
 }
 
 /* The inspector: the block card, then the settings or the style sections. */
@@ -392,20 +441,28 @@
   gap: var(--space-4);
 }
 
-.rubrel-settings:empty {
-  display: none;
+.rubrel-settings,
+.rubrel-styles {
+  border-block-end: var(--rule-width) solid var(--border);
 }
 
-/* A block with no settings of its own shows its sections right under the tabs. */
-.rubrel-settings > .rubrel-style-panel:first-child {
-  margin-block-start: calc(-1 * var(--space-4));
-  border-block-start: 0;
-}
-
-.rubrel-settings > .rubrel-style-panel {
-  margin-inline: calc(-1 * var(--space-4));
-  margin-block-end: calc(-1 * var(--space-4));
+/* Without tabs, a rule parts the block card from what follows. */
+.rubrel-inspector .rubrel-block-card + :is(.rubrel-settings, .rubrel-styles, .rubrel-inspector-end) {
   border-block-start: var(--rule-width) solid var(--border);
+}
+
+/* The last style section closes with the rule of the wrapper. */
+.rubrel-styles .rubrel-style-panel:last-child {
+  border-block-end: 0;
+}
+
+.rubrel-inspector-end {
+  display: flex;
+  flex-direction: column;
+}
+
+.rubrel-inspector-end .rubrel-parent {
+  margin: var(--space-4);
 }
 
 .rubrel-parent {

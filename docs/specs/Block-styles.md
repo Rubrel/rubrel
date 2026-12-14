@@ -247,7 +247,7 @@ Nothing renders as a `style` attribute: a nonce CSP blocks them (ADR 0042).
 
 The inspector keeps its place and its block header (title, description). For a block with supports, two tabs follow:
 
-1. **Settings.** The schema form, as today. Then layout and table controls. Last, a collapsed **Advanced** section with the HTML anchor and the additional CSS classes, each with its rule shown as help text.
+1. **Settings.** Layout and table controls, then the schema form. Only for a block with settings of its own.
 2. **Styles.** From top to bottom:
    - the breakpoint switcher (sticky);
    - Styles (variants);
@@ -257,7 +257,9 @@ The inspector keeps its place and its block header (title, description). For a b
    - Border and radius;
    - Shadow.
 
-A block with no supports shows the Settings content without tabs. Each panel is a titled group with an options button ("⋮") in its header. The menu lists the panel's optional controls as checkable items, and ends with "Reset all". The controls listed in `panels` are always shown. The others appear when checked, or when the block already has a value for them. Spacing controls offer linked or per-side editing, and the scale's steps as joined buttons (a slider past seven steps), with the chosen step's name and value (ADR 0048). The "Custom" input appears only when allowed. All controls are shadcn/ui components (ToggleGroup, DropdownMenu, Slider, Popover) or small controls of the same patterns (ADR 0048), keyboard operable, with labels.
+The tabs appear only when there is a choice to make (ADR 0048). A block with no settings of its own (a paragraph, a heading, a list, a group, a section) shows the style panels directly; a block with no styles shows its settings directly. In every case the sidebar ends, whatever the tab, with the button to the parent block and then a collapsed **Advanced** section with the HTML anchor and the additional CSS classes, each with its rule shown as help text.
+
+Each panel is a titled group with an options button ("⋮") in its header. The menu lists the panel's optional controls as checkable items, and ends with "Reset all". The controls listed in `panels` are always shown. The others appear when checked, or when the block already has a value for them. Spacing controls offer linked or per-side editing, and the scale's steps as joined buttons (a slider past seven steps), with the chosen step's name and value (ADR 0048). The "Custom" input appears only when allowed. All controls are shadcn/ui components (ToggleGroup, DropdownMenu, Slider, Popover) or small controls of the same patterns (ADR 0048), keyboard operable, with labels.
 
 ## 9. Bundle
 

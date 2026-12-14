@@ -24,8 +24,13 @@ chunks are close to their size budgets.
 3. **A theme scale is a row of buttons** (a radio group) up to seven steps, a slider beyond. Steps are
    named (token title, or S, M, L...), and the CSS value is read beside the label. Short enums of a
    block's form are radio groups too.
-4. **The inspector** opens with a card naming the block (icon, name, description), then tabs, then
-   collapsible sections; Advanced starts closed. Per-side spacing is a box of four lists.
+4. **The inspector** opens with a card naming the block (icon, name, description), then collapsible
+   sections. Settings and Styles tabs appear only for a block that has both settings of its own and
+   styles; otherwise its sections show at once. Advanced is always last, closed at first. Per-side
+   spacing is a box of four lists.
+5. **A pattern preview** is the pattern laid out 30rem wide and scaled to its card, as tall as its
+   content within bounds, with the blocks' style classes and the theme's paper and ink colours. The
+   inserter is wider on the Patterns tab, over the canvas's edge.
 
 The design was compared with Gutenberg's for ergonomics only: no code, style, icon or wording of it
 is used (ADR 0010).

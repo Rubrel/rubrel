@@ -1,5 +1,4 @@
 import type { Editor } from "@tiptap/core";
-import { useEditorState } from "@tiptap/react";
 import { useId } from "react";
 import { t } from "../i18n";
 import { updateAttributes } from "./inspector-update";
@@ -172,22 +171,17 @@ export function SchemaForm(props: {
   registry: BlockRegistry;
   selected: SelectedBlock;
   schema: BlockSchema;
+  // Whether the theme renders the block in the canvas.
+  rendered: boolean;
   // The theme's style file, for props whose choices are the tokens of a scale (x-rubrel-token).
   config?: StylesConfig;
 }) {
-  const { editor, registry, selected, schema, config } = props;
+  // Props typed in the canvas leave the form while the theme renders the block there; if it cannot (no
+  // component, or it failed), they are back here (ADR 0040).
+  const { editor, registry, selected, schema, config, rendered } = props;
   // The table controls come with the editor's lazy controls (preloaded when idle).
   const controls = CONTROLS.use();
   const update = (key: string, value: unknown) => updateAttributes(editor, selected, { [key]: value });
-  // Props typed in the canvas leave the form while the theme renders the block there; if it cannot (no
-  // component, or it failed), they are back here (ADR 0040).
-  const rendered = useEditorState({
-    editor,
-    selector: ({ editor: current }) =>
-      (current.view.nodeDOM(selected.pos) as HTMLElement | null)?.classList?.contains(
-        "rubrel-block-rendered",
-      ) === true,
-  });
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
       <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
