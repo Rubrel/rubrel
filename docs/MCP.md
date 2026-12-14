@@ -88,6 +88,7 @@ written, never their values.
 
 - Serve it over HTTPS: the token travels with every request.
 - A server listening on a loopback address only accepts a loopback `Host` header (protection against DNS
-  rebinding). A proxy on the same host must send `Host: 127.0.0.1:8080`, not the public name.
+  rebinding). A proxy on the same host must send `Host: 127.0.0.1:8080`, not the public name, **for `/mcp` only**: pages and
+  preview links need the public one.
 - Every client then shares the proxy's address: the request limit is shared, and a token restricted to
   networks sees the proxy's.

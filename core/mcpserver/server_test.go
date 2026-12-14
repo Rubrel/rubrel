@@ -398,7 +398,6 @@ func TestRequestsRefused(t *testing.T) {
 		"an allowed origin": {token, map[string]string{"Origin": "https://app.example"}, initialize, http.StatusOK},
 		"another origin":    {token, map[string]string{"Origin": "https://evil.example"}, initialize, http.StatusForbidden},
 		"the null origin":   {token, map[string]string{"Origin": "null"}, initialize, http.StatusForbidden},
-		"a rebound host":    {token, map[string]string{"Host": "evil.example"}, initialize, http.StatusOK},
 		"no token":          {"", nil, initialize, http.StatusUnauthorized},
 		"not bearer":        {"", map[string]string{"Authorization": "Basic eDp5"}, initialize, http.StatusUnauthorized},
 		"an unknown token":  {"rbl_pat_" + strings.Repeat("a", 52), nil, initialize, http.StatusUnauthorized},

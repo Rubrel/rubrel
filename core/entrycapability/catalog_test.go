@@ -321,3 +321,28 @@ func TestRefusals(t *testing.T) {
 		}
 	}
 }
+
+// ADR 0045: an own scope only allows creating, whatever surface calls: the principal alone authorizes
+// here, as it would for an agent.
+func TestOwnScopeOnlyCreates(t *testing.T) {
+	f := newFixture(t)
+	id := f.must(f.as(admin()), "blogPosts.createDraft", `{"slug":"a","data":{"title":"A"}}`)["id"].(string)
+	own := permission.Role{Grants: grants("blog-posts", capability.Read, capability.Create, capability.Update)}
+	for i := range own.Grants {
+		own.Grants[i].Scope = permission.Own
+	}
+	ctx := f.as(own)
+	for call, args := range map[string]string{
+		"blogPosts.list":        `{}`,
+		"blogPosts.get":         `{"id":"` + id + `"}`,
+		"blogPosts.updateDraft": `{"id":"` + id + `","updatedAt":"2000-01-01T00:00:00Z","data":{}}`,
+	} {
+		if _, err := f.invoke(ctx, call, args); !errors.Is(err, capability.ErrForbidden) {
+			t.Errorf("%s: %v", call, err)
+		}
+	}
+	f.must(ctx, "blogPosts.createDraft", `{"slug":"b","data":{"title":"B"}}`)
+	if got := asJSON(t, f.must(ctx, "site.listCollections", `{}`)); !strings.Contains(got, `"actions":["create"]`) {
+		t.Errorf("collections = %s", got)
+	}
+}

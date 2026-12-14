@@ -31,10 +31,24 @@ func caller(ctx context.Context) (*auth.Principal, error) {
 	return p, nil
 }
 
-func rulesOf(ctx context.Context, collection string) (rules, error) {
+// holds reports whether the caller may take an action on a collection's entries. Entries record no
+// author yet, so an own scope cannot be checked on an existing one: it only allows creating (ADR 0045).
+// The check is here, not only in a surface, so that every surface gets it.
+func holds(p *auth.Principal, collection string, action capability.Action) bool {
+	scope, ok := p.Scope(entries(collection, action))
+	return ok && (scope == permission.All || action == capability.Create)
+}
+
+// rulesFor returns the field rules of a caller who may take every one of the actions.
+func rulesFor(ctx context.Context, collection string, actions ...capability.Action) (rules, error) {
 	p, err := caller(ctx)
 	if err != nil {
 		return nil, err
+	}
+	for _, action := range actions {
+		if !holds(p, collection, action) {
+			return nil, fmt.Errorf("%w: %s on %s", capability.ErrForbidden, action, collection)
+		}
 	}
 	return p.RestrictedFields(collection), nil
 }

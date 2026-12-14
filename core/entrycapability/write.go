@@ -36,7 +36,7 @@ var createTool = tool{
 }
 
 func (c *Catalog) create(ctx context.Context, collection string, in createArguments) (summary, error) {
-	r, err := rulesOf(ctx, collection)
+	r, err := rulesFor(ctx, collection, capability.Create)
 	if err != nil {
 		return summary{}, err
 	}
@@ -91,13 +91,10 @@ func (c *Catalog) update(ctx context.Context, collection string, in updateArgume
 
 // updatable returns the stored entry when the caller may change it as it now is.
 func (c *Catalog) updatable(ctx context.Context, collection string, in updateArguments) (content.Entry, rules, error) {
-	p, err := caller(ctx)
+	// The update answers about a stored entry, so it needs the right to read it too.
+	r, err := rulesFor(ctx, collection, capability.Read, capability.Update)
 	if err != nil {
 		return content.Entry{}, nil, err
-	}
-	// The update answers about a stored entry, so it needs the right to read it.
-	if err := p.Authorize(ctx, entries(collection, capability.Read)); err != nil {
-		return content.Entry{}, nil, fmt.Errorf("%w: %w", capability.ErrForbidden, err)
 	}
 	seen, err := time.Parse(time.RFC3339Nano, in.UpdatedAt)
 	if err != nil {
@@ -112,7 +109,7 @@ func (c *Catalog) updatable(ctx context.Context, collection string, in updateArg
 	case !stored.UpdatedAt.Equal(seen):
 		return content.Entry{}, nil, problem.New(problem.Conflict, "The entry changed since you read it: read it again.")
 	}
-	return stored, p.RestrictedFields(collection), nil
+	return stored, r, nil
 }
 
 // merge applies the fields of patch on the stored data. Fields the caller may not write keep their

@@ -81,7 +81,8 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 		return site{}, err
 	}
 	pages := &render.Site{Builder: &render.Builder{Content: contentReader, Manifest: manifest, Styles: themeStyles}, Mode: render.Public, Markdown: writer, Cache: cache}
-	out := site{handler: pages, close: func() {}, styles: themeStyles, markdown: writer}
+	out := site{handler: pages, close: func() {}, styles: themeStyles}
+	out.markdown = writer
 	switch {
 	case override == "debug" && development:
 		pages.Engine, pages.Mode = debug.Engine{}, render.Preview

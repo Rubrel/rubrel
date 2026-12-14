@@ -78,7 +78,7 @@ func (c *Catalog) collections(ctx context.Context, known []content.Collection) (
 	for _, col := range known {
 		var actions []capability.Action
 		for _, a := range []capability.Action{capability.Read, capability.Create, capability.Update} {
-			if p.Allows(entries(col.Handle, a)) {
+			if holds(p, col.Handle, a) {
 				actions = append(actions, a)
 			}
 		}
@@ -156,7 +156,7 @@ var listTool = tool{
 
 func (c *Catalog) list(ctx context.Context, collection string, in listArguments) (entryList, error) {
 	out := entryList{Entries: []summary{}}
-	r, err := rulesOf(ctx, collection)
+	r, err := rulesFor(ctx, collection, capability.Read)
 	if err != nil {
 		return out, err
 	}
@@ -191,7 +191,7 @@ var getTool = tool{
 }
 
 func (c *Catalog) get(ctx context.Context, collection string, in idArguments) (entry, error) {
-	r, err := rulesOf(ctx, collection)
+	r, err := rulesFor(ctx, collection, capability.Read)
 	if err != nil {
 		return entry{}, err
 	}

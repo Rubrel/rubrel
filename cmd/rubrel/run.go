@@ -96,16 +96,17 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	cfg.Site, cfg.Checks = pages.handler, pages.checks
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
-	closeSite := func() {
+	if err := attachMCP(&cfg, getenv, db, pages, open); err != nil {
 		if pages.close != nil {
 			pages.close()
 		}
-	}
-	if err := attachMCP(&cfg, getenv, db, pages, open); err != nil {
-		closeSite()
 		return server.Config{}, nil, err
 	}
-	return cfg, closeSite, nil
+	return cfg, func() {
+		if pages.close != nil {
+			pages.close()
+		}
+	}, nil
 }
 
 // attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against
