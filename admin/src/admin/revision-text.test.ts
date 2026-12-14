@@ -7,11 +7,14 @@ describe("textOf", () => {
 
   it("reads the words of a document, one block a line, theme block text included", () => {
     const blocks = [
-      { type: "hero", attrs: { id: "b1", title: "Welcome", level: 2 } },
+      {
+        type: "hero",
+        attrs: { id: "b1", title: "Welcome", level: 2, intro: [text("An "), text("opening")] },
+      },
       { type: "paragraph", content: [text("Hello "), text("world")] },
       { type: "paragraph" },
     ];
-    expect(textOf(blocks)).toBe("Welcome\nHello world");
+    expect(textOf(blocks)).toBe("Welcome\nAn opening\nHello world");
   });
 
   it("writes scalars as they are and other objects as JSON", () => {

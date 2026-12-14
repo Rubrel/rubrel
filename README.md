@@ -82,8 +82,9 @@ docker run -d --name rubrel-dev-admin -e POSTGRES_HOST_AUTH_METHOD=trust -e POST
 export RUBREL_DATABASE_URL="postgres://postgres@127.0.0.1:55470/rubrel?sslmode=disable"
 make build                                  # the binary, with the admin inside
 ./bin/rubrel admin you@example.com          # prints your API token, once
-# the theme gives entries their pages and their preview
-RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 ./bin/rubrel
+# the theme gives entries their pages, their preview and its blocks in the editor (needs Node 26 on PATH);
+# RUBREL_MCP=on serves MCP at /mcp (docs/MCP.md)
+RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 ./bin/rubrel
 ```
 
 Open <http://127.0.0.1:8094/admin/> in a Chromium-based browser (the one tested) and sign in with the

@@ -18,7 +18,7 @@ export function Comparison(props: { changes: Change[]; from: string; to: string 
         <tbody>
           {props.changes.map((change) => (
             <tr key={change.pointer}>
-              <th scope="row">{change.pointer.replace(/^\/(data\/)?/, "")}</th>
+              <th scope="row">{change.pointer.replace(/^\/(data\/)?|\/content$/g, "")}</th>
               <td>{textOf(change.from)}</td>
               <td>{textOf(change.to)}</td>
             </tr>

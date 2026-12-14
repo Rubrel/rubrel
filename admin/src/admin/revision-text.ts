@@ -8,9 +8,11 @@ type Node = { type?: string; text?: string; attrs?: Record<string, unknown>; con
 function nodeText(node: Node): string {
   if (typeof node.text === "string") return node.text;
   const inline = node.content?.every((child) => typeof child.text === "string");
-  const own = Object.entries(node.attrs ?? {})
-    .filter(([name, value]) => name !== "id" && typeof value === "string")
-    .map(([, value]) => String(value));
+  // A theme block writes its text in its props, plain or rich (a list of text nodes).
+  const own = Object.entries(node.attrs ?? {}).map(([name, value]) => {
+    if (Array.isArray(value)) return (value as Node[]).map(nodeText).join("");
+    return name !== "id" && typeof value === "string" ? value : "";
+  });
   const inner = (node.content ?? []).map(nodeText).join(inline ? "" : "\n");
   return [...own, inner].filter(Boolean).join("\n");
 }
