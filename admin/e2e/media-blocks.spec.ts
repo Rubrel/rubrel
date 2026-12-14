@@ -40,6 +40,8 @@ test("an image is chosen from the library, described and kept accessible", async
   await page.getByLabel("Decorative").check();
   await expect(block.getByText("Alternative text missing")).toBeHidden();
   await page.getByRole("button", { name: "Replace image" }).last().click();
+  // The dialog opens a moment later: Escape before that would close nothing.
+  await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Choose an image" })).toHaveCount(0);
 });
