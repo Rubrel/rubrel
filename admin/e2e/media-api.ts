@@ -42,6 +42,12 @@ export const photoOf = (id: string, filename: string): FakeAsset => ({
   url: `/media/${id}/1280/${filename}`,
 });
 
+// As the server answers: only an image has renditions to preview, another file has its name.
+const uploaded = (id: string, filename: string): FakeAsset =>
+  filename.endsWith(".pdf")
+    ? { id, filename, mime_type: "application/pdf", size: 2048, url: `/media/${id}/${filename}` }
+    : photoOf(id, filename);
+
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, json: body });
 
 function upload(assets: FakeAsset[], route: Route) {
@@ -58,7 +64,7 @@ function upload(assets: FakeAsset[], route: Route) {
   if (name.endsWith(".svg")) {
     return route.fulfill({ status: 415, body: "ERR_UNSUPPORTED_TYPE: this file type is not accepted\n" });
   }
-  const asset = photoOf(`a${assets.length + 1}`, name);
+  const asset = uploaded(`a${assets.length + 1}`, name);
   assets.unshift(asset);
   return route.fulfill({
     status: 204,

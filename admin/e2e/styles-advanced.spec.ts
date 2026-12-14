@@ -1,12 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { editor, group } from "./styles-helpers";
+import { editor, group, selectGroup } from "./styles-helpers";
 
 // Spec: ADR-0042, milestone 8 of docs/specs/Block-styles.md: the Advanced section (anchor, classes).
 async function insertGroup(page: Page) {
   await page.keyboard.type("/group");
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Edit Group settings" }).click();
+  await selectGroup(page);
   const inspector = page.getByRole("complementary", { name: "Group settings" });
   await inspector.getByText("Advanced", { exact: true }).click();
   return inspector;
@@ -51,7 +51,7 @@ test("an anchor is unique on the page: a second block refuses it", async ({ page
   await page.keyboard.type("/group");
   await page.keyboard.press("Enter");
   await expect(editor(page).locator('[data-block="group"]')).toHaveCount(2);
-  await page.getByRole("button", { name: "Edit Group settings" }).click();
+  await selectGroup(page);
   const second = page.getByRole("complementary", { name: "Group settings" });
   // The section stays open from one block to the next: the paragraph in between has it too.
   await expect(second.getByLabel("HTML anchor")).toBeVisible();

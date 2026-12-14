@@ -102,7 +102,9 @@ test("the primary inserter and a pressed toggle look different, and nothing move
   // Opening the inserter keeps it primary, with a close icon.
   await inserter.click();
   await expect(inserter).toHaveAttribute("aria-pressed", "true");
-  expect(await background("Block inserter")).toBe(primary);
+  // The colour without the pointer on it: hovering darkens it, through a transition.
+  await page.mouse.move(0, 400);
+  await expect(inserter).toHaveCSS("background-color", primary);
   expect(await boxes()).toEqual(before);
 });
 
