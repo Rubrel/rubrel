@@ -12,7 +12,6 @@ import (
 	"path"
 	"slices"
 
-	"github.com/rubrel/rubrel/core/blocks/schemas"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -43,7 +42,7 @@ func LoadStyles(themeDir fs.FS, m *Manifest) (*Styles, error) {
 		return nil, nil
 	}
 	supports := map[string]styles.Supports{}
-	if err := styles.ReadBlocks(schemas.FS, ".", supports); err != nil {
+	if err := styles.ReadCoreBlocks(supports); err != nil {
 		return nil, err
 	}
 	if m.Blocks != "" {
