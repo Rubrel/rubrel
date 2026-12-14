@@ -24,6 +24,18 @@ type Entry struct {
 	CreatedAt     *time.Time      `json:"created_at,omitempty"`
 	UpdatedAt     *time.Time      `json:"updated_at,omitempty"`
 	Resolved      *ResolvedStyles `json:"resolved,omitempty" doc:"Present with resolve=styles: the classes, ids and CSS values the theme resolves from the data's style attributes. The data itself is always as stored."`
+	Publication
+}
+
+// Publication is where an entry stands in the publication workflow (ADR 0044). Without a sparse
+// fieldset only.
+type Publication struct {
+	Revision           int        `json:"revision,omitempty" doc:"Revision of the data returned."`
+	PublishedRevision  int        `json:"published_revision,omitempty" doc:"Revision the public sees; absent while the entry is offline."`
+	PublishedAt        *time.Time `json:"published_at,omitempty"`
+	PublishAt          *time.Time `json:"publish_at,omitempty" doc:"When the scheduled revision goes online."`
+	UnpublishAt        *time.Time `json:"unpublish_at,omitempty" doc:"When the entry goes offline."`
+	UnpublishedChanges bool       `json:"has_unpublished_changes,omitempty" doc:"The entry is online with an older revision than this one."`
 }
 
 // ResolvedStyles is what resolve=styles adds to an entry (ADR 0042, docs/specs/Block-styles.md section 5).
@@ -37,6 +49,10 @@ func entryOf(e content.Entry, fields content.Fields) Entry {
 	out := Entry{ID: e.ID, Data: e.Data}
 	if fields.Includes("collection") { // only without a sparse fieldset
 		out.Collection, out.SchemaVersion = e.Collection, e.SchemaVersion
+		out.Publication = Publication{
+			Revision: e.Revision, PublishedRevision: e.Publication.PublishedRevision, PublishedAt: e.Publication.PublishedAt,
+			PublishAt: e.Publication.PublishAt, UnpublishAt: e.Publication.UnpublishAt, UnpublishedChanges: e.HasUnpublishedChanges(),
+		}
 	}
 	out.Slug = when(fields.Includes("slug"), e.Slug)
 	out.Locale = when(fields.Includes("locale"), e.Locale)

@@ -90,6 +90,8 @@ type QueryParams struct {
 	Locale string
 	// Resolve is a comma-separated list of what to compute beyond the stored data: "styles".
 	Resolve string
+	// Published asks for published copies only, whoever calls. No surface takes it from a client.
+	Published bool
 	// PageSize is the number of entries per page, 0 for the default.
 	PageSize int
 	// After is the opaque cursor of the previous page.

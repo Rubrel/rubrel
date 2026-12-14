@@ -191,7 +191,7 @@ func ChangeTags(c content.Change) []string {
 	return tags
 }
 
-// entry finds the entry a matched path names. Draft entries are only visible in preview.
+// entry finds the entry a matched path names: its published copy, or in preview the working copy.
 func (b *Builder) entry(ctx context.Context, collection string, params map[string]string, mode Mode) (content.Entry, error) {
 	filter := map[string]map[string]string{"slug": {"eq": params["slug"]}}
 	locale := params["locale"]
@@ -199,11 +199,9 @@ func (b *Builder) entry(ctx context.Context, collection string, params map[strin
 		locale = content.DefaultLocale
 	}
 	filter["locale"] = map[string]string{"eq": locale}
-	if mode == Public {
-		filter["status"] = map[string]string{"eq": "published"}
-	}
 	raw, _ := json.Marshal(filter) // a map of strings always encodes
-	page, err := b.Content.Entries(ctx, collection, content.QueryParams{Filter: string(raw), PageSize: 1})
+	// The public never sees a working copy (ADR 0044).
+	page, err := b.Content.Entries(ctx, collection, content.QueryParams{Filter: string(raw), PageSize: 1, Published: mode == Public})
 	switch {
 	case errors.Is(err, content.ErrInvalidQuery):
 		return content.Entry{}, ErrNotFound // a slug or locale outside the grammar names nothing

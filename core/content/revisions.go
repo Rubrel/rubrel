@@ -105,12 +105,26 @@ func (s *Service) Revision(ctx context.Context, collection, id string, number in
 	return s.repo.Revision(ctx, id, number)
 }
 
+// WriteGuard is a check a surface runs on the data a write is about to store, against what is stored
+// now, such as the theme's block styles (ADR 0042).
+type WriteGuard func(ctx context.Context, stored, next json.RawMessage) error
+
 // Restore makes a revision the working copy again, as a new revision. What is online stays: publishing
-// is a separate step. The data must still fit the collection's current schema.
-func (s *Service) Restore(ctx context.Context, collection, id string, number int) (Entry, error) {
+// is a separate step. The data must still fit the collection's current schema, and pass guard (nil for
+// none), which sees the very data that is written.
+func (s *Service) Restore(ctx context.Context, collection, id string, number int, guard WriteGuard) (Entry, error) {
 	r, err := s.Revision(ctx, collection, id, number)
 	if err != nil {
 		return Entry{}, err
+	}
+	if guard != nil {
+		e, err := s.Entry(ctx, collection, id)
+		if err == nil {
+			err = guard(ctx, e.Data, r.Data)
+		}
+		if err != nil {
+			return Entry{}, err
+		}
 	}
 	return s.update(ctx, Entry{Collection: collection, ID: id, Slug: r.Slug, Locale: r.Locale, Data: r.Data},
 		RevisionRestore, "entries.restoreRevision")

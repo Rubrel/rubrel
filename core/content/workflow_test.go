@@ -406,11 +406,15 @@ func restoreAndList(f *flow, ctx context.Context, e content.Entry) {
 	t := f.t
 	t.Helper()
 	f.now = f.now.Add(time.Minute)
-	restored := f.must(f.service.Restore(ctx, "news", e.ID, 1))
+	refused := errors.New("refused by the guard")
+	if _, err := f.service.Restore(ctx, "news", e.ID, 1, func(context.Context, json.RawMessage, json.RawMessage) error { return refused }); !errors.Is(err, refused) {
+		t.Fatalf("Restore() past its guard = %v", err)
+	}
+	restored := f.must(f.service.Restore(ctx, "news", e.ID, 1, nil))
 	if restored.Revision != 3 || restored.Slug != "a" || title(restored.Data) != "One" || f.online(e.ID) != "One" {
 		t.Fatalf("restored = %+v", restored)
 	}
-	if _, err := f.service.Restore(ctx, "news", e.ID, 9); !errors.Is(err, content.ErrNotFound) {
+	if _, err := f.service.Restore(ctx, "news", e.ID, 9, nil); !errors.Is(err, content.ErrNotFound) {
 		t.Errorf("Restore(9) = %v", err)
 	}
 	all, more, err := f.service.Revisions(ctx, "news", e.ID, 0, 2)
@@ -445,7 +449,7 @@ func TestARevisionMustFitWhatItIsUsedFor(t *testing.T) {
 	if _, err := f.service.ReviseSchema(ctx, "news", 1, json.RawMessage(`{"type": "object", "required": ["summary"]}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.service.Restore(ctx, "news", e.ID, 1); !errors.Is(err, content.ErrInvalid) {
+	if _, err := f.service.Restore(ctx, "news", e.ID, 1, nil); !errors.Is(err, content.ErrInvalid) {
 		t.Errorf("Restore() against a newer schema = %v, want ErrInvalid", err)
 	}
 }

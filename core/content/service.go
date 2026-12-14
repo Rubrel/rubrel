@@ -343,7 +343,7 @@ type Page struct {
 // returns a *QueryError (ErrInvalidQuery) listing every problem. A caller limited to published content
 // gets published copies only.
 func (s *Service) Entries(ctx context.Context, collection string, p QueryParams) (Page, error) {
-	return s.entries(ctx, collection, p, PublishedOnly(ctx))
+	return s.entries(ctx, collection, p, p.Published || PublishedOnly(ctx))
 }
 
 // PublishedEntries lists the published copies of a collection's entries: what the public sees.

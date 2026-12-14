@@ -1,0 +1,260 @@
+package api_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/rubrel/rubrel/core/audit"
+	"github.com/rubrel/rubrel/core/auth"
+	authpg "github.com/rubrel/rubrel/core/auth/postgres"
+	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/content/postgres"
+	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/server"
+	"github.com/rubrel/rubrel/core/styles"
+)
+
+// The publication workflow over HTTP (F-EDIT-03, F-EDIT-04, ADR 0044), with real tokens (ADR 0013).
+
+const newsPath = "/api/v1/collections/news/entries"
+
+// publisher is a server with a person's token, an agent's and a public read one.
+type publisher struct {
+	t                    *testing.T
+	handler              http.Handler
+	service              *content.Service
+	admin, agent, public string
+}
+
+func newPublisher(t *testing.T, config *styles.Config) *publisher {
+	t.Helper()
+	db := testDB(t)
+	ctx := t.Context()
+	store := authpg.NewStore(db)
+	permissions := permission.NewService(store)
+	tokens := auth.NewService(store, permissions)
+
+	// user creates a user with a role, and returns the principal of their session.
+	user := func(email, role string) *auth.Principal {
+		id, err := store.CreateUser(ctx, email, email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := store.RoleByHandle(ctx, role)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.SetUserRoles(ctx, id, []int64{r.ID}, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: id}, Action: "users.roles"}); err != nil {
+			t.Fatal(err)
+		}
+		set, err := permissions.For(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return auth.UserPrincipal(id, set)
+	}
+	// The agent's role is granted everything on news, publish and delete included: the token and the
+	// service must still refuse them (ADR 0016).
+	if _, err := db.Exec(ctx, `INSERT INTO permissions (role_id, permission, scope)
+		SELECT r.id, 'entries:news.' || a, 'all' FROM roles r, unnest(ARRAY['read', 'create', 'update', 'publish', 'delete']) a
+		WHERE r.handle = 'ai_agent'`); err != nil {
+		t.Fatal(err)
+	}
+	admin := user("admin@example.com", "technical_admin")
+	bot := user("bot@example.com", "ai_agent")
+	token := func(req auth.NewToken) string {
+		req.Name, req.ExpiresAt = string(req.Kind), time.Now().Add(time.Hour)
+		_, secret, err := tokens.CreateToken(ctx, admin, req)
+		if err != nil {
+			t.Fatalf("CreateToken(%s) = %v", req.Kind, err)
+		}
+		return secret.Reveal()
+	}
+	service := content.NewService(postgres.NewRepository(db))
+	p := &publisher{t: t, service: service, handler: server.Handler(server.Config{
+		Content:      service,
+		Authenticate: server.Authentication(tokens), Authorizer: server.Authorizer(), Styles: config,
+	})}
+	p.admin = token(auth.NewToken{Kind: auth.Personal})
+	p.agent = token(auth.NewToken{Kind: auth.Agent, OwnerID: bot.UserID()})
+	p.public = token(auth.NewToken{Kind: auth.PublicRead})
+	const news = `{"handle": "news", "name": "News", "schema": {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "object"}}}}`
+	p.expect(p.admin, http.MethodPost, "/api/v1/collections", news, http.StatusCreated)
+	return p
+}
+
+func (p *publisher) send(token, method, target, body string) response {
+	p.t.Helper()
+	req := httptest.NewRequest(method, target, strings.NewReader(body))
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	return serve(p.t, p.handler, req)
+}
+
+func (p *publisher) expect(token, method, target, body string, status int) map[string]any {
+	p.t.Helper()
+	r := p.send(token, method, target, body)
+	if r.status != status {
+		p.t.Fatalf("%s %s %s = %d %v, want %d", method, target, body, r.status, r.body, status)
+	}
+	return r.body
+}
+
+// create makes a draft and returns its path.
+func (p *publisher) create(slug, title string) string {
+	p.t.Helper()
+	body := p.expect(p.admin, http.MethodPost, newsPath, `{"slug": "`+slug+`", "data": {"title": "`+title+`"}}`, http.StatusCreated)
+	return newsPath + "/" + body["id"].(string)
+}
+
+func titleOf(body map[string]any) any { return body["data"].(map[string]any)["title"] }
+
+func TestAgentsAndPublicTokensCannotPublishOrSeeDrafts(t *testing.T) {
+	p := newPublisher(t, nil)
+	entry := p.create("a", "Human")
+	p.expect(p.admin, http.MethodPost, entry+"/publish", "", http.StatusOK)
+	p.expect(p.agent, http.MethodPut, entry, `{"data": {"title": "Agent"}}`, http.StatusOK)
+	p.expect(p.agent, http.MethodPost, entry+"/submit", `{"revision": 2}`, http.StatusOK)
+	later := time.Now().Add(time.Hour).Format(time.RFC3339)
+	for _, attempt := range [][3]string{
+		{http.MethodPost, "/publish", ""},
+		{http.MethodPost, "/schedule", `{"publish_at": "` + later + `"}`},
+		{http.MethodPost, "/unpublish", ""},
+		{http.MethodDelete, "/schedule", ""},
+		{http.MethodPost, "/archive", ""},
+		{http.MethodDelete, "", ""},
+	} {
+		p.expect(p.agent, attempt[0], entry+attempt[1], attempt[2], http.StatusForbidden)
+	}
+	p.expect("", http.MethodPost, entry+"/publish", "", http.StatusUnauthorized)
+
+	// The public token reads the published copy, and nothing of the working one.
+	p.create("b", "Secret draft")
+	list := p.expect(p.public, http.MethodGet, newsPath, "", http.StatusOK)["entries"].([]any)
+	if len(list) != 1 || titleOf(list[0].(map[string]any)) != "Human" {
+		t.Fatalf("public list = %v", list)
+	}
+	if got := p.expect(p.public, http.MethodGet, entry, "", http.StatusOK); titleOf(got) != "Human" || got["status"] != "published" {
+		t.Fatalf("public read = %v", got)
+	}
+	for _, path := range []string{"/revisions", "/revisions/1", "/revisions/1/diff"} {
+		p.expect(p.public, http.MethodGet, entry+path, "", http.StatusNotFound)
+	}
+	p.expect(p.public, http.MethodPost, entry+"/preview", "", http.StatusNotFound)
+	p.expect(p.public, http.MethodPost, entry+"/publish", "", http.StatusForbidden)
+}
+
+func TestWorkflowRoutes(t *testing.T) {
+	p := newPublisher(t, nil)
+	entry := p.create("a", "One")
+	later := func(hours int) string { return time.Now().Add(time.Duration(hours) * time.Hour).Format(time.RFC3339) }
+	step := func(method, path, body, status string) map[string]any {
+		t.Helper()
+		got := p.expect(p.admin, method, entry+path, body, http.StatusOK)
+		if got["status"] != status {
+			t.Fatalf("%s %s = %v, want status %s", method, path, got, status)
+		}
+		return got
+	}
+	step(http.MethodPost, "/submit", "", "in_review")
+	step(http.MethodPost, "/return", "", "draft")
+	got := step(http.MethodPost, "/publish", `{"revision": 1, "unpublish_at": "`+later(5)+`"}`, "published")
+	if got["published_revision"] != 1.0 || got["unpublish_at"] == nil || got["published_at"] == nil {
+		t.Fatalf("published = %v", got)
+	}
+	got = step(http.MethodDelete, "/schedule", "", "published")
+	if got["unpublish_at"] != nil {
+		t.Fatalf("cancelled = %v", got)
+	}
+	got = step(http.MethodPost, "/unpublish", `{"unpublish_at": "`+later(2)+`"}`, "published")
+	if got["unpublish_at"] == nil {
+		t.Fatalf("planned end = %v", got)
+	}
+	step(http.MethodPost, "/unpublish", "", "draft")
+	got = step(http.MethodPost, "/schedule", `{"publish_at": "`+later(1)+`", "unpublish_at": "`+later(2)+`"}`, "scheduled")
+	if got["publish_at"] == nil || got["published_revision"] != nil {
+		t.Fatalf("scheduled = %v", got)
+	}
+	step(http.MethodPost, "/archive", "", "archived")
+	step(http.MethodPost, "/unarchive", `{"revision": 1}`, "draft")
+
+	p.expect(p.admin, http.MethodPost, entry+"/publish", `{"revision": 9}`, http.StatusConflict)
+	p.expect(p.admin, http.MethodPost, entry+"/schedule", `{"publish_at": "2001-01-01T00:00:00Z"}`, http.StatusUnprocessableEntity)
+	p.expect(p.admin, http.MethodPost, entry+"/schedule", `{}`, http.StatusUnprocessableEntity)
+	p.expect(p.admin, http.MethodPost, newsPath+"/unknown/publish", "", http.StatusNotFound)
+}
+
+func TestRevisionRoutes(t *testing.T) {
+	p := newPublisher(t, nil)
+	entry := p.create("a", "One")
+	p.expect(p.admin, http.MethodPost, entry+"/publish", "", http.StatusOK)
+	got := p.expect(p.admin, http.MethodPut, entry, `{"data": {"title": "Two"}}`, http.StatusOK)
+	if got["revision"] != 2.0 || got["has_unpublished_changes"] != true {
+		t.Fatalf("edited = %v", got)
+	}
+	auto := p.expect(p.admin, http.MethodPut, entry+"/autosave", `{"data": {"title": "Typing"}, "revision": 2}`, http.StatusOK)
+	if auto["number"] != 3.0 || auto["reason"] != "autosave" || auto["based_on"] != 2.0 {
+		t.Fatalf("autosave = %v", auto)
+	}
+	list := p.expect(p.admin, http.MethodGet, entry+"/revisions?page[size]=2", "", http.StatusOK)
+	first := list["revisions"].([]any)[0].(map[string]any)
+	next := list["page"].(map[string]any)["next"]
+	if first["number"] != 3.0 || first["data"] != nil || first["author_kind"] != "token" || next != "2" {
+		t.Fatalf("revisions = %v", list)
+	}
+	rest := p.expect(p.admin, http.MethodGet, entry+"/revisions?page[after]="+next.(string), "", http.StatusOK)
+	if older := rest["revisions"].([]any); len(older) != 1 {
+		t.Fatalf("older revisions = %v", rest)
+	}
+	if got := p.expect(p.admin, http.MethodGet, entry+"/revisions/1", "", http.StatusOK); titleOf(got) != "One" {
+		t.Fatalf("revision 1 = %v", got)
+	}
+	diff := p.expect(p.admin, http.MethodGet, entry+"/revisions/1/diff?against=current", "", http.StatusOK)
+	change := diff["changes"].([]any)[0].(map[string]any)
+	if change["pointer"] != "/data/title" || change["from"] != "One" || change["to"] != "Two" {
+		t.Fatalf("diff = %v", diff)
+	}
+	restored := p.expect(p.admin, http.MethodPost, entry+"/revisions/1/restore", "", http.StatusOK)
+	if titleOf(restored) != "One" || restored["revision"] != 4.0 {
+		t.Fatalf("restored = %v", restored)
+	}
+	for _, path := range []string{"/revisions/9", "/revisions/9/diff"} {
+		p.expect(p.admin, http.MethodGet, entry+path, "", http.StatusNotFound)
+	}
+	p.expect(p.admin, http.MethodPost, entry+"/revisions/9/restore", "", http.StatusNotFound)
+	p.expect(p.admin, http.MethodGet, entry+"/revisions?page[size]="+strconv.Itoa(1000), "", http.StatusBadRequest)
+	p.expect(p.admin, http.MethodGet, newsPath+"/unknown/revisions", "", http.StatusNotFound)
+	p.expect(p.admin, http.MethodPut, newsPath+"/unknown/autosave", `{"data": {}}`, http.StatusNotFound)
+	p.expect(p.admin, http.MethodPut, entry+"/autosave", `{"data": [1]}`, http.StatusUnprocessableEntity)
+	for _, path := range []string{"/revisions", "/revisions/1", "/revisions/1/diff"} {
+		p.expect("", http.MethodGet, entry+path, "", http.StatusUnauthorized)
+	}
+	p.expect("", http.MethodPut, entry+"/autosave", `{"data": {}}`, http.StatusUnauthorized)
+	p.expect("", http.MethodPost, entry+"/revisions/1/restore", "", http.StatusUnauthorized)
+}
+
+// ADR 0042: neither an autosave nor a restore brings in values the caller may not write.
+func TestRestoreAndAutosaveKeepTheStyleGuard(t *testing.T) {
+	p := newPublisher(t, theme(t))
+	const custom = `{"body": {"type": "doc", "content": [{"type": "group", "attrs": {"id": "a", "style": {"spacing": {"padding": {"top": "2rem"}}}}}]}}`
+	entry := p.create("a", "Plain")
+	id := strings.TrimPrefix(entry, newsPath+"/")
+	// Someone holding styles.manage wrote a custom value, then removed it.
+	for _, data := range []string{custom, `{"title": "Plain"}`} {
+		if _, err := p.service.UpdateEntry(t.Context(), content.Entry{Collection: "news", ID: id, Data: json.RawMessage(data)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// An agent never holds styles.manage.
+	p.expect(p.agent, http.MethodPost, entry+"/revisions/2/restore", "", http.StatusForbidden)
+	p.expect(p.agent, http.MethodPut, entry+"/autosave", `{"data": `+custom+`}`, http.StatusForbidden)
+}
