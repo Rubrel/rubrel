@@ -91,7 +91,7 @@ func TestSchemaChangesAreVersionedAndCanBeUndone(t *testing.T) {
 	s, _ := newService(t)
 	ctx := t.Context()
 	old, _ := s.CreateEntry(ctx, Entry{Collection: "articles", Slug: "old", Data: json.RawMessage(`{"title": "Old"}`)})
-	v2 := `{"type": "object", "required": ["title", "summary"]}`
+	v2 := `{"type": "object", "required": ["title", "summary"], "properties": {"title": {"type": "string"}}}`
 
 	if rev, err := s.ReviseSchema(ctx, "articles", 1, json.RawMessage(v2)); err != nil || rev.Version != 2 {
 		t.Fatalf("ReviseSchema() = %+v, %v; want version 2", rev, err)
@@ -194,16 +194,59 @@ func (m *memoryRepo) Collections(context.Context) ([]Collection, error) {
 	return all, nil
 }
 
-func (m *memoryRepo) AddSchemaRevision(ctx context.Context, collection string, basedOn int, schema json.RawMessage) (SchemaRevision, error) {
-	c, err := m.Collection(ctx, collection)
-	if err != nil || c.SchemaVersion != basedOn {
-		return SchemaRevision{}, errors.Join(err, ErrConflict)
+// review hands the entries of a changed collection to its review and keeps what it rewrites.
+func (m *memoryRepo) review(change SchemaChange) map[string]json.RawMessage {
+	rewritten := map[string]json.RawMessage{}
+	for id, e := range m.entries {
+		if e.Collection != change.Handle || change.Review == nil {
+			continue
+		}
+		if data := change.Review(StoredCopy{EntryID: id, Slug: e.Slug, Copy: WorkingCopy, Data: e.Data}); data != nil {
+			rewritten[id] = data
+		}
 	}
-	c.SchemaVersion++
-	m.collections[collection] = c
-	rev := SchemaRevision{Collection: collection, Version: c.SchemaVersion, Schema: schema}
-	m.revisions[collection] = append(m.revisions[collection], rev)
-	return rev, nil
+	return rewritten
+}
+
+func (m *memoryRepo) FieldSets(context.Context) ([]StoredFieldSet, error) { return nil, nil }
+
+func (m *memoryRepo) CreateFieldSet(context.Context, StoredFieldSet, audit.Event) error { return nil }
+
+func (m *memoryRepo) DeleteFieldSet(context.Context, string, audit.Event) error { return nil }
+
+func (m *memoryRepo) EntryCollections(context.Context, []string) (map[string]Referrer, error) {
+	return nil, nil
+}
+
+func (m *memoryRepo) Referrers(context.Context, []Containment, string, int) ([]Referrer, int, error) {
+	return nil, 0, nil
+}
+
+func (m *memoryRepo) LockSchemas(context.Context) (func(), error) { return func() {}, nil }
+
+func (m *memoryRepo) ApplySchema(ctx context.Context, changes []SchemaChange, decide func() error) ([]SchemaRevision, error) {
+	var out []SchemaRevision
+	for _, change := range changes {
+		c, err := m.Collection(ctx, change.Handle)
+		if err != nil || c.SchemaVersion != change.BasedOn {
+			return nil, errors.Join(err, ErrConflict)
+		}
+		rewritten := m.review(change)
+		if err := decide(); err != nil {
+			return nil, err
+		}
+		for id, data := range rewritten {
+			e := m.entries[id]
+			e.Data = data
+			m.entries[id] = e
+		}
+		c.SchemaVersion++
+		m.collections[c.Handle] = c
+		rev := SchemaRevision{Collection: c.Handle, Version: c.SchemaVersion, Schema: change.Schema}
+		m.revisions[c.Handle] = append(m.revisions[c.Handle], rev)
+		out = append(out, rev)
+	}
+	return out, nil
 }
 
 func (m *memoryRepo) SchemaRevision(_ context.Context, collection string, version int) (SchemaRevision, error) {

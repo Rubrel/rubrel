@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/blocks"
 	"github.com/rubrel/rubrel/core/capability"
@@ -34,6 +35,7 @@ type fixture struct {
 	t       *testing.T
 	service *content.Service
 	catalog *entrycapability.Catalog
+	db      *database.Pool
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -47,7 +49,7 @@ func newFixture(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	service := content.NewService(postgres.NewRepository(db))
-	f := &fixture{t: t, service: service, catalog: &entrycapability.Catalog{Content: service, Markdown: markdown.Writer{Blocks: registry}}}
+	f := &fixture{t: t, db: db, service: service, catalog: &entrycapability.Catalog{Content: service, Markdown: markdown.Writer{Blocks: registry}}}
 	f.collection("blog-posts", "Blog posts", articleSchema)
 	f.collection("pages", "Pages", `{"type":"object"}`)
 	return f
@@ -259,9 +261,7 @@ func TestValidationErrorsHideHiddenFields(t *testing.T) {
 	id := f.must(full, "blogPosts.createDraft", `{"slug":"a","data":{"title":"A","notes":"secret"}}`)["id"].(string)
 	// The stored hidden value no longer matches a revised schema.
 	revised := strings.Replace(articleSchema, `"enum":["secret","other"]`, `"enum":["other"]`, 1)
-	if _, err := f.service.ReviseSchema(t.Context(), "blog-posts", 1, json.RawMessage(revised)); err != nil {
-		t.Fatal(err)
-	}
+	tighten(t, f.db, "blog-posts", 1, revised)
 	read := f.must(limited, "blogPosts.get", `{"id":"`+id+`"}`)
 	_, err := f.invoke(limited, "blogPosts.updateDraft",
 		`{"id":"`+id+`","updatedAt":"`+read["updatedAt"].(string)+`","data":{"title":"`+strings.Repeat("x", 41)+`"}}`)
@@ -347,4 +347,17 @@ func TestOwnScopeReachesOwnEntriesOnly(t *testing.T) {
 		t.Errorf("list = %s", list)
 	}
 	f.must(ctx, "blogPosts.updateDraft", `{"id":"`+mine["id"].(string)+`","updatedAt":"`+mine["updatedAt"].(string)+`","data":{"title":"C"}}`)
+}
+
+// tighten publishes a schema the stored entries need not fit, as a site could before F-CONT-09 was
+// enforced.
+func tighten(t *testing.T, db *database.Pool, collection string, basedOn int, schema string) {
+	t.Helper()
+	_, err := postgres.NewRepository(db).ApplySchema(t.Context(), []content.SchemaChange{{
+		Kind: content.CollectionDefinition, Handle: collection, BasedOn: basedOn, Schema: json.RawMessage(schema),
+		Event: audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "schema.update"},
+	}}, func() error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
 }

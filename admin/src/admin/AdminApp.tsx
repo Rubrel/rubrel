@@ -11,6 +11,8 @@ import "./admin.css";
 // Spec: F-CONT-01, F-EDIT-01, ADR-0046: the admin served at /admin/. The entry editor, with the block
 // editor, is a chunk of its own.
 const EntryEditor = lazy(() => import("./EntryEditor"));
+const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
+const FieldSets = lazy(() => import("./modelling/FieldSets"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -122,7 +124,21 @@ function Shell(props: { session: Session; onSignOut: () => void; children: React
 function Screen({ route, session }: { route: Route; session: Session }) {
   const manage = session.permissions.manage_schema;
   if (route.screen === "newCollection" && manage) return <NewCollection />;
-  if (route.screen === "entries") return <Entries collection={route.collection} />;
+  if (route.screen === "entries") return <Entries collection={route.collection} canModel={manage} />;
+  if (route.screen === "fieldSets" && manage) {
+    return (
+      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <FieldSets />
+      </Suspense>
+    );
+  }
+  if (route.screen === "fields" && manage) {
+    return (
+      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <FieldEditor key={route.collection} collection={route.collection} />
+      </Suspense>
+    );
+  }
   return <Collections canCreate={manage} />;
 }
 

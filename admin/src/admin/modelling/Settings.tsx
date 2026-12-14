@@ -1,0 +1,226 @@
+import { useState } from "react";
+import { FieldList } from "../entry/FieldList";
+import type { Field } from "../model";
+import { Labelled, TextField } from "../ui";
+import { optionsOf, optionsText, type DraftField } from "./draft";
+import { m, type ModelKey } from "./messages";
+
+// The settings of one field, by type (F-CONT-05).
+
+export type Target = { handle: string; name: string };
+
+type Props = {
+  field: DraftField;
+  siblings: DraftField[];
+  targets: Target[];
+  onChange: (patch: Partial<DraftField>) => void;
+};
+
+const LENGTHS: [keyof Field, ModelKey][] = [
+  ["min_length", "setting.minLength"],
+  ["max_length", "setting.maxLength"],
+];
+const ITEMS: [keyof Field, ModelKey][] = [
+  ["min_items", "setting.minItems"],
+  ["max_items", "setting.maxItems"],
+];
+
+const NUMBERS: Record<string, [keyof Field, ModelKey][]> = {
+  text: LENGTHS,
+  textarea: LENGTHS,
+  richtext: LENGTHS,
+  number: [
+    ["min", "setting.min"],
+    ["max", "setting.max"],
+  ],
+  repeater: ITEMS,
+};
+
+// The types whose default is typed with their own control.
+const WITH_DEFAULT = new Set([
+  "text",
+  "textarea",
+  "number",
+  "boolean",
+  "date",
+  "datetime",
+  "select",
+  "color",
+]);
+// The types a condition may compare.
+const COMPARABLE = new Set(["text", "number", "boolean", "date", "select"]);
+
+export function Check(props: { label: ModelKey; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="admin-check">
+      <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} />
+      {m(props.label)}
+    </label>
+  );
+}
+
+// One value typed with the control of a field.
+function ValueOf(props: {
+  field: DraftField;
+  label: ModelKey;
+  value: unknown;
+  onValue: (v: unknown) => void;
+}) {
+  const field = {
+    ...(props.field as Field),
+    key: "value",
+    label: m(props.label),
+    required: false,
+    when: undefined,
+    help: undefined,
+  };
+  return (
+    <FieldList fields={[field]} data={{ value: props.value }} onData={(data) => props.onValue(data.value)} />
+  );
+}
+
+function Options({ field, onChange }: Props) {
+  const [text, setText] = useState(() => optionsText(field.options));
+  return (
+    <Labelled label={m("setting.options")} help={m("setting.options.help")}>
+      {(control) => (
+        <textarea
+          {...control}
+          className="admin-input"
+          rows={4}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            onChange({ options: optionsOf(e.target.value) });
+          }}
+        />
+      )}
+    </Labelled>
+  );
+}
+
+function Targets({ field, targets, onChange }: Props) {
+  const toggle = (handle: string, on: boolean) => {
+    const to = field.to ?? [];
+    onChange({ to: on ? [...to, handle] : to.filter((h) => h !== handle) });
+  };
+  return (
+    <fieldset className="admin-group">
+      <legend>{m("setting.to")}</legend>
+      {targets.map((target) => (
+        <label key={target.handle} className="admin-check">
+          <input
+            type="checkbox"
+            checked={field.to?.includes(target.handle) ?? false}
+            onChange={(e) => toggle(target.handle, e.target.checked)}
+          />
+          {target.name}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function When({ field, siblings, onChange }: Props) {
+  const comparable = siblings.filter((s) => s.uid !== field.uid && s.key && COMPARABLE.has(s.type));
+  const compared = comparable.find((s) => s.key === field.when?.field);
+  if (!comparable.length) return null;
+  return (
+    <>
+      <Labelled label={m("setting.when")}>
+        {(control) => (
+          <select
+            {...control}
+            className="admin-input"
+            value={field.when?.field ?? ""}
+            onChange={(e) => {
+              const next = comparable.find((s) => s.key === e.target.value);
+              const equals = next?.type === "boolean" ? true : "";
+              onChange({ when: next?.key ? { field: next.key, equals } : undefined });
+            }}
+          >
+            <option value="">{m("setting.when.always")}</option>
+            {comparable.map((s) => (
+              <option key={s.uid} value={s.key}>
+                {s.label || s.key}
+              </option>
+            ))}
+          </select>
+        )}
+      </Labelled>
+      {compared && field.when && (
+        <ValueOf
+          key={compared.uid}
+          field={compared}
+          label="setting.when.equals"
+          value={field.when.equals}
+          onValue={(equals) => onChange({ when: { field: compared.key ?? "", equals: equals ?? "" } })}
+        />
+      )}
+    </>
+  );
+}
+
+const number = (value: string) => (value === "" ? undefined : Number(value));
+
+export function Settings(props: Props) {
+  const { field, onChange } = props;
+  const choice = field.type === "select" || field.type === "reference";
+  return (
+    <>
+      <TextField label={m("setting.help")} value={field.help ?? ""} onValue={(help) => onChange({ help })} />
+      <Check
+        label="setting.required"
+        checked={!!field.required}
+        onChange={(required) => onChange({ required })}
+      />
+      <Check
+        label="setting.indexed"
+        checked={!!field.indexed}
+        onChange={(indexed) => onChange({ indexed })}
+      />
+      {field.type === "select" && <Options {...props} />}
+      {field.type === "reference" && <Targets {...props} />}
+      {choice && (
+        <Check
+          label="setting.multiple"
+          checked={!!field.multiple}
+          onChange={(multiple) => onChange({ multiple, default: undefined })}
+        />
+      )}
+      {field.type === "number" && (
+        <Check
+          label="setting.integer"
+          checked={!!field.integer}
+          onChange={(integer) => onChange({ integer })}
+        />
+      )}
+      {(NUMBERS[field.type] ?? []).map(([setting, label]) => (
+        <TextField
+          key={setting}
+          type="number"
+          label={m(label)}
+          defaultValue={String(field[setting as keyof DraftField] ?? "")}
+          onValue={(value) => onChange({ [setting]: number(value) })}
+        />
+      ))}
+      {(field.type === "text" || field.type === "textarea") && (
+        <TextField
+          label={m("setting.pattern")}
+          value={field.pattern ?? ""}
+          onValue={(pattern) => onChange({ pattern: pattern || undefined })}
+        />
+      )}
+      {WITH_DEFAULT.has(field.type) && !field.multiple && (
+        <ValueOf
+          key={field.type}
+          field={field}
+          label="setting.default"
+          value={field.default}
+          onValue={(value) => onChange({ default: value === "" ? undefined : value })}
+        />
+      )}
+      <When {...props} />
+    </>
+  );
+}

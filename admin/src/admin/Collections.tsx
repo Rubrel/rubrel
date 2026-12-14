@@ -3,7 +3,7 @@ import { request, type Collection } from "./api";
 import { useLoad } from "./load";
 import { m, type AdminKey } from "./messages";
 import { go, href } from "./router";
-import { defaultSchema, slugify } from "./schema";
+import { defaultModel, slugify, type Model } from "./model";
 import { Heading, Labelled, Pending, Problems, TextField } from "./ui";
 
 const SORTS: Record<string, AdminKey> = {
@@ -64,9 +64,32 @@ export function Collections({ canCreate }: { canCreate: boolean }) {
   );
 }
 
+// F-CONT-06: a classification is a collection of terms; a hierarchical one gives each a parent.
+const KINDS: Record<string, AdminKey> = {
+  content: "collections.kind.content",
+  flat: "collections.kind.flat",
+  tree: "collections.kind.hierarchical",
+};
+
+function modelFor(kind: string, handle: string): Model {
+  const model = defaultModel(m("schema.title"), m("schema.content"));
+  if (kind === "tree") {
+    const parent = { key: "parent", type: "reference", label: m("schema.parent"), to: [handle] };
+    model.blueprints[0]?.fields.splice(1, 0, parent);
+  }
+  return model;
+}
+
 // The handle and the URL pattern follow the name until they are edited.
 function useCollectionForm() {
-  const [form, setForm] = useState({ name: "", handle: "", url: "", icon: "", sort: "date" });
+  const [form, setForm] = useState({
+    name: "",
+    handle: "",
+    url: "",
+    icon: "",
+    sort: "date",
+    kind: "content",
+  });
   const [edited, setEdited] = useState({ handle: false, url: false });
   const handle = edited.handle ? form.handle : slugify(form.name);
   const url = edited.url ? form.url : handle && `/${handle}/{slug}`;
@@ -92,7 +115,7 @@ export function NewCollection() {
       url_pattern: form.url,
       icon: form.icon,
       sort: form.sort,
-      schema: defaultSchema(),
+      model: modelFor(form.kind, form.handle),
     }).then(
       (created) => go(href.entries(created.handle)),
       (failure) => {
@@ -135,6 +158,22 @@ export function NewCollection() {
               onChange={(event) => form.set("sort")(event.target.value)}
             >
               {Object.entries(SORTS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {m(label)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Labelled>
+        <Labelled label={m("collections.kind")} help={m("collections.kind.help")}>
+          {(control) => (
+            <select
+              {...control}
+              className="admin-input"
+              value={form.kind}
+              onChange={(event) => form.set("kind")(event.target.value)}
+            >
+              {Object.entries(KINDS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {m(label)}
                 </option>

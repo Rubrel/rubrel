@@ -18,10 +18,11 @@ import (
 
 // Why a revision exists (F-EDIT-04).
 const (
-	RevisionCreate   = "create"
-	RevisionUpdate   = "update"
-	RevisionRestore  = "restore"
-	RevisionAutosave = "autosave"
+	RevisionCreate    = "create"
+	RevisionUpdate    = "update"
+	RevisionRestore   = "restore"
+	RevisionMigration = "migration"
+	RevisionAutosave  = "autosave"
 )
 
 // Revision is an entry's working copy as it was saved once. An autosave is the exception: it is work

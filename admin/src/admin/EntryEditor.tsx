@@ -6,17 +6,10 @@ import type { createEntrySession, Draft, EntrySession } from "./entry-session";
 import { useLoad, messagesOf } from "./load";
 import { m } from "./messages";
 import { guardLeave, href } from "./router";
-import {
-  emptyDocument,
-  shapeOf,
-  valueOf,
-  type EntryShape,
-  type EntrySchema,
-  type ScalarField,
-} from "./schema";
+import { emptyDocument, shapeOf, type EntryShape, type Model } from "./model";
 import { siteTheme, type SiteTheme } from "./site-theme";
 import { StatusBadge } from "./StatusBadge";
-import { Heading, Labelled, Pending, TextField } from "./ui";
+import { Heading, Pending, TextField } from "./ui";
 
 // Spec: F-EDIT-01, F-EDIT-04, F-EDIT-06, ADR-0037, ADR-0046: one entry, edited with the block editor,
 // saved as it is typed and previewed in the site's theme.
@@ -24,6 +17,10 @@ import { Heading, Labelled, Pending, TextField } from "./ui";
 // Publishing, history and the conflict notice are chunks of their own, fetched when first needed.
 const PublishDialog = lazy(() => import("./PublishDialog"));
 const ConflictNotice = lazy(() => import("./ConflictNotice"));
+// So are the fields drawn from the content model.
+const EntryFields = lazy(() => import("./entry/EntryFields"));
+// And where the entry is used.
+const UsedIn = lazy(() => import("./entry/UsedIn"));
 
 type Loaded = {
   collection: Collection;
@@ -41,7 +38,7 @@ async function loadEntry(collection: string, id: string, themeName?: string): Pr
     siteTheme(themeName),
     import("./entry-session"),
   ]);
-  return { collection: found, entry, theme, open, shape: shapeOf(found.schema as EntrySchema) };
+  return { collection: found, entry, theme, open, shape: shapeOf(found.model as Model, entry.data) };
 }
 
 // The entry being edited, its autosave, and what makes leaving safe.
@@ -114,70 +111,16 @@ function SaveProblem({ session, onReload }: { session: EntrySession; onReload: (
   );
 }
 
-type ControlProps = {
-  field: ScalarField;
-  initial: unknown;
-  disabled: boolean;
-  onValue: (value: unknown) => void;
-};
-
-function ScalarControl(props: ControlProps) {
-  const { field } = props;
-  const [value, setValue] = useState(props.initial);
-  const set = (raw: string | boolean) => {
-    const next = field.kind === "boolean" || field.options ? valueOf(field, raw) : raw;
-    setValue(next);
-    props.onValue(valueOf(field, raw));
-  };
-  return (
-    <Labelled label={field.label} help={field.help}>
-      {(labelled) => {
-        const control = { ...labelled, disabled: props.disabled };
-        return field.kind === "boolean" ? (
-          <input
-            {...control}
-            type="checkbox"
-            checked={value === true}
-            onChange={(e) => set(e.target.checked)}
-          />
-        ) : field.options ? (
-          <select
-            {...control}
-            className="admin-input"
-            value={String(value ?? "")}
-            onChange={(e) => set(e.target.value)}
-          >
-            {!field.required && <option value="" />}
-            {field.options.map((option) => (
-              <option key={String(option)} value={String(option)}>
-                {String(option)}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            {...control}
-            className="admin-input"
-            type={field.kind === "string" ? "text" : "number"}
-            required={field.required}
-            value={String(value ?? "")}
-            onChange={(e) => set(e.target.value)}
-          />
-        );
-      }}
-    </Labelled>
-  );
-}
-
 type FieldsProps = {
   shape: EntryShape;
+  entry: { collection: string; id: string };
   initial: Draft;
   readOnly: string[];
   change: ReturnType<typeof useDraft>["change"];
 };
 
 // The slug and the fields that are neither the title nor the document.
-function Fields({ shape, initial, readOnly, change }: FieldsProps) {
+function Fields({ shape, entry, initial, readOnly, change }: FieldsProps) {
   const [slug, setSlug] = useState(initial.slug);
   return (
     <details className="admin-fields" open={!shape.document}>
@@ -191,18 +134,19 @@ function Fields({ shape, initial, readOnly, change }: FieldsProps) {
           change({}, value);
         }}
       />
-      {shape.fields.map((field) => (
-        <ScalarControl
-          key={field.key}
-          field={field}
-          initial={initial.data[field.key]}
-          disabled={readOnly.includes(field.key)}
-          onValue={(value) => change({ [field.key]: value })}
-        />
-      ))}
-      {shape.others.length > 0 && (
-        <p className="admin-help">{m("editor.otherFields", { fields: shape.others.join(", ") })}</p>
+      {shape.fields.length > 0 && (
+        <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+          <EntryFields
+            fields={shape.fields}
+            initial={initial.data}
+            readOnly={readOnly}
+            onValue={(key, value) => change({ [key]: value })}
+          />
+        </Suspense>
       )}
+      <Suspense fallback={null}>
+        <UsedIn {...entry} />
+      </Suspense>
     </details>
   );
 }
@@ -250,7 +194,13 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
           }}
         />
       )}
-      <Fields shape={shape} initial={initial} readOnly={readOnly} change={change} />
+      <Fields
+        shape={shape}
+        entry={{ collection: collection.handle, id: entry.id }}
+        initial={initial}
+        readOnly={readOnly}
+        change={change}
+      />
       {shape.document && readOnly.includes(shape.document) && (
         <p className="admin-help">{m("editor.readOnly")}</p>
       )}

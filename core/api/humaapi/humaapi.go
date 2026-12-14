@@ -128,6 +128,7 @@ func register(a huma.API, h *api.Handlers) {
 	huma.Register(a, op("getEntry", http.MethodGet, entry, "Get an entry", "Entries", read, 404), h.GetEntry)
 	huma.Register(a, op("updateEntry", http.MethodPut, entry, "Replace an entry's data", "Entries", read, 403, 404, 409, 413, 422), h.UpdateEntry)
 	huma.Register(a, op("createEntryPreview", http.MethodPost, entry+"/preview", "Create a short-lived link that shows the entry's draft in the theme", "Entries", read, 404), h.CreateEntryPreview)
-	huma.Register(a, op("deleteEntry", http.MethodDelete, entry, "Move an entry to the trash", "Entries", http.StatusNoContent, 403, 404), h.DeleteEntry)
+	huma.Register(a, op("deleteEntry", http.MethodDelete, entry, "Move an entry to the trash", "Entries", http.StatusNoContent, 403, 404, 409), h.DeleteEntry)
 	registerWorkflow(a, h, entry)
+	registerModelling(a, h, collection)
 }

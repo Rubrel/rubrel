@@ -15,6 +15,51 @@
     "limit": "2.5 kB"
   },
   {
+    "name": "Admin entry fields of an open entry (lazy, fetched with an entry that has some, brotli)",
+    "path": "dist/assets/EntryFields-*.js",
+    "limit": "0.3 kB"
+  },
+  {
+    "name": "Admin field controls, shared by the entry form and the field editor (lazy, brotli)",
+    "path": "dist/assets/fields-*.js",
+    "limit": "3.2 kB"
+  },
+  {
+    "name": "Admin field controls' stylesheet (lazy, brotli)",
+    "path": "dist/assets/fields-*.css",
+    "limit": "0.3 kB"
+  },
+  {
+    "name": "Admin deletion dialog: where an entry is used (lazy, fetched on request, brotli)",
+    "path": "dist/assets/TrashDialog-*.js",
+    "limit": "1 kB"
+  },
+  {
+    "name": "Admin where-used list, in the editor and the deletion dialog (lazy, fetched on request, brotli)",
+    "path": "dist/assets/UsedIn-*.js",
+    "limit": "1 kB"
+  },
+  {
+    "name": "Admin field editor: the content model, its guard and history (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/FieldEditor-*.js",
+    "limit": "5 kB"
+  },
+  {
+    "name": "Admin modelling controls, shared by the field editor and field sets (lazy, brotli)",
+    "path": "dist/assets/modelling-*.js",
+    "limit": "3.6 kB"
+  },
+  {
+    "name": "Admin modelling screens' stylesheet (lazy, brotli)",
+    "path": "dist/assets/modelling-*.css",
+    "limit": "0.3 kB"
+  },
+  {
+    "name": "Admin field sets screen (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/FieldSets-*.js",
+    "limit": "1.2 kB"
+  },
+  {
     "name": "Admin screens' stylesheet (lazy, brotli)",
     "path": "dist/assets/AdminApp-*.css",
     "limit": "1.6 kB"

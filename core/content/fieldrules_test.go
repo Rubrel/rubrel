@@ -8,8 +8,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/content/postgres"
+	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/permission"
 )
 
@@ -180,10 +183,8 @@ func TestValidationFailuresDoNotDescribeHiddenFields(t *testing.T) {
 	f := newFlow(t)
 	ctx, e := restricted(t, f)
 	// The schema tightens: the stored hidden value no longer fits.
-	if _, err := f.service.ReviseSchema(t.Context(), "news", 2, json.RawMessage(`{"type": "object", "properties": {
-		"title": {"type": "string"}, "notes": {"type": "string", "maxLength": 2}}}`)); err != nil {
-		t.Fatal(err)
-	}
+	tighten(t, f.db, "news", 2, `{"type": "object", "properties": {
+		"title": {"type": "string"}, "notes": {"type": "string", "maxLength": 2}}}`)
 	_, err := f.service.UpdateEntry(ctx, content.Entry{Collection: "news", ID: e.ID, Data: json.RawMessage(`{"title": 1}`)})
 	if !errors.Is(err, content.ErrInvalid) || strings.Contains(err.Error(), secret) || strings.Contains(err.Error(), "notes") {
 		t.Fatalf("UpdateEntry() = %v", err)
@@ -229,5 +230,18 @@ func TestTheVisibleSchemaNamesNoHiddenField(t *testing.T) {
 	}
 	if got := content.ReadOnlyFields(ctx, "news"); !slices.Equal(got, []string{"rank"}) {
 		t.Errorf("ReadOnlyFields() = %v", got)
+	}
+}
+
+// tighten publishes a schema the stored entries need not fit, as a site could before F-CONT-09 was
+// enforced.
+func tighten(t *testing.T, db *database.Pool, collection string, basedOn int, schema string) {
+	t.Helper()
+	_, err := postgres.NewRepository(db).ApplySchema(t.Context(), []content.SchemaChange{{
+		Kind: content.CollectionDefinition, Handle: collection, BasedOn: basedOn, Schema: json.RawMessage(schema),
+		Event: audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "schema.update"},
+	}}, func() error { return nil })
+	if err != nil {
+		t.Fatal(err)
 	}
 }

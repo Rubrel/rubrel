@@ -328,7 +328,7 @@
   font-size: var(--text-body);
 }
 
-.admin-fields > summary {
+.admin-fields summary {
   min-block-size: 24px;
   color: var(--muted-foreground);
   cursor: pointer;

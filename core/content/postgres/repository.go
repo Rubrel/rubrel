@@ -114,23 +114,6 @@ func scanCollection(row pgx.CollectableRow) (content.Collection, error) {
 	return c, err
 }
 
-// AddSchemaRevision implements content.Repository. Bumping the version and inserting the revision is
-// one statement, conditioned on basedOn, so two concurrent edits cannot both succeed.
-func (r *Repository) AddSchemaRevision(ctx context.Context, collection string, basedOn int, schema json.RawMessage) (content.SchemaRevision, error) {
-	rev := content.SchemaRevision{Collection: collection, Schema: schema}
-	err := r.db.QueryRow(ctx, `WITH bumped AS (
-			UPDATE schema_definitions SET current_version = current_version + 1, updated_at = now()
-			WHERE kind = 'collection' AND handle = $1 AND current_version = $2
-			RETURNING id, current_version)
-		INSERT INTO schema_revisions (definition_id, version, schema)
-		SELECT id, current_version, $3 FROM bumped
-		RETURNING version, created_at`, collection, basedOn, schema).Scan(&rev.Version, &rev.CreatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return rev, r.staleOrMissing(ctx, collection)
-	}
-	return rev, translate(err)
-}
-
 // staleOrMissing explains why a write conditioned on the current schema version matched no row.
 func (r *Repository) staleOrMissing(ctx context.Context, collection string) error {
 	if _, err := r.Collection(ctx, collection); err != nil {
@@ -139,7 +122,7 @@ func (r *Repository) staleOrMissing(ctx context.Context, collection string) erro
 	return content.ErrConflict
 }
 
-const selectRevisions = `SELECT d.handle, r.version, r.schema, r.created_at
+const selectRevisions = `SELECT d.handle, r.version, r.schema, r.created_at, r.author_kind, r.author_id
 	FROM schema_revisions r JOIN schema_definitions d ON d.id = r.definition_id
 	WHERE d.kind = 'collection' AND d.handle = $1`
 

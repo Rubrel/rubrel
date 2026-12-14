@@ -253,12 +253,22 @@ func (h *Handlers) UpdateEntry(ctx context.Context, in *UpdateEntryInput) (*Entr
 	return &EntryOutput{Body: entryOf(e, content.Fields{})}, nil
 }
 
-// DeleteEntry moves an entry to the trash.
-func (h *Handlers) DeleteEntry(ctx context.Context, in *EntryPath) (*struct{}, error) {
+// DeleteEntryInput names the entry to move to the trash.
+type DeleteEntryInput struct {
+	EntryPath
+	Confirm string `query:"confirm" enum:"references" doc:"references: delete even though other entries point to this one."`
+}
+
+// DeleteEntry moves an entry to the trash. A referenced entry is a 409 until the deletion is confirmed.
+func (h *Handlers) DeleteEntry(ctx context.Context, in *DeleteEntryInput) (*struct{}, error) {
 	if err := h.authorize(ctx, entriesPermission(in.Collection, capability.Delete)); err != nil {
 		return nil, err
 	}
-	if err := h.content.DeleteEntry(ctx, in.Collection, in.ID); err != nil {
+	var options []content.DeleteOption
+	if in.Confirm != "" {
+		options = append(options, content.Confirmed())
+	}
+	if err := h.content.DeleteEntry(ctx, in.Collection, in.ID, options...); err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return nil, nil
