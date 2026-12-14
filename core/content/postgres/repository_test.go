@@ -216,13 +216,15 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 			_, err := repo.CreateCollection(ctx, content.Collection{Handle: "a"}, emptySchema)
 			return err
 		},
-		"Collection":      func() error { _, err := repo.Collection(ctx, "a"); return err },
-		"Collections":     func() error { _, err := repo.Collections(ctx); return err },
-		"ApplySchema":     func() error { _, err := revise(repo, "a", 1, emptySchema); return err },
-		"LockSchemas":     func() error { _, err := repo.LockSchemas(ctx); return err },
-		"SchemaRevision":  func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
-		"SchemaRevisions": func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
-		"CreateEntry":     func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
+		"Collection":       func() error { _, err := repo.Collection(ctx, "a"); return err },
+		"Collections":      func() error { _, err := repo.Collections(ctx); return err },
+		"ApplySchema":      func() error { _, err := revise(repo, "a", 1, emptySchema); return err },
+		"LockSchemas":      func() error { _, err := repo.LockSchemas(ctx); return err },
+		"EntryCollections": func() error { _, err := repo.EntryCollections(ctx, nil); return err },
+		"Referrers":        func() error { _, _, err := repo.Referrers(ctx, nil, "", 1); return err },
+		"SchemaRevision":   func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
+		"SchemaRevisions":  func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
+		"CreateEntry":      func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
 		"UpdateEntry": func() error {
 			_, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev())
 			return err

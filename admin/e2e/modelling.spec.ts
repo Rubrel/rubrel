@@ -220,3 +220,29 @@ for (const [hash, ready] of [
     ).toBeLessThanOrEqual(0);
   });
 }
+
+test("a referenced entry says where it is used before it is deleted", async ({ page }) => {
+  await open(page, "#/collections/talks");
+  const deleted: string[] = [];
+  await page.route("**/api/v1/collections/talks/entries/e1**", (route) => {
+    if (route.request().method() === "DELETE") {
+      deleted.push(new URL(route.request().url()).search);
+      return route.fulfill({ status: 204 });
+    }
+    const used = { collection: "people", id: "p1", slug: "ada", title: "Ada" };
+    return route.fulfill({ json: { entries: [used], others: 2 } });
+  });
+  await page.getByRole("button", { name: "Delete Go" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Delete Go?" });
+  await expect(dialog.getByRole("link", { name: "Ada" })).toBeVisible();
+  await expect(dialog).toContainText("Used in 3 other entries");
+  await noSeriousViolation(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(deleted).toEqual([]);
+
+  await page.getByRole("button", { name: "Delete Go" }).click();
+  await page.getByRole("button", { name: "Delete anyway" }).click();
+  await expect(page.getByRole("button", { name: "Delete Go" })).toHaveCount(0);
+  expect(deleted).toEqual(["?confirm=references"]);
+});

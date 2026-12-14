@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { collectionPath, request, type Collection, type Entry } from "./api";
 import { useLoad, type Loaded } from "./load";
 import { m } from "./messages";
@@ -6,6 +6,8 @@ import { go, href } from "./router";
 import { BLUEPRINT, emptyDocument, shapeOf, slugify, type EntryShape, type Model } from "./model";
 import { StatusBadge } from "./StatusBadge";
 import { Heading, Labelled, Pending, Problems, TextField } from "./ui";
+
+const TrashDialog = lazy(() => import("./entry/TrashDialog"));
 
 const PAGE_SIZE = 20;
 
@@ -94,8 +96,12 @@ function NewEntry({ listing }: { listing: Listing }) {
   );
 }
 
-function EntryTable({ listing }: { listing: Listing }) {
+type Doomed = { id: string; name: string };
+
+function EntryTable({ listing, onTrash }: { listing: Listing; onTrash: (entry: Doomed) => void }) {
   const { collection, shape } = listing;
+  const nameOf = (entry: Entry) =>
+    String((shape.title && entry.data?.[shape.title.key]) || entry.slug || m("entries.untitled"));
   const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="admin-table-scroll">
@@ -105,17 +111,14 @@ function EntryTable({ listing }: { listing: Listing }) {
             <th scope="col">{m("entries.title")}</th>
             <th scope="col">{m("entries.status")}</th>
             <th scope="col">{m("entries.updated")}</th>
+            <th scope="col">{m("entries.actions")}</th>
           </tr>
         </thead>
         <tbody>
           {listing.entries.map((entry) => (
             <tr key={entry.id}>
               <th scope="row">
-                <a href={href.entry(collection.handle, entry.id)}>
-                  {String(
-                    (shape.title && entry.data?.[shape.title.key]) || entry.slug || m("entries.untitled"),
-                  )}
-                </a>
+                <a href={href.entry(collection.handle, entry.id)}>{nameOf(entry)}</a>
                 <span className="admin-data">{entry.slug}</span>
               </th>
               <td>
@@ -123,6 +126,16 @@ function EntryTable({ listing }: { listing: Listing }) {
                 {entry.has_unpublished_changes && <span className="admin-data">{m("entries.online")}</span>}
               </td>
               <td>{entry.updated_at && date.format(new Date(entry.updated_at))}</td>
+              <td>
+                <button
+                  type="button"
+                  className="admin-button"
+                  aria-label={m("entries.trashNamed", { entry: nameOf(entry) })}
+                  onClick={() => onTrash({ id: entry.id, name: nameOf(entry) })}
+                >
+                  {m("entries.trash")}
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -155,6 +168,13 @@ function More({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
 export function Entries({ collection, canModel }: { collection: string; canModel: boolean }) {
   const load = useLoad(collection, () => listingOf(collection));
   const listing = load.data;
+  const [doomed, setDoomed] = useState<Doomed | null>(null);
+  const closed = (deleted: boolean) => {
+    if (deleted && listing) {
+      load.set({ ...listing, entries: listing.entries.filter((e) => e.id !== doomed?.id) });
+    }
+    setDoomed(null);
+  };
   return (
     <>
       <div className="admin-head">
@@ -173,7 +193,12 @@ export function Entries({ collection, canModel }: { collection: string; canModel
           {listing.entries.length === 0 ? (
             <p className="admin-empty">{m("entries.empty")}</p>
           ) : (
-            <EntryTable listing={listing} />
+            <EntryTable listing={listing} onTrash={setDoomed} />
+          )}
+          {doomed && (
+            <Suspense fallback={null}>
+              <TrashDialog collection={collection} entry={doomed} onClose={closed} />
+            </Suspense>
           )}
           <More listing={listing} load={load} />
         </>

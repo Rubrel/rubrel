@@ -136,6 +136,7 @@ func From(err error) *Problem {
 	var invalid *validation.Error
 	var fields *content.ForbiddenFieldsError
 	var loss *content.DataLossError
+	var referenced *content.ReferencedError
 	switch {
 	case errors.As(err, &p):
 		return p
@@ -161,6 +162,8 @@ func From(err error) *Problem {
 			p.Errors = append(p.Errors, InvalidField{Pointer: "/data/" + field, Code: "forbidden", Detail: "this field is not writable"})
 		}
 		return p
+	case errors.As(err, &referenced):
+		return New(Conflict, "Other entries point to this one ("+strconv.Itoa(referenced.Count)+"): confirm the deletion.")
 	case errors.As(err, &loss):
 		return dataLoss(loss.Impact)
 	case errors.Is(err, content.ErrForbidden):

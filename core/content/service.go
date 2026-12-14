@@ -173,6 +173,9 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 		return Entry{}, err
 	}
 	version, err := s.validate(ctx, e.Collection, e.Data)
+	if err == nil {
+		err = s.checkReferences(ctx, e.Collection, nil, e.Data)
+	}
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
@@ -214,7 +217,12 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 		// The values kept are those just read: a write in between must not be overwritten with them.
 		expect.Revision = cmp.Or(expect.Revision, stored.Revision)
 	}
-	if e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data); err != nil {
+	e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data)
+	// A restored revision brings back the references it had, to entries deleted since included.
+	if err == nil && reason != RevisionRestore {
+		err = s.checkReferences(ctx, e.Collection, stored.Data, e.Data)
+	}
+	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
 	updated, err := s.repo.UpdateEntry(ctx, e, reason, expect, event(ctx, action, e.Collection, e.ID, nil))
@@ -396,13 +404,17 @@ func (s *Service) Fields(ctx context.Context, collection, raw string) (Fields, e
 	return projection, problems.orNil()
 }
 
-// DeleteEntry soft-deletes an entry of a collection, which also takes it offline.
-func (s *Service) DeleteEntry(ctx context.Context, collection, id string) error {
+// DeleteEntry soft-deletes an entry of a collection, which also takes it offline. An entry others
+// point to is ErrReferenced until the deletion is Confirmed (F-CONT-08).
+func (s *Service) DeleteEntry(ctx context.Context, collection, id string, options ...DeleteOption) error {
 	e, err := s.workingCopy(ctx, collection, id)
 	if err != nil {
 		return err
 	}
 	if err := permit(ctx, collection, capability.Delete, e.AuthorID); err != nil {
+		return err
+	}
+	if err := s.checkReferenced(ctx, collection, id, options); err != nil {
 		return err
 	}
 	err = s.repo.DeleteEntry(ctx, id, event(ctx, "entries.delete", collection, id, nil))

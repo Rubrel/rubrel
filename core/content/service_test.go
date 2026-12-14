@@ -208,6 +208,14 @@ func (m *memoryRepo) review(change SchemaChange) map[string]json.RawMessage {
 	return rewritten
 }
 
+func (m *memoryRepo) EntryCollections(context.Context, []string) (map[string]Referrer, error) {
+	return nil, nil
+}
+
+func (m *memoryRepo) Referrers(context.Context, []Containment, string, int) ([]Referrer, int, error) {
+	return nil, 0, nil
+}
+
 func (m *memoryRepo) LockSchemas(context.Context) (func(), error) { return func() {}, nil }
 
 func (m *memoryRepo) ApplySchema(ctx context.Context, changes []SchemaChange, decide func() error) ([]SchemaRevision, error) {

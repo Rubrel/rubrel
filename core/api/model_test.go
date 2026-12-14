@@ -98,3 +98,24 @@ func TestOnlyTheSchemaManagerEditsTheModel(t *testing.T) {
 		}
 	}
 }
+
+func TestAReferencedEntryIsShownAndConfirmed(t *testing.T) {
+	h := newServer(t, server.Config{Authorizer: api.AllowAll{}})
+	const base = "/api/v1/collections/talks"
+	call(t, h, http.MethodPost, "/api/v1/collections", `{"handle": "talks", "name": "Talks", "model": {"blueprints": [{"key": "default", "fields": [
+		{"key": "title", "type": "text"}, {"key": "next", "type": "reference", "to": ["talks"]}]}]}}`)
+	first := call(t, h, http.MethodPost, base+"/entries", `{"slug": "first", "data": {"title": "First"}}`).body["id"].(string)
+	call(t, h, http.MethodPost, base+"/entries", `{"slug": "second", "data": {"title": "Second", "next": "`+first+`"}}`)
+	r := call(t, h, http.MethodGet, base+"/entries/"+first+"/references", "")
+	if list, _ := r.body["entries"].([]any); r.status != http.StatusOK || len(list) != 1 || r.body["others"] != float64(0) {
+		t.Fatalf("references = %d %+v %v", r.status, r.problem, r.body)
+	}
+	expectProblem(t, call(t, h, http.MethodDelete, base+"/entries/"+first, ""), http.StatusConflict, problem.Conflict)
+	if r := call(t, h, http.MethodDelete, base+"/entries/"+first+"?confirm=references", ""); r.status != http.StatusNoContent {
+		t.Fatalf("confirmed delete = %d %+v", r.status, r.problem)
+	}
+	expectProblem(t, call(t, h, http.MethodGet, base+"/entries/"+first+"/references", ""), http.StatusNotFound, problem.NotFound)
+	if r := call(t, newServer(t, server.Config{}), http.MethodGet, base+"/entries/"+first+"/references", ""); r.status != http.StatusUnauthorized {
+		t.Errorf("anonymous = %d", r.status)
+	}
+}

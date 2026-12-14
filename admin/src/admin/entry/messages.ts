@@ -16,6 +16,13 @@ const en = {
   "repeater.up": "Move item {number} up",
   "repeater.down": "Move item {number} down",
   "repeater.remove": "Remove item {number}",
+  "trash.title": "Delete {entry}?",
+  "trash.unused": "No other entry points to it.",
+  "trash.used": "Used in {count} other entries. Their references to it will point to nothing.",
+  "trash.others": "{count} more that you may not see.",
+  "trash.cancel": "Cancel",
+  "trash.confirm": "Delete",
+  "trash.anyway": "Delete anyway",
 };
 
 export const m = (key: keyof typeof en, values?: Values) => format(en[key], values);

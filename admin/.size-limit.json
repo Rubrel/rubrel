@@ -30,6 +30,11 @@
     "limit": "0.3 kB"
   },
   {
+    "name": "Admin deletion dialog: where an entry is used (lazy, fetched on request, brotli)",
+    "path": "dist/assets/TrashDialog-*.js",
+    "limit": "1 kB"
+  },
+  {
     "name": "Admin field editor: the content model, its guard and history (lazy, fetched when opened, brotli)",
     "path": "dist/assets/FieldEditor-*.js",
     "limit": "5 kB"
