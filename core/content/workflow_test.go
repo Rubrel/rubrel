@@ -335,6 +335,24 @@ func TestAScheduleThatCannotBeAppliedIsDroppedAndDoesNotBlockOthers(t *testing.T
 	}
 }
 
+// ADR 0012: a scheduled revision goes online at its own slug, which caches must forget.
+func TestAScheduledPublicationPurgesThePublishedSlug(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	e := f.create(ctx, "approved", "A")
+	f.must(f.service.Schedule(ctx, "news", e.ID, content.Transition{PublishAt: f.now.Add(time.Minute)}))
+	if _, err := f.service.UpdateEntry(ctx, content.Entry{Collection: "news", ID: e.ID, Slug: "renamed", Data: doc("B")}); err != nil {
+		t.Fatal(err)
+	}
+	f.now, f.changes = f.now.Add(time.Hour), nil
+	if n, err := f.service.RunDue(ctx); n != 1 || err != nil {
+		t.Fatalf("RunDue() = %d, %v", n, err)
+	}
+	if len(f.changes) != 1 || f.changes[0].Slug != "approved" {
+		t.Fatalf("changes %+v, want the published slug", f.changes)
+	}
+}
+
 func TestTheSchedulerRunsUntilStopped(t *testing.T) {
 	f := newFlow(t)
 	ctx := t.Context()

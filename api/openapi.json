@@ -1,6 +1,26 @@
 {
   "components": {
     "schemas": {
+      "Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "description": "The revision you approve, as read: the request answers 409 if the entry changed since.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unpublish_at": {
+            "description": "Take the entry offline at this time. Absent keeps what was planned.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
       "AutosaveInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -452,23 +472,6 @@
         ],
         "type": "object"
       },
-      "PublishInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "revision": {
-            "description": "The revision you looked at: the transition answers 409 if the entry changed since.",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "unpublish_at": {
-            "description": "Take the entry offline at this time. Absent keeps what was planned.",
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "ResolvedStyles": {
         "additionalProperties": false,
         "properties": {
@@ -572,12 +575,12 @@
         "additionalProperties": false,
         "properties": {
           "publish_at": {
-            "description": "Put the revision as it is now online at this time.",
+            "description": "Put the approved revision online at this time.",
             "format": "date-time",
             "type": "string"
           },
           "revision": {
-            "description": "The revision you looked at: the transition answers 409 if the entry changed since.",
+            "description": "The revision you approve, as read: the request answers 409 if the entry changed since.",
             "format": "int64",
             "minimum": 1,
             "type": "integer"
@@ -589,7 +592,8 @@
           }
         },
         "required": [
-          "publish_at"
+          "publish_at",
+          "revision"
         ],
         "type": "object"
       },
@@ -2241,10 +2245,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PublishInputBody"
+                "$ref": "#/components/schemas/Approval"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -2512,15 +2517,13 @@
             }
           },
           {
-            "description": "The previous page's page.next.",
+            "description": "Opaque cursor from the previous page's page.next.",
             "explode": false,
             "in": "query",
             "name": "page[after]",
             "schema": {
-              "description": "The previous page's page.next.",
-              "format": "int64",
-              "minimum": 1,
-              "type": "integer"
+              "description": "Opaque cursor from the previous page's page.next.",
+              "type": "string"
             }
           }
         ],

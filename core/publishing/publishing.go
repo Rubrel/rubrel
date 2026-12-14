@@ -157,7 +157,8 @@ func (d declarer) step(name string, action capability.Action, title, description
 }
 
 func (d declarer) workflow() []capability.Definition {
-	s, onlyID := d.service, []string{"id"}
+	// Putting content online names the revision approved.
+	s, onlyID, approval := d.service, []string{"id"}, []string{"id", "revision"}
 	unpublish := func(ctx context.Context, collection, id string, t content.Transition) (content.Entry, error) {
 		if t.UnpublishAt.IsZero() {
 			return s.Unpublish(ctx, collection, id, t)
@@ -169,8 +170,8 @@ func (d declarer) workflow() []capability.Definition {
 		d.step("submit", capability.Update, "Send to review", "Send a draft to review, for someone who may publish it.", plain, everywhere, s.Submit),
 		d.step("returnToDraft", capability.Update, "Return to draft", "Return an entry in review to draft.", plain, everywhere, s.SendBack),
 		d.step("unarchive", capability.Update, "Unarchive", "Make an archived entry a draft again.", plain, everywhere, s.Unarchive),
-		d.step("publish", capability.Publish, "Publish", "Put an entry online now.", input(onlyID, id, revision, end), people, s.Publish),
-		d.step("schedule", capability.Publish, "Schedule", "Put an entry online later.", input([]string{"id", "publish_at"}, id, revision, start, end), people, s.Schedule),
+		d.step("publish", capability.Publish, "Publish", "Put an entry online now.", input(approval, id, revision, end), people, s.Publish),
+		d.step("schedule", capability.Publish, "Schedule", "Put an entry online later.", input(append(approval, "publish_at"), id, revision, start, end), people, s.Schedule),
 		d.step("unpublish", capability.Publish, "Unpublish", "Take an entry offline, now or at a given time.", input(onlyID, id, revision, end), people, unpublish),
 		d.step("cancelSchedule", capability.Publish, "Cancel the schedule", "Drop the planned publication and unpublishing.", plain, people, s.CancelSchedule),
 		d.step("archive", capability.Update, "Archive", "Archive an entry; an online one needs the publish permission.", plain, people, s.Archive),

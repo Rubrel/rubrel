@@ -1,6 +1,7 @@
 package content
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -27,6 +28,8 @@ type Publication struct {
 	// PublishedRevision is the revision the public sees, 0 when the entry is offline.
 	PublishedRevision int
 	PublishedAt       *time.Time
+	// PublishedSlug and PublishedLocale are where the published copy is, read from the repository.
+	PublishedSlug, PublishedLocale string
 	// ScheduledRevision is the revision that goes online at PublishAt.
 	ScheduledRevision int
 	PublishAt         *time.Time
@@ -283,7 +286,9 @@ func detailOf(e Entry) map[string]any {
 
 // visibilityChanged purges what showed the entry, and the lists of its collection (ADR 0012).
 func (s *Service) visibilityChanged(err error, e Entry) error {
-	return s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: e.Slug, Locale: e.Locale, Listing: true})
+	// The slug that matters is the published copy's: a scheduled one can differ from the working copy's.
+	slug, locale := cmp.Or(e.Publication.PublishedSlug, e.Slug), cmp.Or(e.Publication.PublishedLocale, e.Locale)
+	return s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: slug, Locale: locale, Listing: true})
 }
 
 // errNotDue ends a scheduled change another instance, or a person, got to first.

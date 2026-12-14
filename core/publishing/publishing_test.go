@@ -89,7 +89,7 @@ func TestInvokingTheWorkflow(t *testing.T) {
 		{"unpublish", `{` + id + `, "unpublish_at": "2999-01-01T00:00:00Z"}`, content.Published},
 		{"cancelSchedule", `{` + id + `}`, content.Published},
 		{"unpublish", `{` + id + `}`, content.Draft},
-		{"schedule", `{` + id + `, "publish_at": "2999-01-01T00:00:00Z"}`, content.Scheduled},
+		{"schedule", `{` + id + `, "revision": 1, "publish_at": "2999-01-01T00:00:00Z"}`, content.Scheduled},
 		{"archive", `{` + id + `}`, content.Archived},
 		{"unarchive", `{` + id + `}`, content.Draft},
 		{"restoreRevision", `{` + id + `, "revision": 1}`, content.Draft},
@@ -100,7 +100,10 @@ func TestInvokingTheWorkflow(t *testing.T) {
 		}
 	}
 	checkRevisionCapabilities(t, ctx, invoke, id)
-	if _, err := invoke(t.Context(), "publish", `{`+id+`}`); !errors.Is(err, capability.ErrForbidden) {
+	if _, err := invoke(ctx, "publish", `{`+id+`}`); !errors.Is(err, capability.ErrInvalidInput) {
+		t.Fatalf("publish without the approved revision = %v", err)
+	}
+	if _, err := invoke(t.Context(), "publish", `{`+id+`, "revision": 1}`); !errors.Is(err, capability.ErrForbidden) {
 		t.Fatalf("anonymous publish = %v", err)
 	}
 	if _, err := invoke(ctx, "schedule", `{`+id+`}`); !errors.Is(err, capability.ErrInvalidInput) {

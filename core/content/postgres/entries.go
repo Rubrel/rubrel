@@ -15,7 +15,8 @@ import (
 const entryColumns = `SELECT e.id::text, d.handle, e.schema_version, e.slug, e.locale, e.status, e.data,
 		e.created_at, e.updated_at, e.author_id, e.revision, coalesce(e.published_revision, 0), e.published_at,
 		coalesce(e.scheduled_revision, 0), e.publish_at, e.unpublish_at,
-		coalesce(e.scheduled_by_kind, ''), coalesce(e.scheduled_by_id, '')`
+		coalesce(e.scheduled_by_kind, ''), coalesce(e.scheduled_by_id, ''),
+		coalesce(e.published_slug, ''), coalesce(e.published_locale, '')`
 
 const selectEntries = entryColumns + `
 	FROM entries e JOIN schema_definitions d ON d.id = e.collection_id
@@ -23,13 +24,14 @@ const selectEntries = entryColumns + `
 
 // selectPublished shows the published copy of each entry that is online under the names of the working
 // copy's columns, so that one query grammar reads both. Nothing of the working copy passes through,
-// and an entry past its unpublish time is hidden even before the scheduler gets to it.
+// nor any editorial plan, and an entry past its unpublish time is hidden even before the scheduler gets to it.
 const selectPublished = entryColumns + `
 	FROM (SELECT id, collection_id, published_schema_version AS schema_version, published_slug AS slug,
 			published_locale AS locale, 'published'::text AS status, published_data AS data, created_at,
 			published_at AS updated_at, author_id, published_revision AS revision, published_revision,
 			published_at, NULL::integer AS scheduled_revision, NULL::timestamptz AS publish_at,
-			unpublish_at, NULL::text AS scheduled_by_kind, NULL::text AS scheduled_by_id, deleted_at
+			NULL::timestamptz AS unpublish_at, NULL::text AS scheduled_by_kind, NULL::text AS scheduled_by_id,
+			published_slug, published_locale, deleted_at
 		FROM entries
 		WHERE published_revision IS NOT NULL AND (unpublish_at IS NULL OR unpublish_at > now())) e
 	JOIN schema_definitions d ON d.id = e.collection_id
@@ -46,7 +48,8 @@ func scanEntry(row pgx.CollectableRow) (content.Entry, error) {
 	p := &e.Publication
 	err := row.Scan(&e.ID, &e.Collection, &e.SchemaVersion, &e.Slug, &e.Locale, &e.Status, &e.Data,
 		&e.CreatedAt, &e.UpdatedAt, &e.AuthorID, &e.Revision, &p.PublishedRevision, &p.PublishedAt,
-		&p.ScheduledRevision, &p.PublishAt, &p.UnpublishAt, &p.ScheduledBy.Kind, &p.ScheduledBy.ID)
+		&p.ScheduledRevision, &p.PublishAt, &p.UnpublishAt, &p.ScheduledBy.Kind, &p.ScheduledBy.ID,
+		&p.PublishedSlug, &p.PublishedLocale)
 	return e, err
 }
 

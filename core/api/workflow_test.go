@@ -121,13 +121,13 @@ func titleOf(body map[string]any) any { return body["data"].(map[string]any)["ti
 func TestAgentsAndPublicTokensCannotPublishOrSeeDrafts(t *testing.T) {
 	p := newPublisher(t, nil)
 	entry := p.create("a", "Human")
-	p.expect(p.admin, http.MethodPost, entry+"/publish", "", http.StatusOK)
+	p.expect(p.admin, http.MethodPost, entry+"/publish", `{"revision": 1}`, http.StatusOK)
 	p.expect(p.agent, http.MethodPut, entry, `{"data": {"title": "Agent"}}`, http.StatusOK)
 	p.expect(p.agent, http.MethodPost, entry+"/submit", `{"revision": 2}`, http.StatusOK)
 	later := time.Now().Add(time.Hour).Format(time.RFC3339)
 	for _, attempt := range [][3]string{
-		{http.MethodPost, "/publish", ""},
-		{http.MethodPost, "/schedule", `{"publish_at": "` + later + `"}`},
+		{http.MethodPost, "/publish", `{"revision": 2}`},
+		{http.MethodPost, "/schedule", `{"revision": 2, "publish_at": "` + later + `"}`},
 		{http.MethodPost, "/unpublish", ""},
 		{http.MethodDelete, "/schedule", ""},
 		{http.MethodPost, "/archive", ""},
@@ -135,7 +135,10 @@ func TestAgentsAndPublicTokensCannotPublishOrSeeDrafts(t *testing.T) {
 	} {
 		p.expect(p.agent, attempt[0], entry+attempt[1], attempt[2], http.StatusForbidden)
 	}
-	p.expect("", http.MethodPost, entry+"/publish", "", http.StatusUnauthorized)
+	p.expect("", http.MethodPost, entry+"/publish", `{"revision": 2}`, http.StatusUnauthorized)
+	// The person approves what they read, revision 1: the agent's edit does not ride along.
+	p.expect(p.admin, http.MethodPost, entry+"/publish", `{"revision": 1}`, http.StatusConflict)
+	p.expect(p.admin, http.MethodPost, entry+"/publish", "", http.StatusBadRequest)
 
 	// The public token reads the published copy, and nothing of the working one.
 	p.create("b", "Secret draft")
@@ -143,14 +146,15 @@ func TestAgentsAndPublicTokensCannotPublishOrSeeDrafts(t *testing.T) {
 	if len(list) != 1 || titleOf(list[0].(map[string]any)) != "Human" {
 		t.Fatalf("public list = %v", list)
 	}
-	if got := p.expect(p.public, http.MethodGet, entry, "", http.StatusOK); titleOf(got) != "Human" || got["status"] != "published" {
+	p.expect(p.admin, http.MethodPost, entry+"/unpublish", `{"unpublish_at": "`+later+`"}`, http.StatusOK)
+	if got := p.expect(p.public, http.MethodGet, entry, "", http.StatusOK); titleOf(got) != "Human" || got["status"] != "published" || got["unpublish_at"] != nil {
 		t.Fatalf("public read = %v", got)
 	}
 	for _, path := range []string{"/revisions", "/revisions/1", "/revisions/1/diff"} {
 		p.expect(p.public, http.MethodGet, entry+path, "", http.StatusNotFound)
 	}
 	p.expect(p.public, http.MethodPost, entry+"/preview", "", http.StatusNotFound)
-	p.expect(p.public, http.MethodPost, entry+"/publish", "", http.StatusForbidden)
+	p.expect(p.public, http.MethodPost, entry+"/publish", `{"revision": 1}`, http.StatusForbidden)
 }
 
 func TestWorkflowRoutes(t *testing.T) {
@@ -180,7 +184,7 @@ func TestWorkflowRoutes(t *testing.T) {
 		t.Fatalf("planned end = %v", got)
 	}
 	step(http.MethodPost, "/unpublish", "", "draft")
-	got = step(http.MethodPost, "/schedule", `{"publish_at": "`+later(1)+`", "unpublish_at": "`+later(2)+`"}`, "scheduled")
+	got = step(http.MethodPost, "/schedule", `{"revision": 1, "publish_at": "`+later(1)+`", "unpublish_at": "`+later(2)+`"}`, "scheduled")
 	if got["publish_at"] == nil || got["published_revision"] != nil {
 		t.Fatalf("scheduled = %v", got)
 	}
@@ -188,15 +192,15 @@ func TestWorkflowRoutes(t *testing.T) {
 	step(http.MethodPost, "/unarchive", `{"revision": 1}`, "draft")
 
 	p.expect(p.admin, http.MethodPost, entry+"/publish", `{"revision": 9}`, http.StatusConflict)
-	p.expect(p.admin, http.MethodPost, entry+"/schedule", `{"publish_at": "2001-01-01T00:00:00Z"}`, http.StatusUnprocessableEntity)
+	p.expect(p.admin, http.MethodPost, entry+"/schedule", `{"revision": 1, "publish_at": "2001-01-01T00:00:00Z"}`, http.StatusUnprocessableEntity)
 	p.expect(p.admin, http.MethodPost, entry+"/schedule", `{}`, http.StatusUnprocessableEntity)
-	p.expect(p.admin, http.MethodPost, newsPath+"/unknown/publish", "", http.StatusNotFound)
+	p.expect(p.admin, http.MethodPost, newsPath+"/unknown/publish", `{"revision": 1}`, http.StatusNotFound)
 }
 
 func TestRevisionRoutes(t *testing.T) {
 	p := newPublisher(t, nil)
 	entry := p.create("a", "One")
-	p.expect(p.admin, http.MethodPost, entry+"/publish", "", http.StatusOK)
+	p.expect(p.admin, http.MethodPost, entry+"/publish", `{"revision": 1}`, http.StatusOK)
 	got := p.expect(p.admin, http.MethodPut, entry, `{"data": {"title": "Two"}}`, http.StatusOK)
 	if got["revision"] != 2.0 || got["has_unpublished_changes"] != true {
 		t.Fatalf("edited = %v", got)
@@ -233,6 +237,7 @@ func TestRevisionRoutes(t *testing.T) {
 	p.expect(p.admin, http.MethodPost, entry+"/revisions/9/restore", "", http.StatusNotFound)
 	p.expect(p.admin, http.MethodGet, entry+"/revisions?page[size]="+strconv.Itoa(1000), "", http.StatusBadRequest)
 	p.expect(p.admin, http.MethodGet, newsPath+"/unknown/revisions", "", http.StatusNotFound)
+	p.expect(p.admin, http.MethodGet, entry+"/revisions?page[after]=nonsense", "", http.StatusBadRequest)
 	p.expect(p.admin, http.MethodPut, newsPath+"/unknown/autosave", `{"data": {}}`, http.StatusNotFound)
 	p.expect(p.admin, http.MethodPut, entry+"/autosave", `{"data": [1]}`, http.StatusUnprocessableEntity)
 	for _, path := range []string{"/revisions", "/revisions/1", "/revisions/1/diff"} {
