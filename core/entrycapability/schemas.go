@@ -18,7 +18,7 @@ const (
 	createInput = `{"type":"object","additionalProperties":false,"required":["slug","data"],"properties":{
 		"slug":{"type":"string","minLength":1,"maxLength":200,"description":"Lowercase slug, unique per collection and locale."},
 		"locale":{"type":"string","maxLength":35,"description":"BCP 47 tag. Default: en."},
-		"data":{"type":"object","description":"The fields of the entry, matching the collection's JSON Schema."}}}`
+		"data":{"type":"object","description":"The fields of the entry, matching the collection's JSON Schema. Its seo property holds what search engines and shared links show."}}}`
 
 	updateInput = `{"type":"object","additionalProperties":false,"required":["id","updatedAt","data"],"properties":{
 		"id":{"type":"string","minLength":1,"maxLength":64,"description":"Entry ID."},

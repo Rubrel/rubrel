@@ -99,6 +99,9 @@ func (l Limits) sniff(r io.Reader) (probe, error) {
 	if !strings.HasPrefix(p.mimeType, "image/") {
 		return p, nil
 	}
+	if animatedWebP(head) {
+		return probe{}, fmt.Errorf("%w: animated WebP", ErrUnsupportedType)
+	}
 	cfg, _, err := image.DecodeConfig(io.MultiReader(bytes.NewReader(head), r))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
 		return probe{}, fmt.Errorf("%w: unreadable %s header", ErrInvalid, p.mimeType)
@@ -113,6 +116,12 @@ func (l Limits) sniff(r io.Reader) (probe, error) {
 		p.width, p.height = p.height, p.width
 	}
 	return p, nil
+}
+
+// animatedWebP reports whether the head announces an animation (the flag of the VP8X chunk), which
+// the built-in renderer cannot decode.
+func animatedWebP(head []byte) bool {
+	return len(head) > 20 && string(head[8:16]) == "WEBPVP8X" && head[20]&0x02 != 0
 }
 
 // jpegOrientation returns the EXIF orientation (1 to 8) of a JPEG from its first bytes, 1 when it

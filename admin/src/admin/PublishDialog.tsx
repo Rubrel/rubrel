@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EntrySession } from "./entry-session";
 import { History } from "./History";
 import { StatusBadge } from "./StatusBadge";
 import { Problems, TextField } from "./ui";
 import { w, type WorkflowKey } from "./workflow-messages";
 import "./workflow.css";
+
+const AltWarning = lazy(() => import("./AltWarning"));
 
 // Spec: F-EDIT-03, ADR-0044: what a person may do with an entry from where it stands. The server checks
 // every action again, with the revision on screen.
@@ -103,6 +105,9 @@ export default function PublishDialog({ session, canPublish, onClose, onReload }
         </button>
       </div>
       <Standing session={session} />
+      <Suspense>
+        <AltWarning data={session.autosave.value().data} />
+      </Suspense>
       <div className="admin-workflow-actions">
         {actionsFor(entry, canPublish).map((action) => (
           <button
