@@ -1,3 +1,4 @@
+import { Schema } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import { duplicateTransaction, insertTransaction, removeTransaction, withoutIds } from "./block-edit";
@@ -43,6 +44,22 @@ describe("duplicate", () => {
     const copy = withoutIds(docOf(node("blockquote", [p("Q")])).child(0));
     expect(ids(copy)).toEqual([null]);
     expect(copy.attrs.id).toBeNull();
+  });
+
+  it("never keeps the HTML anchor, which must stay unique on the page", () => {
+    const schema = new Schema({
+      nodes: {
+        doc: { content: "block+" },
+        text: { group: "inline" },
+        block: {
+          group: "block",
+          attrs: { id: { default: null }, anchor: { default: null } },
+          content: "inline*",
+        },
+      },
+    });
+    const copy = withoutIds(schema.nodeFromJSON({ type: "block", attrs: { id: "x", anchor: "intro" } }));
+    expect(copy.attrs).toEqual({ id: null, anchor: null });
   });
 });
 

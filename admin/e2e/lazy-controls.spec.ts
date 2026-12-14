@@ -44,3 +44,60 @@ test("text controls and the link field are there at the first selection, focus a
   );
   await expect(editor(page)).toHaveText("Lazy words");
 });
+
+// Markdown (the marked parser and the serializer) is a lazy chunk too: copying whole blocks puts
+// Markdown on the clipboard once it is there, and a paste before it waits for it.
+test("the Markdown chunk loads while the editor is idle; copied blocks are Markdown text", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/?demo=empty");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((entry) => /\/assets\/markdown-[^/]+\.js$/.test(entry.name)),
+      ),
+    )
+    .toBe(true);
+  await editor(page).click();
+  await page.keyboard.type("## Title");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Some ");
+  await page.keyboard.press("ControlOrMeta+b");
+  await page.keyboard.type("bold");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("## Title\n\nSome **bold**");
+});
+
+// Spec: ADR-0042, milestone 1 of docs/specs/Block-styles.md: the inspector is a lazy chunk fetched
+// with the editor, and nothing changes for editors.
+test("the inspector comes in its own chunk and edits the selected block as before", async ({ page }) => {
+  await page.goto("/?demo=empty");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((entry) => /\/assets\/Inspector-[^/]+\.js$/.test(entry.name)),
+      ),
+    )
+    .toBe(true);
+  await editor(page).click();
+  await page.keyboard.type("/hero");
+  await page.keyboard.press("Enter");
+  const hero = editor(page).locator('[data-block="hero"]');
+  await hero.click();
+  const inspector = page.getByRole("complementary", { name: "Hero settings" });
+  await expect(inspector.getByLabel("Headline")).toBeVisible();
+  // The hero supports styles: the Settings and Styles tabs show, and the Styles chunk arrives.
+  await expect(inspector.getByRole("tablist", { name: "Inspector sections" })).toBeVisible();
+  await inspector.getByRole("tab", { name: "Styles" }).click();
+  await expect(inspector.getByRole("region", { name: "Dimensions" })).toBeVisible();
+});

@@ -6,7 +6,7 @@
   "content": [
     {
       "type": "section",
-      "attrs": { "background": "cinnabar-soft", "width": "wide" },
+      "attrs": { "align": "wide", "style": { "color": { "background": "cinnabar-soft" } } },
       "content": [
         { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Ready to start?" }] },
         {

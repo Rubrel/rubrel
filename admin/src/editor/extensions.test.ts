@@ -27,7 +27,7 @@ describe("registered blocks", () => {
     const node = schema.nodes.hero;
     expect(node?.isAtom).toBe(true);
     expect(Object.keys(node?.spec.attrs ?? {})).toEqual(
-      expect.arrayContaining(["headline", "intro", "ctaLabel", "ctaUrl", "tone", "fullWidth"]),
+      expect.arrayContaining(["headline", "intro", "ctaLabel", "ctaUrl", "fullWidth"]),
     );
   });
 

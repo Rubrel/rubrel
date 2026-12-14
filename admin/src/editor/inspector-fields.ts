@@ -16,7 +16,7 @@ export type Field = {
 };
 
 function controlFor(property: PropertySchema): Control {
-  if (property.enum) return "select";
+  if (property.enum || property["x-rubrel-token"]) return "select";
   if (property.type === "boolean") return "checkbox";
   if (property.type === "number" || property.type === "integer") return "number";
   if (property.format === "uri") return "url";

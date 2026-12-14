@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:theme-styles",
+  "title": "Theme style file (styles.json)",
+  "description": "Breakpoints, scales, palette, layout widths, block supports, defaults and block styles of a theme (ADR 0043). Cross-references (tokens used, increasing widths, renames) are checked in Go after this schema.",
+  "type": "object",
+  "required": ["version", "layout", "tokens"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "breakpoints": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name", "minWidth"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "title": { "$ref": "#/$defs/title" },
+          "minWidth": { "type": "string", "pattern": "^[0-9]{1,4}(\\.[0-9]{1,3})?(px|rem|em)$" }
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "required": ["content", "wide"],
+      "additionalProperties": false,
+      "properties": { "content": { "type": "string" }, "wide": { "type": "string" } }
+    },
+    "tokens": {
+      "type": "object",
+      "required": ["spacing", "color"],
+      "additionalProperties": false,
+      "properties": {
+        "spacing": { "$ref": "#/$defs/scale" },
+        "fontSize": { "$ref": "#/$defs/scale" },
+        "lineHeight": { "$ref": "#/$defs/scale" },
+        "fontFamily": { "$ref": "#/$defs/scale" },
+        "color": { "$ref": "#/$defs/scale" },
+        "radius": { "$ref": "#/$defs/scale" },
+        "borderWidth": { "$ref": "#/$defs/scale" },
+        "shadow": { "$ref": "#/$defs/scale" }
+      }
+    },
+    "custom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spacing": { "type": "boolean" },
+        "dimensions": { "type": "boolean" },
+        "typography": { "type": "boolean" },
+        "color": { "type": "boolean" },
+        "border": { "type": "boolean" },
+        "maxLength": { "type": "string" }
+      }
+    },
+    "responsive": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["spacing", "dimensions", "typography.fontSize"] }
+    },
+    "panels": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+    },
+    "blocks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "supports": { "type": "object" },
+          "style": { "type": "object" },
+          "styles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "title"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "$ref": "#/$defs/name" },
+                "title": { "$ref": "#/$defs/title" },
+                "default": { "type": "boolean" },
+                "style": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "renamed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "breakpoints": { "$ref": "#/$defs/renames" },
+        "tokens": { "$ref": "#/$defs/renames" }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "scale": {
+      "type": "object",
+      "maxProperties": 24,
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "minLength": 1, "maxLength": 200 },
+          {
+            "type": "object",
+            "required": ["value"],
+            "additionalProperties": false,
+            "properties": {
+              "value": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "title": { "$ref": "#/$defs/title" }
+            }
+          }
+        ]
+      }
+    },
+    "renames": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/name" }
+    }
+  }
+}

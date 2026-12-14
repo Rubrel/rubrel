@@ -2,6 +2,7 @@ import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { plural, t } from "../i18n";
 import { isSilent, withoutSilentBlocks } from "./block-markdown";
+import { MARKDOWN } from "./markdown-module";
 import { locateBlock } from "./move-block";
 import type { BlockAction, BlockActionContext } from "./block-actions";
 import { removeTransaction } from "./block-edit";
@@ -40,14 +41,26 @@ export function blockSpan(
 }
 
 // What the clipboard gets for the blocks between two positions: HTML that ProseMirror pastes back
-// as the same blocks, and Markdown (blocks without text left out, as in the export).
+// as the same blocks, and Markdown (blocks without text left out, as in the export). The Markdown
+// serializer is a lazy chunk preloaded when the editor is idle; until it is there, the plain text.
 export function blocksForClipboard(editor: Editor, registry: BlockRegistry, from: number, to: number) {
+  const parts = clipboardParts(editor, registry, from, to);
+  return { html: parts.html, text: parts.markdown() || parts.text };
+}
+
+// The HTML and plain text now, the Markdown when asked: a cut removes the blocks before the
+// Markdown chunk may have arrived.
+function clipboardParts(editor: Editor, registry: BlockRegistry, from: number, to: number) {
   const slice = editor.state.doc.slice(from, to);
   const { dom, text } = editor.view.serializeForClipboard(slice);
   const doc = { type: "doc", content: slice.content.toJSON() as JSONContent[] } as BlockDocument;
   const silent = (type: string) => isSilent(registry.get(type));
-  const markdown = editor.markdown?.serialize(withoutSilentBlocks(doc, silent) as JSONContent).trim();
-  return { html: dom.innerHTML, text: markdown || text };
+  const markdown = () =>
+    MARKDOWN.get()
+      ?.markdownOf(editor)
+      .serialize(withoutSilentBlocks(doc, silent) as JSONContent)
+      .trim() ?? "";
+  return { html: dom.innerHTML, text, markdown };
 }
 
 // The editor's status line (BlockEditor) listens to this event on the editor's element.
@@ -57,13 +70,22 @@ export function announce(editor: Editor, message: string) {
   editor.view.dom.dispatchEvent(new CustomEvent(STATUS_EVENT, { detail: message }));
 }
 
-// Puts blocks on the system clipboard from a menu (no clipboard event to fill): the async API.
+// Puts blocks on the system clipboard from a menu (no clipboard event to fill): the async API. Its
+// items may be promises, so the plain text can wait for the Markdown chunk while the write itself
+// stays in the user's gesture.
 function writeBlocks(editor: Editor, registry: BlockRegistry, blocks: SelectedBlocks) {
-  const { html, text } = blocksForClipboard(editor, registry, blocks.from, blocks.to);
+  const parts = clipboardParts(editor, registry, blocks.from, blocks.to);
+  const text = MARKDOWN.load().then(
+    () => parts.markdown() || parts.text,
+    () => parts.text,
+  );
   const blob = (type: string, data: string) => new Blob([data], { type });
   void navigator.clipboard
     ?.write([
-      new ClipboardItem({ "text/html": blob("text/html", html), "text/plain": blob("text/plain", text) }),
+      new ClipboardItem({
+        "text/html": blob("text/html", parts.html),
+        "text/plain": text.then((plain) => blob("text/plain", plain)),
+      }),
     ])
     .catch(() => undefined);
 }

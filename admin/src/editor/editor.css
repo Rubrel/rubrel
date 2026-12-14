@@ -1,11 +1,21 @@
+/* The cascade layers of the theme's stylesheet (ADR 0042), declared first so their order holds
+   whichever stylesheet the page loads first. The frame's own margin and padding sit in the lowest, so
+   a block's spacing presets win; unlayered rules would beat every layer. */
+@layer rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+
 /* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
    large documents stay fast (ADR 0037). Theme tokens only. */
 .rubrel-editor .rubrel-block {
   position: relative;
-  margin-block: var(--space-2);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
+}
+
+@layer rubrel.theme {
+  .rubrel-editor .rubrel-block {
+    margin-block: var(--space-2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+  }
 }
 
 .rubrel-editor .rubrel-block::before {
@@ -28,17 +38,10 @@
 /* Columns: a column with a width takes that share of the row (gaps included, so the shares of a
    full layout add up exactly); auto columns split what is left. */
 .rubrel-editor .rubrel-block-columns {
-  --columns-gap: var(--space-4);
+  /* The gap is the block gap preset (--rubrel-block-gap, set with its class) or this default. */
+  --columns-gap: var(--rubrel-block-gap, var(--space-4));
   display: flex;
   gap: var(--columns-gap);
-}
-
-.rubrel-editor .rubrel-block-columns[data-gap="small"] {
-  --columns-gap: var(--space-2);
-}
-
-.rubrel-editor .rubrel-block-columns[data-gap="large"] {
-  --columns-gap: var(--space-6);
 }
 
 .rubrel-editor .rubrel-block-column {
@@ -69,15 +72,6 @@
 
 .rubrel-editor .rubrel-block-column[data-width="3/4"] {
   --share: 0.75;
-}
-
-.rubrel-editor .rubrel-block-section[data-background="ink"] {
-  background: var(--foreground);
-  color: var(--background);
-}
-
-.rubrel-editor .rubrel-block-section[data-background="cinnabar-soft"] {
-  background: var(--accent);
 }
 
 .rubrel-editor .rubrel-block-hero {
@@ -335,7 +329,8 @@ textarea.rubrel-input {
 
 .rubrel-page {
   position: relative;
-  max-inline-size: 42rem;
+  /* The breakpoint switcher sets --rubrel-page-width (the breakpoint's minimum width). */
+  max-inline-size: min(100%, var(--rubrel-page-width, 42rem));
   margin-inline: auto;
 }
 
@@ -364,6 +359,9 @@ textarea.rubrel-input {
 .rubrel-block-toolbar {
   visibility: hidden;
   inline-size: max-content;
+  /* On a phone the tools take a second row rather than leave the screen. */
+  flex-wrap: wrap;
+  max-inline-size: calc(100vw - var(--space-8));
 }
 
 .rubrel-add-below {
@@ -457,27 +455,30 @@ textarea.rubrel-input {
   outline: 2px solid var(--ring);
 }
 
-/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. */
-.rubrel-editor h1 {
-  font-size: var(--text-title-1);
-  line-height: var(--text-title-1--line-height);
-  font-family: var(--font-display);
-}
+/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. In
+   the lowest layer, so a paragraph's or a heading's own styles (presets) win. */
+@layer rubrel.theme {
+  .rubrel-editor h1 {
+    font-size: var(--text-title-1);
+    line-height: var(--text-title-1--line-height);
+    font-family: var(--font-display);
+  }
 
-.rubrel-editor h2 {
-  font-size: var(--text-title-2);
-  line-height: var(--text-title-2--line-height);
-  font-family: var(--font-display);
-}
+  .rubrel-editor h2 {
+    font-size: var(--text-title-2);
+    line-height: var(--text-title-2--line-height);
+    font-family: var(--font-display);
+  }
 
-.rubrel-editor h3 {
-  font-size: var(--text-heading);
-  line-height: var(--text-heading--line-height);
-  font-weight: 600;
-}
+  .rubrel-editor h3 {
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: 600;
+  }
 
-.rubrel-editor :is(p, h1, h2, h3, ul, ol, blockquote, pre) + :is(p, h1, h2, h3, ul, ol, blockquote, pre) {
-  margin-block-start: var(--space-2);
+  .rubrel-editor :is(p, h1, h2, h3, ul, ol, blockquote, pre) + :is(p, h1, h2, h3, ul, ol, blockquote, pre) {
+    margin-block-start: var(--space-2);
+  }
 }
 
 .rubrel-editor ul {
@@ -577,30 +578,22 @@ textarea.rubrel-input {
 }
 
 /* A button looks like a button; its label is typed in it. */
-.rubrel-editor .rubrel-block-button {
-  margin: 0;
-  min-inline-size: var(--space-9);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-4);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 500;
+/* The button's own look sits in the lowest layer, so its block styles and presets win. */
+@layer rubrel.theme {
+  .rubrel-editor .rubrel-block-button {
+    margin: 0;
+    min-inline-size: var(--space-9);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 500;
+  }
 }
 
 .rubrel-editor .rubrel-block-button::before {
   content: none;
-}
-
-.rubrel-editor .rubrel-block-button[data-variant="secondary"] {
-  border-color: var(--secondary);
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-}
-
-.rubrel-editor .rubrel-block-button[data-variant="outline"] {
-  background: transparent;
-  color: var(--foreground);
 }
 
 /* Details: always open while editing; the summary is shown above the content. */
@@ -714,6 +707,7 @@ textarea.rubrel-input {
 
 .rubrel-tree-row:hover .rubrel-tree-options,
 .rubrel-tree-row:focus-visible .rubrel-tree-options,
+.rubrel-tree-row:focus-within .rubrel-tree-options,
 .rubrel-tree-row[aria-selected="true"] .rubrel-tree-options {
   visibility: visible;
 }
@@ -912,5 +906,101 @@ textarea.rubrel-input {
   .rubrel-side-panel,
   .rubrel-inspector {
     inline-size: 100%;
+  }
+}
+
+/* The breakpoint switcher: stays at the top of the Styles tab while the panels scroll. */
+.rubrel-breakpoints {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-1);
+  background: var(--background);
+  padding-block: var(--space-2);
+}
+
+.rubrel-breakpoints .rubrel-choice {
+  flex: 1;
+}
+
+/* The Colour panel: a swatch per palette entry, a ring on the chosen one, and the contrast warning. */
+.rubrel-swatch {
+  display: inline-flex;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 2px;
+}
+
+.rubrel-swatch[aria-checked="true"] {
+  border-color: var(--foreground);
+}
+
+.rubrel-swatch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-swatch > span {
+  display: block;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.rubrel-warning {
+  color: var(--destructive);
+  font-size: var(--text-sm);
+}
+
+/* The Styles panel: a grid of block styles, each a thumbnail drawn by the theme's stylesheet. */
+.rubrel-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-2);
+}
+
+.rubrel-variant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: var(--space-1);
+  text-align: center;
+}
+
+.rubrel-variant[aria-checked="true"] {
+  border-color: var(--foreground);
+}
+
+.rubrel-variant:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.rubrel-variant-thumb {
+  display: block;
+  min-block-size: 2.5rem;
+  margin: 0;
+  border: 1px solid var(--border);
+  padding: var(--space-2);
+  pointer-events: none;
+}
+
+/* Floating surfaces (floating.ts) are popovers: the browser's own centring and frame are undone in a
+   layer under the utilities, which give each surface its look. */
+@layer base {
+  .rubrel-floating {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
   }
 }

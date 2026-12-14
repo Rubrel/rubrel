@@ -19,5 +19,8 @@
     }
   },
   "additionalProperties": false,
-  "x-rubrel": { "name": "buttons", "category": "layout", "content": { "only": ["button"], "min": 1 } }
+  "x-rubrel": {
+    "name": "buttons", "category": "layout", "content": { "only": ["button"], "min": 1 },
+    "supports": { "spacing": { "margin": true, "blockGap": true } }
+  }
 }

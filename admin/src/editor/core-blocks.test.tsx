@@ -49,7 +49,7 @@ describe("core block registry", () => {
       { type: "tableRow", content: [{ type: "tableCell" }, { type: "tableCell" }] },
     ]);
     expect(newBlock(registry, buttonsSchema).content).toEqual([
-      { type: "button", attrs: { url: "", variant: "primary", newTab: false } },
+      { type: "button", attrs: { url: "", newTab: false } },
     ]);
     expect(newBlock(registry, details).content).toEqual([{ type: "paragraph" }]);
   });

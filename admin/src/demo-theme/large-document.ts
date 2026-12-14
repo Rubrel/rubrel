@@ -19,7 +19,7 @@ export function largeDocument(sections = 20): BlockDocument {
             { type: "column", content: [p(`Right column ${i}`)] },
           ],
         },
-        { type: "hero", attrs: { headline: `Hero ${i}`, tone: "paper" } },
+        { type: "hero", attrs: { headline: `Hero ${i}` } },
         // Lot E blocks: a table and buttons, whose text is edited in place.
         {
           type: "table",

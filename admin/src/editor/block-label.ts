@@ -11,8 +11,10 @@ const CORE_LABELS: Record<string, MessageKey> = {
   horizontalRule: "editor.block.horizontalRule",
 };
 
-// Name of a block type as shown to editors: the schema title for registered blocks.
-export function blockLabel(type: string, registry: BlockRegistry): string {
+// Name of a block type as shown to editors: the schema title for registered blocks. `styled` adds the
+// list view's mark for a block with styles of its own (ADR 0042).
+export function blockLabel(type: string, registry: BlockRegistry, styled = false): string {
   const key = CORE_LABELS[type];
-  return registry.get(type)?.title ?? (key ? t(key) : type);
+  const label = registry.get(type)?.title ?? (key ? t(key) : type);
+  return styled ? `${label} · ${t("editor.listView.styled")}` : label;
 }

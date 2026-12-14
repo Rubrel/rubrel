@@ -23,6 +23,13 @@ describe("lazyModule", () => {
     expect(importer).toHaveBeenCalledTimes(2);
   });
 
+  it("gives the module outside React once loaded, and nothing before", async () => {
+    const module = lazyModule(async () => ({ value: 3 }));
+    expect(module.get()).toBeUndefined();
+    await module.load();
+    expect(module.get()).toEqual({ value: 3 });
+  });
+
   it("preloads when idle, and not after being cancelled", async () => {
     vi.useFakeTimers();
     const importer = vi.fn(async () => ({}));

@@ -26,6 +26,20 @@ is an error, never silently ignored.
   not blocks: no id, no inspector, no rail. A table block may declare a boolean `headerRow` prop:
   the first row then renders as `<thead>` with `<th scope="col">`.
 
+`x-rubrel.supports` lists the style features a block takes (ADR 0042): `spacing`, `dimensions`,
+`typography`, `textAlign`, `color`, `border`, `shadow`, `align`, `anchor` and `className`. A key is
+`true`, `false`, a list of its sub-keys (`"margin": ["top", "bottom"]`) or an object of them. Every
+block takes additional CSS classes unless it says `"className": false`; every other feature is off
+unless declared. Go reads it in `core/styles` (an unknown feature is an error) and a theme's
+`styles.json` may only narrow it. The editor reads it from milestone 3 of `docs/specs/Block-styles.md`.
+
+`x-rubrel-token` on a string prop takes its choices from a scale of the theme's `styles.json` (`spacing`,
+`color`, `fontSize`…) instead of an `enum`: the inspector lists the scale's tokens, so the scale has one
+source (the spacer's `height` is a step of the spacing scale). A `default` must be a token of the scale.
+The ad hoc style props of the first layout blocks moved to supports (`group.padding` and
+`columns.gap` to `spacing`, `section.background` to `color`, `section.width` to `align`,
+`section.anchor` to `anchor`): they are not in production, so no data migration was needed.
+
 `x-rubrel-markdown` gives a prop a role in the block's Markdown export; unmarked props are not
 exported, and a leaf block with no marked prop is left out of the Markdown entirely (spacer):
 

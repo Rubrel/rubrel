@@ -78,7 +78,10 @@ export function Button({ node, children }: MappingProps) {
   const href = safeUrl(node.attrs.url);
   const newTab = href !== null && node.attrs.newTab === true;
   return (
-    <div {...blockAttributes(node)} data-variant={String(node.attrs.variant ?? "primary")}>
+    <div
+      {...blockAttributes(node)}
+      data-variant={typeof node.attrs.variant === "string" ? node.attrs.variant : undefined}
+    >
       {href ? (
         <a
           href={href}

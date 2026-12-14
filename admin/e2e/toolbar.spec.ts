@@ -118,8 +118,12 @@ test("a column is selected by clicking its frame, the path or the parent button"
 
   await path(page).getByRole("button", { name: "Select Columns" }).click();
   await expect(rail(page)).toHaveAccessibleName("Columns block tools");
-  await settings(page, "Columns").getByLabel("Gap").selectOption("large");
-  await expect(editor(page).locator('[data-block="columns"]')).toHaveAttribute("data-gap", "large");
+  const columns = settings(page, "Columns");
+  await columns.getByRole("tab", { name: "Styles" }).click();
+  await columns.getByRole("button", { name: "Dimensions options" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Block gap" }).click();
+  await columns.getByRole("slider", { name: "Block gap" }).fill("5");
+  await expect(editor(page).locator('[data-block="columns"]')).toHaveClass(/rubrel-gap-space-/);
 
   await editor(page).locator("p", { hasText: "In a column" }).click();
   await page.getByRole("button", { name: "Select parent block: Column" }).click();

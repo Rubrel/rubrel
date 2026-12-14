@@ -11,7 +11,7 @@ describe("slash menu items", () => {
 
   it("lists core blocks then registered blocks", () => {
     expect(items.map((item) => item.id)).toEqual(expect.arrayContaining(["heading2", "bulletList", "hero"]));
-    expect(items.at(-1)?.content).toMatchObject({ type: "hero", attrs: { tone: "paper", fullWidth: false } });
+    expect(items.at(-1)?.content).toMatchObject({ type: "hero", attrs: { fullWidth: false } });
   });
 
   it("filters by title, case-insensitively", () => {

@@ -14,5 +14,8 @@
     }
   },
   "additionalProperties": false,
-  "x-rubrel": { "name": "column", "category": "layout", "content": "blocks", "parent": "columns", "hidden": true }
+  "x-rubrel": {
+    "name": "column", "category": "layout", "content": "blocks", "parent": "columns", "hidden": true,
+    "supports": { "spacing": { "padding": true }, "color": { "text": true, "background": true }, "border": true }
+  }
 }

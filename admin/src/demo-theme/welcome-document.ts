@@ -41,7 +41,7 @@ export function welcomeDocument(): BlockDocument {
         bold("block"),
         ": this paragraph, the heading above, the columns and the table below. Click any of them and its toolbar appears just above it; its settings open on the right.",
       ),
-      { type: "hero", attrs: { headline: "Write once, publish everywhere", tone: "paper" } },
+      { type: "hero", attrs: { headline: "Write once, publish everywhere" } },
       h(2, "Blocks you already know"),
       p(
         "Text blocks keep the shortcuts you are used to: type ",
@@ -97,10 +97,17 @@ export function welcomeDocument(): BlockDocument {
       },
       {
         type: "group",
-        attrs: { padding: "large" },
+        // Spacing from the theme's scale, picked in the Styles tab (ADR 0042).
+        attrs: {
+          style: {
+            spacing: { padding: { top: "space-6", right: "space-6", bottom: "space-6", left: "space-6" } },
+          },
+        },
         content: [
           h(3, "Groups and sections"),
-          p("Wrap blocks in a group to give them a shared background or spacing, then move them together."),
+          p(
+            "Wrap blocks in a group to give them shared spacing, then move them together. Open the Styles tab of its settings.",
+          ),
         ],
       },
       h(2, "Structured content"),

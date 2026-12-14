@@ -43,6 +43,8 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0035 | [Product name: Rubrel](0035-product-name-rubrel.md) | Accepted |
 | 0036 | [English as the repository language](0036-english-as-the-repository-language.md) | Accepted |
 | 0037 | [One block editor for all content](0037-one-block-editor-for-all-content.md) | Accepted |
+| 0042 | [Block styles: supports, theme presets, guarded custom values, responsive values](0042-block-styles-presets-custom-values-responsive.md) | Proposed |
+| 0043 | [Theme style configuration file and breakpoints](0043-theme-style-configuration-and-breakpoints.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

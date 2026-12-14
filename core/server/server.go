@@ -17,6 +17,7 @@ import (
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/styles"
 )
 
 // Config is what the server needs.
@@ -26,13 +27,15 @@ type Config struct {
 	Authenticate func(http.Handler) http.Handler
 	// Authorizer checks the actor's permissions; nil denies every request (ADR 0013).
 	Authorizer capability.Authorizer
+	// Styles is the theme's style configuration; when set, writes are checked against it (ADR 0042).
+	Styles *styles.Config
 }
 
 // Handler returns the HTTP handler of the whole server. Every request gets, in order: a request ID,
 // panic recovery, security and cache headers, then authentication, then its route.
 func Handler(cfg Config) http.Handler {
 	mux := http.NewServeMux()
-	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer))
+	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, api.WithStyles(cfg.Styles)))
 	routes := problemsForUnknownRoutes(mux)
 	if cfg.Authenticate != nil {
 		routes = cfg.Authenticate(routes)

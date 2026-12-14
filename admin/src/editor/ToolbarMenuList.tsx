@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { ariaShortcut, formatShortcut } from "./block-actions";
+import { boxOf, useFloating } from "./floating";
 import { itemFor } from "./roving";
 import type { ToolbarMenuItem } from "./ToolbarMenu";
 
@@ -19,6 +20,7 @@ export function ToolbarMenuList(props: {
 }) {
   const { button, close } = props;
   const menu = useRef<HTMLDivElement>(null);
+  useFloating(menu, () => boxOf(button.current));
 
   useEffect(() => {
     const items = [...(menu.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
@@ -58,7 +60,7 @@ export function ToolbarMenuList(props: {
       id={`${props.id}-menu`}
       role="menu"
       aria-label={props.label}
-      className="absolute top-full left-0 z-50 mt-1 flex min-w-44 flex-col gap-0.5 rounded-sm border border-border bg-card p-1 shadow-md"
+      className="flex min-w-44 flex-col gap-0.5 rounded-sm border border-border bg-card p-1 shadow-md"
       onKeyDown={onMenuKey}
     >
       {props.items.length === 0 && (
@@ -75,9 +77,9 @@ export function ToolbarMenuList(props: {
         <button
           key={item.id}
           type="button"
-          role={role}
+          role={item.action ? "menuitem" : role}
           tabIndex={-1}
-          aria-checked={item.checked === true}
+          aria-checked={item.action ? undefined : item.checked === true}
           aria-keyshortcuts={item.shortcut ? ariaShortcut(item.shortcut) : undefined}
           className={itemClass}
           onMouseDown={(event) => event.preventDefault()}

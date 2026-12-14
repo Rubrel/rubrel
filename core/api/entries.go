@@ -144,6 +144,9 @@ func (h *Handlers) CreateEntry(ctx context.Context, in *CreateEntryInput) (*Entr
 	if err := h.authorize(ctx, entriesPermission(in.Collection, capability.Create)); err != nil {
 		return nil, err
 	}
+	if err := h.checkStyles(ctx, nil, in.Body.Data); err != nil {
+		return nil, err
+	}
 	e, err := h.content.CreateEntry(ctx, content.Entry{Collection: in.Collection, Slug: in.Body.Slug, Locale: in.Body.Locale, Data: in.Body.Data})
 	if err != nil {
 		return nil, Problem(ctx, err)
@@ -160,6 +163,16 @@ type UpdateEntryInput struct {
 // UpdateEntry replaces an entry's data, validated against the collection's current schema.
 func (h *Handlers) UpdateEntry(ctx context.Context, in *UpdateEntryInput) (*EntryOutput, error) {
 	if err := h.authorize(ctx, entriesPermission(in.Collection, capability.Update)); err != nil {
+		return nil, err
+	}
+	var stored content.Entry
+	if h.styles != nil {
+		var err error
+		if stored, err = h.content.Entry(ctx, in.Collection, in.ID); err != nil {
+			return nil, Problem(ctx, err)
+		}
+	}
+	if err := h.checkStyles(ctx, stored.Data, in.Body.Data); err != nil {
 		return nil, err
 	}
 	e, err := h.content.UpdateEntry(ctx, content.Entry{Collection: in.Collection, ID: in.ID, Slug: in.Body.Slug, Locale: in.Body.Locale, Data: in.Body.Data})

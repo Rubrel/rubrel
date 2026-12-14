@@ -17,11 +17,16 @@ import { selectBlocks } from "./block-range";
 const ID = "id";
 
 // A copy of a block whose identified nodes have no id: the unique-id extension gives them new ones.
-// Clearing them here matters: it only renews an id that is duplicated within the changed range.
+// Clearing them here matters: it only renews an id that is duplicated within the changed range. The
+// HTML anchor is cleared too: it must stay unique on the page, so a copy never keeps it.
 export function withoutIds(node: PMNode): PMNode {
   const content: PMNode[] = [];
   node.content.forEach((child) => content.push(child.isText ? child : withoutIds(child)));
-  const attrs = ID in node.attrs ? { ...node.attrs, [ID]: null } : node.attrs;
+  const attrs = {
+    ...node.attrs,
+    ...(ID in node.attrs && { [ID]: null }),
+    ...("anchor" in node.attrs && { anchor: null }),
+  };
   return node.type.create(attrs, Fragment.from(content), node.marks);
 }
 

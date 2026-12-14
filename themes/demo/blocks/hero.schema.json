@@ -35,15 +35,6 @@
       "default": "",
       "x-rubrel-markdown": "linkUrl"
     },
-    "tone": {
-      "type": "string",
-      "title": "Tone",
-      "enum": [
-        "paper",
-        "ink"
-      ],
-      "default": "paper"
-    },
     "fullWidth": {
       "type": "boolean",
       "title": "Full width",
@@ -55,6 +46,22 @@
   ],
   "additionalProperties": false,
   "x-rubrel": {
+    "supports": {
+      "spacing": {
+        "margin": [
+          "top",
+          "bottom"
+        ]
+      },
+      "align": [
+        "wide",
+        "full"
+      ],
+      "color": {
+        "text": true,
+        "background": true
+      }
+    },
     "name": "hero",
     "category": "theme",
     "content": "none"

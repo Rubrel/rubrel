@@ -6,7 +6,7 @@ export function Hero({ attrs }: { attrs: Record<string, unknown> }) {
   return (
     <section
       className="hero"
-      data-tone={String(attrs.tone ?? "paper")}
+      data-variant={typeof attrs.variant === "string" ? attrs.variant : undefined}
       data-full-width={attrs.fullWidth === true}
     >
       <h2>{String(attrs.headline ?? "")}</h2>

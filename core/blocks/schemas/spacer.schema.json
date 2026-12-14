@@ -9,10 +9,13 @@
       "type": "string",
       "title": "Height",
       "description": "A step of the theme's spacing scale.",
-      "enum": ["space-4", "space-6", "space-7", "space-8", "space-9"],
+      "x-rubrel-token": "spacing",
       "default": "space-8"
     }
   },
   "additionalProperties": false,
-  "x-rubrel": { "name": "spacer", "category": "layout", "content": "none" }
+  "x-rubrel": {
+    "name": "spacer", "category": "layout", "content": "none",
+    "supports": { "spacing": { "margin": ["top", "bottom"] }, "align": ["wide", "full"] }
+  }
 }

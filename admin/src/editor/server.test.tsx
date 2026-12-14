@@ -17,7 +17,7 @@ const page: BlockDocument = {
     { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Earth houses" }] },
     {
       type: "section",
-      attrs: { background: "ink" },
+      attrs: { style: { color: { background: "ink" } } },
       content: [
         {
           type: "hero",
@@ -26,7 +26,7 @@ const page: BlockDocument = {
             intro: "Raw and local.",
             ctaLabel: "Visit",
             ctaUrl: "https://example.test/visit",
-            tone: "ink",
+            variant: "ink",
           },
         },
         {
@@ -49,7 +49,7 @@ describe("renderDocument", () => {
     expect(html).toMatch(/data-block="columns".*Left.*Right/s);
     // The front gets the widths chosen in the editor.
     expect(html).toMatch(/data-width="1\/3".*Left.*data-width="2\/3".*Right/s);
-    expect(html).toContain('<section class="hero" data-tone="ink"');
+    expect(html).toContain('<section class="hero" data-variant="ink"');
     expect(html).toContain('<a href="https://example.test/visit">Visit</a>');
   });
 
@@ -85,7 +85,7 @@ describe("toMarkdown", () => {
         content: [
           {
             type: "hero",
-            attrs: { headline: "Hi", ctaLabel: "Go", ctaUrl: "data:text/html,x", tone: "ink" },
+            attrs: { headline: "Hi", ctaLabel: "Go", ctaUrl: "data:text/html,x", variant: "ink" },
           },
         ],
       },

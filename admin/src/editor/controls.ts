@@ -1,5 +1,5 @@
-// Entry of the lazy controls chunk (controls-module.ts).
-export { SchemaForm } from "./InspectorForm";
+// Entry of the lazy controls chunk (controls-module.ts). The inspector's form is in the inspector's
+// own chunk (inspector-module.ts).
 export { LinkPopover, LinkPreview } from "./LinkPopover";
 export { TextControls } from "./TextControls";
 export { ToolbarMenuList } from "./ToolbarMenuList";

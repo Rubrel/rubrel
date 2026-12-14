@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { MarkdownManager } from "@tiptap/markdown";
+import { coreExtensions } from "./extensions";
+import { splitPatch } from "./native-styles";
+import { docOf, node, registry, schema } from "./test-state";
+
+// Spec: ADR-0042 (docs/specs/Block-styles.md sections 4 and 6): block styles on paragraphs and
+// headings.
+const style = {
+  color: { text: "ink" },
+  spacing: { padding: { top: "2rem", left: "space-4" } },
+};
+const attrs = { style, className: "lead", variant: "quiet", textAlign: "center" };
+const paragraph = () => ({ ...node("paragraph", [], attrs), content: [{ type: "text", text: "Words" }] });
+const heading = () => ({
+  ...node("heading", [], { ...attrs, level: 2, anchor: "intro" }),
+  content: [{ type: "text", text: "Title" }],
+});
+
+describe("block styles of text blocks", () => {
+  it("gives paragraphs and headings the attributes of what they support", () => {
+    const { paragraph: p, heading: h } = schema.nodes;
+    expect(Object.keys(p?.spec.attrs ?? {})).toEqual(
+      expect.arrayContaining(["style", "variant", "className", "textAlign"]),
+    );
+    expect(p?.spec.attrs).not.toHaveProperty("anchor");
+    expect(h?.spec.attrs).toHaveProperty("anchor");
+    expect(schema.nodes.bulletList?.spec.attrs).not.toHaveProperty("style");
+  });
+
+  it("splits without copying an anchor, or what its author may not add", () => {
+    const [added] = [docOf(heading()).child(0)];
+    expect(splitPatch(added, "heading", true)).toEqual({ anchor: null });
+    expect(splitPatch(added, "heading", false)).toEqual({
+      anchor: null,
+      className: null,
+      style: { color: { text: "ink" }, spacing: { padding: { left: "space-4" } } },
+    });
+  });
+
+  it("starts a block of another type bare", () => {
+    expect(splitPatch(docOf(paragraph()).child(0), "heading", true)).toEqual({
+      style: null,
+      variant: null,
+      className: null,
+      anchor: null,
+    });
+  });
+
+  it("leaves styles out of the Markdown export", () => {
+    const manager = new MarkdownManager({ extensions: coreExtensions(registry) });
+    const out = manager.serialize({ type: "doc", content: [heading(), paragraph()] });
+    expect(out.trim()).toBe("## Title\n\nWords");
+  });
+});

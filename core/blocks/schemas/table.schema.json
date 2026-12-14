@@ -21,5 +21,8 @@
     }
   },
   "additionalProperties": false,
-  "x-rubrel": { "name": "table", "category": "text", "content": "table" }
+  "x-rubrel": {
+    "name": "table", "category": "text", "content": "table",
+    "supports": { "spacing": { "margin": true, "padding": true }, "typography": { "fontSize": true }, "color": { "text": true, "background": true }, "border": true, "align": ["wide"], "anchor": true }
+  }
 }

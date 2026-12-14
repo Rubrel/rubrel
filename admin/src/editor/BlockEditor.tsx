@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { use, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { use, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -18,6 +18,8 @@ import { Appender } from "./BlockAppender";
 import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
 import { blockDragExtension } from "./drag-block";
+import { canvasStylesExtension, createStyleSource, type StyleSource } from "./canvas-styles";
+import { useThemeStyles } from "./use-theme-styles";
 import { CONTROLS } from "./controls-module";
 import "./editor.css";
 import { currentBlockExtension } from "./current-block";
@@ -27,8 +29,9 @@ import { Formatting } from "./formatting";
 import { SETTINGS_SHORTCUT } from "./editor-chords";
 import { keyboardParityExtension } from "./keyboard-parity";
 import { preloadWhenIdle } from "./lazy-module";
+import { MARKDOWN } from "./markdown-module";
 import { moveBlockExtension } from "./move-block";
-import { Inspector } from "./Inspector";
+import { INSPECTOR } from "./inspector-module";
 import { PANELS } from "./panels";
 import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
@@ -39,6 +42,7 @@ import type { BlockDocument, BlockEditorProps } from "./types";
 import { t } from "../i18n";
 import { EDIT_BLOCK_ACTIONS } from "./block-edit";
 import { GROUP_BLOCK_ACTIONS } from "./block-group";
+import { STYLE_BLOCK_ACTIONS } from "./style-actions";
 import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
 import { shortcutsHelpExtension } from "./shortcuts-help";
 import { ShortcutsHelp } from "./ShortcutsHelp";
@@ -49,6 +53,7 @@ const ACTIONS = [
   ...RANGE_BLOCK_ACTIONS,
   ...CLIPBOARD_BLOCK_ACTIONS,
   ...EDIT_BLOCK_ACTIONS,
+  ...STYLE_BLOCK_ACTIONS,
   ...GROUP_BLOCK_ACTIONS,
   ...TRANSFORM_BLOCK_ACTIONS,
 ];
@@ -62,6 +67,9 @@ const HISTORY: [string, (editor: Editor) => boolean][] = [
 // it (use() suspends under LazyBlockEditor's fallback), so the bar never pops in late. Should it
 // fail to load, the editor shows without it and the next render tries again.
 const topBarLoading = TOP_BAR.load().catch(() => undefined);
+// The inspector is open by default where it fits: its chunk is fetched with the top bar's, and its
+// frame holds the place until it arrives (a failed load is tried again at the next render).
+void INSPECTOR.load().catch(() => undefined);
 
 // A panel's header with its close button, from the top bar's chunk (none while it is missing).
 function panelHeader(
@@ -102,7 +110,16 @@ function rememberInspector(open: boolean) {
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
 // top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
 // its own.
-export default function BlockEditor({ value, onChange, label, registry, title, back }: BlockEditorProps) {
+export default function BlockEditor({
+  value,
+  onChange,
+  label,
+  registry,
+  title,
+  back,
+  loadStyles,
+  canManageStyles,
+}: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
   const [open, setOpen] = useState<string | null>(null);
@@ -111,6 +128,13 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
   // On small screens the inspector opens over the canvas (editor.css).
   const [settings, setSettings] = useState(inspectorStartsOpen);
   const inspectorId = useId();
+  // The theme's styles, once loaded: the canvas reads them from this holder (its decorations), the
+  // inspector from the state.
+  // A plain holder, not a ref: the extensions are built while rendering.
+  const [styleSource] = useState<StyleSource>(createStyleSource);
+  // The breakpoint the canvas shows: its width and the styles resolved for it.
+  const [breakpoint, setBreakpointState] = useState("base");
+  const pageRef = useRef<HTMLDivElement>(null);
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry),
@@ -124,10 +148,11 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
       keyboardParityExtension(registry),
       blockClipboardExtension(registry),
       blockDragExtension,
+      canvasStylesExtension(registry, styleSource),
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
     ],
-    [registry, store, actions],
+    [registry, store, actions, styleSource],
   );
   const editor = useEditor(
     {
@@ -149,9 +174,13 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
 
   const [menuRequest, setMenuRequest] = useBlockContextMenu(editor);
   const topBar = TOP_BAR.use() ?? use(topBarLoading);
+  const inspector = INSPECTOR.use();
 
-  // The controls that show after a selection load while editors read the page.
-  useEffect(() => (editor ? preloadWhenIdle(CONTROLS) : undefined), [editor]);
+  // The controls that show after a selection, and Markdown for copy and paste, load while editors
+  // read the page.
+  useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
+
+  const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
 
   const toggleSettings = () => {
     setSettings(!settings);
@@ -228,7 +257,7 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
         )}
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
         <div className="rubrel-canvas">
-          <div className="rubrel-page">
+          <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
             <EditorContent editor={editor} className="rubrel-editor-frame" />
             {editor && (
               <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />
@@ -237,16 +266,31 @@ export default function BlockEditor({ value, onChange, label, registry, title, b
             {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
-        {editor && settings && (
-          <Inspector
-            id={inspectorId}
-            editor={editor}
-            registry={registry}
-            header={(title, titleId) =>
-              panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
-            }
-          />
-        )}
+        {editor &&
+          settings &&
+          (inspector ? (
+            <inspector.Inspector
+              id={inspectorId}
+              editor={editor}
+              registry={registry}
+              styles={styles}
+              breakpoint={breakpoint}
+              onBreakpoint={setBreakpointState}
+              header={(title, titleId) =>
+                panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
+              }
+            />
+          ) : (
+            <aside id={inspectorId} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
+              {panelHeader(
+                topBar,
+                t("editor.inspector.title"),
+                t("editor.inspector.close"),
+                closeSettings,
+                "rubrel-inspector-title",
+              )}
+            </aside>
+          ))}
       </div>
       {/* The footer: the block path under the canvas, as Gutenberg's. */}
       {editor && <BlockPath editor={editor} registry={registry} />}

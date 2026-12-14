@@ -1,9 +1,9 @@
 import type { Extensions } from "@tiptap/core";
 import UniqueID from "@tiptap/extension-unique-id";
-import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import { SafeLink } from "./link";
 import { MarkdownPaste } from "./markdown-paste";
+import { NativeStyles } from "./native-styles";
 import { nodeFromBlock } from "./nodes";
 import { assertResolvable, type BlockRegistry } from "./registry";
 import { tableExtensions } from "./table";
@@ -30,10 +30,11 @@ export function coreExtensions(registry: BlockRegistry): Extensions {
   return [
     // The drop indicator uses the focus ring color, so drop targets are easy to see.
     StarterKit.configure({ link: false, dropcursor: { color: "var(--ring)", width: 2 } }),
-    Markdown,
     // Inline formatting (lot B): links held to safeUrl, text alignment as data-align.
     SafeLink,
     TextAlign,
+    // Block styles of paragraphs and headings (ADR 0042).
+    NativeStyles,
     ...blocks.map(nodeFromBlock),
     // Rows and cells of table blocks, and the keys of tables and button labels.
     ...tableExtensions,

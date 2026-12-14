@@ -6,7 +6,7 @@
   "content": [
     {
       "type": "columns",
-      "attrs": { "gap": "large" },
+      "attrs": { "style": { "spacing": { "blockGap": "space-6" } } },
       "content": [
         {
           "type": "column",

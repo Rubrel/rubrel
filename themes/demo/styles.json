@@ -1,0 +1,60 @@
+{
+  "$schema": "urn:rubrel:schema:theme-styles",
+  "version": 1,
+  "breakpoints": [
+    { "name": "md", "title": "Tablet", "minWidth": "48rem" },
+    { "name": "lg", "title": "Desktop", "minWidth": "64rem" }
+  ],
+  "layout": { "content": "42rem", "wide": "72rem" },
+  "tokens": {
+    "spacing": {
+      "space-2": "0.5rem",
+      "space-4": "1rem",
+      "space-6": "1.5rem",
+      "space-7": "2rem",
+      "space-8": "3rem",
+      "space-9": "4rem"
+    },
+    "fontSize": {
+      "sm": "0.875rem",
+      "md": "1rem",
+      "lg": "clamp(1.25rem, 1rem + 1vw, 1.5rem)",
+      "xl": "clamp(1.75rem, 1.25rem + 2vw, 2.5rem)"
+    },
+    "lineHeight": { "tight": "1.2", "normal": "1.5" },
+    "fontFamily": {
+      "display": "\"Bodoni Moda\", serif",
+      "text": "\"Schibsted Grotesk\", sans-serif"
+    },
+    "color": {
+      "paper": { "value": "#fbf8f1", "title": "Paper" },
+      "ink": { "value": "#1c1a17", "title": "Ink" },
+      "cinnabar": { "value": "#b8361a", "title": "Cinnabar" },
+      "cinnabar-soft": { "value": "#f6e4dd", "title": "Cinnabar, soft" }
+    },
+    "radius": { "sm": "2px", "md": "6px" },
+    "borderWidth": { "thin": "1px", "thick": "3px" },
+    "shadow": { "sm": "0 1px 2px #1c1a1726" }
+  },
+  "custom": { "dimensions": true, "maxLength": "120rem" },
+  "responsive": ["spacing", "dimensions", "typography.fontSize"],
+  "panels": { "spacing": ["padding"], "color": ["text", "background"] },
+  "blocks": {
+    "button": {
+      "supports": { "shadow": false },
+      "styles": [
+        { "name": "fill", "title": "Fill", "default": true },
+        { "name": "outline", "title": "Outline", "style": { "border": { "width": "thin", "style": "solid", "color": "ink" }, "color": { "text": "ink", "background": "paper" } } }
+      ]
+    },
+    "hero": {
+      "styles": [
+        { "name": "paper", "title": "Paper", "default": true },
+        { "name": "ink", "title": "Ink", "style": { "color": { "text": "paper", "background": "ink" } } }
+      ]
+    },
+    "section": {
+      "style": { "spacing": { "padding": { "top": { "base": "space-6", "lg": "space-9" }, "bottom": { "base": "space-6", "lg": "space-9" } } } }
+    }
+  }
+}

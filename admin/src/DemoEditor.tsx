@@ -10,6 +10,9 @@ import { t } from "./i18n";
 const registry = createBlockRegistry();
 registerDemoTheme(registry);
 
+// The theme's style file loads on demand, in a chunk of its own, once the editor is idle.
+const loadStyles = () => import("../../themes/demo/styles.json").then((module) => module.default);
+
 const initialDocument: BlockDocument = {
   type: "doc",
   content: [{ type: "paragraph" }],
@@ -25,6 +28,11 @@ const startDocument = (): BlockDocument => {
   return welcomeDocument();
 };
 
+// The demo has no accounts, so its author holds every permission; `?styles=editor` shows the editor
+// who does not hold styles.manage (the managing editor, the editor).
+const canManage = () =>
+  typeof window === "undefined" || new URLSearchParams(window.location.search).get("styles") !== "editor";
+
 export default function DemoEditor() {
   const [document, setDocument] = useState(startDocument);
   return (
@@ -34,6 +42,8 @@ export default function DemoEditor() {
       label={t("editor.label")}
       registry={registry}
       title={t("app.demoTitle")}
+      loadStyles={loadStyles}
+      canManageStyles={canManage()}
     />
   );
 }
