@@ -7,8 +7,8 @@ import (
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
-	"github.com/rubrel/rubrel/core/model"
 	"github.com/rubrel/rubrel/core/media"
+	"github.com/rubrel/rubrel/core/model"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
 )

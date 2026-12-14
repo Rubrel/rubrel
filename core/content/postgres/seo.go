@@ -124,16 +124,7 @@ func (s SEO) DeleteMove(ctx context.Context, id int64, ev audit.Event) error {
 }
 
 func (s SEO) remove(ctx context.Context, sql string, id int64, ev audit.Event) error {
-	err := s.inTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, sql, id)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			return pgx.ErrNoRows
-		}
-		return record(ctx, tx, ev)
-	})
+	err := s.removeAudited(ctx, ev, sql, id)
 	if errors.Is(err, content.ErrNotFound) {
 		return seo.ErrNotFound
 	}

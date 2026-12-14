@@ -154,14 +154,18 @@ type RedirectOutput struct {
 
 // CreateRedirect adds a redirect.
 func (h *Handlers) CreateRedirect(ctx context.Context, in *CreateRedirectInput) (*RedirectOutput, error) {
-	if err := h.seoAccess(ctx, manageSettings); err != nil {
+	added := seo.Redirect{From: in.Body.From, To: in.Body.To, Status: in.Body.Status}
+	err := h.seoAccess(ctx, manageSettings)
+	if err == nil {
+		var failed error
+		if added, failed = h.seo.AddRedirect(ctx, added); failed != nil {
+			err = seoProblem(ctx, failed)
+		}
+	}
+	if err != nil {
 		return nil, err
 	}
-	r, err := h.seo.AddRedirect(ctx, seo.Redirect{From: in.Body.From, To: in.Body.To, Status: in.Body.Status})
-	if err != nil {
-		return nil, seoProblem(ctx, err)
-	}
-	return &RedirectOutput{Body: redirectOf(r)}, nil
+	return &RedirectOutput{Body: redirectOf(added)}, nil
 }
 
 // RedirectPath names a redirect in the path.
