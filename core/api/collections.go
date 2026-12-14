@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/rubrel/rubrel/core/capability"
@@ -103,10 +104,12 @@ type ListCollectionsOutput struct {
 	}
 }
 
-// ListCollections lists every collection, by handle.
+// ListCollections lists the collections the caller may know of, by handle.
 func (h *Handlers) ListCollections(ctx context.Context, _ *ListCollectionsInput) (*ListCollectionsOutput, error) {
-	if err := h.authorize(ctx, readSchema); err != nil {
-		return nil, err
+	refused := h.authorize(ctx, readSchema)
+	// An anonymous request learns nothing, not even what exists.
+	if refused != nil && errors.Is(h.authz.Authorize(ctx, readSchema), ErrUnauthenticated) {
+		return nil, refused
 	}
 	all, err := h.content.Collections(ctx)
 	if err != nil {
@@ -115,17 +118,28 @@ func (h *Handlers) ListCollections(ctx context.Context, _ *ListCollectionsInput)
 	out := &ListCollectionsOutput{}
 	out.Body.Collections = make([]Collection, 0, len(all))
 	for _, c := range all {
-		out.Body.Collections = append(out.Body.Collections, collectionOf(c))
+		if refused == nil || h.worksOn(ctx, c.Handle) {
+			out.Body.Collections = append(out.Body.Collections, collectionOf(c))
+		}
+	}
+	if refused != nil && len(out.Body.Collections) == 0 {
+		return nil, refused
 	}
 	return out, nil
 }
 
 // GetCollection returns a collection with its current schema.
 func (h *Handlers) GetCollection(ctx context.Context, in *CollectionPath) (*CollectionOutput, error) {
-	if err := h.authorize(ctx, readSchema); err != nil {
+	if err := h.authorize(ctx, readSchema); err != nil && !h.worksOn(ctx, in.Collection) {
 		return nil, err
 	}
 	return h.collectionWithSchema(ctx, in.Collection)
+}
+
+// worksOn reports whether the caller reads the entries of a collection. Whoever does needs its name and
+// the fields they may see to edit them, without reading the schema at large (ADR 0013).
+func (h *Handlers) worksOn(ctx context.Context, handle string) bool {
+	return h.authz.Authorize(ctx, entriesPermission(handle, capability.Read)) == nil
 }
 
 func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*CollectionOutput, error) {

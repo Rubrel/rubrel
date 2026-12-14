@@ -223,3 +223,33 @@ func TestTheSessionNamesMediaPermissionsWithALibrary(t *testing.T) {
 		t.Fatalf("editor: %+v", view.Permissions)
 	}
 }
+
+// F-USR-01, ADR 0013: an editor has no schema.read, yet sees the collections they write in, with the
+// fields they may see and what they may do, and nothing of the schema's source.
+func TestAnEditorSeesTheCollectionsTheyWriteIn(t *testing.T) {
+	s := newAdminSite(t)
+	get := func(path, token string) (int, string) {
+		rec := s.do(call{method: http.MethodGet, path: path, headers: map[string]string{"Authorization": "Bearer " + token}})
+		return rec.Code, rec.Body.String()
+	}
+	if code, body := get("/collections", s.editor); code != http.StatusNotFound {
+		t.Fatalf("with no collection to write in = %d %s", code, body)
+	}
+	cookie, view := s.signIn(s.admin)
+	rec := s.do(call{method: http.MethodPost, path: "/collections", body: newCollection, cookie: cookie,
+		headers: map[string]string{"X-CSRF-Token": view.CSRF}})
+	if rec.Code >= 300 {
+		t.Fatalf("create = %d %s", rec.Code, rec.Body)
+	}
+	if code, body := get("/collections", s.editor); code != http.StatusOK || !strings.Contains(body, `"handle":"articles"`) {
+		t.Fatalf("list = %d %s", code, body)
+	}
+	code, body := get("/collections/articles", s.editor)
+	if code != http.StatusOK || !strings.Contains(body, `"can_create":true`) || strings.Contains(body, `"can_publish":true`) ||
+		strings.Contains(body, `"definition"`) {
+		t.Fatalf("get = %d %s", code, body)
+	}
+	if code, body := get("/collections/elsewhere", s.editor); code != http.StatusNotFound {
+		t.Fatalf("a collection they do not write in = %d %s", code, body)
+	}
+}
