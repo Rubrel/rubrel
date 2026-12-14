@@ -1,6 +1,5 @@
 import { Extension, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { Plugin, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { NATIVE_STYLED } from "./native-blocks";
 import { keepStyle, styleClipboard } from "./style-actions";
 import { styleAttributes } from "./style-attrs";
@@ -36,34 +35,6 @@ export function splitAttrs(carried: Record<string, unknown>): Record<string, unk
   if (styleClipboard.canManage || !NATIVE_STYLED.paragraph) return { ...carried, anchor: null };
   const { kept } = keepStyle(carried.style, supportsOf(NATIVE_STYLED.paragraph), false);
   return { ...carried, anchor: null, style: toStored(kept), className: null };
-}
-
-// Lists and quotes are split by more than one command (Enter on an empty item lifts it out). Whatever
-// made a copy of one under a new id, the copy loses what its author may not add, which the server
-// would refuse (core/styles/guard.go).
-export function copiedWithout(before: EditorState, after: EditorState): Transaction | null {
-  const known = new Set<unknown>();
-  before.doc.descendants((node) => void known.add(node.attrs.id));
-  const looks = (node: PMNode) => JSON.stringify([node.type.name, node.attrs.style, node.attrs.className]);
-  const originals = new Set<string>();
-  const copies: [number, PMNode][] = [];
-  after.doc.descendants((node, pos) => {
-    const schema = NATIVE_STYLED[node.type.name];
-    if (!schema || node.isTextblock || (node.attrs.style == null && node.attrs.className == null)) return;
-    if (known.has(node.attrs.id)) originals.add(looks(node));
-    else copies.push([pos, node]);
-  });
-  const tr = after.tr;
-  for (const [pos, node] of copies) {
-    if (!originals.has(looks(node))) continue;
-    const schema = NATIVE_STYLED[node.type.name];
-    if (!schema) continue;
-    const { kept } = keepStyle(node.attrs.style, supportsOf(schema), false);
-    const style = toStored(kept);
-    if (node.attrs.className != null) tr.setNodeAttribute(pos, "className", null);
-    if (JSON.stringify(style) !== JSON.stringify(node.attrs.style)) tr.setNodeAttribute(pos, "style", style);
-  }
-  return tr.docChanged ? tr : null;
 }
 
 // What the new half of a split block of type `from` must not carry over: its patch.
@@ -112,16 +83,6 @@ export const NativeStyles = Extension.create({
       types: [type],
       attributes: styleAttributes(schema),
     }));
-  },
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        appendTransaction: (transactions, before, after) =>
-          !styleClipboard.canManage && transactions.some((tr) => tr.docChanged)
-            ? copiedWithout(before, after)
-            : null,
-      }),
-    ];
   },
   addKeyboardShortcuts() {
     return { Enter: () => splitStyled(this.editor) };

@@ -51,12 +51,14 @@ test("splitting a styled list in two keeps the look of both halves", async ({ pa
   for (const list of await lists.all()) await expect(list).toHaveClass(/rubrel-style-tinted/);
 });
 
-test("the spacer's height reads as a step, never as its token", async ({ page }) => {
+test("a spacer never shows its token, in the canvas or the list view", async ({ page }) => {
   await page.goto("/?demo=empty");
   await editor(page).click();
   await page.keyboard.type("/spacer");
   await page.keyboard.press("Enter");
-  const settings = page.getByRole("complementary", { name: "Spacer settings" });
-  await expect(settings.getByRole("radiogroup", { name: "Height" })).toBeVisible();
-  await expect(settings).not.toContainText(/space-\d/i);
+  const spacer = editor(page).locator('[data-block="spacer"]');
+  await expect(spacer).toBeVisible();
+  await expect(spacer).not.toContainText("space-");
+  await page.getByRole("button", { name: "Document overview" }).click();
+  await expect(page.getByRole("treeitem", { name: /Spacer/ })).not.toContainText("space-");
 });
