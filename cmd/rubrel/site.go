@@ -74,9 +74,9 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	if err != nil {
 		return site{}, err
 	}
-	// A style file with a mistake stops the server before it listens, whatever the engine: the error
-	// names the file and the path of every problem (ADR 0043).
-	themeStyles, err := render.LoadStyles(os.DirFS(dir), manifest)
+	// A style file with a mistake, or a declared file that cannot be served, stops the server before it
+	// listens, whatever the engine: the error names the file (ADR 0043, ADR 0047).
+	themeStyles, assets, err := themeFiles(dir, manifest)
 	if err != nil {
 		return site{}, err
 	}
@@ -109,12 +109,34 @@ func siteHandler(ctx context.Context, getenv func(string) string, development bo
 	default:
 		return site{}, fmt.Errorf("theme %s: has the unknown engine %q", manifest.Name, manifest.Engine)
 	}
+	pages.Builder.Assets = assets
 	out.previewer = &render.Previewer{Builder: pages.Builder}
 	if pages.Engine != nil {
 		// The preview renders drafts: its own site in preview mode, with no cache, on the same engine.
 		out.preview = &render.PreviewHandler{Site: &render.Site{Builder: pages.Builder, Engine: pages.Engine, Mode: render.Preview, Markdown: writer}}
 	}
 	return out, nil
+}
+
+// themeFiles reads the theme's style file and its declared stylesheets and fonts.
+func themeFiles(dir string, manifest *render.Manifest) (*render.Styles, *render.Assets, error) {
+	themeStyles, err := render.LoadStyles(os.DirFS(dir), manifest)
+	if err != nil {
+		return nil, nil, err
+	}
+	assets, err := themeAssets(dir, manifest)
+	return themeStyles, assets, err
+}
+
+// themeAssets reads the stylesheets and fonts the theme declares (ADR 0047). The folder is opened as
+// a root: not even a symbolic link leads out of it.
+func themeAssets(dir string, manifest *render.Manifest) (*render.Assets, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	return render.LoadAssets(root.FS(), manifest)
 }
 
 // templThemes are the templ themes compiled into the binary, by theme name: a templ theme is Go code,

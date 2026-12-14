@@ -2,7 +2,7 @@ status: 200
 title: button with a safe link
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "button with a safe link"
     </h1>

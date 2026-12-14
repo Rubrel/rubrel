@@ -2,7 +2,7 @@ status: 200
 title: ampersands
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "ampersands"
     </h1>

@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <table class="rubrel-block rubrel-block-table rubrel-border-width-thin rubrel-margin-top-space-6" data-block="table" id="prices">
       <caption>
         "Prices"

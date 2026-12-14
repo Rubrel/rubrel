@@ -2,7 +2,7 @@ status: 200
 title: punctuation and HTML in text
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "punctuation and HTML in text"
     </h1>

@@ -2,7 +2,7 @@ status: 200
 title: non-Latin text
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "non-Latin text"
     </h1>

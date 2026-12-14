@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <blockquote>
       <blockquote>
         <blockquote>

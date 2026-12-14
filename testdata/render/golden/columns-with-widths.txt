@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <div class="rubrel-block rubrel-block-columns rubrel-gap-space-6" data-block="columns" data-label="Columns" data-stack-on-mobile="false">
       <div class="rubrel-block rubrel-block-column" data-block="column" data-label="Column" data-width="1/3">
         <p>

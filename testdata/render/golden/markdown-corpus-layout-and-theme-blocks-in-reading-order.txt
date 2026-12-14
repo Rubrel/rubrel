@@ -2,7 +2,7 @@ status: 200
 title: layout and theme blocks in reading order
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "layout and theme blocks in reading order"
     </h1>

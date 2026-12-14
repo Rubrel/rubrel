@@ -2,7 +2,7 @@ status: 200
 title: newline inside text
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "newline inside text"
     </h1>

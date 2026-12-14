@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <div class="rubrel-align-wide rubrel-bg-ink rubrel-block rubrel-block-section" data-block="section" data-label="Section" id="intro">
       <p>
         "inside"

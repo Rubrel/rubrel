@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <p class="rubrel-case-upper rubrel-font-size-md rubrel-lg-font-size-xl rubrel-margin-bottom-space-8 rubrel-margin-top-space-4">
       "Paragraph"
     </p>

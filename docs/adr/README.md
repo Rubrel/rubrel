@@ -52,6 +52,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0044 | [Publication workflow: a working copy, a published copy and revisions](0044-publication-workflow-working-and-published-copies.md) | Proposed |
 | 0045 | [MCP server: surface, permissions and limits](0045-mcp-server-surface.md) | Proposed |
 | 0046 | [Admin sign-in with a token-backed session, and how the admin is built](0046-admin-sessions-and-admin-app.md) | Proposed |
+| 0047 | [A theme declares the stylesheets and fonts of its pages](0047-theme-stylesheets-and-fonts.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

@@ -2,8 +2,8 @@ status: 200
 title: 
 ---
 <main>
-  <article>
-    <p class="lead rubrel-bg-ink rubrel-case-capitalize rubrel-color-paper rubrel-font-size-lg rubrel-lg-padding-top-space-8 rubrel-line-height-tight rubrel-link-cinnabar-soft rubrel-margin-top-space-6 rubrel-md-font-size-xl rubrel-padding-bottom-space-4 rubrel-padding-left-space-2 rubrel-padding-right-space-2 rubrel-padding-top-space-4">
+  <article class="rubrel-content">
+    <p class="lead rubrel-bg-ink rubrel-case-capitalize rubrel-color-paper rubrel-font-size-lg rubrel-lg-padding-top-space-8 rubrel-line-height-tight rubrel-link-cinnabar-soft rubrel-margin-top-space-6 rubrel-md-font-size-xl rubrel-padding-bottom-space-4 rubrel-padding-left-space-2 rubrel-padding-right-space-2 rubrel-padding-top-space-4" data-align="center">
       "Paragraph"
     </p>
     <h1 class="rubrel-bg-ink rubrel-case-capitalize rubrel-color-paper rubrel-font-family-display rubrel-font-size-lg rubrel-lg-padding-top-space-8 rubrel-line-height-tight rubrel-link-cinnabar-soft rubrel-margin-top-space-6 rubrel-md-font-size-xl rubrel-padding-bottom-space-4 rubrel-padding-left-space-2 rubrel-padding-right-space-2 rubrel-padding-top-space-4" id="level-1">

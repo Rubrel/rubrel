@@ -2,7 +2,7 @@ status: 200
 title: marks stay open across text nodes
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "marks stay open across text nodes"
     </h1>

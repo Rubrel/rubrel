@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <div class="rubrel-block rubrel-block-group rubrel-padding-bottom-space-6 rubrel-padding-top-space-6" data-block="group" data-label="Group">
       <p>
         "a"

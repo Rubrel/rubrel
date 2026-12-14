@@ -247,6 +247,8 @@ One pull request each, in order. Milestones 1 to 5 are editor work: they need no
 
 Each milestone ships with its tests and cites ADR 0007 and the ADR it implements.
 
+**Theme stylesheets and fonts (ADR 0047).** Done: `theme.json` declares them, Go serves them under a content-hashed prefix and links them in every page's head after the generated stylesheet, and the editor styles its canvas from the same files.
+
 **Device preview (milestone 11).** Done: the server side (`core/preview`, `render.PreviewHandler`) and the editor's Device preview panel. No entry screen passes the editor its link minter yet.
 
 **Block styles (ADR 0042, `Block-styles.md` milestone 11).** Done once the two stacks are joined: the view builder annotates every block node with `classes` and `id` (`core/render/styles.go`, resolver in `core/styles/resolve.go`), both engines only print them, the page head links the content-hashed stylesheet and carries one `<style nonce>` of custom rules, and the cache key includes the style configuration version. The server loads `theme.json` and `styles.json` at startup and refuses an invalid theme before it listens. The goldens include styled blocks.

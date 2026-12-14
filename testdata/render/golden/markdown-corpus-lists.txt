@@ -2,7 +2,7 @@ status: 200
 title: lists
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "lists"
     </h1>

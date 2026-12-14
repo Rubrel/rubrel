@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/rubrel/rubrel/core/validation"
@@ -55,6 +56,10 @@ type Manifest struct {
 	// Styles is the theme's style file (ADR 0043). Only its shape is checked here; core/styles loads
 	// it once the two branch lines meet.
 	Styles string `json:"styles,omitempty"`
+	// Stylesheets are the theme's CSS files, linked by every page in this order, and Fonts the files
+	// they name (ADR 0047). Nothing else of the theme folder is served.
+	Stylesheets []string `json:"stylesheets,omitempty"`
+	Fonts       []string `json:"fonts,omitempty"`
 	// Server is the React theme's server bundle (ADR 0039); empty means DefaultServer.
 	Server string `json:"server,omitempty"`
 	// Preview is the preview URL of a headless front end, with {token} and {path}.
@@ -134,6 +139,7 @@ func (m *Manifest) checkFiles(add adder) {
 			add(p.at, "path", "must stay inside the theme folder")
 		}
 	}
+	m.checkAssets(add)
 	if m.Server != "" && m.Engine != EngineReact {
 		add("/server", "server", "only a react theme has a server bundle")
 	}
@@ -142,6 +148,19 @@ func (m *Manifest) checkFiles(add adder) {
 		add("/preview", "preview", "only a headless theme declares a preview URL; other engines preview themselves")
 	case m.Preview != "" && !strings.Contains(m.Preview, "{token}"):
 		add("/preview", "preview", "the preview URL must carry {token}")
+	}
+}
+
+func (m *Manifest) checkAssets(add adder) {
+	for _, list := range []struct {
+		at    string
+		files []string
+	}{{"/stylesheets/", m.Stylesheets}, {"/fonts/", m.Fonts}} {
+		for i, file := range list.files {
+			if !insideTheme(file) {
+				add(list.at+strconv.Itoa(i), "path", "must stay inside the theme folder")
+			}
+		}
 	}
 }
 

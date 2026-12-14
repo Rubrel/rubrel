@@ -16,6 +16,13 @@ widths, block style defaults and block styles. `go generate ./tools/stylesgen` c
 registered blocks and writes `generated/styles.css`, the preset stylesheet served under a
 content-hashed name. Never edit the generated file by hand.
 
+`theme.json` also declares the files of every page (ADR 0047): `stylesheets`, linked in that order,
+and `fonts`. `fonts.css` names the fonts (SIL Open Font License, texts in `fonts/`), `content.css` is
+how pages and core blocks look (under `.rubrel-content`, which the entry template and the editor's page
+both carry) and `theme.css` styles the theme's own blocks. The editor imports the same files
+(`admin/src/demo-theme/stylesheet.ts` and `content-stylesheet.ts`): add a stylesheet in both places, a
+test checks they match. Write them without `@import`, which the server refuses.
+
 ## Block components
 
 A theme block is rendered by a React component (`admin/src/demo-theme/Hero.tsx`), written once and

@@ -11,7 +11,8 @@ const brokenComponents = {
 
 // What the demo theme gives the editor to show its blocks in the canvas (ADR 0041).
 export async function demoCanvas(): Promise<ThemeCanvas> {
-  const { default: css } = await import("./stylesheet");
+  // In the order of theme.json's "stylesheets", which is the order the site links them.
+  const [content, blocks] = await Promise.all([import("./content-stylesheet"), import("./stylesheet")]);
   const broken = new URLSearchParams(window.location.search).get("theme") === "broken";
-  return { components: broken ? brokenComponents : demoComponents, css };
+  return { components: broken ? brokenComponents : demoComponents, css: content.default + blocks.default };
 }

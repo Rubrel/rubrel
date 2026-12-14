@@ -2,7 +2,7 @@ status: 200
 title: A title
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "A title"
     </h1>

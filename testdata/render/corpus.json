@@ -4321,6 +4321,39 @@
           "updatedAt": "2026-01-01T00:00:00Z"
         }
       }
+    },
+    {
+      "name": "aligned text",
+      "view": {
+        "theme": { "name": "demo", "version": "0.1.0" },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": { "defaultLocale": "en" },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                { "type": "paragraph", "attrs": { "textAlign": "center" }, "content": [{ "type": "text", "text": "Centred" }] },
+                { "type": "paragraph", "attrs": { "textAlign": "right" }, "content": [{ "type": "text", "text": "Right" }] },
+                { "type": "paragraph", "attrs": { "textAlign": "justify\" onclick=\"x" }, "content": [{ "type": "text", "text": "Unknown alignment" }] },
+                { "type": "heading", "attrs": { "level": 2, "textAlign": "left" }, "content": [{ "type": "text", "text": "Left" }] }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
     }
   ]
 }

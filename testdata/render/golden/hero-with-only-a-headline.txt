@@ -2,7 +2,7 @@ status: 200
 title: 
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <section class="hero rubrel-block-hero" data-full-width="false">
       <h2>
         "Just this"

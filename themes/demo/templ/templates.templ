@@ -10,7 +10,7 @@ import (
 
 templ Entry(w *templengine.Walker, v render.View) {
 	<main>
-		<article>
+		<article class="rubrel-content">
 			if title := templengine.Title(v); title != "" {
 				<h1>{ title }</h1>
 			}

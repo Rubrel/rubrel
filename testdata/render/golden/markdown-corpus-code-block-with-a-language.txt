@@ -2,7 +2,7 @@ status: 200
 title: code block with a language
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "code block with a language"
     </h1>

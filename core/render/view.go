@@ -55,6 +55,9 @@ type Builder struct {
 	// Styles is the theme's block style configuration (ADR 0042); nil for a theme without one, whose
 	// blocks then carry no resolved classes.
 	Styles *Styles
+	// Assets are the theme's declared stylesheets and fonts (ADR 0047), linked by Go in every page's
+	// head, whatever the engine; nil for a theme that declares none.
+	Assets *Assets
 }
 
 // Request is what the view builder needs to know about a request.

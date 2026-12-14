@@ -6,7 +6,7 @@ export function Entry({ view }: { view: View }) {
   const title = view.entry?.fields.title;
   return (
     <main>
-      <article>
+      <article className="rubrel-content">
         {typeof title === "string" && title !== "" && <h1>{title}</h1>}
         {documents(view.entry?.fields).map((doc, i) => (
           <Blocks key={i} doc={doc} />
