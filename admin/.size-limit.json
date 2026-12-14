@@ -40,9 +40,19 @@
     "limit": "5 kB"
   },
   {
-    "name": "Admin field editor's stylesheet (lazy, brotli)",
-    "path": "dist/assets/FieldEditor-*.css",
+    "name": "Admin modelling controls, shared by the field editor and field sets (lazy, brotli)",
+    "path": "dist/assets/modelling-*.js",
+    "limit": "3.6 kB"
+  },
+  {
+    "name": "Admin modelling screens' stylesheet (lazy, brotli)",
+    "path": "dist/assets/modelling-*.css",
     "limit": "0.3 kB"
+  },
+  {
+    "name": "Admin field sets screen (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/FieldSets-*.js",
+    "limit": "1.2 kB"
   },
   {
     "name": "Admin screens' stylesheet (lazy, brotli)",

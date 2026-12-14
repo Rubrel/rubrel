@@ -119,3 +119,55 @@ func TestAReferencedEntryIsShownAndConfirmed(t *testing.T) {
 		t.Errorf("anonymous = %d", r.status)
 	}
 }
+
+func TestAFieldSetChangesEveryCollectionThatIncludesIt(t *testing.T) {
+	h := newServer(t, server.Config{Authorizer: api.AllowAll{}})
+	const sets = "/api/v1/field-sets"
+	seo := func(based, fields string) string {
+		return `{"based_on": ` + based + `, "name": "SEO", "fields": [` + fields + `]}`
+	}
+	const summary, image = `{"key": "summary", "type": "text"}`, `{"key": "image", "type": "text"}`
+	if r := call(t, h, http.MethodPost, sets, `{"handle": "seo", "name": "SEO", "fields": [`+summary+`]}`); r.status != http.StatusCreated {
+		t.Fatalf("create = %d %+v", r.status, r.problem)
+	}
+	for _, handle := range []string{"talks", "posts"} {
+		r := call(t, h, http.MethodPost, "/api/v1/collections", `{"handle": "`+handle+`", "name": "N", "model": {"blueprints": [{"key": "default", "fields": [
+			{"key": "title", "type": "text"}, {"type": "set", "set": "seo"}]}]}}`)
+		if r.status != http.StatusCreated {
+			t.Fatalf("collection = %d %+v", r.status, r.problem)
+		}
+	}
+	call(t, h, http.MethodPost, "/api/v1/collections/talks/entries", `{"slug": "a", "data": {"title": "A", "summary": "S"}}`)
+	if r := call(t, h, http.MethodPut, sets+"/seo", seo("1", summary+","+image)); r.status != http.StatusOK {
+		t.Fatalf("revise = %d %+v", r.status, r.problem)
+	}
+	for _, handle := range []string{"talks", "posts"} {
+		if r := call(t, h, http.MethodPost, "/api/v1/collections/"+handle+"/entries", `{"slug": "b", "data": {"image": "i"}}`); r.status != http.StatusCreated {
+			t.Errorf("%s follows the set: %d %+v", handle, r.status, r.problem)
+		}
+	}
+	// Removing a field that holds data in one collection changes neither.
+	expectProblem(t, call(t, h, http.MethodPut, sets+"/seo", seo("2", image)), http.StatusConflict, problem.Conflict)
+	r := call(t, h, http.MethodGet, sets, "")
+	list, _ := r.body["field_sets"].([]any)
+	if first, _ := list[0].(map[string]any); first["version"] != float64(2) {
+		t.Errorf("sets = %v", r.body)
+	}
+	expectProblem(t, call(t, h, http.MethodPut, sets+"/seo", seo("1", summary)), http.StatusConflict, problem.Conflict)
+	expectProblem(t, call(t, h, http.MethodPut, sets+"/nope", seo("1", summary)), http.StatusNotFound, problem.NotFound)
+	expectProblem(t, call(t, h, http.MethodPut, sets+"/seo", seo("2", `{"key": "title", "type": "text"}`)), http.StatusUnprocessableEntity, problem.ValidationFailed)
+	expectProblem(t, call(t, h, http.MethodPost, sets, `{"handle": "Bad Handle", "name": "B", "fields": []}`), http.StatusUnprocessableEntity, problem.ValidationFailed)
+	expectProblem(t, call(t, h, http.MethodPost, sets, `{"handle": "x", "name": "", "fields": []}`), http.StatusUnprocessableEntity, problem.ValidationFailed)
+	expectProblem(t, call(t, h, http.MethodDelete, sets+"/seo", ""), http.StatusUnprocessableEntity, problem.ValidationFailed)
+	call(t, h, http.MethodPost, sets, `{"handle": "unused", "name": "U", "fields": [`+summary+`]}`)
+	if r := call(t, h, http.MethodDelete, sets+"/unused", ""); r.status != http.StatusNoContent {
+		t.Errorf("delete = %d %+v", r.status, r.problem)
+	}
+	expectProblem(t, call(t, h, http.MethodDelete, sets+"/unused", ""), http.StatusNotFound, problem.NotFound)
+	anonymous := newServer(t, server.Config{})
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		if r := call(t, anonymous, method, sets, `{"handle": "a", "name": "A", "fields": []}`); r.status != http.StatusUnauthorized {
+			t.Errorf("anonymous %s = %d", method, r.status)
+		}
+	}
+}

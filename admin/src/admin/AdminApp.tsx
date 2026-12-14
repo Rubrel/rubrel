@@ -12,6 +12,7 @@ import "./admin.css";
 // editor, is a chunk of its own.
 const EntryEditor = lazy(() => import("./EntryEditor"));
 const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
+const FieldSets = lazy(() => import("./modelling/FieldSets"));
 
 // undefined while asking the server, null when signed out.
 function useSession() {
@@ -124,6 +125,13 @@ function Screen({ route, session }: { route: Route; session: Session }) {
   const manage = session.permissions.manage_schema;
   if (route.screen === "newCollection" && manage) return <NewCollection />;
   if (route.screen === "entries") return <Entries collection={route.collection} canModel={manage} />;
+  if (route.screen === "fieldSets" && manage) {
+    return (
+      <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <FieldSets />
+      </Suspense>
+    );
+  }
   if (route.screen === "fields" && manage) {
     return (
       <Suspense fallback={<p role="status">{m("session.loading")}</p>}>

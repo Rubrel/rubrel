@@ -133,6 +133,10 @@ type Repository interface {
 	// FindEntries lists at most q.Limit entries of an existing collection matching q, in q.Sort order
 	// with the entry ID breaking ties, starting after q.After.
 	FindEntries(ctx context.Context, q EntryQuery) ([]Entry, error)
+	// FieldSets lists the field sets by handle; CreateFieldSet and DeleteFieldSet record the event.
+	FieldSets(ctx context.Context) ([]StoredFieldSet, error)
+	CreateFieldSet(ctx context.Context, set StoredFieldSet, event audit.Event) error
+	DeleteFieldSet(ctx context.Context, handle string, event audit.Event) error
 	// EntryCollections describes the existing entries among ids, by ID.
 	EntryCollections(ctx context.Context, ids []string) (map[string]Referrer, error)
 	// Referrers lists at most limit entries, id aside, whose working or published copy contains one of

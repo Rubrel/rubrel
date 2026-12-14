@@ -56,6 +56,7 @@ const people = collection("people", "People", [{ key: "title", type: "text" }]);
 async function open(page: Page, hash: string, list: unknown[] = [talk()]) {
   const api = await fakeApi(page, { collections: [talks(), people] as FakeApi["collections"] });
   api.entries = list as FakeApi["entries"];
+  await page.route("**/api/v1/field-sets", (route) => route.fulfill({ json: { field_sets: [] } }));
   await page.goto(`/admin/${hash}`);
   return api;
 }
@@ -245,4 +246,32 @@ test("a referenced entry says where it is used before it is deleted", async ({ p
   await page.getByRole("button", { name: "Delete anyway" }).click();
   await expect(page.getByRole("button", { name: "Delete Go" })).toHaveCount(0);
   expect(deleted).toEqual(["?confirm=references"]);
+});
+
+test("a field set is created, changed and refused when it would lose data", async ({ page }) => {
+  await open(page, "#/fields/talks");
+  const sent: string[] = [];
+  const seo = { handle: "seo", name: "SEO", version: 1, fields: [{ key: "summary", type: "text" }] };
+  await page.route("**/api/v1/field-sets**", (route) => {
+    const method = route.request().method();
+    if (method === "GET") return route.fulfill({ json: { field_sets: [seo] } });
+    sent.push(`${method} ${route.request().postData()}`);
+    if (method === "POST") return route.fulfill({ status: 201, json: seo });
+    return route.fulfill({ status: 409, json: { detail: "The change would lose data." } });
+  });
+  await page.getByRole("link", { name: "Field sets" }).click();
+  await page.getByText("SEO", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove summary" }).click();
+  await noSeriousViolation(page);
+  await page.getByRole("button", { name: "Save SEO" }).click();
+  await expect(page.getByRole("alert")).toContainText("would lose data");
+  await page.getByRole("button", { name: "Delete SEO" }).click();
+  await page
+    .getByRole("form", { name: "Add a field set" })
+    .getByLabel("Name of the field set")
+    .fill("Social card");
+  await page.getByRole("button", { name: "Add a field set" }).click();
+  await expect.poll(() => sent.length).toBe(3);
+  expect(sent[0]).toContain('"based_on":1');
+  expect(sent[2]).toContain('"handle":"social-card"');
 });

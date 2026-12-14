@@ -221,8 +221,13 @@ func (r *Repository) DueEntries(ctx context.Context, now time.Time) ([]string, e
 
 // DeleteEntry implements content.Repository. The planned publication of a deleted entry goes with it.
 func (r *Repository) DeleteEntry(ctx context.Context, id string, ev audit.Event) error {
-	return r.inTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE entries SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`, id)
+	return r.removeAudited(ctx, ev, `UPDATE entries SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`, id)
+}
+
+// removeAudited runs a removal with its audit line; a removal of nothing is ErrNotFound.
+func (r *Repository) removeAudited(ctx context.Context, ev audit.Event, sql string, args ...any) error {
+	return translate(r.inTx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, sql, args...)
 		if err != nil {
 			return err
 		}
@@ -230,7 +235,7 @@ func (r *Repository) DeleteEntry(ctx context.Context, id string, ev audit.Event)
 			return pgx.ErrNoRows
 		}
 		return record(ctx, tx, ev)
-	})
+	}))
 }
 
 // record appends an audit line in the transaction of the change it describes (ADR 0013).

@@ -208,6 +208,12 @@ func (m *memoryRepo) review(change SchemaChange) map[string]json.RawMessage {
 	return rewritten
 }
 
+func (m *memoryRepo) FieldSets(context.Context) ([]StoredFieldSet, error) { return nil, nil }
+
+func (m *memoryRepo) CreateFieldSet(context.Context, StoredFieldSet, audit.Event) error { return nil }
+
+func (m *memoryRepo) DeleteFieldSet(context.Context, string, audit.Event) error { return nil }
+
 func (m *memoryRepo) EntryCollections(context.Context, []string) (map[string]Referrer, error) {
 	return nil, nil
 }

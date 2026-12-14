@@ -19,6 +19,8 @@ const keyOf = (label: string) =>
 type ListProps = {
   fields: DraftField[];
   targets: Target[];
+  // The field sets one can include; a set includes none.
+  sets?: Target[];
   // Whether these fields are inside a group or a repeater: a document cannot be.
   nested?: boolean;
   onFields: (fields: DraftField[]) => void;
@@ -30,7 +32,7 @@ type RowProps = Omit<ListProps, "onFields"> & {
 };
 
 // The label, key and type of a field, then what its type lets one set.
-function Editor({ field, fields, targets, nested, onChange }: RowProps) {
+function Editor({ field, fields, targets, sets, nested, onChange }: RowProps) {
   // The key follows the label of a new field until it is typed.
   const [typed, setTyped] = useState(!!field.key);
   const label = (value: string) => onChange({ label: value, ...(typed ? {} : { key: keyOf(value) }) });
@@ -72,6 +74,7 @@ function Editor({ field, fields, targets, nested, onChange }: RowProps) {
           <Fields
             fields={field.fields ?? []}
             targets={targets}
+            sets={sets}
             nested
             onFields={(next) => onChange({ fields: next })}
           />
@@ -81,12 +84,13 @@ function Editor({ field, fields, targets, nested, onChange }: RowProps) {
   );
 }
 
-export function Fields({ fields, targets, nested, onFields }: ListProps) {
+export function Fields({ fields, targets, sets = [], nested, onFields }: ListProps) {
   const [open, setOpen] = useState<number | null>(null);
   const [type, setType] = useState<string>("text");
   const add = () => {
     const uid = newUid();
-    onFields([...fields, { uid, type, label: "" }]);
+    const [kind = type, set] = type.split(":");
+    onFields([...fields, { uid, type: kind, ...(set ? { set } : {}), label: "" }]);
     setOpen(uid);
   };
   return (
@@ -141,6 +145,7 @@ export function Fields({ fields, targets, nested, onFields }: ListProps) {
                     field={field}
                     fields={fields}
                     targets={targets}
+                    sets={sets}
                     nested={nested}
                     onChange={(patch) =>
                       onFields(fields.map((f) => (f.uid === field.uid ? { ...f, ...patch } : f)))
@@ -168,6 +173,11 @@ export function Fields({ fields, targets, nested, onFields }: ListProps) {
                   </option>
                 ),
               )}
+              {sets.map((set) => (
+                <option key={set.handle} value={`set:${set.handle}`}>
+                  {m("type.setNamed", { set: set.name })}
+                </option>
+              ))}
             </select>
           )}
         </Labelled>

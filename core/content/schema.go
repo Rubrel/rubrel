@@ -80,7 +80,14 @@ func (s *Service) Definition(ctx context.Context, collection string) (Definition
 
 // CompileModel returns the JSON Schema of a model.
 func (s *Service) CompileModel(ctx context.Context, m model.Model) (json.RawMessage, error) {
-	schema, err := model.Compile(m, nil)
+	var sets model.Sets
+	if len(m.SetsUsed()) > 0 {
+		var err error
+		if sets, err = s.sets(ctx); err != nil {
+			return nil, err
+		}
+	}
+	schema, err := model.Compile(m, sets)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}

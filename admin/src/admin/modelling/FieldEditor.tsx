@@ -6,13 +6,15 @@ import { slugify } from "../model";
 import { guardLeave, href } from "../router";
 import { Heading, Labelled, Pending, TextField } from "../ui";
 import { draftOf, modelOf, renamesOf, type DraftBlueprint } from "./draft";
-import { Fields } from "./Fields";
+import { Fields } from "./ModelFields";
 import { History } from "./History";
 import { m } from "./messages";
 import { Save } from "./Save";
 import type { Target } from "./Settings";
 import "../entry/fields.css";
 import "./modelling.css";
+
+type Loaded = { collection: Collection; targets: Target[]; sets: Target[] };
 
 // Spec: F-CONT-02, F-CONT-05, F-CONT-09, ADR-0050: the content model of a collection.
 
@@ -92,7 +94,7 @@ function useUnsaved() {
   return mark;
 }
 
-function Draft(props: { collection: Collection; targets: Target[]; onSaved: (c: Collection) => void }) {
+function Draft(props: Loaded & { onSaved: (c: Collection) => void }) {
   const definition = props.collection.definition as Model;
   const [blueprints, setBlueprints] = useState(() => draftOf(definition));
   const [at, setAt] = useState(0);
@@ -109,6 +111,7 @@ function Draft(props: { collection: Collection; targets: Target[]; onSaved: (c: 
         key={at}
         fields={current.fields}
         targets={props.targets}
+        sets={props.sets}
         onFields={(fields) => change(blueprints.map((b, i) => (i === at ? { ...b, fields } : b)))}
       />
       <Save
@@ -125,12 +128,13 @@ function Draft(props: { collection: Collection; targets: Target[]; onSaved: (c: 
 
 export default function FieldEditor({ collection }: { collection: string }) {
   const [saved, setSaved] = useState(0);
-  const load = useLoad(collection, async () => {
-    const [found, all] = await Promise.all([
+  const load = useLoad(collection, async (): Promise<Loaded> => {
+    const [found, all, sets] = await Promise.all([
       request<Collection>("GET", collectionPath(collection)),
       request<{ collections: Collection[] }>("GET", "/collections"),
+      request<{ field_sets: Target[] }>("GET", "/field-sets"),
     ]);
-    return { collection: found, targets: all.collections.map(({ handle, name }) => ({ handle, name })) };
+    return { collection: found, targets: all.collections, sets: sets.field_sets };
   });
   if (!load.data) return <Pending load={load} />;
   const { data, set } = load;
@@ -140,13 +144,17 @@ export default function FieldEditor({ collection }: { collection: string }) {
   };
   return (
     <>
-      <a href={href.entries(collection)}>{m("fields.back", { collection: data.collection.name })}</a>
+      <p className="admin-new-entry">
+        <a href={href.entries(collection)}>{m("fields.back", { collection: data.collection.name })}</a>
+        <a href={href.fieldSets()}>{m("sets.title")}</a>
+      </p>
       <Heading>{m("fields.title", { collection: data.collection.name })}</Heading>
       <p role="status">{saved > 0 && m("save.done", { version: saved })}</p>
       <Draft
         key={data.collection.schema_version}
         collection={data.collection}
         targets={data.targets}
+        sets={data.sets}
         onSaved={onSaved}
       />
       <History collection={data.collection} onSaved={onSaved} />

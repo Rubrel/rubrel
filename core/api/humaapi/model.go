@@ -15,4 +15,9 @@ func registerModelling(a huma.API, h *api.Handlers, collection string) {
 	huma.Register(a, op("listSchemaRevisions", http.MethodGet, collection+"/schema/revisions", "List a schema's versions, newest first", tag, read, 403, 404), h.ListSchemaRevisions)
 	huma.Register(a, op("revertSchema", http.MethodPost, collection+"/schema/revert", "Publish an earlier schema version again", tag, read, 403, 404, 409, 413, 422), h.RevertSchema)
 	huma.Register(a, op("listEntryReferrers", http.MethodGet, collection+"/entries/{id}/references", "List where an entry is used", "Entries", read, 403, 404), h.UsedIn)
+	const sets = "/field-sets"
+	huma.Register(a, op("listFieldSets", http.MethodGet, sets, "List the field sets", tag, read, 403), h.ListFieldSets)
+	huma.Register(a, op("createFieldSet", http.MethodPost, sets, "Create a field set", tag, http.StatusCreated, 403, 409, 413, 422), h.CreateFieldSet)
+	huma.Register(a, op("reviseFieldSet", http.MethodPut, sets+"/{set}", "Publish a field set and every collection that includes it", tag, read, 403, 404, 409, 413, 422), h.ReviseFieldSet)
+	huma.Register(a, op("deleteFieldSet", http.MethodDelete, sets+"/{set}", "Delete a field set no collection includes", tag, http.StatusNoContent, 403, 404, 422), h.DeleteFieldSet)
 }

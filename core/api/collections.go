@@ -222,10 +222,15 @@ func orKeep(v *string, stored string) string {
 
 // DeleteCollection deletes an empty collection; a collection with entries is a 409.
 func (h *Handlers) DeleteCollection(ctx context.Context, in *CollectionPath) (*struct{}, error) {
+	return h.deleteSchema(ctx, in.Collection, h.content.DeleteCollection)
+}
+
+// deleteSchema removes a definition on behalf of a schema manager.
+func (h *Handlers) deleteSchema(ctx context.Context, handle string, del func(context.Context, string) error) (*struct{}, error) {
 	if err := h.authorize(ctx, manageSchema); err != nil {
 		return nil, err
 	}
-	if err := h.content.DeleteCollection(ctx, in.Collection); err != nil {
+	if err := del(ctx, handle); err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return nil, nil
