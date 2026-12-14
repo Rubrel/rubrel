@@ -175,7 +175,9 @@ function AssetButton({ editor, selected }: { editor: Editor; selected: SelectedB
   const kind = mediaKind(selected.type);
   const choose = () =>
     void host.pick(kind).then((file) => {
-      if (file) updateAttributes(editor, selected, chosen(kind, selected.attrs, file));
+      // The block as it is now: what was typed while the library was closing stays.
+      const attrs = editor.state.doc.nodeAt(selected.pos)?.attrs ?? selected.attrs;
+      if (file) updateAttributes(editor, { ...selected, attrs }, chosen(kind, attrs, file));
     });
   return (
     <button type="button" className="rubrel-button-secondary" onClick={choose}>

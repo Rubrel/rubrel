@@ -85,3 +85,23 @@ test("files pasted or dropped on the page are uploaded into blocks", async ({ pa
   await (await chooser).setFiles({ name: "boat.png", mimeType: "image/png", buffer: PIXEL });
   await expect.poll(() => api.assets.length).toBe(4);
 });
+
+test("what is typed while the library closes is kept with the chosen image", async ({ page }) => {
+  const api = await openEntry(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("/image");
+  await page.getByRole("option", { name: "Image" }).first().click();
+  await page.getByRole("button", { name: "Choose image" }).click();
+  // In one step with the choice, ahead of the dialog's close event, which is queued.
+  await page.getByRole("dialog").getByRole("button", { name: "harbour.png" }).waitFor();
+  await page.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]") as HTMLDialogElement;
+    [...dialog.querySelectorAll("button")].find((b) => b.textContent?.includes("harbour.png"))?.click();
+    const field = document.querySelector(".rubrel-inspector textarea") as HTMLTextAreaElement;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "A sunrise");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect.poll(() => saved(api)).toContain('"asset":"a1"');
+  await expect(page.getByLabel("Alternative text")).toHaveValue("A sunrise");
+  expect(saved(api)).toContain('"alt":"A sunrise"');
+});
