@@ -10,12 +10,21 @@ const Roles = lazy(() => import("./RolesScreen"));
 const Role = lazy(() => import("./RoleScreen"));
 const Audit = lazy(() => import("./AuditScreen"));
 const Profile = lazy(() => import("./ProfileScreen"));
+const Ungranted = lazy(() => import("./Ungranted"));
 
 type Props = { page: string; id?: string; session: Session };
 
 function Page({ page, id, session }: Props) {
   if (page === "users") return id ? <User key={id} id={id} self={session.user.id} /> : <Users />;
-  if (page === "roles") return id ? <Role key={id} handle={id} /> : <Roles />;
+  if (page === "roles")
+    return id ? (
+      <Role key={id} handle={id} />
+    ) : (
+      <>
+        <Roles />
+        <Ungranted />
+      </>
+    );
   if (page === "audit") return <Audit />;
   return <Profile />;
 }

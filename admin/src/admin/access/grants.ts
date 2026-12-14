@@ -1,4 +1,4 @@
-import type { FieldRule, Grant } from "./api";
+import type { FieldRule, Grant, Role } from "./api";
 
 // The role editor works on maps, so that what it does not show (terms, a collection since removed) is
 // kept as it was.
@@ -59,4 +59,13 @@ export function setIn<V extends string>(
 
 export function toggle(list: string[], value: string, on: boolean) {
   return on ? [...list, value] : list.filter((v) => v !== value);
+}
+
+// The collections no role for people holds anything on: only the technical administrator, who holds
+// everything, gets to them.
+export function ungranted<C extends { handle: string }>(collections: C[], roles: Role[]): C[] {
+  const people = roles.filter((r) => !r.unrestricted && !r.for_agents);
+  return collections.filter(
+    (c) => !people.some((r) => r.grants.some((g) => g.permission.startsWith(`entries:${c.handle}.`))),
+  );
 }

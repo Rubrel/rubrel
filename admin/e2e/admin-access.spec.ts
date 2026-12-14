@@ -191,3 +191,11 @@ test("a passkey is added, then confirms who you are and signs in", async ({ page
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect.poll(() => after.writes.map((w) => w.route)).toEqual(["POST passkey"]);
 });
+
+// ADR-0053: collections made before the default grants are named, and nothing is granted.
+test("the roles screen names the collections no role gives access to", async ({ page }) => {
+  await open(page, "#/roles");
+  const notice = page.getByRole("status").filter({ hasText: "No role gives people access" });
+  await expect(notice).toContainText("Articles");
+  await noSeriousViolation(page);
+});

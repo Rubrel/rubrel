@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ARTICLES, entryOf, fakeApi, saveElsewhere, type FakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
+import { photoOf } from "./media-api";
 
 // Spec: F-EDIT-03, F-EDIT-04, F-EDIT-06, F-USR-01, ADR-0044, ADR-0047: publishing, the history, saves
 // that meet someone else's, read-only fields and the theme's blocks in the admin.
@@ -128,4 +129,35 @@ test("a read-only theme block takes no text either", async ({ page }) => {
   await page.waitForTimeout(500);
   await expect(content).toContainText("Fixed headline");
   await expect(content).not.toContainText("changed");
+});
+
+// F-MED-06: publishing warns about images without an alternative text, and does not block.
+test("publishing warns about images without an alternative text", async ({ page }) => {
+  const image = (attrs: object) => ({ type: "image", attrs: { id: crypto.randomUUID(), ...attrs } });
+  const body = {
+    type: "doc",
+    content: [image({ asset: "a1" }), image({ asset: "a1", decorative: true })],
+  };
+  await page.setViewportSize({ width: 390, height: 800 });
+  const api = await open(page, { entries: [entryOf("Hello", body)] });
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Publishing and history" });
+  await expect(dialog.getByRole("status").filter({ hasText: "alternative text: 1." })).toBeVisible();
+  await noSeriousViolation(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  await noSeriousViolation(page);
+  await dialog.getByRole("button", { name: "Publish now" }).click();
+  await expect(dialog).toContainText("This entry is online.");
+  expect(api.entries[0]?.published_revision).toBeTruthy();
+});
+
+test("publishing says nothing of images the library describes", async ({ page }) => {
+  const body = { type: "doc", content: [{ type: "image", attrs: { id: "i1", asset: "a1" } }] };
+  const asset = { ...photoOf("a1", "harbour.png"), alt: "A harbour" };
+  await open(page, { entries: [entryOf("Hello", body)], assets: [asset] });
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Publishing and history" });
+  await page.waitForLoadState("networkidle");
+  await expect(dialog).not.toContainText("without alternative text");
 });
