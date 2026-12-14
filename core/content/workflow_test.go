@@ -662,6 +662,14 @@ func TestAPublicTokenSeesPublishedContentOnly(t *testing.T) {
 	if err != nil || len(page.Entries) != 0 {
 		t.Fatalf("a filter reaches the working copy: %+v, %v", page.Entries, err)
 	}
+	for name, query := range map[string]content.QueryParams{
+		"status filter": {Filter: `{"status": "draft"}`},
+		"draft by slug": {Filter: `{"slug": "b"}`},
+	} {
+		if page, err := f.service.Entries(public, "news", query); err != nil || len(page.Entries) != 0 {
+			t.Errorf("public %s = %+v, %v", name, page.Entries, err)
+		}
+	}
 	got, err := f.service.Entry(public, "news", live.ID)
 	if err != nil || title(got.Data) != "Online" || got.Status != content.Published {
 		t.Fatalf("public read = %+v, %v", got, err)

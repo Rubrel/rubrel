@@ -270,7 +270,7 @@ func (s *Service) transition(ctx context.Context, collection, id string, st step
 		}
 		return e, event(ctx, st.action, e.Collection, e.ID, detailOf(e)), nil
 	})
-	return e, s.visibilityChanged(err, e)
+	return rulesOf(ctx, collection).entry(e), s.visibilityChanged(err, e)
 }
 
 func detailOf(e Entry) map[string]any {

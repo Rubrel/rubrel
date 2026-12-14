@@ -43,6 +43,14 @@ The status says where the working copy stands. Whether the entry is online is to
 - Capability identifiers are `<camelCasedCollection>.<action>`, such as `pressReleases.publish`. Publish, schedule, unpublish, cancel schedule, archive and restore are exposed to the API and the palette only, autosave to the API only; submit, return to draft, unarchive and the revision reads also to MCP and agents.
 - Public read tokens read published copies, without any planned date, and get no revisions and no preview link.
 
+### What the service applies to every surface
+
+The content service applies ADR 0013 to the principal of the request, so REST, the capabilities and MCP cannot differ:
+
+- **Own scope.** An entry records its author. A grant limited to one's own entries reaches no other, and none of the entries written before this migration, which have no author.
+- **Field rules.** A hidden field leaves no response (entries, revisions, comparisons, previews), and is an unknown field in filters, sorts and fieldsets. A write that names it is refused whatever the value; a read-only field may be sent back unchanged. A write and a restore keep the stored value of what the caller may not write. The collection's schema still lists every field.
+- **Conditional writes.** `UpdateEntry` can require a status and a revision, checked in the statement that writes, such as "only while a draft" for a write by AI.
+
 ### Scheduling
 
 - A scheduler in the server applies due publications and unpublishings every 10 seconds. It locks each entry and checks it again, so several instances can run it.

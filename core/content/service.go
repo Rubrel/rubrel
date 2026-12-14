@@ -183,25 +183,35 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 	if err := checkEntry(e); err != nil {
 		return Entry{}, err
 	}
+	rules := rulesOf(ctx, e.Collection)
+	var err error
+	if e.Data, err = rules.merge(nil, e.Data); err != nil {
+		return Entry{}, err
+	}
 	version, err := s.validate(ctx, e.Collection, e.Data)
 	if err != nil {
-		return Entry{}, err
+		return Entry{}, rules.conceal(err)
 	}
 	e.SchemaVersion = version
 	e.Status, e.Publication = Draft, Publication{}
 	created, err := s.repo.CreateEntry(ctx, e, event(ctx, "entries.create", e.Collection, "", nil))
-	return created, s.changed(err, Change{Collection: e.Collection, EntryID: created.ID, Slug: created.Slug, Locale: created.Locale})
+	return rules.entry(created), s.changed(err, Change{Collection: e.Collection, EntryID: created.ID, Slug: created.Slug, Locale: created.Locale})
 }
 
 // UpdateEntry replaces an entry's data, validated against the collection's current schema; the entry
 // then records that version. An empty slug or locale keeps the stored one. The entry must belong to
 // e.Collection: an ID never reaches an entry of another collection. Only the working copy changes:
-// what is online stays until the entry is published again.
-func (s *Service) UpdateEntry(ctx context.Context, e Entry) (Entry, error) {
-	return s.update(ctx, e, RevisionUpdate, "entries.update")
+// what is online stays until the entry is published again. expect, at most one, makes the write
+// conditional: it answers ErrConflict, and writes nothing, when the entry is not as expected.
+func (s *Service) UpdateEntry(ctx context.Context, e Entry, expect ...Expect) (Entry, error) {
+	var want Expect
+	for _, x := range expect {
+		want = x
+	}
+	return s.update(ctx, e, RevisionUpdate, "entries.update", want)
 }
 
-func (s *Service) update(ctx context.Context, e Entry, reason, action string) (Entry, error) {
+func (s *Service) update(ctx context.Context, e Entry, reason, action string, expect Expect) (Entry, error) {
 	stored, err := s.writable(ctx, e.Collection, e.ID)
 	if err != nil {
 		return Entry{}, err
@@ -211,11 +221,19 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string) (E
 	if err := checkEntry(e); err != nil {
 		return Entry{}, err
 	}
-	if e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data); err != nil {
-		return Entry{}, err
+	rules := rulesOf(ctx, e.Collection)
+	if len(rules) > 0 {
+		if e.Data, err = rules.merge(stored.Data, e.Data); err != nil {
+			return Entry{}, err
+		}
+		// The values kept are those just read: a write in between must not be overwritten with them.
+		expect.Revision = cmp.Or(expect.Revision, stored.Revision)
 	}
-	updated, err := s.repo.UpdateEntry(ctx, e, reason, event(ctx, action, e.Collection, e.ID, nil))
-	return updated, s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale})
+	if e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data); err != nil {
+		return Entry{}, rules.conceal(err)
+	}
+	updated, err := s.repo.UpdateEntry(ctx, e, reason, expect, event(ctx, action, e.Collection, e.ID, nil))
+	return rules.entry(updated), s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale})
 }
 
 func checkEntry(e Entry) error {
@@ -312,8 +330,15 @@ func (s *Service) CurrentSchema(ctx context.Context, collection string) (SchemaR
 // Entry returns an entry of a collection. An entry of another collection is ErrNotFound, so that a
 // caller allowed to read one collection cannot read another one's entries by ID; so is another
 // author's entry for a caller who reads its own only. A caller limited to published content gets the
-// published copy.
+// published copy. Fields hidden from the caller are left out.
 func (s *Service) Entry(ctx context.Context, collection, id string) (Entry, error) {
+	e, err := s.entry(ctx, collection, id)
+	return rulesOf(ctx, collection).entry(e), err
+}
+
+// entry is Entry with every field, for the writes that keep what the caller may not see. It never
+// leaves the service.
+func (s *Service) entry(ctx context.Context, collection, id string) (Entry, error) {
 	read := s.repo.Entry
 	if PublishedOnly(ctx) {
 		read = s.repo.PublishedEntry
@@ -356,6 +381,8 @@ func (s *Service) entries(ctx context.Context, collection string, p QueryParams,
 	if err != nil {
 		return Page{}, err
 	}
+	rules := rulesOf(ctx, collection)
+	fields = fields.without(rules.hidden())
 	q, projection, err := parseQuery(collection, fields, p, s.cursors)
 	if err != nil {
 		return Page{}, err
@@ -373,7 +400,7 @@ func (s *Service) entries(ctx context.Context, collection string, p QueryParams,
 		page.Next = s.cursors.encode(q.Sort, entries[size-1])
 	}
 	for _, e := range entries {
-		page.Entries = append(page.Entries, projection.Project(e))
+		page.Entries = append(page.Entries, projection.Project(rules.entry(e)))
 	}
 	return page, nil
 }
@@ -385,7 +412,7 @@ func (s *Service) Fields(ctx context.Context, collection, raw string) (Fields, e
 		return Fields{}, err
 	}
 	problems := &QueryError{}
-	projection := parseFields(raw, fields, problems)
+	projection := parseFields(raw, fields.without(rulesOf(ctx, collection).hidden()), problems)
 	return projection, problems.orNil()
 }
 

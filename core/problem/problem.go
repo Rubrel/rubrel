@@ -134,6 +134,7 @@ func From(err error) *Problem {
 	var p *Problem
 	var query *content.QueryError
 	var invalid *validation.Error
+	var fields *content.ForbiddenFieldsError
 	switch {
 	case errors.As(err, &p):
 		return p
@@ -153,6 +154,12 @@ func From(err error) *Problem {
 		return New(ValidationFailed, "The JSON Schema is invalid.").With(InvalidField{Pointer: "/schema", Code: "invalid_schema", Detail: err.Error()})
 	case errors.Is(err, content.ErrInvalid):
 		return New(ValidationFailed, after(err, content.ErrInvalid))
+	case errors.As(err, &fields):
+		p = New(Forbidden, "You may not write these fields.")
+		for _, field := range fields.Fields {
+			p.Errors = append(p.Errors, InvalidField{Pointer: "/data/" + field, Code: "forbidden", Detail: "this field is not writable"})
+		}
+		return p
 	case errors.Is(err, content.ErrForbidden):
 		return New(Forbidden, "")
 	case errors.Is(err, content.ErrNotFound):

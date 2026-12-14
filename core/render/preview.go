@@ -66,6 +66,7 @@ func (p *PreviewHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.Site.writeError(w, r, http.StatusConflict, errPreviewStale)
 		return
 	}
+	entry.Data = content.WithoutFields(entry.Data, claims.Hidden)
 	built, err := p.Site.Builder.ForEntry(r.Context(), entry, nonce)
 	if err != nil {
 		p.Site.fail(w, r, err)
@@ -101,7 +102,7 @@ type Previewer struct {
 // /preview/<token>; for a headless theme it is the theme's preview URL template, filled in with the
 // token and the entry's path.
 func (p *Previewer) Link(ctx context.Context, e content.Entry) (Link, error) {
-	token, expires := p.Signer.Sign(e.Collection, e.ID, e.UpdatedAt)
+	token, expires := p.Signer.Sign(e.Collection, e.ID, e.UpdatedAt, content.HiddenFields(ctx, e.Collection)...)
 	link := Link{Token: token, URL: PreviewPrefix + token, ExpiresAt: expires}
 	if p.Builder.Manifest.Engine != EngineHeadless {
 		return link, nil

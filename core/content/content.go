@@ -75,6 +75,15 @@ type Entry struct {
 	Publication Publication
 }
 
+// Expect is what a write requires of the entry as it is when it lands: the repository checks it in the
+// statement that writes, so nothing can change in between. Zero fields require nothing.
+type Expect struct {
+	// Status is the workflow status the entry must be in, such as Draft for a write by AI.
+	Status string
+	// Revision is the revision the caller read.
+	Revision int
+}
+
 // Repository stores collections, schema revisions and entries. It does not validate: the Service does.
 type Repository interface {
 	// CreateCollection stores a collection with its first schema revision (version 1).
@@ -97,9 +106,10 @@ type Repository interface {
 	// Every write of an entry records its revision and appends its audit event in the same
 	// transaction. CreateEntry and UpdateEntry return ErrConflict when e.SchemaVersion is no longer the
 	// collection's current version, so no entry is written against an outdated schema. They only
-	// write the working copy: the status and the published copy stay.
+	// write the working copy: the status and the published copy stay. UpdateEntry also returns
+	// ErrConflict when the entry is not as expected.
 	CreateEntry(ctx context.Context, e Entry, ev audit.Event) (Entry, error)
-	UpdateEntry(ctx context.Context, e Entry, reason string, ev audit.Event) (Entry, error)
+	UpdateEntry(ctx context.Context, e Entry, reason string, expect Expect, ev audit.Event) (Entry, error)
 	Entry(ctx context.Context, id string) (Entry, error)
 	// PublishedEntry returns the published copy of an entry, or ErrNotFound while it is offline.
 	PublishedEntry(ctx context.Context, id string) (Entry, error)

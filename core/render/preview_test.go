@@ -208,3 +208,19 @@ func TestPreviewURLEscapes(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// ADR 0013: the preview of someone who may not read a field is built without it.
+func TestAPreviewLeavesOutTheFieldsHiddenFromItsAuthor(t *testing.T) {
+	f := newPreview(t)
+	f.handler.Site.Engine = EngineFunc(func(_ context.Context, v View) (Page, error) {
+		return Page{Body: v.Entry.Fields}, nil
+	})
+	entry := f.content.entries[0] // a1 has a title
+	token, _ := f.signer.Sign(entry.Collection, entry.ID, entry.UpdatedAt, "title")
+	if claims, err := f.signer.Verify(token); err != nil || len(claims.Hidden) != 1 {
+		t.Fatalf("Verify() = %+v, %v", claims, err)
+	}
+	if rec := f.get(http.MethodGet, token, nil); rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "Hello") {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+}

@@ -103,7 +103,7 @@ func (r *Repository) CreateEntry(ctx context.Context, e content.Entry, ev audit.
 }
 
 // UpdateEntry implements content.Repository.
-func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason string, ev audit.Event) (content.Entry, error) {
+func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason string, expect content.Expect, ev audit.Event) (content.Entry, error) {
 	id := e.ID
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
 		// Lock the entry first: concurrent writers then number their revisions one after the other,
@@ -115,8 +115,9 @@ func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason st
 			SET slug = $3, locale = $4, data = $5, schema_version = d.current_version, updated_at = now(),
 				revision = (SELECT max(number) + 1 FROM entry_revisions WHERE entry_id = e.id)
 			FROM schema_definitions d
-			WHERE e.id = $1 AND e.deleted_at IS NULL AND d.id = e.collection_id AND d.current_version = $2`,
-			e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data)
+			WHERE e.id = $1 AND e.deleted_at IS NULL AND d.id = e.collection_id AND d.current_version = $2
+				AND ($6 = '' OR e.status = $6) AND ($7 = 0 OR e.revision = $7)`,
+			e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data, expect.Status, expect.Revision)
 		if err != nil {
 			return err
 		}
