@@ -2,20 +2,24 @@
 
 .shell-tools {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .shell-tools .admin-button {
-  display: inline-flex;
-  align-items: center;
   gap: var(--space-2);
+  padding-inline: var(--space-3);
+}
+
+/* The search is a field that opens the palette: it takes the room, the key sits at its end. */
+.shell-tools .admin-button:first-child {
+  flex: 1;
+  justify-content: space-between;
+  color: var(--muted-foreground);
 }
 
 .shell-tools kbd {
   font-family: var(--font-mono);
   font-size: var(--text-caption);
-  color: var(--muted-foreground);
 }
 
 .shell-palette {
@@ -27,30 +31,35 @@
   color: var(--foreground);
   background: var(--popover);
   border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-overlay);
 }
 
 .shell-palette::backdrop {
-  background: color-mix(in srgb, var(--foreground) 40%, transparent);
+  background: color-mix(in srgb, var(--surface-200) 80%, transparent);
 }
 
 .shell-palette-head {
   display: flex;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-block-end: var(--rule-width) solid var(--border);
 }
 
 .shell-input {
   flex: 1;
   min-inline-size: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   font: inherit;
+  font-size: var(--text-body-lg);
   color: inherit;
-  background: var(--card);
-  border: var(--rule-width) solid var(--input);
-  border-radius: var(--radius);
+  background: transparent;
+  border: 0;
+}
+
+.shell-palette-head .admin-button:not(:hover) {
+  border-color: transparent;
+  background: transparent;
 }
 
 .shell-list {
@@ -62,8 +71,10 @@
 
 .shell-heading {
   padding: var(--space-2) var(--space-3) var(--space-1);
-  font-size: var(--text-caption);
-  font-weight: 500;
+  font-size: var(--text-overline);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--muted-foreground);
 }
 
@@ -79,17 +90,19 @@
   border-radius: var(--radius);
 }
 
+/* A coloured rule on the left never has a rounded corner. */
 .shell-option[aria-selected="true"] {
+  border-radius: 0;
   background: var(--accent);
   color: var(--accent-foreground);
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .shell-hint {
   flex: none;
   max-inline-size: 40%;
   font-size: var(--text-caption);
+  color: var(--muted-foreground);
 }
 
 .shell-empty,

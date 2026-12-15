@@ -5,7 +5,7 @@ import { Entries } from "./Entries";
 import { m } from "./messages";
 import { go, href, mayLeave, useRoute, type Route } from "./router";
 import { SignInForm } from "./SignIn";
-import { Heading } from "./ui";
+import { Heading, Loading } from "./ui";
 import "./admin.css";
 
 // Spec: F-CONT-01, F-EDIT-01, ADR-0046: the admin served at /admin/. The entry editor, with the block
@@ -114,9 +114,7 @@ const sections = (may: Session["permissions"]) =>
   ).filter(([, , shown]) => shown);
 
 // A screen whose code is fetched when it is opened.
-const later = (screen: ReactNode) => (
-  <Suspense fallback={<p role="status">{m("session.loading")}</p>}>{screen}</Suspense>
-);
+const later = (screen: ReactNode) => <Suspense fallback={<Loading />}>{screen}</Suspense>;
 
 // The title is here, not in the lazy screen, so that the focus finds it at once.
 const titled = (title: string, screen: ReactNode) => (
@@ -144,7 +142,13 @@ function Shell(props: ShellProps) {
         {props.tools}
         <nav aria-label={m("nav.label")}>
           {sections(props.session.permissions).map(([to, label]) => (
-            <a key={to} href={to} className="admin-nav-link">
+            <a
+              key={to}
+              href={to}
+              className="admin-nav-link"
+              // The section the address belongs to: it starts with the section's.
+              aria-current={(location.hash || href.collections).startsWith(to) && "page"}
+            >
               {m(label)}
             </a>
           ))}
@@ -221,7 +225,7 @@ export default function AdminApp() {
             </button>
           </>
         ) : (
-          <p role="status">{m("session.loading")}</p>
+          <Loading />
         )}
       </main>
     );
@@ -242,7 +246,7 @@ export default function AdminApp() {
     <>
       {route.screen === "entry" && tools}
       {route.screen === "entry" ? (
-        <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <Suspense fallback={<Loading />}>
           <EntryEditor
             key={route.id}
             collection={route.collection}

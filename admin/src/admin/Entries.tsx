@@ -39,7 +39,7 @@ function EntryTable({ listing, onTrash }: { listing: Listing; onTrash: (entry: D
   const { collection, shape } = listing;
   const nameOf = (entry: Entry) =>
     String((shape.title && entry.data?.[shape.title.key]) || entry.slug || m("entries.untitled"));
-  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
   return (
     <div className="admin-table-scroll">
       <table className="admin-table">
