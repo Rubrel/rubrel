@@ -26,7 +26,6 @@ var _ wpimport.Store = (*Store)(nil)
 func New(db *pgxpool.Pool) *Store { return &Store{db: db} }
 
 const (
-	columns    = `id::text, source_kind, site, dry_run, status, options, report, error, started_by, created_at, updated_at, finished_at`
 	insertLine = `INSERT INTO audit_log (actor_kind, actor_id, action, target, request_id, address, detail)
 		VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::jsonb, '{}'))`
 )
@@ -72,7 +71,7 @@ func (s *Store) CreateRun(ctx context.Context, r wpimport.Run, e audit.Event) (w
 	report, _ := json.Marshal(r.Report)
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		rows, _ := tx.Query(ctx, `INSERT INTO import_runs (source_kind, site, dry_run, options, report, started_by)
-			VALUES ($1, $2, $3, $4, $5, $6) RETURNING `+columns, r.Kind, r.Site, r.DryRun, options, report, r.StartedBy)
+			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text, source_kind, site, dry_run, status, options, report, error, started_by, created_at, updated_at, finished_at`, r.Kind, r.Site, r.DryRun, options, report, r.StartedBy)
 		var err error
 		if r, err = pgx.CollectExactlyOneRow(rows, scan); err != nil {
 			return err
@@ -104,14 +103,14 @@ func (s *Store) Finish(ctx context.Context, id, status, failure string, report *
 
 // Run implements wpimport.Store.
 func (s *Store) Run(ctx context.Context, id string) (wpimport.Run, error) {
-	rows, _ := s.db.Query(ctx, `SELECT `+columns+` FROM import_runs WHERE id = $1`, id)
+	rows, _ := s.db.Query(ctx, `SELECT id::text, source_kind, site, dry_run, status, options, report, error, started_by, created_at, updated_at, finished_at FROM import_runs WHERE id = $1`, id)
 	r, err := pgx.CollectExactlyOneRow(rows, scan)
 	return r, translate(err)
 }
 
 // Runs implements wpimport.Store.
 func (s *Store) Runs(ctx context.Context, limit int) ([]wpimport.Run, error) {
-	rows, _ := s.db.Query(ctx, `SELECT `+columns+` FROM import_runs ORDER BY created_at DESC, id LIMIT $1`, limit)
+	rows, _ := s.db.Query(ctx, `SELECT id::text, source_kind, site, dry_run, status, options, report, error, started_by, created_at, updated_at, finished_at FROM import_runs ORDER BY created_at DESC, id LIMIT $1`, limit)
 	return pgx.CollectRows(rows, scan)
 }
 
