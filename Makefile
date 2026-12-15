@@ -13,6 +13,11 @@ ACTIONLINT_VERSION    := v1.7.12
 GITLEAKS_VERSION      := v8.30.1
 OSV_SCANNER_VERSION   := v2.7.1
 SEMGREP_VERSION       := 1.189.0
+# Contract gates. Licences checked on 2026-12-15: Schemathesis MIT, oasdiff Apache-2.0, benchstat BSD-3-Clause
+# (golang.org/x/perf has no tagged release: pinned to a commit).
+SCHEMATHESIS_VERSION  := 4.36.1
+OASDIFF_VERSION       := v1.45.0
+BENCHSTAT_VERSION     := v0.0.0-20261209194708-331cfee220ce
 
 BIN := $(CURDIR)/bin
 ADMIN := admin
@@ -21,12 +26,13 @@ LICENSES := $(shell grep -vE '^\s*(\#|$$)' harness/licenses-allowlist.txt | past
 PLAYWRIGHT_INSTALL_FLAGS ?=
 
 .PHONY: build check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
+        contract-check api-contract api-breaking bench-check \
         sec-secrets sec-deps sec-sast \
         go-build go-test go-lint go-vuln go-licenses \
         front-node front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y \
         format tools clean
 
-check: go-check front-check sec-check generate-check ci-lint ## All pull-request gates
+check: go-check front-check sec-check contract-check generate-check ci-lint ## All pull-request gates
 	@echo "make check: all gates are green."
 
 # --- Pinned Go tools (one stamp file per version: bumping a version reinstalls the tool) ---
@@ -55,9 +61,22 @@ $(SEMGREP):
 	python3 -m venv $(BIN)/semgrep-$(SEMGREP_VERSION)
 	$(BIN)/semgrep-$(SEMGREP_VERSION)/bin/pip install --quiet semgrep==$(SEMGREP_VERSION)
 
+$(BIN)/.oasdiff-$(OASDIFF_VERSION):
+	GOBIN=$(BIN) go install github.com/oasdiff/oasdiff@$(OASDIFF_VERSION)
+	@touch $@
+$(BIN)/.benchstat-$(BENCHSTAT_VERSION):
+	GOBIN=$(BIN) go install golang.org/x/perf/cmd/benchstat@$(BENCHSTAT_VERSION)
+	@touch $@
+# Schemathesis is a Python tool (MIT, harness only, never distributed): pinned in its own virtualenv.
+SCHEMATHESIS := $(BIN)/schemathesis-$(SCHEMATHESIS_VERSION)/bin/st
+$(SCHEMATHESIS):
+	python3 -m venv $(BIN)/schemathesis-$(SCHEMATHESIS_VERSION)
+	$(BIN)/schemathesis-$(SCHEMATHESIS_VERSION)/bin/pip install --quiet schemathesis==$(SCHEMATHESIS_VERSION)
+
 tools: $(BIN)/.golangci-lint-$(GOLANGCI_LINT_VERSION) $(BIN)/.govulncheck-$(GOVULNCHECK_VERSION) \
        $(BIN)/.go-licenses-$(GO_LICENSES_VERSION) $(BIN)/.actionlint-$(ACTIONLINT_VERSION) \
-       $(BIN)/.gitleaks-$(GITLEAKS_VERSION) $(BIN)/.osv-scanner-$(OSV_SCANNER_VERSION) $(SEMGREP)
+       $(BIN)/.gitleaks-$(GITLEAKS_VERSION) $(BIN)/.osv-scanner-$(OSV_SCANNER_VERSION) $(SEMGREP) \
+       $(BIN)/.oasdiff-$(OASDIFF_VERSION) $(BIN)/.benchstat-$(BENCHSTAT_VERSION) $(SCHEMATHESIS)
 
 # --- Go ---
 
@@ -153,6 +172,28 @@ sec-deps: $(BIN)/.osv-scanner-$(OSV_SCANNER_VERSION)
 sec-sast: $(SEMGREP)
 	$(SEMGREP) --metrics=off --test harness/semgrep
 	$(SEMGREP) scan --metrics=off --config harness/semgrep --exclude harness/semgrep --error --quiet .
+
+# --- API contract and benchmarks (harness/contract/, docs/specs/Harness.md) ---
+
+contract-check: api-contract api-breaking bench-check
+
+# Schemathesis on api/openapi.json against a real server on an empty database: no response outside the
+# schema, no 5xx. Without RUBREL_CONTRACT_DATABASE_URL a throwaway pgvector container is started.
+api-contract: $(SCHEMATHESIS)
+	SCHEMATHESIS=$(SCHEMATHESIS) tools/api-contract.sh
+
+# oasdiff against the base ref (CONTRACT_BASE_REF, default origin/main): no breaking change in v1.
+CONTRACT_BASE_REF ?= origin/main
+api-breaking: $(BIN)/.oasdiff-$(OASDIFF_VERSION)
+	@if ! git cat-file -e "$(CONTRACT_BASE_REF):api/openapi.json" 2>/dev/null; then \
+	  echo "::notice::$(CONTRACT_BASE_REF) has no api/openapi.json: nothing to compare with"; exit 0; fi; \
+	git show "$(CONTRACT_BASE_REF):api/openapi.json" >"$(BIN)/openapi.base.json"; \
+	$(BIN)/oasdiff breaking "$(BIN)/openapi.base.json" api/openapi.json \
+	  --severity-levels harness/contract/oasdiff-severity.txt --fail-on ERR
+
+# go test -bench on the base ref and on this tree, compared by benchstat: no regression over 10%.
+bench-check: $(BIN)/.benchstat-$(BENCHSTAT_VERSION)
+	BENCHSTAT=$(BIN)/benchstat BENCH_BASE_REF=$(CONTRACT_BASE_REF) tools/bench-gate.sh
 
 # --- Generated code, workflows, PR ---
 

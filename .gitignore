@@ -26,3 +26,4 @@ themes/*/server/
 
 # Uploads of a local try-out (README, "Trying the admin").
 /var/
+.schemathesis/
