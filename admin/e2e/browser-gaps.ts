@@ -252,6 +252,18 @@ export const gaps: Gap[] = [
     why: "axe-crash",
   },
   {
+    file: "admin-webhooks.spec.ts",
+    title: "the webhooks screen has no serious or critical axe violation (light)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-webhooks.spec.ts",
+    title: "the webhooks screen has no serious or critical axe violation (dark)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
     file: "styles-lists.spec.ts",
     title: "a bulleted list takes a block style and presets",
     engines: ["firefox"],

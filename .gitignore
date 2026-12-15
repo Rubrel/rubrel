@@ -28,3 +28,6 @@ themes/*/server/
 /var/
 .schemathesis/
 __pycache__/
+
+# Lighthouse reports, written by `make site-lighthouse`
+tools/lighthouse/.lighthouseci/
