@@ -29,7 +29,7 @@ export function routeOf(hash: string): Route {
   if (plain) return plain;
   if (first === "fields" && collection) return { screen: "fields", collection };
   if (first === "media") return { screen: "media", id: collection };
-  if (/^(users|roles|audit|webhooks|profile)$/.test(first))
+  if (/^(users|roles|audit|webhooks|help|profile)$/.test(first))
     return { screen: "access", page: first, id: collection };
   if (/^(menu|global)s$/.test(first)) {
     return { screen: "site", kind: first === "menus" ? "menu" : "global", handle: collection };

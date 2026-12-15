@@ -1,0 +1,47 @@
+/* The tooltip of a field: a small button at the end of the field, and the text under it. The field is
+   the positioned box, so the text never leaves it, and the field never leaves the screen. */
+
+.help-host {
+  position: relative;
+}
+
+.help-tip > button {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+  background: transparent;
+  border: var(--rule-width) solid var(--border);
+  border-radius: 50%;
+  cursor: help;
+}
+
+.help-tip > button:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+
+.help-tip > [role="tooltip"] {
+  position: absolute;
+  inset-block-start: 28px;
+  inset-inline-end: 0;
+  z-index: 5;
+  inline-size: max-content;
+  max-inline-size: min(20rem, 100%);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-caption);
+  color: var(--foreground);
+  background: var(--popover);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+}
+
+.help-tip > [role="tooltip"][hidden] {
+  display: none;
+}

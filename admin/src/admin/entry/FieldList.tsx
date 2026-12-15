@@ -7,6 +7,8 @@ import { RichText } from "./RichText";
 
 // The library is fetched with the first field that holds files.
 const MediaField = lazy(() => import("./MediaField"));
+// The tooltip of a field, when the help has one (F-AIDE-01).
+const HelpTip = lazy(() => import("../help/HelpTip"));
 
 // Spec: F-CONT-04, F-CONT-05, ADR-0050: the fields of an entry, drawn from the content model. Each
 // control holds no state of its own: it shows a value and reports the next one, undefined to remove it.
@@ -370,10 +372,19 @@ function One({ field, value, onValue }: OneProps) {
   const label = field.label || field.key || "";
   if (!control || KEPT.has(field.type))
     return <p className="admin-help">{m("field.kept", { field: label })}</p>;
-  return (
+  const labelled = (
     <Labelled label={field.required ? m("field.required", { field: label }) : label} help={field.help}>
-      {(labelled) => control({ field, value, onValue, control: labelled })}
+      {(id) => control({ field, value, onValue, control: id })}
     </Labelled>
+  );
+  if (!field.tip) return labelled;
+  return (
+    <div className="help-host">
+      {labelled}
+      <Suspense fallback={null}>
+        <HelpTip field={label} text={field.tip} />
+      </Suspense>
+    </div>
   );
 }
 

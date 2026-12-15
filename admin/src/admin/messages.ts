@@ -26,6 +26,7 @@ export const en = {
   "nav.users": "Users",
   "nav.audit": "Audit log",
   "nav.webhooks": "Webhooks",
+  "nav.help": "Help texts",
   "nav.profile": "Your profile",
   "nav.seo": "Search and agents",
   "nav.menus": "Menus",

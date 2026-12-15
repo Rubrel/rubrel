@@ -102,6 +102,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Editing and rendering › Search | [0027](0027-search-postgresql-and-pgvector-bleve-or-meilisearch-ce.md) |
 | Admin interface › Foundation | [0028](0028-admin-react-inertia-shadcn-ui-lucide-icons.md) |
 | Admin interface › Guided tours | [0029](0029-guided-tours-driver-js.md) |
+| Admin interface › Contextual help | [0079](0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md) |
 | Admin interface › Brand | [0030](0030-rubrel-brand-paper-and-ink.md) |
 | Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |

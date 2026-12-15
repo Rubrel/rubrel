@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { media, photoOf, PIXEL, type FakeAsset } from "./media-api";
 
@@ -5,6 +6,11 @@ import { media, photoOf, PIXEL, type FakeAsset } from "./media-api";
 // gate runs with no server. The Go tests cover the real ones.
 
 type Data = Record<string, unknown>;
+
+// The help the server ships, as it serves it (F-AIDE-01): the file the Go server embeds.
+const SHIPPED_HELP = JSON.parse(
+  readFileSync(new URL("../../core/help/catalog/en.json", import.meta.url), "utf8"),
+) as Record<string, unknown>;
 
 export type FakeEntry = {
   id: string;
@@ -103,6 +109,11 @@ export type FakeApi = {
   // The data of each revision, by number, kept as it was saved.
   revisions: Map<number, Data>;
   assets: FakeAsset[];
+  // The help the server serves, by key; the shipped one when a test gives none (F-AIDE-01).
+  help: Record<string, unknown>;
+  // The tours this person has seen. The first one is seen by default, so that it does not start in
+  // the tests of something else.
+  toursSeen: string[];
   settings: Data;
   redirects: FakeRedirect[];
 };
@@ -246,6 +257,16 @@ function settings(api: FakeApi, route: Route) {
   return json(route, api.settings);
 }
 
+function help(api: FakeApi, route: Route, [, key, tour]: (string | undefined)[]) {
+  const request = route.request();
+  if (key === "tours" && request.method() === "PUT") api.toursSeen.push(`tour.${tour}`);
+  if (key === "tours" && request.method() === "DELETE") {
+    api.toursSeen = api.toursSeen.filter((t) => t !== `tour.${tour}`);
+  }
+  if (key === "tours") return route.fulfill({ status: 204 });
+  return json(route, { locale: "en", entries: api.help, seen: api.toursSeen });
+}
+
 function answer(api: FakeApi, route: Route) {
   const request = route.request();
   const method = request.method();
@@ -258,6 +279,7 @@ function answer(api: FakeApi, route: Route) {
   }
   if (root === "assets" || root === "uploads") return media(api.assets, route, [root, handle, sub]);
   if (root === "seo") return settings(api, route);
+  if (root === "admin" && handle === "help") return help(api, route, [handle, sub, rest[0]]);
   if (root === "redirects") return redirects(api, route, handle);
   if (sub === "entries") return entries(api, route, rest);
   return collections(api, route, handle);
@@ -272,6 +294,8 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
     failSaves: 0,
     revisions: new Map(),
     assets: [photoOf("a1", "harbour.png")],
+    help: SHIPPED_HELP,
+    toursSeen: ["tour.first-article"],
     settings: {
       title: "",
       description: "",
