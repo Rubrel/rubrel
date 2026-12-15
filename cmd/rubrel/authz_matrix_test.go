@@ -476,16 +476,7 @@ func checkMatrixPolicy(t *testing.T, rows []row) {
 	for _, r := range rows {
 		label := r.kind + " " + r.name
 		if publicOperations[r.kind+" "+r.name] {
-			// Open to everyone on purpose, so nobody may be treated differently: a role that met a refusal
-			// here, or an anonymous caller who did not meet the same answer as the rest, is a mistake.
-			for col := colAgent; col <= colTechnicalAdmin; col++ {
-				if r.statuses[col] != r.statuses[colAnonymous] {
-					t.Errorf("%s is public but caller column %d got %d against %d for an anonymous one", label, col, r.statuses[col], r.statuses[colAnonymous])
-				}
-			}
-			if r.refused(colAnonymous) {
-				t.Errorf("%s is public but an anonymous caller was refused with %d", label, r.statuses[colAnonymous])
-			}
+			checkPublicOperation(t, label, r)
 			continue
 		}
 		if r.statuses[colAnonymous] != http.StatusUnauthorized {
@@ -503,6 +494,20 @@ func checkMatrixPolicy(t *testing.T, rows []row) {
 			t.Errorf("%s: a site agent got %d, but may never do this", label, r.statuses[colAgent])
 		}
 		checkRolesWiden(t, label, r)
+	}
+}
+
+// checkPublicOperation: open to everyone on purpose, so nobody may be treated differently. A role that met
+// another answer than an anonymous caller, or an anonymous caller who was refused, is a mistake.
+func checkPublicOperation(t *testing.T, label string, r row) {
+	t.Helper()
+	for col := colAgent; col <= colTechnicalAdmin; col++ {
+		if r.statuses[col] != r.statuses[colAnonymous] {
+			t.Errorf("%s is public but caller column %d got %d against %d for an anonymous one", label, col, r.statuses[col], r.statuses[colAnonymous])
+		}
+	}
+	if r.refused(colAnonymous) {
+		t.Errorf("%s is public but an anonymous caller was refused with %d", label, r.statuses[colAnonymous])
 	}
 }
 
