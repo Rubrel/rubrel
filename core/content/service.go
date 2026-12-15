@@ -253,6 +253,9 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 		// The values kept are those just read: a write in between must not be overwritten with them.
 		expect.Revision = cmp.Or(expect.Revision, stored.Revision)
 	}
+	if err := checkLocks(ctx, stored.Data, e.Data); err != nil {
+		return Entry{}, err
+	}
 	e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data)
 	// A restored revision brings back the references it had, to entries deleted since included.
 	if err == nil && reason != RevisionRestore {

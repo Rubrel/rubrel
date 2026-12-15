@@ -1,0 +1,150 @@
+{
+  "key": "landing-page",
+  "name": "Landing page",
+  "description": "An introduction, three benefits and a closing band that stays as it is.",
+  "data": {
+    "$document": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "section",
+          "attrs": {
+            "id": "tpl-landing-intro"
+          },
+          "content": [
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 1,
+                "id": "tpl-landing-h1"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "What you offer, in one line"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Say who it is for and what changes for them."
+                }
+              ],
+              "attrs": {
+                "id": "tpl-landing-intro-p"
+              }
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "attrs": {
+            "id": "tpl-landing-benefits"
+          },
+          "content": [
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2,
+                "id": "tpl-landing-h2"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Benefits"
+                }
+              ]
+            },
+            {
+              "type": "bulletList",
+              "attrs": {
+                "id": "tpl-landing-list"
+              },
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "First benefit"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Second benefit"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Third benefit"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "attrs": {
+            "id": "tpl-landing-contact",
+            "locked": true
+          },
+          "content": [
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2,
+                "id": "tpl-landing-h3"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Get in touch"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "This band is the same on every landing page: only a person who manages templates changes it."
+                }
+              ],
+              "attrs": {
+                "id": "tpl-landing-contact-p"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -23,6 +23,7 @@ const props = (may: boolean, canCreate: boolean) => {
         read_audit: may,
         manage_webhooks: may,
         manage_help: may,
+        manage_templates: may,
       },
     },
     screens: [["#/collections", "nav.collections", true]],

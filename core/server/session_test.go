@@ -94,6 +94,9 @@ func checkTheScreensOfThePeopleWhoManage(t *testing.T, admin, editor server.Sess
 	if !admin.Permissions.ManageHelp || editor.Permissions.ManageHelp {
 		t.Fatalf("help: admin %v, editor %v", admin.Permissions.ManageHelp, editor.Permissions.ManageHelp)
 	}
+	if !admin.Permissions.ManageTemplates || editor.Permissions.ManageTemplates {
+		t.Fatalf("templates: admin %v, editor %v", admin.Permissions.ManageTemplates, editor.Permissions.ManageTemplates)
+	}
 }
 
 const newCollection = `{"handle":"articles","name":"Articles","schema":{"type":"object"}}`

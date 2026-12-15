@@ -271,6 +271,9 @@ function answer(api: FakeApi, route: Route) {
   const request = route.request();
   const method = request.method();
   const [root, handle, sub, ...rest] = new URL(request.url()).pathname.split("/").slice(3);
+  // What helps people edit together (locks, templates, ADR 0080) is not content, and is not here: the
+  // specs that test it answer for it. Opening an entry still writes nothing to the content.
+  if (root === "admin") return refuse(route, 404, "Not found");
   if (method !== "GET") api.writes.push(`${method} ${new URL(request.url()).pathname.slice(7)}`);
   if (root === "session") return session(api, route);
   if (!api.signedIn) return refuse(route, 401, "no session");

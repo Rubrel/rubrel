@@ -166,7 +166,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content))); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}

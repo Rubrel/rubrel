@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { LazyBlockEditor, type BlockDocument, type PreviewLink } from "../editor";
-import { collectionPath, entryPath, request, type Collection, type Entry } from "./api";
+import { collectionPath, entryPath, may, request, type Collection, type Entry } from "./api";
 import type { Autosave } from "./autosave";
 import type { createEntrySession, Draft, EntrySession } from "./entry-session";
 import { useLoad, messagesOf } from "./load";
@@ -240,6 +240,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         header={header}
         actions={actions}
         canManageStyles={canManageStyles}
+        canLock={may.templates}
         preview={async () => {
           if (!(await autosave.flush())) throw new Error("the draft is not saved");
           return request<PreviewLink>("POST", `${session.path}/preview`);

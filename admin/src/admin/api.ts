@@ -18,6 +18,7 @@ export type Session = {
     read_audit: boolean;
     manage_webhooks: boolean;
     manage_help: boolean;
+    manage_templates: boolean;
   };
 };
 
@@ -77,6 +78,9 @@ export class ApiError extends Error {
 
 let csrf = "";
 let ended: () => void = () => undefined;
+
+// What the signed-in person may do that a screen needs to know before it asks the server.
+export const may = { templates: false };
 
 export function setCsrf(value: string) {
   csrf = value;

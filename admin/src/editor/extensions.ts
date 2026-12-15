@@ -23,6 +23,12 @@ export const IDENTIFIED_BLOCKS = [
   "horizontalRule",
 ];
 
+// The block types that carry an id, and that a template may lock.
+export const blockTypes = (registry: BlockRegistry) => [
+  ...IDENTIFIED_BLOCKS,
+  ...registry.list().map((schema) => schema["x-rubrel"].name),
+];
+
 // Extensions shared by the interactive editor, the static renderer and the Markdown export,
 // so the three never disagree on the document schema.
 export function coreExtensions(registry: BlockRegistry, themeViews?: ThemeViews): Extensions {
@@ -40,7 +46,7 @@ export function coreExtensions(registry: BlockRegistry, themeViews?: ThemeViews)
     // Rows and cells of table blocks, and the keys of tables and button labels.
     ...tableExtensions,
     textBlockKeys(blocks),
-    UniqueID.configure({ types: [...IDENTIFIED_BLOCKS, ...blocks.map((schema) => schema["x-rubrel"].name)] }),
+    UniqueID.configure({ types: blockTypes(registry) }),
   ];
 }
 
