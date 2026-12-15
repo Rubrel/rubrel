@@ -69,7 +69,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
 | 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
 | 0078 | [Indexed fields, manual and tree order, include and duplicate files](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) | Proposed |
-| 0079 | [Contextual help served, overridden by the site, with a guided tour](0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md) | Proposed |
+| 0079 | [Contextual help served by the server, overridden by the site, with a guided tour](0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md) | Proposed |
 | 0080 | [Entry templates, block locks and soft locking](0080-entry-templates-block-locks-and-soft-locking.md) | Proposed |
 | 0082 | [Terms, term pages and the ordering screen](0082-terms-term-pages-and-the-ordering-screen.md) | Proposed |
 
