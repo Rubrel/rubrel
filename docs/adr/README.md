@@ -65,17 +65,14 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0058 | [Memory limit of the server and budget of the page cache](0058-server-memory-limit-and-page-cache-budget.md) | Proposed |
 | 0059 | [Adopt Laravel Go at its stable release](0059-adopt-laravel-go-at-its-stable-release.md) | Proposed |
 | 0060 | [Admin design language: one coherent finish on the existing tokens](0060-admin-design-language.md) | Proposed |
-| 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
 | 0075 | [Harness gates: contract, browsers and looks, nightly](0075-harness-gates-contract-browsers-nightly.md) | Proposed |
-
-## Mapping to `docs/DECISIONS.md`
-
-Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own. ADR 0059 refines the `Foundation › Language and framework` row (ADR 0001) and comes from the plan in `docs/LARAVEL-GO.md`.
 | 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
+| 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
+| 0078 | [Indexed fields, manual and tree order, include and duplicate files](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
-Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADR 0076 refines ADR 0027 (`Editing and rendering › Search`). ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own.
+Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own.
 
 | DECISIONS.md row | ADR |
 | --- | --- |
@@ -110,7 +107,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Admin interface › Design language | [0060](0060-admin-design-language.md) |
-| Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
+| Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |
