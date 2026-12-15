@@ -143,3 +143,62 @@ func TestTheTermPageIsRenewedWhenItsEntriesChange(t *testing.T) {
 		t.Errorf("an entry taken offline is still listed: %s", got)
 	}
 }
+
+// Spec: F-CONT-01, ADR-0078, ADR-0082: the index of a collection sorted by hand lists its entries in the
+// order its editors gave, once they are placed; a collection sorted by date lists the newest change first.
+func TestAnIndexFollowsTheOrderEditorsGave(t *testing.T) {
+	db := databasetest.Open(t)
+	ctx := t.Context()
+	if err := database.Migrate(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	cache := pagecache.New(pagecache.Config{})
+	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	faq := publishedCollection(t, service, content.Collection{Handle: "faq", Name: "FAQ", URLPattern: "/faq/{slug}", Sort: content.SortManual})
+	publishedCollection(t, service, content.Collection{Handle: "news", Name: "News", URLPattern: "/news/{slug}"})
+	manifest, err := render.ParseManifest("theme.json", []byte(`{"name": "t", "version": "1.0.0", "engine": "react", "templates": {"entry": {}, "index": {}, "404": {}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine := render.EngineFunc(func(_ context.Context, v render.View) (render.Page, error) {
+		var titles []string
+		for _, i := range v.List.Items {
+			titles = append(titles, i.Title)
+		}
+		return render.Page{Body: []byte("<p>" + strings.Join(titles, ",") + "</p>")}, nil
+	})
+	site := &render.Site{Builder: &render.Builder{Content: service, Manifest: manifest}, Engine: engine, Mode: render.Public, Cache: cache}
+	if got := pageBody(site, "/faq"); !strings.Contains(got, "one,two,three") {
+		t.Fatalf("/faq before placing = %s", got)
+	}
+	if err := service.Reorder(ctx, "faq", []string{faq[2], faq[0], faq[1]}); err != nil {
+		t.Fatal(err)
+	}
+	if got := pageBody(site, "/faq"); !strings.Contains(got, "three,one,two") {
+		t.Errorf("/faq after placing = %s: the order did not reach the page", got)
+	}
+	// Newest change first: the entry published last comes first.
+	if got := pageBody(site, "/news"); !strings.Contains(got, "three,two,one") {
+		t.Errorf("/news = %s", got)
+	}
+}
+
+// publishedCollection makes a collection of three published entries, one, two and three, and returns their IDs.
+func publishedCollection(t *testing.T, service *content.Service, c content.Collection) []string {
+	t.Helper()
+	if _, err := service.CreateCollection(t.Context(), c, json.RawMessage(`{"type": "object"}`)); err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, slug := range []string{"one", "two", "three"} {
+		e, err := service.CreateEntry(t.Context(), content.Entry{Collection: c.Handle, Slug: slug, Data: json.RawMessage(`{"title": "` + slug + `"}`)})
+		if err == nil {
+			_, err = service.Publish(t.Context(), c.Handle, e.ID, content.Transition{})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, e.ID)
+	}
+	return ids
+}

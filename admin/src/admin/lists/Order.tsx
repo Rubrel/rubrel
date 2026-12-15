@@ -67,10 +67,13 @@ async function rowsOf(collection: Collection, shape: EntryShape, tree: boolean):
 }
 
 // The parent lives in the entry's data: read the entry as it is, change one key, write it back.
-async function reparent(handle: string, id: string, parent: string) {
+// What the role may not write is not sent back, as the entry editor does.
+async function reparent(handle: string, id: string, parent: string, readOnly: string[]) {
   const path = entryPath(handle, id);
   const entry = await request<Entry>("GET", path);
-  const data = { ...entry.data };
+  const data = Object.fromEntries(
+    Object.entries(entry.data ?? {}).filter(([key]) => !readOnly.includes(key)),
+  );
   if (parent) data.parent = parent;
   else delete data.parent;
   await request("PUT", path, { revision: entry.revision, data });
@@ -165,7 +168,8 @@ function Editor({ collection, tree, initial, onFailure, onChanged }: EditorProps
     busy.current = true;
     const plan = planned(rows, id, how);
     try {
-      if (plan.parent !== undefined) await reparent(collection.handle, id, plan.parent);
+      if (plan.parent !== undefined)
+        await reparent(collection.handle, id, plan.parent, collection.read_only_fields ?? []);
       await request("POST", `${collectionPath(collection.handle)}/reorder`, {
         ids: plan.siblings,
       });
@@ -229,7 +233,7 @@ export default function Order({
       ) : (
         <Editor
           collection={collection}
-          tree={tree}
+          tree={tree && !collection.read_only_fields?.includes("parent")}
           initial={sheet.rows}
           onChanged={() => (changed.current = true)}
           onFailure={(failure) => {

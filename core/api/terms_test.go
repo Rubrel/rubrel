@@ -99,6 +99,17 @@ func TestEntriesAreReorderedOverHTTP(t *testing.T) {
 	p.expect(p.admin, http.MethodPost, collections+"/faq/reorder", `{"ids": []}`, http.StatusUnprocessableEntity)
 	p.expect(p.public, http.MethodPost, collections+"/faq/reorder", fmt.Sprintf(`{"ids": [%q]}`, ids[0]), http.StatusForbidden)
 	p.expect("", http.MethodPost, collections+"/faq/reorder", fmt.Sprintf(`{"ids": [%q]}`, ids[0]), http.StatusUnauthorized)
+	// IDs that are not this collection's entries place nothing: another collection's, one that is not there,
+	// one in the trash, and one that is no ID at all: not found, nothing placed.
+	other := p.expect(p.admin, http.MethodPost, collections+"/news/entries", `{"slug": "other", "data": {"title": "Other"}}`, http.StatusCreated)["id"].(string)
+	gone := p.expect(p.admin, http.MethodPost, collections+"/faq/entries", `{"slug": "gone", "data": {"title": "Gone"}}`, http.StatusCreated)["id"].(string)
+	p.expect(p.admin, http.MethodDelete, collections+"/faq/entries/"+gone, "", http.StatusNoContent)
+	for name, id := range map[string]string{"another collection": other, "nothing": "00000000-0000-4000-8000-000000000000", "the trash": gone, "no ID": "abc"} {
+		p.expect(p.admin, http.MethodPost, collections+"/faq/reorder", fmt.Sprintf(`{"ids": [%q, %q]}`, ids[1], id), http.StatusNotFound)
+		if got := order(); !slices.Equal(got, want) {
+			t.Errorf("an ID of %s changed the order to %v", name, got)
+		}
+	}
 	p.expect(p.admin, http.MethodPost, collections+"/news/reorder", fmt.Sprintf(`{"ids": [%q]}`, ids[0]), http.StatusUnprocessableEntity)
 	p.expect(p.admin, http.MethodPost, collections+"/nothing/reorder", fmt.Sprintf(`{"ids": [%q]}`, ids[0]), http.StatusNotFound)
 }

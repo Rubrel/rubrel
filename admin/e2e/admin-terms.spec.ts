@@ -93,8 +93,8 @@ const TERMS = (): Term[] => [
   { id: "t4", title: "Cinema", parent: "" },
 ];
 
-async function open(page: Page, hash: string, options: Partial<FakeApi> = {}) {
-  const api = await fakeApi(page, { collections: [TOPICS, POSTS] as FakeApi["collections"], ...options });
+async function open(page: Page, hash: string, options: Partial<FakeApi> = {}, topics: object = TOPICS) {
+  const api = await fakeApi(page, { collections: [topics, POSTS] as FakeApi["collections"], ...options });
   const calls = await termServer(page, TERMS());
   await page.goto(`/admin/${hash}`);
   return { api, calls };
@@ -154,6 +154,29 @@ test("a term moves under another and out again, which edits its parent", async (
   await expect.poll(() => calls.slice(2)).toEqual(["parent t4 -> root", "reorder t1,t3,t4"]);
   // A child of a root has the focus-visible controls too: nothing is drag-only.
   await expect(page.getByRole("button", { name: "Move out of its parent: Local" })).toBeEnabled();
+});
+
+test("what the role may not write is not sent back, and a read-only parent is not moved", async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT") sent.push(JSON.stringify(request.postDataJSON().data));
+  });
+  await open(page, "#/collections/topics", {}, { ...TOPICS, read_only_fields: ["title"] });
+  await page.getByRole("button", { name: "Order", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Move under the one above: Cinema" }).press("Enter");
+  await expect.poll(() => sent).toEqual(['{"parent":"t3"}']);
+});
+
+test("a parent the role may not change is not moved from the ordering screen; siblings still are", async ({
+  page,
+}) => {
+  await open(page, "#/collections/topics", {}, { ...TOPICS, read_only_fields: ["parent"] });
+  await page.getByRole("button", { name: "Order", exact: true }).press("Enter");
+  await expect(page.getByRole("button", { name: "Move down: News" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /Move under the one above/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Move out of its parent/ })).toHaveCount(0);
 });
 
 test("the ordering screen fits a phone, in the dark", async ({ page }) => {

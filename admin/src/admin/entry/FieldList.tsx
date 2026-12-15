@@ -134,7 +134,7 @@ export function Choices(props: {
         <label
           key={o.value}
           className="admin-check"
-          style={o.depth ? { paddingInlineStart: `${o.depth * 1.25}rem` } : undefined}
+          style={o.depth ? { paddingInlineStart: `calc(${o.depth} * var(--space-5))` } : undefined}
         >
           <input
             type="checkbox"

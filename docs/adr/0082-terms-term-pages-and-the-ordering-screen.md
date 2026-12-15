@@ -52,6 +52,12 @@ call places the siblings of one parent, which is how a tree is ordered (ADR 0078
 - The two calls are not atomic. If the second fails, the entry has its new parent and an unplaced position,
   which is consistent (it comes last); the screen reloads from the server and shows the failure.
 
+**The public index follows the order.** The index page of a collection sorted by hand or as a tree lists its
+entries in the order its editors gave (`_position`, `_tree`: a tree index is flat, in tree order); a collection
+sorted by date keeps the newest change first, and so does the home page. Without this the order would have shown
+in the API only. An ID sent to the reorder route that is not an entry of the collection (another
+collection's, one in the trash, a missing one, or no ID at all) is a 404 that places nothing.
+
 **The entry list** of a manual or tree collection is listed in its order (no `sort`, so the server's default),
 and a date collection is unchanged. When the collection has reference fields that point to a classification, the
 list offers one choice per field ("Filter by Topic") that narrows the list on the server.
@@ -81,6 +87,7 @@ unpublishing or deleting an entry there renews it.
   plain entries). All additive: `v1` stays.
 - A term page costs one query per referring collection and, for a tree, up to five reads of the classification;
   it is cached like any page.
+- A term page is not shown in the preview of a draft term (the preview builds the entry only).
 - Not done: a term page template of its own per classification (`term/<handle>`), pagination of a term page,
   terms in a group or a repeater, a page for a term with several URL patterns, inline creation of a term from the
   picker, a "copy the published parent" shortcut so that moving a term also publishes it (the editor publishes

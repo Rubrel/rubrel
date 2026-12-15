@@ -608,7 +608,7 @@
   {
     "name": "Admin ordering of a collection sorted by hand or as a tree: buttons and keys (lazy, fetched with the Order button, brotli)",
     "path": "dist/assets/Order-*.js",
-    "limit": "2.3 kB"
+    "limit": "2.4 kB"
   },
   {
     "name": "Admin ordering stylesheet (lazy, brotli)",
