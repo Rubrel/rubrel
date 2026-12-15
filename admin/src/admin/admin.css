@@ -462,3 +462,9 @@ span.admin-data {
     padding: var(--space-5) var(--space-4) var(--space-7);
   }
 }
+
+@media (max-width: 30rem) {
+  .admin-user > span {
+    display: none;
+  }
+}
