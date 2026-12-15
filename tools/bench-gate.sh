@@ -38,6 +38,7 @@ trap 'git worktree remove --force "$workdir/base" 2>/dev/null || true; rm -rf "$
 git worktree add --detach --quiet "$workdir/base" "$base_ref"
 
 run() { # run DIR OUT: the benchmarks of a tree (a package without one prints nothing)
+  # shellcheck disable=SC2046 # the package list is words on purpose
   # core/render/react needs the demo theme's built bundle and has its own gate (render budgets).
   (cd "$1" && go test -run '^$' -bench . -benchmem -benchtime "${BENCH_TIME:-200ms}" -count "${BENCH_COUNT:-8}" \
     $(go list ./core/... | grep -v '/core/render/react$') >"$2")

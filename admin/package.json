@@ -15,6 +15,7 @@
     "dup": "jscpd --config ../harness/jscpd.json src e2e",
     "licenses": "node ../tools/check-npm-licenses.mjs",
     "a11y": "playwright test",
+    "a11y:public": "playwright test --config playwright.public.config.ts",
     "format": "prettier --config ../harness/prettier.json --write .",
     "format:check": "prettier --config ../harness/prettier.json --check .",
     "size": "size-limit"

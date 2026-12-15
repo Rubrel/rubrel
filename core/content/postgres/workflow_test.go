@@ -17,9 +17,7 @@ func TestRepositoryStoresRevisionsAndPublishedCopies(t *testing.T) {
 	db := testDB(t)
 	repo := NewRepository(db)
 	ctx := t.Context()
-	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "a", Name: "A"}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"}); err != nil {
-		t.Fatal(err)
-	}
+	createCollectionA(t, repo)
 	e := newEntry(t, repo, "a", "one")
 	now := time.Now().UTC().Truncate(time.Second)
 	online := func(revision int, at *time.Time) (content.Entry, error) {
@@ -94,9 +92,7 @@ func TestRevisionNumbersBeyondTheColumnsAreNeitherFoundNorServerErrors(t *testin
 	db := testDB(t)
 	repo := NewRepository(db)
 	ctx := t.Context()
-	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "a", Name: "A"}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"}); err != nil {
-		t.Fatal(err)
-	}
+	createCollectionA(t, repo)
 	e := newEntry(t, repo, "a", "one")
 	for _, n := range []int{math.MaxInt64, math.MaxInt32 + 1, math.MinInt64} {
 		_, err := repo.Revision(ctx, e.ID, n)
@@ -108,5 +104,14 @@ func TestRevisionNumbersBeyondTheColumnsAreNeitherFoundNorServerErrors(t *testin
 		if page, err := repo.Revisions(ctx, e.ID, n, 10); err != nil || (n > 0 && len(page) != 1) || (n < 0 && len(page) != 0) {
 			t.Fatalf("Revisions(before %d) = %d revisions, %v; want all of them before a huge number and none before a negative one", n, len(page), err)
 		}
+	}
+}
+
+// createCollectionA makes the collection "a" of these tests.
+func createCollectionA(t *testing.T, repo *Repository) {
+	t.Helper()
+	event := audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"}
+	if _, err := repo.CreateCollection(t.Context(), content.Collection{Handle: "a", Name: "A"}, emptySchema, nil, event); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -18,6 +18,13 @@ SEMGREP_VERSION       := 1.189.0
 SCHEMATHESIS_VERSION  := 4.36.1
 OASDIFF_VERSION       := v1.45.0
 BENCHSTAT_VERSION     := v0.0.0-20261209194708-331cfee220ce
+# Browsers and looks (PR) and the nightly scans. Licences checked on 2026-12-15: Playwright, Lighthouse CI and
+# ZAP Apache-2.0, vegeta MIT. The Playwright image must carry the version of @playwright/test in
+# admin/package.json (its browsers are the ones the tests were written for). k6, which the specification
+# names, is AGPL-3.0: vegeta replaces it (ADR 0075).
+PLAYWRIGHT_IMAGE      := mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+ZAP_IMAGE             := ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+VEGETA_VERSION        := v12.13.0
 
 BIN := $(CURDIR)/bin
 ADMIN := admin
@@ -27,12 +34,14 @@ PLAYWRIGHT_INSTALL_FLAGS ?=
 
 .PHONY: build check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
         contract-check api-contract api-breaking bench-check \
+        browsers-check front-browsers front-visual front-visual-update site-check site-a11y site-lighthouse \
+        authz-matrix traceability nightly-fuzz nightly-contract nightly-load nightly-zap nightly-failures nightly-flaky \
         sec-secrets sec-deps sec-sast \
         go-build go-test go-lint go-vuln go-licenses \
         front-node front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y \
         format tools clean
 
-check: go-check front-check sec-check contract-check generate-check ci-lint ## All pull-request gates
+check: go-check front-check browsers-check sec-check contract-check site-check generate-check ci-lint ## All pull-request gates
 	@echo "make check: all gates are green."
 
 # --- Pinned Go tools (one stamp file per version: bumping a version reinstalls the tool) ---
@@ -173,14 +182,42 @@ sec-sast: $(SEMGREP)
 	$(SEMGREP) --metrics=off --test harness/semgrep
 	$(SEMGREP) scan --metrics=off --config harness/semgrep --exclude harness/semgrep --error --quiet .
 
+# --- Browsers and looks (PR) ---
+
+browsers-check: front-browsers front-visual
+
+# The admin suite on Firefox and WebKit, and the screenshots, in the pinned Playwright image (any machine).
+front-browsers:
+	PLAYWRIGHT_IMAGE=$(PLAYWRIGHT_IMAGE) tools/playwright-docker.sh browsers
+front-visual:
+	PLAYWRIGHT_IMAGE=$(PLAYWRIGHT_IMAGE) tools/playwright-docker.sh visual
+front-visual-update: ## Redraw the screenshot baselines, then review the images
+	PLAYWRIGHT_IMAGE=$(PLAYWRIGHT_IMAGE) tools/playwright-docker.sh visual-update
+
+# The public site of the demo theme, served by the real binary: axe (zero serious or critical violation) and
+# Lighthouse CI (tools/lighthouse). Needs Node 26 on PATH, Docker or RUBREL_SITE_DATABASE_URL.
+site-check: site-a11y site-lighthouse
+
+site-a11y: theme-server $(ADMIN)/node_modules/.package-lock.json
+	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium
+	RUBREL_SITE_THEME=themes/demo tools/with-site.sh tools/seed-public-site.sh $(NPM) run a11y:public
+
+site-lighthouse: theme-server $(ADMIN)/node_modules/.package-lock.json tools/lighthouse/node_modules/.package-lock.json
+	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium
+	RUBREL_SITE_THEME=themes/demo CHROME_PATH="$$(cd $(ADMIN) && node -e 'console.log(require("@playwright/test").chromium.executablePath())')" \
+	  tools/with-site.sh tools/seed-public-site.sh tools/lighthouse/run.sh
+
+tools/lighthouse/node_modules/.package-lock.json: tools/lighthouse/package-lock.json | front-node
+	npm --prefix tools/lighthouse ci
+
 # --- API contract and benchmarks (harness/contract/, docs/specs/Harness.md) ---
 
 contract-check: api-contract api-breaking bench-check
 
 # Schemathesis on api/openapi.json against a real server on an empty database: no response outside the
-# schema, no 5xx. Without RUBREL_CONTRACT_DATABASE_URL a throwaway pgvector container is started.
+# schema, no 5xx. Without RUBREL_SITE_DATABASE_URL a throwaway pgvector container is started.
 api-contract: $(SCHEMATHESIS)
-	SCHEMATHESIS=$(SCHEMATHESIS) tools/api-contract.sh
+	SCHEMATHESIS=$(SCHEMATHESIS) tools/with-site.sh tools/api-contract.sh
 
 # oasdiff against the base ref (CONTRACT_BASE_REF, default origin/main): no breaking change in v1.
 CONTRACT_BASE_REF ?= origin/main
@@ -194,6 +231,46 @@ api-breaking: $(BIN)/.oasdiff-$(OASDIFF_VERSION)
 # go test -bench on the base ref and on this tree, compared by benchstat: no regression over 10%.
 bench-check: $(BIN)/.benchstat-$(BENCHSTAT_VERSION)
 	BENCHSTAT=$(BIN)/benchstat BENCH_BASE_REF=$(CONTRACT_BASE_REF) tools/bench-gate.sh
+
+# --- Reports and the nightly workflow (.github/workflows/nightly.yml) ---
+
+# Who may do what, by every default role (the gate itself is part of go-test; this writes the detailed table).
+authz-matrix:
+	RUBREL_AUTHZ_REPORT=$(CURDIR)/authz-matrix-report.md go test ./cmd/rubrel -run TestAuthorizationMatrix -count=1
+
+traceability:
+	python3 -I -m unittest discover -s tools -p 'test_traceability.py'
+	python3 tools/traceability.py >traceability-report.md
+
+$(BIN)/.vegeta-$(VEGETA_VERSION):
+	GOBIN=$(BIN) go install github.com/tsenart/vegeta/v12@$(VEGETA_VERSION)
+	@touch $@
+
+FUZZTIME ?= 2m
+nightly-fuzz:
+	FUZZTIME=$(FUZZTIME) tools/fuzz.sh
+
+# Schemathesis again, with more examples and a seed drawn each night (the seed is printed: replay it with
+# `tools/with-site.sh tools/api-contract.sh --seed N`).
+nightly-contract: $(SCHEMATHESIS)
+	SCHEMATHESIS=$(SCHEMATHESIS) tools/with-site.sh tools/api-contract.sh --max-examples 300 --seed $$RANDOM$$RANDOM
+
+LOAD_ENTRIES ?= 100000
+LOAD_ASSETS ?= 50000
+nightly-load: $(BIN)/.vegeta-$(VEGETA_VERSION) theme-server
+	RUBREL_SITE_THEME=themes/demo SEED_WORKERS=32 VEGETA=$(BIN)/vegeta ENTRIES=$(LOAD_ENTRIES) \
+	  tools/with-site.sh bash -c 'python3 harness/load/seed.py $(LOAD_ENTRIES) $(LOAD_ASSETS) && harness/load/run.sh'
+
+nightly-zap: theme-server
+	ZAP_IMAGE=$(ZAP_IMAGE) ZAP_REPORT=$(CURDIR)/zap-report.json RUBREL_SITE_THEME=themes/demo \
+	  tools/with-site.sh tools/seed-public-site.sh tools/zap.sh
+
+nightly-failures:
+	tools/with-site.sh tools/failures.sh
+
+# Every test again, three times, with no retry: a test that fails once in three is flaky (non-blocking).
+nightly-flaky: theme-server $(ADMIN)/node_modules/.package-lock.json
+	tools/flaky.sh
 
 # --- Generated code, workflows, PR ---
 
@@ -212,4 +289,5 @@ pr-check: ## Usage: PR_BODY="$$(cat corps.md)" make pr-check
 
 clean:
 	find core/adminui/dist -mindepth 1 ! -name .gitkeep -delete
-	rm -rf $(BIN) coverage.out $(ADMIN)/dist $(ADMIN)/test-results $(ADMIN)/playwright-report
+	rm -rf $(BIN) coverage.out $(ADMIN)/dist $(ADMIN)/test-results $(ADMIN)/playwright-report \
+	  tools/lighthouse/node_modules authz-matrix-report.md traceability-report.md zap-report.json
