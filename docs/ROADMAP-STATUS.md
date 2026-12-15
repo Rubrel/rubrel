@@ -14,7 +14,7 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 
 | Area | Done | Partial | Not started |
 | --- | --- | --- | --- |
-| Content (F-CONT, 9) | 5 | 4 | 0 |
+| Content (F-CONT, 9) | 7 | 2 | 0 |
 | Editing (F-EDIT, 6) | 3 | 2 | 1 |
 | Media (F-MED, 6) | 1 | 4 | 1 |
 | Search (F-RECH, 3) | 0 | 1 | 2 |
@@ -41,12 +41,12 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-CONT-01 | Partial | Collections with name, handle, URL pattern, icon, sort: `core/content/service.go`, `core/api/collections.go`, `admin/src/admin/NewCollection.tsx`, `e2e/modelling.spec.ts` | `manual` and `tree` sort modes are stored but only change the JSON-LD type (`core/render/head.go`); there is no manual ordering and no tree display order. Tree parentage works (`core/content/tree.go`) |
+| F-CONT-01 | Done | Collections with name, handle, URL pattern, icon, sort: `core/content/service.go`, `core/api/collections.go`, `admin/src/admin/NewCollection.tsx`, `e2e/modelling.spec.ts`. `manual` and `tree` order: `core/content/order.go`, `POST /collections/{collection}/reorder`, the ordering screen `admin/src/admin/lists/Order.tsx` (buttons and Alt+arrows), `admin/e2e/admin-terms.spec.ts`, ADR 0078 and 0082 | Changing a parent from the ordering screen edits the working copy: it reaches the site when the entry is published. At most 1,000 entries are ordered from the screen. Agents never place entries |
 | F-CONT-02 | Done | Blueprints: `core/model/model.go`, `core/content/schema_test.go`; the editor chooses one in `admin/src/admin/NewEntry.tsx` | |
 | F-CONT-03 | Done | Field sets, edits flow to every blueprint: `core/content/fieldsets.go`, `fieldsets_test.go`, `e2e/modelling.spec.ts` | |
 | F-CONT-04 | Done | All 16 types in `core/model/model.go`, one control each in `admin/src/admin/entry/FieldList.tsx`; schema derivation tested in `core/model/model_test.go` | Block-document fields reach the editor only through the rich/blocks field, tested by `e2e/editor.spec.ts` |
 | F-CONT-05 | Partial | Required, default, validation, help, conditional display (`Field.When`), per-role visibility through field rules (`core/content/fieldrules.go`) | **`Indexed` is a stored flag with no effect**: no index or generated column is created (migrations 0001 to 0009 have none), and sorting on a data field is always refused (`core/content/query.go`, `CodeNotSortable`). No localizable or shared setting |
-| F-CONT-06 | Partial | A classification is a collection with `Classification` set (flat, or a tree through `parent`): `core/content/grants.go`, default grants for terms; optional public page is the URL pattern | No `terms` table, no dedicated term screens or attach UI, no term page template. The model works but nothing in the admin presents it as taxonomy |
+| F-CONT-06 | Done | A classification is a collection with `Classification` set (flat, or a tree through `parent`): `core/content/grants.go`. Terms are entries, so no `terms` table (ADR 0082). Collections report `classification` and `can_reorder`; terms are ordered on the ordering screen; the term picker is the reference field, indented for a tree (`admin/src/admin/entry/Reference.tsx`); the entries list filters by term (`TermFilter.tsx`, the ADR 0011 filter, tested in `core/api/terms_test.go`); a term page lists the entries tagged with it or with a term below it (`core/render/terms.go`, the demo theme, goldens "term page …") | The term page reuses the `entry` template (no `term/<handle>` template), lists 50 entries at most with no pagination, and looks at top-level reference fields only. Terms cannot yet be created from the picker |
 | F-CONT-07 | Done | Global content and menus as collections of a `kind`: `core/content/single.go`, `core/api/menus.go`, `admin/src/admin/site/`, `e2e/admin-site.spec.ts`, ADR 0055 | Menus are only read through `GET /api/v1/menus/{menu}`; writes go through entries |
 | F-CONT-08 | Partial | References, polymorphic `To`, "used in", confirmation before deleting: `core/content/references.go`, `references_test.go`, `admin/src/admin/entry/UsedIn.tsx`, `TrashDialog.tsx` | `include` of related entries is still refused for every path (`checkInclude`): the query grammar of ADR 0011 is half there. References live in `data`, not in an `entry_relations` table, so reverse links are a JSONB containment scan |
 | F-CONT-09 | Done | Schema revisions, revert, refusal of lossy changes with an explicit migration: `core/content/migration.go`, `schema_test.go`, `e2e/modelling.spec.ts`; migrations reversible, `core/database/migrate_test.go` | Export and import of the schema as files (v1.0 scope) is not started |
@@ -158,7 +158,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | REST, OpenAPI 3.1, `v1` | Done | `api/openapi.json` generated and checked by `make generate-check` |
 | Signed webhooks, TypeScript SDK, MCP client | Not started | MVP scope row "REST + OpenAPI, webhooks" is half met |
 | JSONB entries, revisions, audit, tokens, assets, redirects | Done | migrations 0001 to 0009 |
-| `entry_relations`, `terms`, `embeddings`, `ai_jobs`, `help_entries`, `extensions`, `agents`, `agent_runs` tables | Not started | None exists |
+| `entry_relations`, `embeddings`, `ai_jobs`, `help_entries`, `extensions`, `agents`, `agent_runs` tables | Not started | None exists |
 | Full-page cache in Valkey | Partial | In-memory page cache with stale and hard TTL (`core/render/pagecache`); Valkey is named in the code as "later". ADR 0018 is not implemented |
 | Rate limiting per token and IP | Partial | In memory, one instance (`core/auth/ratelimit.go`, `core/mcpserver/limit.go`) |
 | Security headers, CSP with nonces, SSRF, Argon2id | Partial | Headers and nonces done (`core/server/server.go`, `core/render/site.go`); no outgoing-request guard exists (no outgoing request yet); no password hashing (no passwords) |
@@ -301,7 +301,8 @@ Admin: `Palette.tsx` budget 2.5 kB. Review: yes.
 API route with tests, a theme), a project template folder carrying `AGENTS.md`. Documentation only. Owner action: accept
 that this repository's own `.agents` doubles as the template.
 
-**J. Content model gaps, F-CONT-01, 05, 06, 08 (M).** Migration 0014: indexes for `Indexed` fields (generated column
+**J. Content model gaps, F-CONT-01, 05, 06, 08 (M).** *The term screens, the term picker, the entries filter, the
+order screen and term pages of F-CONT-01 and 06 are done (ADR 0082); a `terms` table is not needed, terms are entries.* Migration 0014: indexes for `Indexed` fields (generated column
 and B-tree, created in the background), so sorting and filtering on them work; `include` of references up to depth 3
 (`core/content/query.go`); manual ordering (a `position` for `manual` sort) and tree order; term screens and a
 term picker in the entry form; optionally an `entry_relations` table if the JSONB scan is too slow at 100,000 entries.

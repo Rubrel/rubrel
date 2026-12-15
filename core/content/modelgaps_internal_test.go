@@ -81,6 +81,23 @@ func TestReorderValidatesAndPlaces(t *testing.T) {
 	if err := s.Reorder(own, "pages", []string{"a"}); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("Reorder() with the own scope = %v, want ErrForbidden", err)
 	}
+	// The admin offers the controls to those who can use them.
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		c    Collection
+		want bool
+	}{
+		"manual":             {ctx, Collection{Handle: "pages", Sort: SortManual}, true},
+		"tree":               {ctx, Collection{Handle: "pages", Sort: SortAsTree}, true},
+		"sorted by date":     {ctx, Collection{Handle: "news"}, false},
+		"global content":     {ctx, Collection{Handle: "site", Sort: SortManual, Kind: KindGlobal}, false},
+		"limited to its own": {own, Collection{Handle: "pages", Sort: SortManual}, false},
+		"another collection": {own, Collection{Handle: "other", Sort: SortManual}, false},
+	} {
+		if got := s.CanReorder(tc.ctx, tc.c); got != tc.want {
+			t.Errorf("CanReorder(%s) = %v, want %v", name, got, tc.want)
+		}
+	}
 }
 
 func TestSortKeysOfManualAndTreeOrder(t *testing.T) {

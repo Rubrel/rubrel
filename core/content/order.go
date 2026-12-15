@@ -26,7 +26,7 @@ func (s *Service) Reorder(ctx context.Context, collection string, ids []string) 
 	if err != nil {
 		return err
 	}
-	if err := permit(ctx, collection, capability.Update, ""); err != nil {
+	if err := mayPlace(ctx, collection); err != nil {
 		return err
 	}
 	switch {
@@ -44,6 +44,22 @@ func (s *Service) Reorder(ctx context.Context, collection string, ids []string) 
 	ev.Detail, _ = json.Marshal(map[string]int{"entries": len(ids)}) // a map of integers always encodes
 	err = s.repo.PlaceEntries(ctx, collection, ids, ev)
 	return s.changed(err, Change{Collection: collection, Listing: true})
+}
+
+// CanReorder reports whether the caller may place the entries of the collection: it is sorted by hand
+// or as a tree, and they may update every entry of it (the own scope is not enough). The admin shows its
+// ordering controls on it.
+func (s *Service) CanReorder(ctx context.Context, c Collection) bool {
+	return (c.Sort == SortManual || c.Sort == SortAsTree) && !c.Kind.Single() && mayPlace(ctx, c.Handle) == nil
+}
+
+// mayPlace is the permission to place entries: to update all of them, and never an agent's, whatever it
+// was granted: the order of a site is an editorial choice (ADR 0078).
+func mayPlace(ctx context.Context, collection string) error {
+	if actorOf(ctx).Kind == audit.Agent {
+		return ErrForbidden
+	}
+	return permit(ctx, collection, capability.Update, "")
 }
 
 func firstDuplicate(ids []string) int {

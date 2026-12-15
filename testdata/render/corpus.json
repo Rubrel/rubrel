@@ -4945,6 +4945,8 @@
           "hits": []
         }
       }
-    }
+    },
+    {"name": "term page listing its entries", "view": {"theme": {"name": "demo", "version": "0.1.0"}, "template": "entry", "locale": "en", "mode": "public", "nonce": "", "site": {"defaultLocale": "en"}, "entry": {"id": "00000000-0000-0000-0000-000000000001", "collection": "topics", "slug": "news", "locale": "en", "status": "published", "schemaVersion": 1, "url": "/topics/news", "fields": {"title": "A title", "body": {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Body."}]}]}}, "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"}, "list": {"title": "News", "url": "/topics/news", "items": [{"title": "Budget", "url": "/blog/budget", "description": "What changes", "updatedAt": "2026-12-01T10:00:00Z"}, {"title": "Market <b>day</b>", "url": "/blog/market", "updatedAt": "2026-11-30T10:00:00Z"}]}}},
+    {"name": "term page with nothing tagged", "view": {"theme": {"name": "demo", "version": "0.1.0"}, "template": "entry", "locale": "en", "mode": "public", "nonce": "", "site": {"defaultLocale": "en"}, "entry": {"id": "00000000-0000-0000-0000-000000000001", "collection": "topics", "slug": "news", "locale": "en", "status": "published", "schemaVersion": 1, "url": "/topics/news", "fields": {"title": "A title", "body": {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Body."}]}]}}, "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"}, "list": {"title": "News", "url": "/topics/news", "items": []}}}
   ]
 }

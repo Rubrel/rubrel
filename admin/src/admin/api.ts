@@ -30,6 +30,8 @@ export type Collection = {
   sort: string;
   // Global content or a menu: one entry per locale (F-CONT-07).
   kind?: "global" | "menu";
+  // A collection of terms others point to (F-CONT-06).
+  classification?: boolean;
   schema?: unknown;
   schema_version?: number;
   // The fields of the schema; the definition is what whoever manages the schema edits.
@@ -39,6 +41,8 @@ export type Collection = {
   can_publish?: boolean;
   can_create?: boolean;
   can_delete?: boolean;
+  // Sorted by hand or as a tree, and you may place every entry (ADR 0078).
+  can_reorder?: boolean;
 };
 
 export type Entry = {
