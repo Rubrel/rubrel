@@ -139,7 +139,7 @@ test("the editor refuses a change in a locked block", async ({ page }) => {
   expect(api.writes).toEqual([]);
 });
 
-test("the notice and the dialog fit at 390px", async ({ page }) => {
+test("the notice fits at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, "taken");
   await page.goto("/admin/#/collections/articles/e1");

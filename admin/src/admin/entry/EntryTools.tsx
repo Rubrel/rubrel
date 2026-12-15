@@ -37,10 +37,12 @@ function useLock(path: string) {
   const [claim, setClaim] = useState<Claim>();
   const [lost, setLost] = useState(false);
   const held = useRef(false);
+  const taken = useRef(false);
   const lock = `/admin${path}/lock`;
   const apply = (next: Claim) => {
     // Having had the lock and not having it now is a take-over; not having had it is only a neighbour.
-    setLost(!next.held && (held.current || lost));
+    taken.current = !next.held && (held.current || taken.current);
+    setLost(taken.current);
     held.current = next.held;
     setClaim(next);
   };

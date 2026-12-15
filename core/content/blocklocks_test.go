@@ -10,6 +10,7 @@ import (
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/templates"
 )
 
 // F-EDIT-02, ADR 0080: blocks a template locks stay as they are for whoever does not manage templates.
@@ -125,5 +126,83 @@ func TestLocksInsideLocksAndTheServersOwnWrites(t *testing.T) {
 	}
 	if _, err := f.service.UpdateEntry(editor, content.Entry{Collection: "news", ID: plain.ID, Data: json.RawMessage(`{"title": "T", "body": {"type": "doc", "content": ["text", {"type": "paragraph"}]}}`)}); err != nil {
 		t.Errorf("a document of plain text = %v", err)
+	}
+}
+
+// asTheEditorWrites rewrites a block document as the editor serializes it: every node carries every
+// attribute, with null or false for those that hold nothing, and a block the editor opened has an id.
+func asTheEditorWrites(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		for key, child := range x {
+			x[key] = asTheEditorWrites(child)
+		}
+		if _, isNode := x["type"]; isNode && x["type"] != "text" && x["type"] != "doc" {
+			attrs, _ := x["attrs"].(map[string]any)
+			if attrs == nil {
+				attrs = map[string]any{}
+			}
+			for key, value := range map[string]any{"style": nil, "align": nil, "anchor": nil, "className": nil, "textAlign": nil, "locked": false, "id": "made-by-the-editor"} {
+				if _, set := attrs[key]; !set {
+					attrs[key] = value
+				}
+			}
+			x["attrs"] = attrs
+		}
+		return x
+	case []any:
+		for i, child := range x {
+			x[i] = asTheEditorWrites(child)
+		}
+	}
+	return v
+}
+
+// F-EDIT-02: the editor saves a page that came from a template as it writes every page, and that is not a
+// change of the locked blocks, whatever the page was made of.
+func TestAnEditorSavesATemplatePageAsItWritesIt(t *testing.T) {
+	f := newFlow(t)
+	editor := user(t.Context(), "editor", grants(permission.All, everything...))
+	if _, err := f.service.ReviseSchema(t.Context(), "news", 1, json.RawMessage(`{"type": "object", "properties": {
+		"title": {"type": "string"}, "body": {"type": "object"}}}`)); err != nil {
+		t.Fatal(err)
+	}
+	all, err := templates.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tpl := range all {
+		var data map[string]any
+		if err := json.Unmarshal(tpl.Data, &data); err != nil {
+			t.Fatal(err)
+		}
+		made, _ := json.Marshal(map[string]any{"title": tpl.Name, "body": data[templates.Document]})
+		e, err := f.service.CreateEntry(editor, content.Entry{Collection: "news", Slug: tpl.ID, Data: made})
+		if err != nil {
+			t.Fatalf("%s: %v", tpl.Name, err)
+		}
+		var page map[string]any
+		_ = json.Unmarshal(made, &page)
+		written, _ := json.Marshal(asTheEditorWrites(page))
+		if _, err := f.service.UpdateEntry(editor, content.Entry{Collection: "news", ID: e.ID, Data: written}); err != nil {
+			t.Errorf("%s: the editor's own writing of the page was refused: %v", tpl.Name, err)
+		}
+	}
+	// The same, with the band of the landing page changed, is still refused.
+	landing, _ := f.service.Entries(t.Context(), "news", content.QueryParams{})
+	var changed bool
+	for _, e := range landing.Entries {
+		if e.Slug != "landing-page" {
+			continue
+		}
+		var page map[string]any
+		_ = json.Unmarshal(e.Data, &page)
+		raw, _ := json.Marshal(page)
+		edited := strings.Replace(string(raw), "This band is the same", "This band is NOT the same", 1)
+		_, err := f.service.UpdateEntry(editor, content.Entry{Collection: "news", ID: e.ID, Data: json.RawMessage(edited)})
+		changed = errors.Is(err, content.ErrForbidden)
+	}
+	if !changed {
+		t.Error("a change of the landing page's locked band was let through")
 	}
 }

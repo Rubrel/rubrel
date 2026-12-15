@@ -6,9 +6,14 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/rubrel/rubrel/core/audit"
+	"github.com/rubrel/rubrel/core/auth"
+	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -79,4 +84,91 @@ func TestPeopleEditTogetherAndStartFromTemplates(t *testing.T) {
 	ben.admin(http.MethodGet, "/admin/collections/missing/templates", "", http.StatusNotFound)
 	ben.admin(http.MethodDelete, "/admin/templates/"+all[3].(map[string]any)["id"].(string), "", http.StatusNoContent)
 	ben.admin(http.MethodDelete, "/admin/templates/nope", "", http.StatusNotFound)
+}
+
+// anEditor signs in a person with the editor role, who does not hold templates.manage.
+func anEditor(t *testing.T, db *database.Pool, url string) *person {
+	t.Helper()
+	ctx := t.Context()
+	store := authpg.NewStore(db)
+	perms := permission.NewService(store)
+	id, err := store.CreateUser(ctx, "eve@example.com", "Eve")
+	if err != nil {
+		t.Fatal(err)
+	}
+	role, err := store.RoleByHandle(ctx, "editor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetUserRoles(ctx, id, []int64{role.ID}, audit.New(ctx, audit.Actor{Kind: audit.User, ID: id}, "users.roles", id)); err != nil {
+		t.Fatal(err)
+	}
+	set, err := perms.For(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, secret, err := auth.NewService(store, perms).CreateToken(ctx, auth.UserPrincipal(id, set),
+		auth.NewToken{Kind: auth.Personal, Name: "editor", ExpiresAt: time.Now().Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := &person{t: t, url: url, token: secret.Reveal()}
+	p.signInWithoutTheme()
+	return p
+}
+
+// F-EDIT-02, ADR 0080: an editor works on a page that came from a template, the way the editor writes it,
+// and meets the locks that bind a role without templates.manage.
+func TestAnEditorMeetsTheLocksOfATemplate(t *testing.T) {
+	databaseURL := testDatabaseURL(t)
+	db, err := postgres.Open(t.Context(), databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	if err := database.Migrate(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
+	cfg, closeSite, err := assemble(t.Context(), env(nil), db, "key", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeSite)
+	site := httptest.NewServer(server.Handler(cfg))
+	t.Cleanup(site.Close)
+	var printed bytes.Buffer
+	if err := createAdmin(t.Context(), []string{"root@example.com"}, env(map[string]string{databaseURLEnv: databaseURL}), &printed); err != nil {
+		t.Fatal(err)
+	}
+	admin := &person{t: t, url: site.URL, token: strings.TrimSpace(printed.String())}
+	admin.signInWithoutTheme()
+	eve := anEditor(t, db, site.URL)
+
+	admin.admin(http.MethodPost, "/collections", `{"handle": "pages", "name": "Pages", "schema": {"type": "object", "required": ["title"],
+		"properties": {"title": {"type": "string"}, "body": {"type": "object"}}}}`, http.StatusCreated)
+	const section = `{"type": "section", "attrs": {"id": "band", "locked": true}, "content": [{"type": "paragraph", "attrs": {"id": "p1"}, "content": [{"type": "text", "text": "%s"}]}]}`
+	page := func(intro, band string) string {
+		return `{"title": "T", "body": {"type": "doc", "content": [{"type": "paragraph", "attrs": {"id": "i"}, "content": [{"type": "text", "text": "` + intro + `"}]}, ` +
+			strings.Replace(section, "%s", band, 1) + `]}}`
+	}
+	made := eve.admin(http.MethodPost, "/collections/pages/entries", `{"slug": "landing", "data": `+page("Intro", "Fixed")+`}`, http.StatusCreated)
+	entry := "/collections/pages/entries/" + made["id"].(string)
+
+	// What the editor writes of the same page: every attribute of every node, an id on the blocks that had none.
+	written := `{"title": "T", "body": {"type": "doc", "content": [
+		{"type": "paragraph", "attrs": {"id": "i", "style": null, "align": null, "textAlign": null, "locked": false}, "content": [{"type": "text", "text": "Edited intro"}]},
+		{"type": "section", "attrs": {"id": "band", "locked": true, "style": null, "align": null, "anchor": null, "className": null}, "content": [
+			{"type": "paragraph", "attrs": {"id": "made-by-the-editor", "style": null, "align": null, "textAlign": null, "locked": false}, "content": [{"type": "text", "text": "Fixed"}]}]}]}}`
+	eve.admin(http.MethodPut, entry, `{"revision": 1, "data": `+written+`}`, http.StatusOK)
+	eve.admin(http.MethodPut, entry, `{"revision": 2, "data": `+page("Intro", "Changed")+`}`, http.StatusForbidden)
+	eve.admin(http.MethodPut, entry, `{"revision": 2, "data": `+strings.Replace(page("Intro", "Fixed"), `"locked": true`, `"locked": false`, 1)+`}`, http.StatusForbidden)
+	// The administrator, who holds templates.manage, may change the band.
+	admin.admin(http.MethodPut, entry, `{"revision": 2, "data": `+page("Intro", "Changed")+`}`, http.StatusOK)
+
+	eve.admin(http.MethodPost, "/admin/collections/pages/templates", `{"entry": "`+made["id"].(string)+`", "name": "Mine"}`, http.StatusForbidden)
+	listed := eve.admin(http.MethodGet, "/admin/collections/pages/templates", "", http.StatusOK)
+	if listed["can_manage"] != false || len(listed["templates"].([]any)) != 3 {
+		t.Errorf("an editor's list = %v", listed)
+	}
+	eve.admin(http.MethodPost, "/admin"+entry+"/lock", `{"tab": "eve-window-1"}`, http.StatusOK)
 }

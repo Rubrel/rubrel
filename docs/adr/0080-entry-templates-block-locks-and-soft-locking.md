@@ -46,11 +46,16 @@ This ADR is **sensitive** (AGENTS.md, "permissions and roles"): it adds a permis
 - A block is locked by `attrs.locked: true`. What is inside a locked block is part of it (one level: the outermost
   locked block counts). The flag travels in the document, so a template, a copy of an entry and a revision all keep it.
 - **Rule, in Go** (`core/content/blocklocks.go`, called by every update, which includes restoring a revision): for a
-  caller without `templates.manage`, the locked blocks of the stored entry must be, in document order and as written,
+  caller without `templates.manage`, the locked blocks of the stored entry must be, in document order and as they say it,
   the locked blocks of the new data. So a locked block cannot be changed, removed, moved past another locked block,
-  unlocked, and no block can be locked. Blocks are matched by content, not by id: the editor adds ids only when
-  someone edits, so a document made from a template may have none. Only top-level fields that are block documents
-  are read (a document inside a repeater is not).
+  unlocked, and no block can be locked. Blocks are matched by what they say, not by an id or by how they were
+  written: the id of a block, and every attribute that holds nothing (null, false, an empty text, object or list),
+  are left out of the comparison. The editor writes every attribute of every node (with nulls) and gives a block
+  an id the first time it opens it; hand-written JSON, such as a shipped template, does neither, and the two must
+  be the same block. A default that is neither empty nor false, left out of hand-written JSON, would still
+  differ: the shipped files are written in the editor's form, and a test (`locked-blocks.test.ts`) writes each
+  of them through the editor's schema to hold them to it; a Go test saves them back as the editor writes them.
+  Only top-level fields that are block documents are read (a document inside a repeater is not).
 - Creating an entry is not an update: it may carry locks, because that is how a template is applied. Whoever
   can create entries can therefore lock blocks of their own new entry; that locks nobody out of anything they could do.
 - A call with no principal (a migration, the scheduler) is the server's own and may. Tokens never hold the permission

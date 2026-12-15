@@ -1,4 +1,5 @@
 import { getSchema, type Editor } from "@tiptap/core";
+import { readdirSync, readFileSync } from "node:fs";
 import { EditorState, TextSelection, type Plugin } from "@tiptap/pm/state";
 import type { DecorationSet } from "@tiptap/pm/view";
 import { describe, expect, it } from "vitest";
@@ -136,5 +137,55 @@ describe("locked blocks", () => {
     expect(lock?.run(inside(manager))).toBe(true);
     expect(locked()).toBe(false);
     expect(manager.heard).toEqual(["Block locked", "Block unlocked"]);
+  });
+});
+
+describe("locked blocks and the way the editor writes", () => {
+  it("lets the editor give ids to the blocks inside a locked block, quietly", () => {
+    const inner: BlockDocument = { type: "paragraph", content: [{ type: "text", text: "Fixed" }] };
+    const { state, heard } = setup(false, {
+      type: "section",
+      attrs: { id: "band", locked: true },
+      content: [inner],
+    });
+    const next = state.applyTransaction(
+      state.tr.setNodeAttribute(1, "id", "made-by-the-editor").setMeta("appendedTransaction", state.tr),
+    );
+    expect(next.transactions).toHaveLength(1);
+    expect(next.state.doc.child(0).child(0).attrs.id).toBe("made-by-the-editor");
+    expect(heard).toEqual([]);
+  });
+
+  // The server compares a locked block by what it says (core/content/blocklocks.go): the editor must write a
+  // shipped template back as it reads it, or the first save of a page made from it would be refused.
+  it("writes every shipped template back as it reads it", () => {
+    const say = (value: unknown, attrs = false): unknown => {
+      if (Array.isArray(value)) return value.map((child) => say(child));
+      if (value === null || typeof value !== "object") return value;
+      const out: Record<string, unknown> = {};
+      for (const [key, child] of Object.entries(value)) {
+        if (attrs && key === "id") continue;
+        const kept = say(child, key === "attrs");
+        const nothing =
+          kept === null ||
+          kept === false ||
+          kept === "" ||
+          (Array.isArray(kept) && kept.length === 0) ||
+          (typeof kept === "object" && !Array.isArray(kept) && Object.keys(kept as object).length === 0);
+        if (!nothing) out[key] = kept;
+      }
+      return out;
+    };
+    const dir = new URL("../../../core/templates/shipped/", import.meta.url);
+    const files = readdirSync(dir).filter((name) => name.endsWith(".json"));
+    expect(files).toHaveLength(3);
+    const schema = getSchema([...coreExtensions(registry), lockedBlocks(blockTypes(registry), false)]);
+    for (const file of files) {
+      const template = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as {
+        data: { $document: BlockDocument };
+      };
+      const written = schema.nodeFromJSON(template.data.$document).toJSON();
+      expect(say(written), file).toEqual(say(template.data.$document));
+    }
   });
 });

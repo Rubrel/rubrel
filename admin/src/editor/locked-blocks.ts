@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import type { Node as PMNode } from "@tiptap/pm/model";
+import { Mark, type Node as PMNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { t } from "../i18n";
@@ -22,10 +22,29 @@ function lockedIn(doc: PMNode): PMNode[] {
   return found;
 }
 
+// The same block, whatever ids the editor gave it meanwhile: the server compares them the same way.
+function same(a: PMNode, b: PMNode): boolean {
+  if (
+    a.type !== b.type ||
+    a.text !== b.text ||
+    a.childCount !== b.childCount ||
+    !Mark.sameSet(a.marks, b.marks)
+  ) {
+    return false;
+  }
+  for (const key of new Set([...Object.keys(a.attrs), ...Object.keys(b.attrs)])) {
+    if (key !== "id" && JSON.stringify(a.attrs[key]) !== JSON.stringify(b.attrs[key])) return false;
+  }
+  for (let index = 0; index < a.childCount; index++) {
+    if (!same(a.child(index), b.child(index))) return false;
+  }
+  return true;
+}
+
 const changed = (before: PMNode, after: PMNode) => {
   const a = lockedIn(before);
   const b = lockedIn(after);
-  return a.length !== b.length || a.some((node, index) => !node.eq(b[index] as PMNode));
+  return a.length !== b.length || a.some((node, index) => !same(node, b[index] as PMNode));
 };
 
 // `types` are the blocks that may be locked; `canLock` is whether the actor holds templates.manage.
