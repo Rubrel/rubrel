@@ -62,10 +62,11 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0054 | [Uploaded images are decoded before they are accepted](0054-uploads-are-decoded-before-they-are-accepted.md) | Proposed |
 | 0055 | [Global content and menus are collections holding one entry per locale](0055-global-content-and-menus-as-collections.md) | Proposed |
 | 0056 | [Command palette, global keys and screen help](0056-command-palette-global-keys-and-screen-help.md) | Proposed |
+| 0059 | [Adopt Laravel Go at its stable release](0059-adopt-laravel-go-at-its-stable-release.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
-Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own.
+Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own. ADR 0059 refines the `Foundation › Language and framework` row (ADR 0001) and comes from the plan in `docs/LARAVEL-GO.md`.
 
 | DECISIONS.md row | ADR |
 | --- | --- |
