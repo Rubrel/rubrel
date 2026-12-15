@@ -7,8 +7,8 @@ import (
 	"io"
 	"log/slog"
 	"net"
-	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rubrel/rubrel/core/adminui"
 	"github.com/rubrel/rubrel/core/api"
@@ -30,6 +30,7 @@ import (
 	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/server"
+	"github.com/rubrel/rubrel/core/version"
 	"github.com/rubrel/rubrel/core/webhooks"
 )
 
@@ -61,6 +62,10 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 			return errors.New("usage: rubrel serve")
 		}
 		return serve(ctx, getenv)
+	case "check":
+		return checkCommand(args, getenv, stdout)
+	case "health":
+		return probe(ctx, args, getenv)
 	case "admin":
 		return createAdmin(ctx, args, getenv, stdout)
 	case "recover":
@@ -75,7 +80,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 		}
 		return err
 	}
-	return fmt.Errorf("unknown command %q: want serve, admin, recover or openapi", command)
+	return fmt.Errorf("unknown command %q: want serve, check, health, admin, recover or openapi", command)
 }
 
 const usage = `usage: rubrel [command]
@@ -84,6 +89,8 @@ const usage = `usage: rubrel [command]
   admin <email> [name]   create the first administrator and print their API token
   recover <email>        print a new token for a technical administrator
   openapi                print the OpenAPI document of the API
+  check                  check the configuration in the environment, and report every mistake
+  health [ready]         ask the server running here whether it is alive (or ready), for a container health check
 
 The configuration comes from the environment, such as RUBREL_DATABASE_URL.
 `
@@ -103,11 +110,11 @@ func flags(command string, args []string) (help bool, err error) {
 }
 
 func serve(ctx context.Context, getenv func(string) string) error {
-	limitMemory(getenv)
-	addr := getenv(addrEnv)
-	if addr == "" {
-		addr = defaultAddr
+	if err := checkConfig(getenv); err != nil {
+		return fmt.Errorf("the configuration is not valid:\n%w", err)
 	}
+	limitMemory(getenv)
+	addr := listenAddr(getenv)
 	open, err := openAccess(getenv(unauthenticatedEnv), addr)
 	if err != nil {
 		return err
@@ -131,8 +138,12 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix)
-	return server.Serve(ctx, listener, server.Handler(cfg))
+	life := &server.Lifecycle{}
+	cfg.Lifecycle, cfg.AccessLog = life, getenv(accessLogEnv) != "off"
+	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
+	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
+	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix, "version", version.String())
+	return server.Serve(ctx, listener, server.Handler(cfg), server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
 }
 
 // assemble wires everything the server serves: the API on its services, the theme's pages and the
@@ -233,13 +244,9 @@ const (
 // has a "search" template. No provider of embeddings is wired: search is by words until a deployment
 // adds one (F-IA-05).
 func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool, pages site, rate string, limits ratelimit.Store) error {
-	perMinute := defaultSearchRate
-	if rate != "" {
-		n, err := strconv.Atoi(rate)
-		if err != nil || n < 0 {
-			return fmt.Errorf("%s must be a number of searches a minute, 0 for no limit, not %q", searchRateEnv, rate)
-		}
-		perMinute = n
+	perMinute, err := searchRate(rate)
+	if err != nil {
+		return err
 	}
 	service.Index, service.Scopes = postgres.NewSearch(db), cfg.Content
 	cfg.Search = service
