@@ -41,9 +41,15 @@ export default function Tour(props: { name: string; steps: HelpStep[]; onEnd: ()
   };
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
-    // From a field Escape belongs to the field; from the card or the page itself it ends the tour.
+    // From a field Escape belongs to the field; from the card or the page itself (its title takes the
+    // focus when a screen opens) it ends the tour.
     const active = document.activeElement;
-    if (active === document.body || card.current?.contains(active)) end();
+    if (
+      active === document.body ||
+      active?.hasAttribute("data-screen-title") ||
+      card.current?.contains(active)
+    )
+      end();
   });
   useEffect(() => {
     const key = (event: KeyboardEvent) => onEscape(event);

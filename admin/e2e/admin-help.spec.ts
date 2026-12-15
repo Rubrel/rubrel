@@ -72,6 +72,8 @@ test("F-AIDE-01: the first article starts a tour that never blocks the work", as
 test("F-AIDE-01: Escape dismisses the tour, and it is not offered again", async ({ page }) => {
   const api = await openEntry(page, { toursSeen: [] });
   await expect(tour(page)).toBeVisible();
+  // A screen's title takes the focus as it opens (a person who came by a link or a button): that is the page itself.
+  await page.locator("[data-screen-title]").focus();
   await page.keyboard.press("Escape");
   await expect(tour(page)).toBeHidden();
   expect(api.toursSeen).toEqual(["tour.first-article"]);
