@@ -187,7 +187,8 @@ func TestClaimTakesEachDeliveryOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	now := time.Now().UTC().Truncate(time.Millisecond)
+	// A second ahead: the database stamped the rows with its own clock, to the microsecond.
+	now := time.Now().UTC().Add(time.Second).Truncate(time.Millisecond)
 	var mu sync.Mutex
 	taken := map[string]int{}
 	var wg sync.WaitGroup
@@ -195,15 +196,10 @@ func TestClaimTakesEachDeliveryOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			jobs, err := q.s.Claim(ctx, now, time.Minute, 2)
-			if err != nil {
-				t.Error(err)
-			}
-			mu.Lock()
-			defer mu.Unlock()
-			for _, j := range jobs {
+			for _, j := range drain(t, q.s, now) {
+				mu.Lock()
 				taken[j.ID]++
-				checkJob(t, j, 1)
+				mu.Unlock()
 			}
 		}()
 	}
@@ -223,6 +219,26 @@ func TestClaimTakesEachDeliveryOnce(t *testing.T) {
 		t.Fatalf("after the lease: %d jobs, %v", len(again), err)
 	}
 	checkJob(t, again[0], 2)
+}
+
+// drain claims two at a time until nothing is left to claim: a worker that skips what another holds
+// comes back for it, as the dispatcher does on its next tick.
+func drain(t *testing.T, s *Store, now time.Time) []webhooks.Job {
+	t.Helper()
+	var all []webhooks.Job
+	for {
+		jobs, err := s.Claim(t.Context(), now, time.Minute, 2)
+		if err != nil {
+			t.Error(err)
+		}
+		if len(jobs) == 0 {
+			return all
+		}
+		for _, j := range jobs {
+			checkJob(t, j, 1)
+		}
+		all = append(all, jobs...)
+	}
 }
 
 func checkJob(t *testing.T, j webhooks.Job, attempts int) {
@@ -265,7 +281,7 @@ func TestFinishPruneAndForget(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	at := time.Now().UTC().Truncate(time.Millisecond)
+	at := time.Now().UTC().Add(time.Second).Truncate(time.Millisecond)
 	jobs, err := q.s.Claim(ctx, at, time.Minute, 10)
 	if err != nil || len(jobs) != 3 {
 		t.Fatalf("Claim() = %d, %v", len(jobs), err)
@@ -296,6 +312,14 @@ func TestFinishPruneAndForget(t *testing.T) {
 	}
 	if n := count(t, q.db, `SELECT count(*) FROM webhook_deliveries WHERE webhook_id = $1`, q.all.ID); n != 0 {
 		t.Errorf("%d deliveries of a deleted webhook", n)
+	}
+}
+
+// markDue makes what is waiting due now: the database may keep its own clock, a few milliseconds off this one.
+func markDue(t *testing.T, s *Store) {
+	t.Helper()
+	if _, err := s.db.Exec(t.Context(), `UPDATE webhook_deliveries SET next_attempt_at = now() - interval '1 second' WHERE status = 'pending'`); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -355,8 +379,10 @@ func TestDeliveryEndToEnd(t *testing.T) {
 	service.Notify(webhooks.Notice{Event: webhooks.EntryPublished, Collection: "articles", ID: "e1", Slug: "hello", Locale: "en"})
 	d := &webhooks.Dispatcher{Store: s, Sealer: sealer, Sender: allowed}
 
+	due := func() { markDue(t, s) }
 	run := func(want int) []webhooks.Delivery {
 		t.Helper()
+		due()
 		if n, err := d.RunOnce(ctx); err != nil || n != want {
 			t.Fatalf("RunOnce() = %d, %v; want %d", n, err, want)
 		}
@@ -367,9 +393,7 @@ func TestDeliveryEndToEnd(t *testing.T) {
 		t.Fatalf("after a 503: %+v", log)
 	}
 	// Bring the retry forward rather than wait for its delay.
-	if _, err := s.db.Exec(ctx, `UPDATE webhook_deliveries SET next_attempt_at = now() - interval '1 second'`); err != nil {
-		t.Fatal(err)
-	}
+	due()
 	log := run(1)
 	if log[0].Status != webhooks.Delivered || log[0].ResponseStatus != 204 || log[0].Attempts != 2 {
 		t.Fatalf("after the retry: %+v", log)
@@ -389,6 +413,7 @@ func TestDeliveryEndToEnd(t *testing.T) {
 	strict := &webhooks.Dispatcher{Store: s, Sealer: sealer, Sender: outbound.New(outbound.Webhooks(outbound.Policy{Ports: []int{port}}))}
 	service.Notify(webhooks.Notice{Event: webhooks.EntryPublished, ID: "e3"})
 	before := rcv.count()
+	due()
 	if n, err := strict.RunOnce(ctx); err != nil || n != 1 {
 		t.Fatalf("RunOnce() strict = %d, %v", n, err)
 	}
