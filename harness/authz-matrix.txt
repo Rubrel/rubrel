@@ -48,7 +48,7 @@ GET    /api/v1/menus/{menu}                                                     
 GET    /api/v1/redirects                                                                401 404 404 404 200 200
 POST   /api/v1/redirects                                                                401 403 403 403 422 422
 DELETE /api/v1/redirects/{id}                                                           401 403 403 403 204 204
-GET    /api/v1/search                                                                   400 400 400 400 400 400
+GET    /api/v1/search                                                                   200 200 200 200 200 200
 GET    /api/v1/seo/settings                                                             401 404 404 404 200 200
 PUT    /api/v1/seo/settings                                                             401 403 403 403 200 200
 GET    /api/v1/theme/styles                                                             401 404 404 404 404 404

@@ -333,8 +333,11 @@ func (m *matrix) operationRows() []row {
 	return rows
 }
 
-// pathOf fills the parameters of a path; a redirect is addressed by its own identifier.
+// pathOf fills the parameters of a path; the search gets a query; a redirect is addressed by its own identifier.
 func pathOf(path string, fixtures map[string]string) string {
+	if path == "/api/v1/search" {
+		return path + "?q=x" // without a query it would answer 400 to everyone, which tells nothing
+	}
 	if path == "/api/v1/redirects/{id}" {
 		return strings.ReplaceAll(path, "{id}", fixtures["{redirect}"])
 	}
