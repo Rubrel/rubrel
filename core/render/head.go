@@ -41,6 +41,8 @@ func (b *Builder) headOf(built Built) pageHead {
 		return b.entryHead(built)
 	case v.List != nil:
 		return b.listHead(v)
+	case v.Search != nil:
+		return pageHead{noindex: true}
 	}
 	return pageHead{}
 }

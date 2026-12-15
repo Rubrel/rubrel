@@ -1,0 +1,19 @@
+status: 200
+title: Search
+---
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Search"
+    </h1>
+    <form action="/search" class="search-form" method="get" role="search">
+      <label for="search-q">
+        "Search this site"
+      </label>
+      <input id="search-q" name="q" type="search" value>
+      <button type="submit">
+        "Search"
+      </button>
+    </form>
+  </div>
+</main>

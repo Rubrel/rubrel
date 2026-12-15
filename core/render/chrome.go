@@ -216,6 +216,8 @@ func currentURL(v View) string {
 		return v.Entry.URL
 	case v.List != nil:
 		return v.List.URL
+	case v.Search != nil:
+		return v.Search.Action
 	}
 	return ""
 }

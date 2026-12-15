@@ -111,6 +111,41 @@ Both are fixed, with regression tests (ADR 0039):
 - every read of a stale page started its own background rebuild, so reading many stale pages filled
   the render queue and visitors of other pages got `503`.
 
+## Site search
+
+F-RECH-02, ADR 0076. The same machine, binary build and database as above (PostgreSQL 18, pgvector
+image), the demo theme with its templ engine, `RUBREL_SEARCH_RATE=0`. One collection of 10,000 published
+entries of 6 headings and 24 paragraphs, whose words follow a Zipf law over a vocabulary of 6,000 (so a
+few words are in every entry and most in a few). Milliseconds, p50 / p95 / p99, 10 seconds a run, no
+request failed.
+
+| Request | Clients | API | Page (HTML) |
+| --- | --- | --- | --- |
+| One word of the corpus, new each time | 1 | 9.9 / 35 / 54 | 12.7 / 35 / 67 |
+| One word of the corpus, new each time | 10 | 17.5 / 51 / 80 | 21 / 50 / 91 |
+| A word in all 10,000 entries (worst case), new page each time | 1 | 77 / 109 / 123 | |
+| A word in all 10,000 entries (worst case), new page each time | 10 | 105 / 151 / 203 | |
+| A misspelled word (trigram fallback) | 1 | 9.4 / 22 / 75 | 11.6 / 26 / 44 |
+| A misspelled word (trigram fallback) | 10 | 13 / 27 / 47 | 17 / 37 / 49 |
+| Same query again, from the service's answer cache | 1 | 0.31 / 0.62 / 1.2 | 1.9 / 6.0 / 13 |
+| Same query again, from the service's answer cache | 10 | 0.51 / 1.2 / 2.4 | 3.0 / 9.1 / 17 |
+
+- The tables take 214 MB (the search tables) next to 126 MB for `entries`: the text is kept twice, once
+  per entry and once per field. Indexing the 10,000 entries on insert took 28 s.
+- "New each time" draws a word at random among the 6,000, so a few repeats are answered from the
+  cache, which flatters the figures a little. The worst case varies `limit` and `offset` instead.
+- The first version took 330 ms (1 client) for the worst case: it read the title of every match,
+  from the large JSONB of the entry, before keeping ten. The title is now read for the ten hits
+  only, which is the 77 ms above; the rest is ranking 10,000 documents.
+- The p99 of the page is higher than the API's because it also renders the template; the figures
+  were taken with other builds running (load average 2 to 8).
+- Search is not measured with several collections or locales, with hidden fields (they rank through a
+  lateral aggregation of the field rows, slower than the document row), or behind a network.
+
+Reproduce: seed 10,000 entries as above, start the binary, and run k6 with a script that picks a word
+at random from the vocabulary for each request and calls `GET /api/v1/search?q=<word>` or
+`GET /search?q=<word>` with `Accept: text/html`, with `VUS` set to 1 and 10.
+
 ## Not measured
 
 Core Web Vitals (Lighthouse), admin timings, pages with many references, blocks or images, a database

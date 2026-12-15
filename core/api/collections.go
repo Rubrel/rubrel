@@ -10,6 +10,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/model"
+	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
 )
@@ -25,6 +26,7 @@ type Handlers struct {
 	media    *media.Service
 	delivery *media.Delivery
 	seo      *seo.Service
+	search   *search.Service
 }
 
 // HandlerOption configures the handlers.

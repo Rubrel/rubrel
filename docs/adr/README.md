@@ -70,6 +70,11 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 ## Mapping to `docs/DECISIONS.md`
 
 Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own. ADR 0059 refines the `Foundation › Language and framework` row (ADR 0001) and comes from the plan in `docs/LARAVEL-GO.md`.
+| 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
+
+## Mapping to `docs/DECISIONS.md`
+
+Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADR 0076 refines ADR 0027 (`Editing and rendering › Search`). ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own.
 
 | DECISIONS.md row | ADR |
 | --- | --- |

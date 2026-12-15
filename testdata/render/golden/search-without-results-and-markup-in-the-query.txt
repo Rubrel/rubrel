@@ -1,0 +1,29 @@
+status: 200
+title: Search: <b>"x"</b> & more
+---
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Search"
+    </h1>
+    <form action="/search" class="search-form" method="get" role="search">
+      <label for="search-q">
+        "Search this site"
+      </label>
+      <input id="search-q" name="q" type="search" value="&lt;b&gt;&quot;x&quot;&lt;/b&gt; &amp; more">
+      <button type="submit">
+        "Search"
+      </button>
+    </form>
+    <section aria-labelledby="search-results">
+      <h2 id="search-results">
+        "No results"
+      </h2>
+      <p>
+        "Nothing matches “&lt;b&gt;\"x\"&lt;/b&gt; &amp; more”. Check the spelling or try other words."
+      </p>
+      <ol class="search-results">
+      </ol>
+    </section>
+  </div>
+</main>

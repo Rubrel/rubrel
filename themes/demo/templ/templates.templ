@@ -2,6 +2,7 @@ package demotempl
 
 import (
 	"encoding/json"
+	"strconv"
 
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/templengine"
@@ -63,6 +64,27 @@ templ page(v render.View) {
 			}
 		</footer>
 	}
+}
+
+// resultsHeading and resultsNote say how many pages matched, as the React version does.
+func resultsHeading(total int) string {
+	switch total {
+	case 0:
+		return "No results"
+	case 1:
+		return "1 result"
+	}
+	return strconv.Itoa(total) + " results"
+}
+
+func resultsNote(s *render.SearchView) string {
+	switch {
+	case s.Total == 0:
+		return "Nothing matches \u201c" + s.Query + "\u201d. Check the spelling or try other words."
+	case s.Fuzzy:
+		return "No page has \u201c" + s.Query + "\u201d. These are close matches."
+	}
+	return "For \u201c" + s.Query + "\u201d."
 }
 
 templ Entry(w *templengine.Walker, v render.View) {
@@ -145,4 +167,78 @@ templ NotFound(_ *templengine.Walker, v render.View) {
 		<h1>Page not found</h1>
 	</main>
 	}
+}
+
+// The search page (F-RECH-02): a plain GET form and links, so it works without scripts.
+templ Search(_ *templengine.Walker, v render.View) {
+	@page(v) {
+	<main>
+		<div class="rubrel-content">
+			<h1>Search</h1>
+			if v.Search != nil {
+				<form role="search" method="get" action={ templ.URL(v.Search.Action) } class="search-form">
+					<label for="search-q">Search this site</label>
+					<input id="search-q" type="search" name="q" value={ v.Search.Query }/>
+					<button type="submit">Search</button>
+				</form>
+				if v.Search.Searched {
+					@searchResults(v.Search)
+				}
+			}
+		</div>
+	</main>
+	}
+}
+
+templ searchResults(s *render.SearchView) {
+	<section aria-labelledby="search-results">
+		<h2 id="search-results">{ resultsHeading(s.Total) }</h2>
+		<p>{ resultsNote(s) }</p>
+		if len(s.Facets) > 0 {
+			<nav aria-label="Filter by collection">
+				<ul class="search-facets">
+					for _, f := range s.Facets {
+						<li>
+							<a
+								href={ templ.URL(f.URL) }
+								if f.Current {
+									aria-current="true"
+								}
+							>{ f.Name + " (" + strconv.Itoa(f.Count) + ")" }</a>
+						</li>
+					}
+				</ul>
+			</nav>
+		}
+		<ol class="search-results">
+			for _, hit := range s.Hits {
+				<li>
+					<h3><a href={ templ.URL(hit.URL) }>{ hit.Title }</a></h3>
+					if len(hit.Snippet) > 0 {
+						<p>
+							for _, part := range hit.Snippet {
+								if part.Match {
+									<mark>{ part.Text }</mark>
+								} else {
+									<span>{ part.Text }</span>
+								}
+							}
+						</p>
+					}
+					<small>{ hit.Collection }</small>
+				</li>
+			}
+		</ol>
+		if s.PreviousURL != "" || s.NextURL != "" {
+			<nav aria-label="Pagination">
+				if s.PreviousURL != "" {
+					<a href={ templ.URL(s.PreviousURL) }>Previous results</a>
+				}
+				{ " " }
+				if s.NextURL != "" {
+					<a href={ templ.URL(s.NextURL) }>More results</a>
+				}
+			</nav>
+		}
+	</section>
 }

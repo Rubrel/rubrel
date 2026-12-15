@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"strconv"
 	"strings"
 
 	"github.com/rubrel/rubrel/core/adminui"
@@ -24,6 +25,7 @@ import (
 	"github.com/rubrel/rubrel/core/preview"
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/pagecache"
+	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/server"
 	"github.com/rubrel/rubrel/core/webhooks"
@@ -140,8 +142,11 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err != nil {
 		return server.Config{}, nil, err
 	}
+	// The search keeps recent answers for a short time; a change of content forgets them (ADR 0076).
+	searching := &search.Service{DefaultLocale: content.DefaultLocale, Path: render.PathOf}
 	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) {
 		cache.Purge(render.ChangeTags(c)...)
+		searching.Purge()
 		hooks.notifyContent(c)
 	}))
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
@@ -155,6 +160,10 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		if pages.close != nil {
 			pages.close()
 		}
+	}
+	if err := attachSearch(&cfg, searching, db, pages, getenv(searchRateEnv)); err != nil {
+		closeSite()
+		return server.Config{}, nil, err
 	}
 	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), webhooks.Routes(hooks.service)); err != nil {
 		closeSite()
@@ -191,6 +200,35 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		closeMedia()
 		closeSite()
 	}, nil
+}
+
+// searchRateEnv is how many searches a minute one client may make, by the API or by the page; "0" turns
+// the limit off. Behind a reverse proxy every visitor comes from its address (see server.RateLimiter).
+const (
+	searchRateEnv     = "RUBREL_SEARCH_RATE"
+	defaultSearchRate = 60
+	searchBurst       = 20
+)
+
+// attachSearch turns on the site search (ADR 0076): the route of the API, and the page of a theme that
+// has a "search" template. No provider of embeddings is wired: search is by words until a deployment
+// adds one (F-IA-05).
+func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool, pages site, rate string) error {
+	perMinute := defaultSearchRate
+	if rate != "" {
+		n, err := strconv.Atoi(rate)
+		if err != nil || n < 0 {
+			return fmt.Errorf("%s must be a number of searches a minute, 0 for no limit, not %q", searchRateEnv, rate)
+		}
+		perMinute = n
+	}
+	service.Index, service.Scopes = postgres.NewSearch(db), cfg.Content
+	cfg.Search = service
+	cfg.SearchLimit = server.NewRateLimiter(perMinute, min(searchBurst, perMinute))
+	if pages.pages != nil {
+		pages.pages.Search = service
+	}
+	return nil
 }
 
 // attachSEO adds what search engines and agents read (ADR 0051): the settings and redirect routes

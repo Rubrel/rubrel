@@ -8,6 +8,7 @@ package databasetest
 import (
 	"context"
 	"crypto/rand"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -38,6 +39,7 @@ func Open(t testing.TB) *pgxpool.Pool {
 		t.Skipf("%s is not set: skipping the PostgreSQL integration test", URLEnv)
 	}
 	holdSharedLock(t, url)
+	installExtensions(t, url)
 	// Lower case: search_path folds unquoted names.
 	schema := pgx.Identifier{"test_" + strings.ToLower(rand.Text())}
 	// The schema name is generated above, never user input; DDL cannot take it as a parameter.
@@ -47,7 +49,8 @@ func Open(t testing.TB) *pgxpool.Pool {
 	cfg, err := pgxpool.ParseConfig(url)
 	var db *pgxpool.Pool
 	if err == nil {
-		cfg.ConnConfig.RuntimeParams["search_path"] = schema[0]
+		// public holds the extensions, which are shared by every schema of the database.
+		cfg.ConnConfig.RuntimeParams["search_path"] = schema[0] + ", public"
 		db, err = pgxpool.NewWithConfig(t.Context(), cfg)
 	}
 	if err != nil {
@@ -55,6 +58,19 @@ func Open(t testing.TB) *pgxpool.Pool {
 	}
 	t.Cleanup(db.Close)
 	return db
+}
+
+// extensionLock serializes the creation of the extensions: two test binaries creating one at the same
+// time fail on its name.
+const extensionLock = 7_301_964_119
+
+// installExtensions creates once, in public, the extensions the migrations ask for. A migration that
+// created them in a test's own schema would drop them with it, under the tests that still use them.
+func installExtensions(t testing.TB, url string) {
+	t.Helper()
+	admin(t, url, fmt.Sprintf(`SELECT pg_advisory_xact_lock(%d);
+		CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public;
+		CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public`, extensionLock))
 }
 
 // admin runs one statement over a short-lived connection; t.Context() is already canceled in cleanups.

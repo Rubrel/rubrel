@@ -19,6 +19,7 @@
     "home": { "menus": ["header", "footer"], "globals": ["site"] },
     "entry": { "menus": ["header", "footer"], "globals": ["site"] },
     "index": { "menus": ["header", "footer"], "globals": ["site"] },
+    "search": { "menus": ["header", "footer"], "globals": ["site"] },
     "404": { "menus": ["header", "footer"], "globals": ["site"] }
   }
 }
