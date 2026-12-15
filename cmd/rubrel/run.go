@@ -18,6 +18,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/auth/passkeys"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
+	"github.com/rubrel/rubrel/core/botauth"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
@@ -185,17 +186,17 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, state.checks(pages.checks), pages.theme
 	cfg.TrustedProxies = state.trusted
 	cfg.Admin = adminui.Handler(adminui.Files())
-	attachSEO(&cfg, db, pages, cache)
 	closeSite := func() {
 		if pages.close != nil {
 			pages.close()
 		}
 	}
-	if err := attachSearch(&cfg, searching, db, pages, getenv(searchRateEnv), state.limits); err != nil {
+	bots, err := attachVisitors(&cfg, searching, db, getenv, pages, cache, state.limits)
+	if err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
@@ -224,9 +225,10 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	stopHooks := hooks.start(ctx)
+	stopHooks, stopCounts := hooks.start(ctx), bots.service.Maintain(ctx, countsInterval)
 	return cfg, func() {
 		stopHooks()
+		stopCounts()
 		closeMedia()
 		closeSite()
 	}, nil
@@ -259,7 +261,7 @@ func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool
 
 // attachSEO adds what search engines and agents read (ADR 0051): the settings and redirect routes
 // of the API, and on a site with a theme its redirects, robots.txt, sitemap and llms.txt.
-func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecache.Store) {
+func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecache.Store, blocked func(context.Context) ([]string, error)) {
 	service := &seo.Service{Store: postgres.NewSEO(db), OnChange: func() { cache.Purge(seo.Tag) }}
 	cfg.SEO = service
 	cfg.HTTPS = strings.HasPrefix(pages.siteURL, "https://")
@@ -271,7 +273,7 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecach
 		settings, err := service.Settings(ctx)
 		return render.SiteInfo{Title: settings.Title, Description: settings.Description}, err
 	}
-	public := &seo.Public{Service: service, Manifest: pages.manifest, SiteURL: pages.siteURL, Cache: cache}
+	public := &seo.Public{Service: service, Manifest: pages.manifest, SiteURL: pages.siteURL, Cache: cache, Blocked: blocked}
 	cfg.Site = public.Routes(cfg.Site)
 }
 

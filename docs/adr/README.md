@@ -72,6 +72,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0079 | [Contextual help served by the server, overridden by the site, with a guided tour](0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md) | Proposed |
 | 0080 | [Entry templates, block locks and soft locking](0080-entry-templates-block-locks-and-soft-locking.md) | Proposed |
 | 0082 | [Terms, term pages and the ordering screen](0082-terms-term-pages-and-the-ordering-screen.md) | Proposed |
+| 0085 | [Web Bot Auth: agent recognition, per-agent policy and traffic counts](0085-web-bot-auth-agent-recognition-policy-and-traffic-counts.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
