@@ -74,7 +74,6 @@ function useLock(path: string) {
       // Closing the window instead leaves the lock to expire.
       request("DELETE", lock, { tab }).catch(() => undefined);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply only reads refs and sets state
   }, [lock, tab]);
   return { claim, lost, take: () => request<Claim>("POST", `${lock}/take`, { tab }).then(apply) };
 }

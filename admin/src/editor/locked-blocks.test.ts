@@ -159,22 +159,17 @@ describe("locked blocks and the way the editor writes", () => {
   // The server compares a locked block by what it says (core/content/blocklocks.go): the editor must write a
   // shipped template back as it reads it, or the first save of a page made from it would be refused.
   it("writes every shipped template back as it reads it", () => {
+    const nothing = (kept: unknown) =>
+      kept === null ||
+      kept === false ||
+      kept === "" ||
+      (typeof kept === "object" && Object.keys(kept as object).length === 0);
     const say = (value: unknown, attrs = false): unknown => {
       if (Array.isArray(value)) return value.map((child) => say(child));
       if (value === null || typeof value !== "object") return value;
-      const out: Record<string, unknown> = {};
-      for (const [key, child] of Object.entries(value)) {
-        if (attrs && key === "id") continue;
-        const kept = say(child, key === "attrs");
-        const nothing =
-          kept === null ||
-          kept === false ||
-          kept === "" ||
-          (Array.isArray(kept) && kept.length === 0) ||
-          (typeof kept === "object" && !Array.isArray(kept) && Object.keys(kept as object).length === 0);
-        if (!nothing) out[key] = kept;
-      }
-      return out;
+      const entries = Object.entries(value).filter(([key]) => !(attrs && key === "id"));
+      const said = entries.map(([key, child]) => [key, say(child, key === "attrs")] as const);
+      return Object.fromEntries(said.filter(([, kept]) => !nothing(kept)));
     };
     const dir = new URL("../../../core/templates/shipped/", import.meta.url);
     const files = readdirSync(dir).filter((name) => name.endsWith(".json"));

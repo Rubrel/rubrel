@@ -24,8 +24,6 @@ var _ templates.Store = (*Store)(nil)
 // New returns a store using db. Run database.Migrate first.
 func New(db *pgxpool.Pool) *Store { return &Store{db: db} }
 
-const columns = `t.id::text, t.name, t.description, t.data, t.created_at`
-
 func scan(row pgx.CollectableRow) (templates.Template, error) {
 	var t templates.Template
 	err := row.Scan(&t.ID, &t.Name, &t.Description, &t.Data, &t.CreatedAt)
@@ -53,7 +51,7 @@ func (s *Store) Templates(ctx context.Context, collection string) ([]templates.T
 	if !known {
 		return nil, permission.ErrNotFound
 	}
-	rows, _ := s.db.Query(ctx, `SELECT `+columns+` FROM entry_templates t JOIN schema_definitions c ON c.id = t.collection_id
+	rows, _ := s.db.Query(ctx, `SELECT t.id::text, t.name, t.description, t.data, t.created_at FROM entry_templates t JOIN schema_definitions c ON c.id = t.collection_id
 		WHERE c.handle = $1 ORDER BY lower(t.name), t.id`, collection)
 	return pgx.CollectRows(rows, scan)
 }
@@ -64,7 +62,7 @@ func (s *Store) Save(ctx context.Context, collection, createdBy string, t templa
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		rows, _ := tx.Query(ctx, `INSERT INTO entry_templates AS t (collection_id, name, description, data, created_by)
 			SELECT c.id, $2, $3, $4, $5::uuid FROM schema_definitions c WHERE c.kind = 'collection' AND c.handle = $1
-			RETURNING `+columns, collection, t.Name, t.Description, t.Data, createdBy)
+			RETURNING t.id::text, t.name, t.description, t.data, t.created_at`, collection, t.Name, t.Description, t.Data, createdBy)
 		var err error
 		if saved, err = pgx.CollectExactlyOneRow(rows, scan); err != nil {
 			return err
