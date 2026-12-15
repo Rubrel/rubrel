@@ -7,14 +7,22 @@ description: Migrate a WordPress site to Rubrel by hand with scripts against the
 
 ## Where the importer stands
 
-The importer (F-IMP-01 and F-IMP-02: WXR and REST readers, ACF fields, media through the upload pipeline,
-redirects, an import report) is **not built in this version**: lane T of `docs/ROADMAP-STATUS.md`. Check
-before you start: `grep -n "F-IMP" docs/ROADMAP-STATUS.md` and look for an `import` package under `core/`. If it
-exists, use it. Otherwise migrate with a script of your own that **runs outside the server**: it reads WordPress
-and writes to Rubrel's REST API. (The server's own outgoing requests go through a guard, ADR 0077, which is the
-reason not to fetch from inside it.)
+The importer (F-IMP-01 and F-IMP-02, ADR 0084, package `core/wpimport`) is built: use it first. In the admin,
+**Import from WordPress** (`#/import`, permission `imports.manage`) takes a WXR export file (WordPress, Tools,
+Export, all content) or the address of a site whose REST API is public, runs a **dry run** that reports what
+would happen without writing anything, then a real run. It makes **drafts only**, never publishes, can be run
+again without duplicates (it keeps a map from WordPress IDs to entries), brings the media through the media
+service and the guarded outgoing client, converts Gutenberg and classic HTML to blocks, keeps what it cannot
+convert as a "To rework:" placeholder, stores ACF fields the collection has a field for, and adds redirects from
+the old paths. Read its report: it lists what was skipped and what to rework by hand.
 
-The script is a one-off tool of the site's repository. Keep it idempotent: it records which WordPress ID became
+What it does not do, and this skill still covers: authors are kept as text (no accounts are made), ACF values PHP
+serialized (repeaters, galleries) are listed and not read, the REST reader sees public content only (use an
+export file for drafts and private posts), menus and settings are rebuilt by hand. For those, or for a site the
+importer cannot reach, migrate with a script of your own that **runs outside the server**: it reads WordPress and
+writes to Rubrel's REST API. (The server's own outgoing requests go through a guard, ADR 0077.)
+
+A script is a one-off tool of the site's repository. Keep it idempotent: it records which WordPress ID became
 which Rubrel ID, so a second run changes nothing, and a failed run resumes.
 
 ## Steps

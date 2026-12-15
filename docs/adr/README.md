@@ -72,6 +72,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0079 | [Contextual help served by the server, overridden by the site, with a guided tour](0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md) | Proposed |
 | 0080 | [Entry templates, block locks and soft locking](0080-entry-templates-block-locks-and-soft-locking.md) | Proposed |
 | 0082 | [Terms, term pages and the ordering screen](0082-terms-term-pages-and-the-ordering-screen.md) | Proposed |
+| 0084 | [WordPress import from a WXR file or the REST API, as drafts, with a report](0084-wordpress-import.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -114,6 +115,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
 | Editing › Templates, block locks, soft locking | [0080](0080-entry-templates-block-locks-and-soft-locking.md) |
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
+| Content › WordPress import | [0084](0084-wordpress-import.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |
