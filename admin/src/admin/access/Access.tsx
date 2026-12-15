@@ -11,6 +11,7 @@ const Roles = lazy(() => import("./RolesScreen"));
 const Role = lazy(() => import("./RoleScreen"));
 const Audit = lazy(() => import("./AuditScreen"));
 const Profile = lazy(() => import("./ProfileScreen"));
+const Webhooks = lazy(() => import("../webhooks/WebhooksScreen"));
 const Ungranted = lazy(() => import("./Ungranted"));
 
 type Props = { page: string; id?: string; session: Session };
@@ -27,6 +28,7 @@ function Page({ page, id, session }: Props) {
       </>
     );
   if (page === "audit") return <Audit />;
+  if (page === "webhooks") return <Webhooks />;
   return <Profile />;
 }
 

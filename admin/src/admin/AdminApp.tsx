@@ -110,6 +110,7 @@ const sections = (may: Session["permissions"]) =>
       [href.seo, "nav.seo", may.manage_settings, "nav.site"],
       [href.access("users"), "nav.users", may.read_users, "nav.access"],
       [href.access("audit"), "nav.audit", may.read_audit, "nav.access"],
+      [href.access("webhooks"), "nav.webhooks", may.manage_webhooks, "nav.access"],
       [href.access("profile"), "nav.profile", true, "nav.account"],
     ] as const
   ).filter(([, , shown]) => shown);

@@ -439,6 +439,24 @@ func TestAssetsSearchFiltersAndPages(t *testing.T) {
 	}
 }
 
+// ADR 0077: webhooks hear of every file created, changed and deleted, once it is committed.
+func TestTheLibraryTellsWhatItDid(t *testing.T) {
+	f := newFixture(t, DefaultLimits())
+	var did []string
+	f.svc.OnAction(func(action, id string) { did = append(did, action+" "+id) })
+	a := ingestImage(t, f, 4, 4)
+	if _, err := f.svc.SetFocalPoint(t.Context(), a.ID, FocalPoint{X: 0.5, Y: 0.5}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Delete(t.Context(), a.ID); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"assets.create " + a.ID, "assets.update " + a.ID, "assets.delete " + a.ID}
+	if !slices.Equal(did, want) {
+		t.Errorf("told %v, want %v", did, want)
+	}
+}
+
 func TestDeleteChecksWhereAFileIsUsed(t *testing.T) {
 	f := newFixture(t, DefaultLimits())
 	var changed []string

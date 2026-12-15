@@ -505,6 +505,11 @@
     "limit": "1.4 kB"
   },
   {
+    "name": "Admin webhooks screen: receivers, secrets and the delivery log (lazy, brotli)",
+    "path": "dist/assets/WebhooksScreen-*.js",
+    "limit": "2.4 kB"
+  },
+  {
     "name": "Admin sign-in by passkey or code (lazy, brotli)",
     "path": "dist/assets/SignInMore-*.js",
     "limit": "0.9 kB"

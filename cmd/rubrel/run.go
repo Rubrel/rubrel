@@ -26,6 +26,7 @@ import (
 	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/server"
+	"github.com/rubrel/rubrel/core/webhooks"
 )
 
 // Configuration, from the environment only (Technical.md, "Secrets").
@@ -135,7 +136,14 @@ func serve(ctx context.Context, getenv func(string) string) error {
 func assemble(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
 	cache := pagecache.New(pagecache.Config{})
-	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	hooks, err := newWebhooks(db, getenv)
+	if err != nil {
+		return server.Config{}, nil, err
+	}
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) {
+		cache.Purge(render.ChangeTags(c)...)
+		hooks.notifyContent(c)
+	}))
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
 		return server.Config{}, nil, err
@@ -148,16 +156,20 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 			pages.close()
 		}
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv)); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), webhooks.Routes(hooks.service)); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
+	hooks.service.Sessions = cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)
 	closeMedia := func() {}
 	if err == nil {
 		closeMedia, err = attachMedia(ctx, &cfg, library, db, cache)
+	}
+	if err == nil && cfg.Media != nil {
+		cfg.Media.Service.OnAction(hooks.notifyAsset)
 	}
 	if err == nil && library != nil {
 		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
@@ -173,7 +185,9 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		closeSite()
 		return server.Config{}, nil, err
 	}
+	stopHooks := hooks.start(ctx)
 	return cfg, func() {
+		stopHooks()
 		closeMedia()
 		closeSite()
 	}, nil
@@ -199,7 +213,7 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache *pagecac
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
 // Passkeys (ADR 0052) work at the one origin configured; without it they are off.
-func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string) error {
+func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string, routes ...accountshttp.Extension) error {
 	store := authpg.NewStore(db)
 	roles := permission.NewService(store)
 	tokens := auth.NewService(store, roles)
@@ -213,7 +227,7 @@ func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string)
 	}
 	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
 		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
-	}), cfg.Sessions, passkeys.Routes(keys))
+	}), cfg.Sessions, append(routes, passkeys.Routes(keys))...)
 	return nil
 }
 

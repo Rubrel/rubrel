@@ -268,7 +268,9 @@ func (s *Service) transition(ctx context.Context, collection, id string, st step
 		return Entry{}, err
 	}
 	refused := false // recorded once the locked transaction has ended
+	var wasLive bool
 	e, err := s.repo.ChangeEntry(ctx, id, func(e Entry) (Entry, audit.Event, error) {
+		wasLive = e.Live()
 		if err := permit(ctx, e.Collection, st.needs(e), e.AuthorID); err != nil {
 			refused = st.needs(e) == capability.Publish
 			return e, audit.Event{}, err
@@ -291,7 +293,7 @@ func (s *Service) transition(ctx context.Context, collection, id string, st step
 	if refused {
 		s.Refused(ctx, collection, id, st.action)
 	}
-	return rulesOf(ctx, collection).entry(e), s.visibilityChanged(err, e)
+	return rulesOf(ctx, collection).entry(e), s.visibilityChanged(err, e, st.action, wasLive)
 }
 
 func detailOf(e Entry) map[string]any {
@@ -306,10 +308,11 @@ func detailOf(e Entry) map[string]any {
 }
 
 // visibilityChanged purges what showed the entry, and the lists of its collection (ADR 0012).
-func (s *Service) visibilityChanged(err error, e Entry) error {
+func (s *Service) visibilityChanged(err error, e Entry, action string, wasLive bool) error {
 	// The slug that matters is the published copy's: a scheduled one can differ from the working copy's.
 	slug, locale := cmp.Or(e.Publication.PublishedSlug, e.Slug), cmp.Or(e.Publication.PublishedLocale, e.Locale)
-	return s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: slug, Locale: locale, Listing: true})
+	return s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: slug, Locale: locale, Listing: true,
+		Action: action, Offline: wasLive && !e.Live()})
 }
 
 // errNotDue ends a scheduled change another instance, or a person, got to first.
@@ -350,9 +353,13 @@ func (s *Service) runDue(ctx context.Context, id string) error {
 type dueChange func(e *Entry, now time.Time) (action string, err error)
 
 func (s *Service) applyDue(ctx context.Context, id string, change dueChange) error {
+	var did string
+	var wasLive bool
 	e, err := s.repo.ChangeEntry(ctx, id, func(e Entry) (Entry, audit.Event, error) {
 		by := e.Publication.ScheduledBy
+		wasLive = e.Live()
 		action, err := change(&e, s.now())
+		did = action
 		if err != nil {
 			return e, audit.Event{}, err
 		}
@@ -363,7 +370,7 @@ func (s *Service) applyDue(ctx context.Context, id string, change dueChange) err
 		ev.Actor = by
 		return e, ev, nil
 	})
-	return s.visibilityChanged(err, e)
+	return s.visibilityChanged(err, e, did, wasLive)
 }
 
 func (s *Service) publishDue(e *Entry, now time.Time) (string, error) {

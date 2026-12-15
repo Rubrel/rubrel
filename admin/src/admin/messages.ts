@@ -25,6 +25,7 @@ export const en = {
   "nav.media": "Media",
   "nav.users": "Users",
   "nav.audit": "Audit log",
+  "nav.webhooks": "Webhooks",
   "nav.profile": "Your profile",
   "nav.seo": "Search and agents",
   "nav.menus": "Menus",
