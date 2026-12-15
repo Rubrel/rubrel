@@ -1,22 +1,9 @@
 import type { Editor } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
-import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { t, type MessageKey } from "../i18n";
-import { addColumn, addRow, removeColumn, removeRow, tableAt, tableSize } from "./table";
-
-type Action = { key: MessageKey; run: (state: EditorState) => Transaction | null };
-
-const ROWS: Action[] = [
-  { key: "editor.table.rowBefore", run: (state) => addRow(state, "before") },
-  { key: "editor.table.rowAfter", run: (state) => addRow(state, "after") },
-  { key: "editor.table.rowRemove", run: removeRow },
-];
-const COLUMNS: Action[] = [
-  { key: "editor.table.columnBefore", run: (state) => addColumn(state, "before") },
-  { key: "editor.table.columnAfter", run: (state) => addColumn(state, "after") },
-  { key: "editor.table.columnRemove", run: removeColumn },
-];
+import { tableAt, tableSize } from "./table";
+import { COLUMNS, ROWS, type Action } from "./table-actions";
 
 // Rows and columns of the table around the selection, next to the table's schema fields. They act
 // at the cursor's cell, or at the end of the table when the whole table is selected.

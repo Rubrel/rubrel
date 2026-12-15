@@ -265,7 +265,7 @@ export function HeadingSettings({ editor, selected }: { editor: Editor; selected
           labelledBy={id}
           options={LEVELS.map((level) => ({
             value: String(level),
-            label: `H${level}`,
+            label: String(level),
             name: t(`editor.transform.heading${level}` as MessageKey),
           }))}
           value={String(selected.attrs.level ?? "")}

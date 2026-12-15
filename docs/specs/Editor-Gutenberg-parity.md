@@ -98,6 +98,9 @@ Notes on inline formatting (lot B):
 | Copy, cut, paste whole blocks (`Mod-c`, `Mod-x`, `Mod-v`)  | Done    | HTML for the editor, Markdown as plain text (K3)        |
 | Escape selects the block, again clears it; arrows between blocks | Done | `block-select.ts` (K4, C8); Up and Down move, Enter goes back into the text, typing never replaces the block |
 | Regions: labelled, `Ctrl+backquote` and `Ctrl+Alt+N` / `P` walk them | Done | `regions.ts` (K4): top bar, side panel, page, settings, block path |
+| Heading level picker, list type and indent, table menu in the toolbar | Done | `BlockControls.tsx`, lazy with the other controls (K6, G28, C13, C19); outdent only from a nested list |
+| Movers of blocks in a row go left and right                | Done    | Columns, and buttons side by side (K6, C14); the chords are the same |
+| Compact stacked movers (G31), column vertical alignment, column count picker on insert | Later | Stacked movers need two 24 px targets in a 40 px bar; alignment needs a block prop and its rendering on the public page |
 
 Note 4 (K1): Gutenberg's chords added in K1. `Mod-g` groups the selected blocks. Access+0 to Access+6
 (`⌃⌥` on macOS, `⇧⌥` elsewhere) turn a paragraph or heading into a heading of that level, or back

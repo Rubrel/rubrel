@@ -13,5 +13,7 @@ export const words =
 export const w = words({
   "region.canvas": "Editor content",
   "selected.block": "{block} selected",
+  "move.left": "Move block left",
+  "move.right": "Move block right",
 });
 export type WordKey = Parameters<typeof w>[0];
