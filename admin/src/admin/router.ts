@@ -20,7 +20,7 @@ export function routeOf(hash: string): Route {
   if (first === "field-sets") return { screen: "fieldSets" };
   if (first === "fields" && collection) return { screen: "fields", collection };
   if (first === "media") return { screen: "media", id: collection };
-  if (/^(users|roles|audit|profile)$/.test(first ?? "")) {
+  if (/^(users|roles|audit|webhooks|profile)$/.test(first ?? "")) {
     return { screen: "access", page: first as string, id: collection };
   }
   if (first === "seo") return { screen: "seo" };

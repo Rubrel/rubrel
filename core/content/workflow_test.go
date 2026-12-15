@@ -165,7 +165,7 @@ func takeOfflineAndArchive(f *flow, ctx context.Context, e content.Entry) {
 	if !state(e, content.Draft, 0) || f.online(e.ID) != "" {
 		t.Fatalf("unpublished = %+v", e)
 	}
-	want := content.Change{Collection: "news", EntryID: e.ID, Slug: "a", Locale: "en", Listing: true}
+	want := content.Change{Collection: "news", EntryID: e.ID, Slug: "a", Locale: "en", Listing: true, Action: "entries.unpublish", Offline: true}
 	if !slices.Equal(f.changes, []content.Change{want}) {
 		t.Fatalf("changes %+v, want %+v", f.changes, want)
 	}
@@ -352,6 +352,36 @@ func TestAScheduledPublicationPurgesThePublishedSlug(t *testing.T) {
 	}
 	if len(f.changes) != 1 || f.changes[0].Slug != "approved" {
 		t.Fatalf("changes %+v, want the published slug", f.changes)
+	}
+}
+
+// ADR 0077: a change names what it did, which webhooks tell; archiving what was online is offline too.
+func TestChangesNameWhatTheyDid(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	e := f.create(ctx, "a", "A")
+	f.changes = nil
+	e = f.must(f.service.Submit(ctx, "news", e.ID, content.Transition{}))
+	e = f.must(f.service.SendBack(ctx, "news", e.ID, content.Transition{}))
+	e = f.must(f.service.Publish(ctx, "news", e.ID, content.Transition{}))
+	f.must(f.service.Archive(ctx, "news", e.ID, content.Transition{}))
+	var got []string
+	for _, c := range f.changes {
+		got = append(got, c.Action+fmt.Sprint(c.Offline))
+	}
+	if want := []string{"entries.submitfalse", "entries.returnfalse", "entries.publishfalse", "entries.archivetrue"}; !slices.Equal(got, want) {
+		t.Errorf("actions %v, want %v", got, want)
+	}
+	// A scheduled unpublishing is told as what it is.
+	e = f.must(f.service.Unarchive(ctx, "news", e.ID, content.Transition{}))
+	e = f.must(f.service.Publish(ctx, "news", e.ID, content.Transition{}))
+	f.must(f.service.ScheduleUnpublish(ctx, "news", e.ID, content.Transition{UnpublishAt: f.now.Add(time.Minute)}))
+	f.now, f.changes = f.now.Add(time.Hour), nil
+	if n, err := f.service.RunDue(ctx); n != 1 || err != nil {
+		t.Fatalf("RunDue() = %d, %v", n, err)
+	}
+	if len(f.changes) != 1 || f.changes[0].Action != "entries.unpublish" || !f.changes[0].Offline {
+		t.Errorf("changes %+v, want a scheduled unpublishing", f.changes)
 	}
 }
 

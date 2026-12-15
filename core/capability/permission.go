@@ -28,6 +28,8 @@ var resources = map[string]bool{
 	"styles": false,
 	// audit is the audit log (ADR 0052, amending ADR 0013).
 	"audit": false,
+	// webhooks send data to other systems (ADR 0077, amending ADR 0013).
+	"webhooks": false,
 }
 
 var qualifierPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -84,11 +86,11 @@ func (p Permission) ReadOnly() bool {
 }
 
 // ForbiddenToTokens reports whether MCP and agent tokens can never hold the permission: they can neither
-// publish, nor delete, nor touch users, settings, schema, extensions or custom styles (ADR 0013,
-// ADR 0016, ADR 0042).
+// publish, nor delete, nor touch users, settings, schema, extensions or custom styles or webhooks
+// (ADR 0013, ADR 0016, ADR 0042, ADR 0077).
 func (p Permission) ForbiddenToTokens() bool {
 	switch p.Resource {
-	case "users", "settings", "schema", "extensions", "styles", "audit":
+	case "users", "settings", "schema", "extensions", "styles", "audit", "webhooks":
 		return true
 	}
 	return p.Action == Publish || p.Action == Delete

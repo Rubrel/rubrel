@@ -1,0 +1,59 @@
+package outbound
+
+import (
+	"fmt"
+	"net/netip"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// The environment variables of the operator's policy. They are the only way to widen it.
+const (
+	// HostsEnv lists the only hosts reached, separated by commas: a name, or *.name.
+	HostsEnv = "RUBREL_OUTBOUND_HOSTS"
+	// PortsEnv lists the ports allowed, separated by commas, in place of 80 and 443.
+	PortsEnv = "RUBREL_OUTBOUND_PORTS"
+	// NetworksEnv lists the internal ranges that may be reached, as CIDR blocks separated by commas.
+	NetworksEnv = "RUBREL_OUTBOUND_NETWORKS"
+)
+
+// PolicyFromEnv reads the operator's policy; unset variables leave the strict default.
+func PolicyFromEnv(getenv func(string) string) (Policy, error) {
+	var p Policy
+	for _, h := range split(getenv(HostsEnv)) {
+		p.Hosts = append(p.Hosts, strings.ToLower(h))
+	}
+	for _, s := range split(getenv(PortsEnv)) {
+		port, err := strconv.Atoi(s)
+		if err != nil || port < 1 || port > 65535 {
+			return Policy{}, fmt.Errorf("%s: %q is not a port", PortsEnv, s)
+		}
+		p.Ports = append(p.Ports, port)
+	}
+	for _, s := range split(getenv(NetworksEnv)) {
+		prefix, err := netip.ParsePrefix(s)
+		if err != nil {
+			return Policy{}, fmt.Errorf("%s: %q is not a CIDR block", NetworksEnv, s)
+		}
+		p.Networks = append(p.Networks, prefix.Masked())
+	}
+	return p, nil
+}
+
+// Webhooks is the policy of a delivery: the operator's, with no redirect followed (a receiver that
+// moves says so in its settings), a short wait and an answer that is only looked at.
+func Webhooks(operator Policy) Policy {
+	operator.MaxRedirects, operator.Timeout, operator.MaxResponse = 0, 10*time.Second, 4<<10
+	return operator
+}
+
+func split(s string) []string {
+	var out []string
+	for _, part := range strings.Split(s, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
+}

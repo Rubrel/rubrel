@@ -56,6 +56,7 @@ test("only the sections and actions the session holds are offered", async ({ pag
           manage_settings: false,
           read_users: false,
           read_audit: false,
+          manage_webhooks: false,
           read_media: false,
           delete_media: false,
         },

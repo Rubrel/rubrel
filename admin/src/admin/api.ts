@@ -16,6 +16,7 @@ export type Session = {
     delete_media: boolean;
     read_users: boolean;
     read_audit: boolean;
+    manage_webhooks: boolean;
   };
 };
 
