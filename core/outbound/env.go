@@ -48,6 +48,14 @@ func Webhooks(operator Policy) Policy {
 	return operator
 }
 
+// Import is the policy of an import (ADR 0084): the operator's, with a few redirects (a site moves to
+// its www or HTTPS address, and the guard checks each hop), a longer wait, and an answer read up to
+// maxResponse bytes, which the caller sizes for a page of the REST API or for a file.
+func Import(operator Policy, maxResponse int64) Policy {
+	operator.MaxRedirects, operator.Timeout, operator.MaxResponse = 3, 30*time.Second, maxResponse
+	return operator
+}
+
 func split(s string) []string {
 	var out []string
 	for _, part := range strings.Split(s, ",") {
