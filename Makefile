@@ -152,7 +152,8 @@ front-size: front-build
 
 front-a11y: front-build
 	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium
-	$(NPM) run a11y
+	# Chromium only: Firefox and WebKit run in the browsers job (their own image).
+	cd $(ADMIN) && npx playwright test --project=chromium
 
 # The server binary with the admin inside (ADR 0046): the built app is copied where Go embeds it.
 build: $(ADMIN)/node_modules/.package-lock.json
