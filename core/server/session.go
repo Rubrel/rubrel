@@ -49,6 +49,8 @@ type SessionView struct {
 		ManageSettings bool `json:"manage_settings"`
 		// ManageWebhooks opens the webhooks screen (ADR 0077).
 		ManageWebhooks bool `json:"manage_webhooks"`
+		// ManageTemplates saves templates and changes the blocks they lock (ADR 0080).
+		ManageTemplates bool `json:"manage_templates"`
 		// ReadMedia opens the media library, when the server has one; DeleteMedia removes its files.
 		ReadMedia   bool `json:"read_media"`
 		DeleteMedia bool `json:"delete_media"`
@@ -69,6 +71,7 @@ func (g sessionGate) viewOf(s auth.Session) SessionView {
 	v.Permissions.ReadUsers, v.Permissions.ReadAudit = everywhere("users", capability.Read), everywhere("audit", capability.Read)
 	v.Permissions.ManageSettings = s.Principal.Allows(capability.Permission{Resource: "settings", Action: capability.Manage})
 	v.Permissions.ManageWebhooks = everywhere("webhooks", capability.Manage)
+	v.Permissions.ManageTemplates = everywhere("templates", capability.Manage)
 	if g.media {
 		v.Permissions.ReadMedia = s.Principal.Allows(capability.Permission{Resource: "assets", Action: capability.Read})
 		v.Permissions.DeleteMedia = s.Principal.Allows(capability.Permission{Resource: "assets", Action: capability.Delete})

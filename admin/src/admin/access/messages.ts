@@ -137,6 +137,7 @@ export const en = {
   "resource.styles": "Custom styles",
   "resource.audit": "Audit log",
   "resource.webhooks": "Webhooks",
+  "resource.templates": "Templates",
   "audit.title": "Audit log",
   "audit.actor": "Who",
   "audit.category": "Category",

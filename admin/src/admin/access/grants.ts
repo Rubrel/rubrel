@@ -18,9 +18,10 @@ export const RESOURCES = [
   { name: "styles", actions: ["manage"] },
   { name: "audit", actions: ["read"] },
   { name: "webhooks", actions: ["manage"] },
+  { name: "templates", actions: ["manage"] },
 ] as const;
 
-const PEOPLE_ONLY = ["users", "settings", "schema", "extensions", "styles", "audit", "webhooks"];
+const PEOPLE_ONLY = ["users", "settings", "schema", "extensions", "styles", "audit", "webhooks", "templates"];
 
 // An agent never holds these (ADR 0013, ADR 0016); the server refuses them too.
 export const allowedToAgents = (resource: string, action: Action) =>

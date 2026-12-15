@@ -56,10 +56,10 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
 | F-EDIT-01 | Partial | Fluid editor: `/` menu, drag and drop, quote, media (image, gallery, file), buttons, table, details, columns: `admin/src/editor/`, `e2e/slash-menu.spec.ts`, `core-blocks.spec.ts`, `media-blocks.spec.ts` | No callout block, no embed (provider allowlist and CSP decision pending), no video or audio block |
-| F-EDIT-02 | Partial | Page mode through theme blocks, patterns, section and columns, inspector, block styles: `themes/demo`, `core/styles`, `e2e/theme-blocks.spec.ts`, `styles-*.spec.ts`; ADRs 0040 to 0043 | **No content-type templates** (MVP scope, "Remains" in GETTING-STARTED), no section locking (block locking is *Later* in the parity matrix) |
+| F-EDIT-02 | Partial | Page mode through theme blocks, patterns, section and columns, inspector, block styles: `themes/demo`, `core/styles`, `e2e/theme-blocks.spec.ts`, `styles-*.spec.ts`; ADRs 0040 to 0043. **Templates** (article, landing page, FAQ shipped, others saved from an entry) and **locked blocks** enforced in the editor and in Go: `core/templates`, `core/content/blocklocks.go`, `admin/src/editor/locked-blocks.ts`, `admin/src/admin/NewEntryDialog.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | A collection cannot start from a template (the model editor has no budget), locks are not read inside repeaters, no per-region editable parts inside a locked block |
 | F-EDIT-03 | Done | Five statuses, schedule and unschedule, publish and unpublish, archive, own and all scopes, conflict on a moved revision, alt text warning: `core/content/workflow.go`, `scheduler.go`, `core/publishing`, `e2e/admin-workflow.spec.ts`, ADR 0044 | The scheduler is a polling loop of one instance (see "Production wiring") |
 | F-EDIT-04 | Done | Autosave, revisions, side-by-side comparison, restore: `core/content/revisions.go`, `admin/src/admin/autosave.ts`, `Comparison.tsx`, `History.tsx`, `e2e/admin-workflow.spec.ts` | |
-| F-EDIT-05 | Not started | Only an ADR remark ("there is no lock", ADR 0046, line 96). A stale save is caught by the revision conflict, which is not soft locking | Presence or lock record, the warning in the editor |
+| F-EDIT-05 | Done | Soft lock per entry in the database, claimed and refreshed by one call, expiring after 45 s, taken over on purpose, never read by a save: `core/entrylock`, `core/entrylock/postgres` (concurrent claims), `admin/src/admin/entry/EntryTools.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | Presence is per entry, not per block; no list of who has what open |
 | F-EDIT-06 | Done | Device preview at one width per breakpoint, in a sandboxed iframe, token link: `core/preview`, `core/render/preview.go`, `admin/src/editor/PreviewPanel.tsx`, `e2e/device-preview.spec.ts`, ADR 0041 | The "side-by-side live preview" row of the v1.0 scope (preview next to the editor) is not built |
 
 Editor parity (`Editor-Gutenberg-parity.md`): the feature matrix is sound except the chrome table above. Batches K0,
@@ -230,11 +230,11 @@ ADR changes are protected zones too.
 | D Help API and tours | MVP | M | 0012 | 0063 | No | none |
 | E Authentication: password, 2FA, OIDC | MVP | L | 0013 | 0064 | Yes (auth) | owner decision |
 | F Compiled modules and extension points | MVP | L | none | 0065 | Yes (extension execution) | none |
-| G Content-type templates and locks | MVP | M | none | 0066 | Yes if locks use permissions | none |
+| G Content-type templates and locks | MVP | M | none | 0080 | Yes (permissions) | none |
 | H Palette runs capabilities | MVP | S | none | amend 0056 | Yes (permissions) | none |
 | I Developer skills and project template | MVP | S | none | none | No | none |
 | J Content model gaps | MVP | M | 0014 | 0067 | Yes (migration) | none |
-| K Soft locking | MVP | S | none | none | No | production wiring for several instances |
+| K Soft locking | MVP | S | none | 0080 | No | none (built on the database) |
 | L Editor parity K4 to K9 | MVP | L | none | none | No | none |
 | M Production wiring | MVP | L | none | 0068 | Yes (rate limit, storage) | none |
 | N Laravel Go adoption | MVP | L | none | amend 0001 | Yes | Laravel Go stable, lanes land first |
@@ -292,6 +292,7 @@ can declare through it. Review: yes.
 document with locked regions), `NewEntry.tsx` applies it, section locking enforced in the editor and validated in Go.
 Lazy chunks only (editor chunk is full). Locks follow permissions: a locked block is editable by roles with
 `entries.template` (new action, ADR 0013 grammar). `core/model`, `core/validation`, `core/blocks/schemas`.
+*Built (ADR 0080, migration 0013, PR for lane G+K):* templates are shipped files and saved rows rather than a model key, the permission is the site-wide `templates.manage`, and the lock rule is in `core/content/blocklocks.go`. A collection starting from a template is open.
 
 **H. Palette runs capabilities (S).** Route listing and running the `palette` surface (`core/capability/export.go` has
 the export), executed with the session's permissions, audited, re-authentication for sensitive ones. Amends ADR 0056.
@@ -309,6 +310,7 @@ Review: yes (migration). Conflicts with lane B on `core/content`: sequence B fir
 
 **K. Soft locking, F-EDIT-05 (S).** A heartbeat record per entry and user, the warning in `EntryEditor.tsx` through
 `entry-session.ts`. With one instance an in-memory record suffices; several instances need lane M.
+*Built (ADR 0080):* the record is a database row with the database's own clock, so several instances agree without lane M; the notice is in `entry/EntryTools.tsx`.
 
 **L. Editor parity, K4, K5, K6, K8, K9, then the *Later* rows (L, one PR per batch).** `admin/src/editor/` only, each
 batch in a lazy chunk, with the editor chunk kept at or under 150 kB. Also update the parity matrix rows that are stale.

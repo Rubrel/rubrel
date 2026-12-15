@@ -11,6 +11,7 @@ import { TextField } from "../ui";
 const EntryFields = lazy(() => import("./EntryFields"));
 const UsedIn = lazy(() => import("./UsedIn"));
 const SeoPanel = lazy(() => import("../SeoPanel"));
+const EntryTools = lazy(() => import("./EntryTools"));
 
 type Props = {
   shape: EntryShape;
@@ -51,6 +52,9 @@ export default function Details({ shape, entry, initial, readOnly, change }: Pro
           <UsedIn {...entry} />
         </Suspense>
       </details>
+      <Suspense fallback={null}>
+        <EntryTools {...entry} templates={!shape.single} />
+      </Suspense>
       {shape.seo && (
         <Suspense>
           <SeoPanel
