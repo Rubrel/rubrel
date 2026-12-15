@@ -188,7 +188,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		}
 	}
 	if err == nil {
-		err = attachMCP(&cfg, getenv, db, pages, open)
+		err = attachCapabilities(&cfg, getenv, db, pages, open)
 	}
 	if err != nil {
 		closeSite()

@@ -6,6 +6,8 @@
     "descriptionKey": "capabilities.entries.createDraft.description",
     "description": "Create a draft entry in a collection.",
     "permission": "entries:articles.create",
+    "readOnly": false,
+    "destructive": false,
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -32,6 +34,8 @@
     "descriptionKey": "capabilities.entries.publish.description",
     "description": "Publish the latest draft of an article.",
     "permission": "entries:articles.publish",
+    "readOnly": false,
+    "destructive": true,
     "inputSchema": {
       "type": "object",
       "properties": {

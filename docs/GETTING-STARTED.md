@@ -40,8 +40,8 @@ Status, 14 December 2026: the parts of the criterion exist (`docs/MCP.md`, "Tryi
 - [x] Block editor spike (ADR 0037): all seven pass criteria met, recorded in the ADR.
 - [x] Block editor (Tiptap): Markdown shortcuts, Markdown paste, `/` menu, drag handle, columns, inspector generated from a block's JSON Schema; performance measured on a 200-block page with nested columns (`admin/e2e/latency.spec.ts`).
 - [ ] Capability registry (ADR 0014): the MCP tools and the ⌘K palette are generated from the registry.
-  - Done: the registry, the MCP tools generated from it, the export of palette entries, and the ⌘K palette in the admin (screens, forms, entries, media).
-  - Remains: the palette does not run capabilities yet: nothing serves the `palette`-surface export.
+  - Done: the registry, the MCP tools generated from it, the ⌘K palette in the admin (screens, forms, entries, media), and the routes that list and run the palette's capabilities with the caller's permissions.
+  - Remains: WebMCP and modules registering their own capabilities.
 - [x] MCP (specification 2026-07-28): list and read entries, create a draft ([`docs/MCP.md`](MCP.md)).
 - [x] Negotiated Markdown: a public page responds in Markdown to `Accept: text/markdown`.
 - [x] Measure: API response time, binary size, idle memory: [`docs/MEASUREMENTS.md`](MEASUREMENTS.md). Every target is met except idle memory after load.

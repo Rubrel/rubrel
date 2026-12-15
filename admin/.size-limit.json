@@ -555,6 +555,11 @@
     "limit": "2.5 kB"
   },
   {
+    "name": "Admin palette commands of the open entry, with their confirmation and result (lazy, fetched on an entry screen, brotli)",
+    "path": "dist/assets/entryCommands-*.js",
+    "limit": "1.1 kB"
+  },
+  {
     "name": "Admin contextual help of a screen (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Help-*.js",
     "limit": "0.6 kB"

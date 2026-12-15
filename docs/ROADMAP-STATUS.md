@@ -96,7 +96,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per-permission, global keys, screen help: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `e2e/palette.spec.ts`, ADR 0056 | It runs no capability: the route that lists and runs `palette`-surface capabilities does not exist (`core/capability/export.go` has the export, nothing serves it). Content search is one request per collection, titles only. Built without cmdk (licence allowlist) |
+| F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per-permission, global keys, screen help, and the capabilities of the open entry: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `entryCommands.ts`, `e2e/palette.spec.ts`, `e2e/palette-run.spec.ts`, ADR 0056 | Content search is one request per collection, titles only. Built without cmdk (licence allowlist). The palette runs the registry's capabilities on the open entry (`core/api/palette.go`, ADR 0056); commands that need other input than the entry (a date to schedule) are not offered |
 | F-RECH-02 | Not started | No `tsvector`, no pgvector, no search route or page (`grep` finds none outside ADR 0027) | All of it; it is an MVP row ("search on the site") |
 | F-RECH-03 | Not started | | All of it (needs search and embeddings; v1.0) |
 
@@ -109,9 +109,9 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | F-IA-03 | Partial | MCP at `/mcp`, stateless, token permissions, field rules, rate limits, audit: `core/mcpserver`, `docs/MCP.md`, `cmd/rubrel/mcp_test.go` | Entries and schema only: **no media tools, no classification tools**, no resources or prompts. OAuth-only clients cannot connect |
 | F-IA-04 | Partial | Every MCP call is audited (token, tool, entry, field names): `core/audit`, `docs/MCP.md`; revisions carry `author_kind` `agent` | No budget, no `ai_jobs`, no "AI-generated" mark per entry |
 | F-IA-05 | Not started | The MCP doc warns that enabling it exposes content to the client's provider | No provider configuration or consent exists to enforce |
-| F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | Only the API, MCP and Agents surfaces are served. The palette export is not served, WebMCP is declared but nothing reads it, no module can register capabilities |
+| F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | The API, MCP, Agents and Palette surfaces are served (the palette through `/api/v1/palette/*`). WebMCP is declared but nothing reads it, no module can register capabilities |
 | F-IA-07 | Not started | | Site skills (storage, admin, MCP resources) |
-| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository | No `.agents/skills`, no project template, so nothing is "shipped with the project templates" |
+| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | The module and WordPress skills say that `core/extension` and the importer do not exist yet and must be revised when they do; no skill for a field type, an AI task or an ADR |
 | F-IA-09 | Not started | Asset `provenance` column and `author_kind` only | Per-block marks, notice, C2PA handling, tests of the Harness gate |
 
 ## Site agents (F-AGENT)

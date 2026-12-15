@@ -134,5 +134,7 @@ func register(a huma.API, h *api.Handlers) {
 	registerModelling(a, h, collection)
 	registerMedia(a, h)
 	registerSEO(a, h)
+	huma.Register(a, op("listPalette", http.MethodGet, "/palette/capabilities", "List what the command palette may run for the caller", "Palette", read, 404), h.ListPalette)
+	huma.Register(a, op("runPalette", http.MethodPost, "/palette/run", "Run a capability from the command palette, with the caller's permissions", "Palette", read, 403, 404, 409, 413, 422), h.RunPalette)
 	huma.Register(a, op("search", http.MethodGet, "/search", "Search the published entries", "Search", read, http.StatusTooManyRequests), h.Search)
 }

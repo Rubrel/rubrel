@@ -27,13 +27,16 @@ type MCPToolAnnotations struct {
 // PaletteEntry describes a capability as a ⌘K palette command (F-RECH-01). The admin translates the
 // keys, falling back on the English texts, and shows the entry only if the user holds the permission.
 type PaletteEntry struct {
-	ID             string          `json:"id"`
-	TitleKey       string          `json:"titleKey"`
-	Title          string          `json:"title"`
-	DescriptionKey string          `json:"descriptionKey"`
-	Description    string          `json:"description"`
-	Permission     string          `json:"permission"`
-	InputSchema    json.RawMessage `json:"inputSchema"`
+	ID             string `json:"id"`
+	TitleKey       string `json:"titleKey"`
+	Title          string `json:"title"`
+	DescriptionKey string `json:"descriptionKey"`
+	Description    string `json:"description"`
+	Permission     string `json:"permission"`
+	// ReadOnly is true when the permission only reads. Destructive is true when the person confirms first.
+	ReadOnly    bool            `json:"readOnly"`
+	Destructive bool            `json:"destructive"`
+	InputSchema json.RawMessage `json:"inputSchema"`
 }
 
 // MCPTools returns the MCP tool of every capability exposed to MCP, sorted by name.
@@ -67,6 +70,8 @@ func (r *Registry) PaletteEntries() []PaletteEntry {
 			DescriptionKey: c.DescriptionKey(),
 			Description:    c.description,
 			Permission:     c.permission.String(),
+			ReadOnly:       c.permission.ReadOnly(),
+			Destructive:    c.destructive,
 			InputSchema:    c.InputSchema(),
 		})
 	}

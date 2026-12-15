@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/publishing"
@@ -102,7 +103,12 @@ func (c *Catalog) registerWorkflow(registry *capability.Registry, collection str
 	}
 	var guard content.WriteGuard
 	if c.Styles != nil {
-		guard = func(_ context.Context, stored, next json.RawMessage) error { return c.checkStyles(stored, next) }
+		// The publication capabilities are the people's (palette), never a token's: the caller may
+		// write custom styles if they hold styles.manage, as in the API.
+		guard = func(ctx context.Context, stored, next json.RawMessage) error {
+			p, signedIn := auth.PrincipalFrom(ctx)
+			return c.checkStyles(stored, next, signedIn && p.Allows(manageStyles))
+		}
 	}
 	return publishing.Register(registry, c.Workflow, collection, guard)
 }
@@ -146,3 +152,5 @@ func (e *InputError) Error() string { return e.Pointer + ": " + e.Detail }
 
 // Is makes errors.Is(err, capability.ErrInvalidInput) true.
 func (e *InputError) Is(target error) bool { return errors.Is(target, capability.ErrInvalidInput) }
+
+var manageStyles = capability.Permission{Resource: "styles", Action: capability.Manage}

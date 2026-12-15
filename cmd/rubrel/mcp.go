@@ -26,8 +26,19 @@ const (
 	mcpOriginsEnv = "RUBREL_MCP_ALLOWED_ORIGINS"
 )
 
+// attachCapabilities declares the capabilities of the site's collections, then serves them: to the palette
+// (F-RECH-01), and to MCP when it is on.
+func attachCapabilities(cfg *server.Config, getenv func(string) string, db *database.Pool, pages site, open bool) error {
+	catalog, err := newCatalog(cfg, pages)
+	if err != nil {
+		return err
+	}
+	cfg.Capabilities = catalog
+	return attachMCP(cfg, getenv, db, catalog, open)
+}
+
 // attachMCP mounts the MCP server on the server's content, with the API tokens of the database.
-func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool, pages site, open bool) error {
+func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool, catalog *entrycapability.Catalog, open bool) error {
 	switch getenv(mcpEnv) {
 	case "":
 		return nil
@@ -38,24 +49,30 @@ func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool
 	if open {
 		return fmt.Errorf("%s=on needs API tokens: unset %s", mcpEnv, unauthenticatedEnv)
 	}
-	writer := pages.markdown
-	if writer == nil {
-		core, err := blocks.Core()
-		if err != nil {
-			return err
-		}
-		writer = &markdown.Writer{Blocks: core}
-	}
 	store := authpg.NewStore(db)
 	cfg.MCP = mcpserver.New(mcpserver.Config{
 		Tokens:         auth.NewService(store, permission.NewService(store)),
 		Audit:          store,
-		Capabilities:   &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content},
+		Capabilities:   catalog,
 		AllowedOrigins: splitOrigins(getenv(mcpOriginsEnv)),
 		Version:        version.String(),
 	})
 	slog.Info("serving MCP", "path", mcpserver.Path)
 	return nil
+}
+
+// newCatalog declares the content capabilities of the site's collections, which the MCP server and the
+// palette (F-RECH-01) are generated from (ADR 0014).
+func newCatalog(cfg *server.Config, pages site) (*entrycapability.Catalog, error) {
+	writer := pages.markdown
+	if writer == nil {
+		core, err := blocks.Core()
+		if err != nil {
+			return nil, err
+		}
+		writer = &markdown.Writer{Blocks: core}
+	}
+	return &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content}, nil
 }
 
 func splitOrigins(raw string) []string {

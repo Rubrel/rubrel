@@ -11,6 +11,9 @@ package publishing
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -154,14 +157,14 @@ var (
 	people     = []capability.Surface{capability.API, capability.Palette}
 )
 
-func declare[Out any](d declarer, name string, action capability.Action, title, description, in, out string, surfaces []capability.Surface, handler capability.Handler[Input, Out]) capability.Definition {
+func declare[Out any](d declarer, name string, action capability.Action, title, description, in, out string, surfaces []capability.Surface, handler capability.Handler[Input, Out]) *capability.Builder[Input, Out] {
 	return capability.New[Input, Out](domain(d.collection)+"."+name, "entries:"+d.collection+"."+string(action)).
 		Title(title).Description(description).Input(in).Output(out).Expose(surfaces...).Handle(handler)
 }
 
 type transitionFunc func(ctx context.Context, collection, id string, t content.Transition) (content.Entry, error)
 
-func (d declarer) step(name string, action capability.Action, title, description, in string, surfaces []capability.Surface, do transitionFunc) capability.Definition {
+func (d declarer) step(name string, action capability.Action, title, description, in string, surfaces []capability.Surface, do transitionFunc) *capability.Builder[Input, State] {
 	return declare(d, name, action, title, description, in, stateSchema, surfaces, func(ctx context.Context, in Input) (State, error) {
 		return stateOf(do(ctx, d.collection, in.ID, in.transition()))
 	})
@@ -183,9 +186,10 @@ func (d declarer) workflow() []capability.Definition {
 		d.step("unarchive", capability.Update, "Unarchive", "Make an archived entry a draft again.", plain, people, s.Unarchive),
 		d.step("publish", capability.Publish, "Publish", "Put an entry online now.", input(approval, id, revision, end), people, s.Publish),
 		d.step("schedule", capability.Publish, "Schedule", "Put an entry online later.", input(append(approval, "publish_at"), id, revision, start, end), people, s.Schedule),
-		d.step("unpublish", capability.Publish, "Unpublish", "Take an entry offline, now or at a given time.", input(onlyID, id, revision, end), people, unpublish),
+		d.step("unpublish", capability.Publish, "Unpublish", "Take an entry offline, now or at a given time.", input(onlyID, id, revision, end), people, unpublish).Destructive(),
 		d.step("cancelSchedule", capability.Publish, "Cancel the schedule", "Drop the planned publication and unpublishing.", plain, people, s.CancelSchedule),
-		d.step("archive", capability.Update, "Archive", "Archive an entry; an online one needs the publish permission.", plain, people, s.Archive),
+		d.step("archive", capability.Update, "Archive", "Archive an entry; an online one needs the publish permission.", plain, people, s.Archive).Destructive(),
+		d.duplicate(), d.trash(),
 	}
 }
 
@@ -214,7 +218,7 @@ func (d declarer) revisions() []capability.Definition {
 		declare(d, "restoreRevision", capability.Update, "Restore a revision", "Make a revision the working copy again. Nothing is published.",
 			input([]string{"id", "revision"}, id, number), stateSchema, people, func(ctx context.Context, in Input) (State, error) {
 				return stateOf(s.Restore(ctx, d.collection, in.ID, in.Revision, d.guard))
-			}),
+			}).Destructive(),
 		declare(d, "autosave", capability.Update, "Autosave", "Keep unsaved work without changing the entry.",
 			input([]string{"id", "data"}, id, number, data), revisionSchema, []capability.Surface{capability.API}, d.autosave),
 	}
@@ -243,4 +247,54 @@ func (d declarer) ordering() []capability.Definition {
 				return Placed{Entries: len(in.IDs)}, d.service.Reorder(ctx, d.collection, in.IDs)
 			}),
 	}
+}
+
+// Trashed is the outcome of moving an entry to the trash.
+type Trashed struct {
+	ID      string `json:"id"`
+	Trashed bool   `json:"trashed"`
+}
+
+const trashedSchema = `{"type": "object", "required": ["id", "trashed"], "properties": {"id": {"type": "string"}, "trashed": {"type": "boolean"}}}`
+
+// trash moves an entry to the trash, which also takes it offline. The service applies the delete
+// permission with its scope, and refuses an entry others point to (F-CONT-08).
+func (d declarer) trash() capability.Definition {
+	return declare(d, "trash", capability.Delete, "Move to trash", "Move an entry to the trash, which takes it offline.",
+		input([]string{"id"}, id), trashedSchema, people, func(ctx context.Context, in Input) (Trashed, error) {
+			err := d.service.DeleteEntry(ctx, d.collection, in.ID)
+			return Trashed{ID: in.ID, Trashed: err == nil}, err
+		}).Destructive()
+}
+
+// copies is how many slugs a duplicate tries before it gives up: "a-copy", "a-copy-2", and so on.
+const copies = 20
+
+// duplicate makes a draft of an entry's current data, under a free slug. It reads the entry as the
+// caller may (field rules, own scope) and creates it as the caller may, so it can never copy what the
+// caller could not read nor write what they could not write.
+func (d declarer) duplicate() capability.Definition {
+	return declare(d, "duplicate", capability.Create, "Duplicate", "Make a draft copy of an entry.",
+		input([]string{"id"}, id), stateSchema, people, func(ctx context.Context, in Input) (State, error) {
+			source, err := d.service.Entry(ctx, d.collection, in.ID)
+			if err != nil {
+				return State{}, err
+			}
+			if d.guard != nil { // a copy writes what the original holds, as a new entry
+				if err := d.guard(ctx, nil, source.Data); err != nil {
+					return State{}, err
+				}
+			}
+			for n := 1; n <= copies; n++ {
+				slug := source.Slug + "-copy"
+				if n > 1 {
+					slug += "-" + strconv.Itoa(n)
+				}
+				made, err := d.service.CreateEntry(ctx, content.Entry{Collection: d.collection, Slug: slug, Locale: source.Locale, Data: source.Data})
+				if !errors.Is(err, content.ErrConflict) {
+					return stateOf(made, err)
+				}
+			}
+			return State{}, fmt.Errorf("%w: no free slug for a copy of %q", content.ErrConflict, source.Slug)
+		})
 }

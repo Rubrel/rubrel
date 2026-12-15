@@ -68,6 +68,7 @@ func fixtureRegistry(t *testing.T) *Registry {
 			Input(draftInputSchema).
 			Output(draftSchema).
 			Expose(Palette, API, Palette).
+			Destructive().
 			Handle(createDraft),
 	}
 	for _, d := range defs {
@@ -164,5 +165,11 @@ func TestCapabilityAccessors(t *testing.T) {
 	}
 	if c.ExposedTo(MCP) {
 		t.Error("a publishing capability is exposed to MCP")
+	}
+	if !c.Destructive() {
+		t.Error("a capability declared Destructive() is not")
+	}
+	if other, _ := r.Lookup("entries.createDraft"); other.Destructive() {
+		t.Error("a capability that was not declared Destructive() is")
 	}
 }
