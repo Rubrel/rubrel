@@ -35,7 +35,7 @@ func Open(ctx context.Context, rawURL string) (*Conn, error) {
 	opts.DisableCache = true // the server-assisted client cache would duplicate the page cache in memory
 	client, err := valkey.NewClient(opts)
 	if err != nil {
-		return nil, errURL
+		return nil, fmt.Errorf("valkey: cannot connect: %w", err)
 	}
 	c := &Conn{Client: client}
 	if err := c.Ping(ctx); err != nil {

@@ -180,6 +180,21 @@ jobs:
           path: admin/test-results
           if-no-files-found: ignore
 
+  # The container images (ADR 0083): built, scanned by Trivy (image, Dockerfile, compose file) and described by
+  # an SBOM. Nothing is published or signed here: that is .github/workflows/release.yml, on a tag.
+  image:
+    name: Image (build, Trivy, SBOM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make image-check
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: bin/sbom
+          if-no-files-found: ignore
+
   generated:
     name: Generated code up to date
     runs-on: ubuntu-latest

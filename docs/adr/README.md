@@ -114,6 +114,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
 | Editing › Templates, block locks, soft locking | [0080](0080-entry-templates-block-locks-and-soft-locking.md) |
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
+| Foundation › Production wiring | [0083](0083-production-wiring-valkey-object-storage-proxies-and-the-image.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

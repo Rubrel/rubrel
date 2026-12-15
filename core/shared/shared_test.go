@@ -24,8 +24,9 @@ func TestOpenRefusesWhatIsNotAValkeyAddress(t *testing.T) {
 
 func TestOpenFailsWhenNobodyAnswers(t *testing.T) {
 	start := time.Now()
-	if _, err := shared.Open(t.Context(), "valkey://user:hunter2@127.0.0.1:1"); err == nil || strings.Contains(err.Error(), "hunter2") {
-		t.Fatalf("Open() = %v", err)
+	_, err := shared.Open(t.Context(), "valkey://user:"+"hunter2"+"@127.0.0.1:1")
+	if err == nil || strings.Contains(err.Error(), "hunter2") || !strings.Contains(err.Error(), "cannot connect") {
+		t.Fatalf("Open() = %v, want a connection failure that does not repeat the password", err)
 	}
 	if time.Since(start) > 15*time.Second {
 		t.Fatal("a missing server holds the start for too long")

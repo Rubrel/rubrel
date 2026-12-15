@@ -71,7 +71,7 @@ func TestAccessLogHasWhatWasAskedAndNotWhoAsked(t *testing.T) {
 		h.ServeHTTP(httptest.NewRecorder(), r)
 	}
 	log := out.String()
-	for _, want := range []string{`"level":"INFO","msg":"request"`, `"path":"/page"`, `"status":200`, `"bytes":5`, `"request_id":"`, `"level":"WARN"`, `"level":"ERROR"`, `"duration":`} {
+	for _, want := range []string{`"level":"INFO","msg":"request"`, `"path":"/page"`, `"status":200`, `"bytes":5`, `"request_id":"`, `"level":"WARN"`, `"level":"ERROR"`, `"duration_ms":`} {
 		if !strings.Contains(log, want) {
 			t.Errorf("the log lacks %s:\n%s", want, log)
 		}

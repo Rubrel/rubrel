@@ -97,7 +97,7 @@ func withAccessLog(next http.Handler) http.Handler {
 		}
 		slog.LogAttrs(r.Context(), accessLevel(rec.status), "request",
 			slog.String("request_id", audit.RequestID(r.Context())), slog.String("method", r.Method), slog.String("path", r.URL.Path),
-			slog.Int("status", rec.status), slog.Int64("bytes", rec.bytes), slog.Duration("duration", time.Since(start)))
+			slog.Int("status", rec.status), slog.Int64("bytes", rec.bytes), slog.Float64("duration_ms", float64(time.Since(start).Microseconds())/1000))
 	})
 }
 

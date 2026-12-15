@@ -25,6 +25,10 @@ BENCHSTAT_VERSION     := v0.0.0-20261209194708-331cfee220ce
 PLAYWRIGHT_IMAGE      := mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
 ZAP_IMAGE             := ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
 VEGETA_VERSION        := v12.13.0
+# Supply chain of the image (ADR 0083). Trivy (Apache-2.0) runs from its own image, pinned by digest, and is
+# never part of what we ship; checked 2026-12-15.
+TRIVY_IMAGE           := aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+IMAGE_TARGETS         := rubrel rubrel-react
 
 BIN := $(CURDIR)/bin
 ADMIN := admin
@@ -32,7 +36,7 @@ NPM := npm --prefix $(ADMIN)
 LICENSES := $(shell grep -vE '^\s*(\#|$$)' harness/licenses-allowlist.txt | paste -sd, -)
 PLAYWRIGHT_INSTALL_FLAGS ?=
 
-.PHONY: build check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
+.PHONY: build check image-check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
         contract-check api-contract api-breaking bench-check \
         browsers-check front-browsers front-visual front-visual-update site-check site-a11y site-lighthouse \
         authz-matrix traceability nightly-fuzz nightly-contract nightly-load nightly-zap nightly-failures nightly-flaky \
@@ -41,7 +45,7 @@ PLAYWRIGHT_INSTALL_FLAGS ?=
         front-node front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y \
         format tools clean
 
-check: go-check front-check browsers-check sec-check contract-check site-check generate-check ci-lint ## All pull-request gates
+check: go-check front-check browsers-check sec-check contract-check site-check generate-check ci-lint image-check ## All pull-request gates
 	@echo "make check: all gates are green."
 
 # --- Pinned Go tools (one stamp file per version: bumping a version reinstalls the tool) ---
@@ -182,6 +186,23 @@ sec-deps: $(BIN)/.osv-scanner-$(OSV_SCANNER_VERSION)
 sec-sast: $(SEMGREP)
 	$(SEMGREP) --metrics=off --test harness/semgrep
 	$(SEMGREP) scan --metrics=off --config harness/semgrep --exclude harness/semgrep --error --quiet .
+
+# --- The image (ADR 0083) ---
+
+# Builds both images, scans them and their Dockerfile and compose file with Trivy (a HIGH or CRITICAL
+# vulnerability that has a fix, or a misconfiguration, fails), and writes an SPDX SBOM of each to
+# bin/sbom/. The release workflow publishes them, signed, from a tag only.
+image-check:
+	mkdir -p $(BIN)/sbom $(BIN)/trivy-cache
+	for target in $(IMAGE_TARGETS); do \
+	  docker build --target $$target -t rubrel-check:$$target . ; \
+	  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v $(BIN)/trivy-cache:/root/.cache/ $(TRIVY_IMAGE) \
+	    image --no-progress --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed rubrel-check:$$target ; \
+	  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v $(BIN)/trivy-cache:/root/.cache/ -v $(BIN)/sbom:/sbom $(TRIVY_IMAGE) \
+	    image --no-progress --format spdx-json --output /sbom/$$target.spdx.json rubrel-check:$$target ; \
+	done
+	docker run --rm -v $(CURDIR):/work:ro -v $(BIN)/trivy-cache:/root/.cache/ $(TRIVY_IMAGE) \
+	  fs --scanners misconfig --no-progress --exit-code 1 --severity HIGH,CRITICAL --skip-dirs /work/node_modules,/work/admin/node_modules,/work/deploy/secrets /work
 
 # --- Browsers and looks (PR) ---
 
