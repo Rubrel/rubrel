@@ -15,6 +15,7 @@ import (
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
+	"github.com/rubrel/rubrel/core/entrycapability"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
 	"github.com/rubrel/rubrel/core/styles"
@@ -34,6 +35,11 @@ type publisher struct {
 	exec func(statement string)
 	// refusals counts the refused attempts in the audit log.
 	refusals func() int
+	// audited counts the audit lines of an action.
+	audited func(action string) int
+	// person makes a user whose role holds the permissions (each "entries:news.read" with its scope,
+	// "all" or "own") and returns the token of a personal API token.
+	person func(handle string, grants map[string]string) string
 }
 
 func newPublisher(t *testing.T, config *styles.Config) *publisher {
@@ -86,14 +92,16 @@ func newPublisher(t *testing.T, config *styles.Config) *publisher {
 			t.Fatal(err)
 		}
 		return n
-	}, exec: func(statement string) {
+	}, audited: auditCounter(t, db), exec: func(statement string) {
 		if _, err := db.Exec(t.Context(), statement); err != nil {
 			t.Fatal(err)
 		}
 	}, service: service, handler: server.Handler(server.Config{
 		Content:      service,
 		Authenticate: server.Authentication(tokens), Authorizer: server.Authorizer(), Styles: config,
+		Capabilities: &entrycapability.Catalog{Content: service, Workflow: service, Styles: config},
 	})}
+	p.person = personMaker(t, db, store, permissions, tokens)
 	p.admin = token(auth.NewToken{Kind: auth.Personal})
 	p.agent = token(auth.NewToken{Kind: auth.Agent, OwnerID: bot.UserID()})
 	p.public = token(auth.NewToken{Kind: auth.PublicRead})

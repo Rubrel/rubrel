@@ -132,41 +132,58 @@ function Combobox(props: {
 
 type Props = ToolsProps & { onClose: () => void; onHelp: () => void };
 
+// What the server lets this person run on the entry that is open, when one is.
+function useEntryCommands(route: ToolsProps["route"]) {
+  const at = route.screen === "entry" ? route : null;
+  return useLoad(`palette:${at?.id}`, () =>
+    at ? import("./entryCommands").then((m) => m.entryCommands(at)) : Promise.resolve([]),
+  ).data;
+}
+
 export default function Palette(props: Props) {
+  const [acting, setActing] = useState<Command | null>(null);
   const [typed, setTyped] = useState("");
   const load = useLoad("palette", loadCollections);
   const collections = load.data ?? [];
+  const entry = useEntryCommands(props.route) ?? [];
   // Asked again once the collections are here, for what was typed before.
   const found = useContent(load.data ? typed : "", (word) =>
     searchContent(props.session.permissions, collections, word),
   );
   const go = matching(screenCommands(props, collections), typed);
-  const actions = matching(actionCommands(props, collections), typed);
+  const actions = matching([...entry, ...actionCommands(props, collections)], typed);
   const count = go.length + actions.length + found.results.length;
-  const busy = !load.data && !load.error ? true : found.pending;
+  const busy = (!load.data && !load.error) || found.pending;
   const run = (command: Command) => {
+    if (command.view) return setActing(command);
     // Help takes the palette's place; closing first would undo it.
     if (command.id !== "help") props.onClose();
     command.run();
   };
   return (
     <Modal className="shell-palette" label={s("palette.label")} onClose={props.onClose}>
-      <Combobox
-        typed={typed}
-        onTyped={setTyped}
-        groups={[
-          { title: s("palette.content"), commands: found.results },
-          { title: s("palette.go"), commands: go },
-          { title: s("palette.actions"), commands: actions },
-        ]}
-        onRun={run}
-        onClose={props.onClose}
-      />
-      {!busy && count === 0 && <p className="shell-empty">{s("palette.empty")}</p>}
-      <p role="status" className="shell-status">
-        {busy ? s("palette.searching") : typed ? s("palette.found", { count }) : ""}
-        {(found.failed || !!load.error) && ` ${s("palette.failed")}`}
-      </p>
+      {acting ? (
+        acting.view?.(props.onClose)
+      ) : (
+        <>
+          <Combobox
+            typed={typed}
+            onTyped={setTyped}
+            groups={[
+              { title: s("palette.content"), commands: found.results },
+              { title: s("palette.go"), commands: go },
+              { title: s("palette.actions"), commands: actions },
+            ]}
+            onRun={run}
+            onClose={props.onClose}
+          />
+          {!busy && count === 0 && <p className="shell-empty">{s("palette.empty")}</p>}
+          <p role="status" className="shell-status">
+            {busy ? s("palette.searching") : typed ? s("palette.found", { count }) : ""}
+            {(found.failed || !!load.error) && ` ${s("palette.failed")}`}
+          </p>
+        </>
+      )}
     </Modal>
   );
 }

@@ -27,6 +27,7 @@ type Handlers struct {
 	delivery *media.Delivery
 	seo      *seo.Service
 	search   *search.Service
+	palette  Capabilities
 }
 
 // HandlerOption configures the handlers.

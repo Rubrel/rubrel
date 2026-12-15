@@ -54,11 +54,12 @@ type Capability struct {
 	description string
 	permission  Permission
 	// others each grant the capability on their own, besides permission (OrAllowedBy).
-	others   []Permission
-	input    *schema
-	output   *schema
-	surfaces []Surface
-	call     func(ctx context.Context, input []byte) (any, error)
+	others      []Permission
+	destructive bool
+	input       *schema
+	output      *schema
+	surfaces    []Surface
+	call        func(ctx context.Context, input []byte) (any, error)
 }
 
 // ID returns the stable identifier, e.g. `entries.createDraft`.
@@ -91,6 +92,10 @@ func (c *Capability) InputSchema() json.RawMessage { return slices.Clone(c.input
 // OutputSchema returns the compact JSON Schema of the output.
 func (c *Capability) OutputSchema() json.RawMessage { return slices.Clone(c.output.source) }
 
+// Destructive reports whether running the capability loses or hides something that a person would
+// want back, so that a surface with a person in front of it asks them to confirm first.
+func (c *Capability) Destructive() bool { return c.destructive }
+
 // Surfaces returns the surfaces the capability is exposed to, sorted.
 func (c *Capability) Surfaces() []Surface { return slices.Clone(c.surfaces) }
 
@@ -107,6 +112,7 @@ type Builder[In, Out any] struct {
 	id, permission, title, description string
 	input, output                      string
 	others                             []string
+	destructive                        bool
 	surfaces                           []Surface
 	handler                            Handler[In, Out]
 }
@@ -123,6 +129,10 @@ func (b *Builder[In, Out]) OrAllowedBy(permissions ...string) *Builder[In, Out] 
 	b.others = append(b.others, permissions...)
 	return b
 }
+
+// Destructive marks a capability that a person must confirm before it runs, from the palette or any
+// other surface with a person in front of it.
+func (b *Builder[In, Out]) Destructive() *Builder[In, Out] { b.destructive = true; return b }
 
 // Title sets the English title, shown in the palette and as the MCP tool title.
 func (b *Builder[In, Out]) Title(title string) *Builder[In, Out] { b.title = title; return b }
@@ -163,7 +173,7 @@ func (b *Builder[In, Out]) build() (*Capability, error) {
 
 // check validates the declaration; each rule is a small function so that the list reads as the spec.
 func (b *Builder[In, Out]) check() (*Capability, error) {
-	c := &Capability{id: b.id, title: b.title, description: b.description}
+	c := &Capability{id: b.id, title: b.title, description: b.description, destructive: b.destructive}
 	var err error
 	if err = b.checkText(); err != nil {
 		return nil, err

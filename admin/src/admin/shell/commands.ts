@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { collectionPath, request, type Collection, type Entry, type Session } from "../api";
 import type { Asset } from "../media/api";
 import { m } from "../messages";
@@ -9,7 +10,15 @@ import { s } from "./messages";
 // What the palette offers (F-RECH-01, ADR 0056): screens and the forms that act, for what the session
 // may do, and the content it may read. Writing stays on the screens: nothing here changes content.
 
-export type Command = { id: string; label: string; hint?: string; run: () => void };
+// A command either runs at once, or has a view of its own (`view`) that takes the palette's place: the
+// capabilities that act on the server confirm, run and say what happened there.
+export type Command = {
+  id: string;
+  label: string;
+  hint?: string;
+  run: () => void;
+  view?: (onClose: () => void) => ReactNode;
+};
 
 // The collections the server lists for this caller, each with what may be done in it.
 export async function loadCollections(): Promise<Collection[]> {

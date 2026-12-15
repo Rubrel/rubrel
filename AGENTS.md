@@ -9,6 +9,13 @@ A CMS in Go (Laravel Go, PostgreSQL JSONB + pgvector, Valkey) with a React admin
 a single block editor (Tiptap on ProseMirror) for all content, a REST API described in OpenAPI 3.1 (Huma)
 and a native MCP server. Core license: MIT.
 
+## Skills
+
+Developer skills are in `.agents/skills/` (Agent Skills format): `rubrel-collection`, `rubrel-block`, `rubrel-theme`,
+`rubrel-module`, `rubrel-harness` and `rubrel-wordpress-migration`. Read the one that matches the task before
+starting. The project template (`templates/project/`) ships them with an `AGENTS.md` for sites built on Rubrel
+(F-IA-08, ADR 0021). A test keeps them accurate: a skill may not name a file that does not exist.
+
 ## Two rules that override everything
 
 1. **A single schema.** The content model is described in JSON Schema. The admin, the API, validation,

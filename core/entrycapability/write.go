@@ -44,7 +44,7 @@ func (c *Catalog) create(ctx context.Context, collection string, in createArgume
 	if err := r.writable(given); err != nil {
 		return summary{}, err
 	}
-	if err := c.checkStyles(nil, in.Data); err != nil {
+	if err := c.checkStyles(nil, in.Data, false); err != nil {
 		return summary{}, err
 	}
 	e, err := c.Content.CreateEntry(ctx, content.Entry{Collection: collection, Slug: in.Slug, Locale: in.Locale, Data: in.Data})
@@ -76,7 +76,7 @@ func (c *Catalog) update(ctx context.Context, collection string, in updateArgume
 	if err != nil {
 		return summary{}, err
 	}
-	if err := c.checkStyles(stored.Data, data); err != nil {
+	if err := c.checkStyles(stored.Data, data, false); err != nil {
 		return summary{}, err
 	}
 	// Conditional in the statement that writes: an entry published, sent to review or changed since it was
@@ -135,12 +135,12 @@ func merge(stored, patch json.RawMessage, r rules) (json.RawMessage, error) {
 }
 
 // checkStyles applies the write guard of block styles (ADR 0042). A token never holds styles.manage
-// (ADR 0013), so custom values are refused whatever its owner holds.
-func (c *Catalog) checkStyles(old, data json.RawMessage) error {
+// (ADR 0013), so the MCP tools pass may as false: custom values are refused whatever its owner holds.
+func (c *Catalog) checkStyles(old, data json.RawMessage, may bool) error {
 	if c.Styles == nil {
 		return nil
 	}
-	found := c.Styles.CheckWrite(old, data, false)
+	found := c.Styles.CheckWrite(old, data, may)
 	if len(found.Invalid) > 0 {
 		broken := &validation.Error{}
 		for _, p := range found.Invalid {

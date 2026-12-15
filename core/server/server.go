@@ -55,6 +55,8 @@ type Config struct {
 	Media *Library
 	// MCP serves /mcp (ADR 0045); nil serves none. It authenticates its own requests.
 	MCP http.Handler
+	// Capabilities is the registry the palette lists and runs; nil leaves its routes out (F-RECH-01).
+	Capabilities api.Capabilities
 	// SEO serves the settings and redirect routes of the API (ADR 0051); nil leaves them out.
 	SEO *seo.Service
 	// Search answers GET /api/v1/search; nil leaves the route out (ADR 0076).
@@ -82,6 +84,9 @@ func Handler(cfg Config) http.Handler {
 	}
 	if cfg.SEO != nil {
 		options = append(options, api.WithSEO(cfg.SEO))
+	}
+	if cfg.Capabilities != nil {
+		options = append(options, api.WithPalette(cfg.Capabilities))
 	}
 	if cfg.Search != nil {
 		options = append(options, api.WithSearch(cfg.Search))
