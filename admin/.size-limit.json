@@ -437,7 +437,7 @@
   {
     "name": "Admin accounts, roles and log: the screen router (lazy, fetched with those screens, brotli)",
     "path": "dist/assets/Access-*.js",
-    "limit": "0.8 kB"
+    "limit": "0.9 kB"
   },
   {
     "name": "Admin accounts, roles and log: their words (lazy, brotli)",
@@ -583,6 +583,41 @@
     "name": "Admin entry details: slug, fields, use and search panel (lazy, fetched with an entry, brotli)",
     "path": "dist/assets/Details-*.js",
     "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin help: the served catalog, shared by the panel, the field hints and the tour (lazy, brotli)",
+    "path": "dist/assets/catalog-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin help: the words of the tooltip, the tour and the help texts screen (lazy, brotli)",
+    "path": "dist/assets/guide-words-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin field tooltip (lazy, fetched with a field that has one, brotli)",
+    "path": "dist/assets/HelpTip-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin field tooltip stylesheet (lazy, brotli)",
+    "path": "dist/assets/HelpTip-*.css",
+    "limit": "0.32 kB"
+  },
+  {
+    "name": "Admin guided tour (lazy, fetched when a tour starts, brotli)",
+    "path": "dist/assets/Tour-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin guided tour stylesheet (lazy, brotli)",
+    "path": "dist/assets/Tour-*.css",
+    "limit": "0.34 kB"
+  },
+  {
+    "name": "Admin help texts screen: override the help per key and language (lazy, fetched at #/help, brotli)",
+    "path": "dist/assets/HelpScreen-*.js",
+    "limit": "1.8 kB"
   },
   {
     "name": "Admin CSS (brotli)",

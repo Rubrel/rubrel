@@ -88,8 +88,15 @@ function EntryActions({ session, onPublish }: { session: EntrySession; onPublish
           {words("save.retry")}
         </button>
       )}
-      <StatusBadge status={entry.status} />
-      <button type="button" className="admin-button admin-primary" onClick={onPublish}>
+      <span data-help-target="entry.status">
+        <StatusBadge status={entry.status} />
+      </span>
+      <button
+        type="button"
+        className="admin-button admin-primary"
+        data-help-target="entry.publish"
+        onClick={onPublish}
+      >
         {words("editor.publish")}
       </button>
     </div>
@@ -149,6 +156,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
       {titleKey && (
         <input
           className="admin-title-input"
+          data-help-target="entry.title"
           aria-label={shape.title?.label}
           placeholder={shape.title?.label}
           value={title}

@@ -20,7 +20,7 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 | Search (F-RECH, 3) | 0 | 1 | 2 |
 | AI (F-IA, 9) | 0 | 5 | 4 |
 | Agents (F-AGENT, 6) | 0 | 1 | 5 |
-| Help (F-AIDE, 3) | 0 | 1 | 2 |
+| Help (F-AIDE, 3) | 2 | 0 | 1 |
 | Users (F-USR, 3) | 2 | 1 | 0 |
 | I18N, SEO (F-I18N 1, F-SEO 3) | 2 | 1 | 1 |
 | Extensions, import (F-EXT 3, F-IMP 2) | 0 | 0 | 5 |
@@ -126,8 +126,8 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-AIDE-01 | Partial | Hints (`Field.Help`), panel per screen (`admin/src/admin/shell/Help.tsx`, `help.<screen>` keys), shortcut sheet, `e2e/palette.spec.ts`, ADR 0056 | Help keys are in the admin bundle, not served; no per-collection, per-field or per-action keys; no guided tour (driver.js absent) |
-| F-AIDE-02 | Not started | `help_entries` table and API do not exist | Server help API, module declarations, site overrides |
+| F-AIDE-01 | Done | Keys per screen, collection, field and action served by `core/help` (`GET /admin/help`), hints and tooltips in the entry form, panel (`admin/src/admin/shell/Help.tsx`), first-article tour without a library (`admin/src/admin/help/Tour.tsx`), remembered per person (`help_tours_seen`); `core/help/*_test.go`, `cmd/rubrel/help_test.go`, `e2e/admin-help.spec.ts`, ADR 0079 | Tours for other journeys; translations (the catalog is one file per locale) |
+| F-AIDE-02 | Done | Modules declare through `help.Registry.Declare`; site overrides per key and locale (`help_entries`, permission `help.manage`, audited), "Help texts" screen | Lane F's registry still has to call `Declare` for its modules |
 | F-AIDE-03 | Not started | | Needs the AI layer and F-AIDE-02 |
 
 ## Users and security (F-USR)

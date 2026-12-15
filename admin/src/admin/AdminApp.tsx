@@ -108,6 +108,7 @@ const sections = (may: Session["permissions"]) =>
       [href.globals, "nav.globals", may.manage_settings, "nav.content"],
       [href.media, "nav.media", may.read_media, "nav.content"],
       [href.seo, "nav.seo", may.manage_settings, "nav.site"],
+      [href.access("help"), "nav.help", may.manage_help, "nav.site"],
       [href.access("users"), "nav.users", may.read_users, "nav.access"],
       [href.access("audit"), "nav.audit", may.read_audit, "nav.access"],
       [href.access("webhooks"), "nav.webhooks", may.manage_webhooks, "nav.access"],

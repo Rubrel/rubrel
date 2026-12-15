@@ -40,6 +40,7 @@ export default function Details({ shape, entry, initial, readOnly, change }: Pro
         {shape.fields.length > 0 && (
           <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
             <EntryFields
+              collection={entry.collection}
               fields={shape.fields}
               initial={initial.data}
               readOnly={readOnly}

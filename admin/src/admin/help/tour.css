@@ -1,0 +1,47 @@
+/* The tour's card: fixed in the corner, inside the screen at any width, and no backdrop. */
+
+.help-tour {
+  position: fixed;
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: min(22rem, calc(100vw - 2 * var(--space-3)));
+  max-block-size: calc(100dvh - 2 * var(--space-3));
+  overflow-y: auto;
+  padding: var(--space-3);
+  color: var(--foreground);
+  background: var(--popover);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+}
+
+.help-tour h2 {
+  margin: 0;
+  font-size: var(--text-body-lg);
+}
+
+.help-tour p {
+  margin: 0;
+}
+
+.help-tour-count {
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+
+.help-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+/* The part of the screen the step is about. */
+[data-help-current] {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

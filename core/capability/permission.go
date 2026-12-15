@@ -30,6 +30,8 @@ var resources = map[string]bool{
 	"audit": false,
 	// webhooks send data to other systems (ADR 0077, amending ADR 0013).
 	"webhooks": false,
+	// help is the override of the contextual help (ADR 0079, amending ADR 0013).
+	"help": false,
 }
 
 var qualifierPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)

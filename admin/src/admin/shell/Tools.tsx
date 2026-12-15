@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { ariaShortcut, formatShortcut, HELP_SHORTCUTS, matchesShortcut, PALETTE_SHORTCUT } from "../../i18n";
 import type { Session } from "../api";
+import { useHelp } from "../help/catalog";
 import type { AdminKey } from "../messages";
 import type { Route } from "../router";
 import { s } from "./messages";
@@ -11,6 +12,9 @@ import "./shell.css";
 const loadPalette = () => import("./Palette");
 const Palette = lazy(loadPalette);
 const Help = lazy(() => import("./Help"));
+// The guided tour of a first article (F-AIDE-01, ADR 0079): a chunk of its own, fetched when it starts.
+const Tour = lazy(() => import("../help/Tour"));
+const FIRST_TOUR = "first-article";
 
 export type ToolsProps = {
   route: Route;
@@ -39,6 +43,12 @@ function askedBy(event: KeyboardEvent): Open {
 export default function Tools(props: ToolsProps) {
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
+  // A tour starts by itself once per person, on the screen of an entry; the help offers it again.
+  const catalog = useHelp();
+  const [replay, setReplay] = useState(false);
+  const [over, setOver] = useState(false);
+  const tour = catalog?.entries[`tour.${FIRST_TOUR}`]?.steps;
+  const first = props.route.screen === "entry" && !catalog?.seen.includes(`tour.${FIRST_TOUR}`) && !over;
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const asked = askedBy(event);
     if (!asked) return;
@@ -50,11 +60,17 @@ export default function Tools(props: ToolsProps) {
   useEffect(() => {
     const key = (event: KeyboardEvent) => onKey(event);
     const palette = () => setOpen("palette");
+    const again = () => {
+      setOpen(null);
+      setReplay(true);
+    };
     window.addEventListener("keydown", key);
     window.addEventListener("rubrel:palette", palette);
+    window.addEventListener("rubrel:tour", again);
     return () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("rubrel:palette", palette);
+      window.removeEventListener("rubrel:tour", again);
     };
   }, []);
   return (
@@ -85,6 +101,16 @@ export default function Tools(props: ToolsProps) {
       <Suspense fallback={null}>
         {open === "palette" && <Palette {...props} onClose={close} onHelp={() => setOpen("help")} />}
         {open === "help" && <Help route={props.route} onClose={close} />}
+        {tour && (first || replay) && (
+          <Tour
+            name={FIRST_TOUR}
+            steps={tour}
+            onEnd={() => {
+              setOver(true);
+              setReplay(false);
+            }}
+          />
+        )}
       </Suspense>
     </>
   );
