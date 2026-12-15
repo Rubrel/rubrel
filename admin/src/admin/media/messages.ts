@@ -12,6 +12,11 @@ export const en = {
   "media.kind.image": "Images",
   "media.kind.file": "Documents and video",
   "media.expiring": "Rights ending only",
+  "media.duplicates": "Duplicates only",
+  "media.duplicate": "Duplicate",
+  "media.duplicate.of": "Another {count} file(s) of the library have exactly the same content.",
+  "media.uploaded.duplicate":
+    "{name} uploaded. It has the same content as {count} other file(s) of the library: see Duplicates only.",
   "media.empty": "No file matches.",
   "media.more": "Show more files",
   "media.list": "Files",

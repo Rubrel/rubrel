@@ -135,3 +135,42 @@ func checkRevisionCapabilities(t *testing.T, ctx context.Context, invoke invoker
 		t.Fatalf("autosave of an unknown entry = %v", err)
 	}
 }
+
+// F-CONT-01: placing entries is a capability of the API, not of MCP or agents (the order of a site is an
+// editorial choice), for the collections sorted by hand or as a tree.
+func TestReorderingEntries(t *testing.T) {
+	registry, service, e := setup(t)
+	ctx := t.Context()
+	if _, err := service.UpdateCollection(ctx, content.Collection{Handle: collection, Name: "Press", Sort: content.SortManual}); err != nil {
+		t.Fatal(err)
+	}
+	other, err := service.CreateEntry(ctx, content.Entry{Collection: collection, Slug: "b", Data: json.RawMessage(`{"title": "Two"}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	role := permission.Role{Handle: "r", Name: "R", Grants: []permission.Grant{
+		{Permission: capability.Permission{Resource: "entries", Qualifier: collection, Action: capability.Update}, Scope: permission.All}}}
+	editor := auth.WithPrincipal(ctx, auth.UserPrincipal("editor", permission.Compile(role)))
+	input := `{"ids": ["` + other.ID + `", "` + e.ID + `"]}`
+	out, err := registry.Invoke(editor, capability.API, auth.Authorizer(), "pressReleases.reorder", json.RawMessage(input))
+	if err != nil || string(out) != `{"entries":2}` {
+		t.Fatalf("reorder = %s, %v", out, err)
+	}
+	page, _ := service.Entries(ctx, collection, content.QueryParams{})
+	if len(page.Entries) != 2 || page.Entries[0].ID != other.ID {
+		t.Fatalf("order after reorder = %v, want the second entry first", page.Entries)
+	}
+	if _, err := registry.Invoke(editor, capability.API, auth.Authorizer(), "pressReleases.reorder", json.RawMessage(`{"ids": []}`)); !errors.Is(err, capability.ErrInvalidInput) {
+		t.Fatalf("reorder of nothing = %v", err)
+	}
+	if _, err := registry.Invoke(ctx, capability.API, auth.Authorizer(), "pressReleases.reorder", json.RawMessage(input)); !errors.Is(err, capability.ErrForbidden) {
+		t.Fatalf("anonymous reorder = %v", err)
+	}
+	for _, surface := range []capability.Surface{capability.MCP, capability.Agents, capability.Palette} {
+		for _, c := range registry.ExposedTo(surface) {
+			if c.ID() == "pressReleases.reorder" {
+				t.Errorf("reorder is exposed to %s", surface)
+			}
+		}
+	}
+}

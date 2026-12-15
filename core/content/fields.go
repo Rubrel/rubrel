@@ -164,6 +164,9 @@ func IsSystemField(name string) bool {
 // read; validation itself stays with core/validation.
 type schemaFields struct {
 	root fieldSchema
+	// indexed are the top-level scalar fields the model marks as indexed (F-CONT-05): the ones entries
+	// can be sorted on.
+	indexed map[string]bool
 }
 
 type fieldSchema struct {
@@ -200,6 +203,10 @@ func (f schemaFields) lookup(name string) (fieldSchema, bool) {
 	}
 	return node, true
 }
+
+// sortable reports whether entries can be sorted on a data field: it is indexed, so the database has
+// an index to read them in order from.
+func (f schemaFields) sortable(name string) bool { return f.indexed[name] && f.hasTopLevel(name) }
 
 func (f schemaFields) has(name string) bool {
 	_, ok := f.lookup(name)

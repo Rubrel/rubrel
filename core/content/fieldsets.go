@@ -172,5 +172,5 @@ func (s *Service) ReviseFieldSet(ctx context.Context, handle string, c FieldSetC
 	for _, user := range users {
 		_ = s.changed(nil, Change{Collection: user.collection, Listing: impact.Entries > 0})
 	}
-	return *impact, nil
+	return *impact, s.schemaChanged(ctx, nil)
 }

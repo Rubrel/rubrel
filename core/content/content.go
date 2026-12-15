@@ -81,7 +81,12 @@ type Entry struct {
 	// Revision numbers the working copy (F-EDIT-04).
 	Revision    int
 	Publication Publication
+	// Position places the entry in a manual collection, from 1; NoPosition until someone does.
+	Position int
 }
+
+// NoPosition is the position of an entry nobody placed: it comes after the placed ones (F-CONT-01).
+const NoPosition = 2147483647
 
 // Expect is what a write requires of the entry as it is when it lands: the repository checks it in the
 // statement that writes, so nothing can change in between. Zero fields require nothing.
@@ -140,6 +145,12 @@ type Repository interface {
 	// FindEntries lists at most q.Limit entries of an existing collection matching q, in q.Sort order
 	// with the entry ID breaking ties, starting after q.After.
 	FindEntries(ctx context.Context, q EntryQuery) ([]Entry, error)
+	// PlaceEntries gives the entries of a collection the positions 1, 2, 3... in the order of ids, all
+	// or none, with its audit event. An ID the collection does not hold is ErrNotFound.
+	PlaceEntries(ctx context.Context, collection string, ids []string, ev audit.Event) error
+	// SyncIndexes makes the database hold the indexes of the wanted fields and no other index of the
+	// kind: it creates the missing ones without blocking writes and drops the others (ADR 0078).
+	SyncIndexes(ctx context.Context, wanted []IndexedField) error
 	// FieldSets lists the field sets by handle; CreateFieldSet and DeleteFieldSet record the event.
 	FieldSets(ctx context.Context) ([]StoredFieldSet, error)
 	CreateFieldSet(ctx context.Context, set StoredFieldSet, event audit.Event) error
@@ -149,6 +160,9 @@ type Repository interface {
 	// Referrers lists at most limit entries, id aside, whose working or published copy contains one of
 	// the documents, with their total number.
 	Referrers(ctx context.Context, within []Containment, id string, limit int) ([]Referrer, int, error)
+	// EntriesByID reads the entries with these IDs that exist, published copies when published is set,
+	// in no particular order.
+	EntriesByID(ctx context.Context, ids []string, published bool) ([]Entry, error)
 	// DeleteEntry soft-deletes an entry: it disappears from reads but stays in the table.
 	DeleteEntry(ctx context.Context, id string, ev audit.Event) error
 }

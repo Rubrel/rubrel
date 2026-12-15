@@ -1,6 +1,7 @@
 package content
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -8,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -74,13 +76,31 @@ func (s cursorSigner) sign(payload []byte) []byte {
 	return mac.Sum(nil)
 }
 
-// sortValue returns the value of a sortable system field, as the repository compares it.
+// sortValue returns the value of a sortable field, as the repository compares it: an RFC 3339 time, a
+// slug, a position, the JSON text of an indexed data field ("null" when the entry has none), or nothing
+// for the tree order, which the repository finds from the entry's ID.
 func sortValue(field string, e Entry) string {
 	switch field {
 	case "created_at":
 		return e.CreatedAt.UTC().Format(time.RFC3339Nano)
 	case "updated_at":
 		return e.UpdatedAt.UTC().Format(time.RFC3339Nano)
+	case "slug":
+		return e.Slug
+	case positionKey:
+		return strconv.Itoa(e.Position)
+	case treeKey:
+		return ""
 	}
-	return e.Slug
+	return dataSortValue(field, e.Data)
+}
+
+// dataSortValue is the JSON text of a top-level value of the entry's data.
+func dataSortValue(field string, data json.RawMessage) string {
+	var object map[string]json.RawMessage
+	_ = json.Unmarshal(data, &object) // stored data is a JSON object
+	if value, ok := object[field]; ok {
+		return string(bytes.TrimSpace(value))
+	}
+	return "null"
 }

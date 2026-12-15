@@ -260,10 +260,12 @@ func (l previewLinks) Link(ctx context.Context, e content.Entry) (api.PreviewLin
 // serverConfig wires the services on the database: API tokens (ADR 0013), or no check at all when the
 // API is explicitly open for local development.
 func serverConfig(db *database.Pool, cursorKey string, open bool, options ...content.Option) server.Config {
-	options = append([]content.Option{content.WithCursorKey([]byte(cursorKey))}, options...)
+	options = append([]content.Option{content.WithCursorKey([]byte(cursorKey)), content.WithIndexSync()}, options...)
 	cfg := server.Config{
 		Content: content.NewService(postgres.NewRepository(db), options...),
 	}
+	// The indexes of indexed fields are built outside the migrations (ADR 0078): catch up at start.
+	cfg.Content.BuildIndexes(context.Background())
 	if open {
 		cfg.Authorizer = api.AllowAll{}
 		return cfg

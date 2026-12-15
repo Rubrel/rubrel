@@ -16,26 +16,36 @@ const entryColumns = `SELECT e.id::text, d.handle, e.schema_version, e.slug, e.l
 		e.created_at, e.updated_at, e.author_id, e.revision, coalesce(e.published_revision, 0), e.published_at,
 		coalesce(e.scheduled_revision, 0), e.publish_at, e.unpublish_at,
 		coalesce(e.scheduled_by_kind, ''), coalesce(e.scheduled_by_id, ''),
-		coalesce(e.published_slug, ''), coalesce(e.published_locale, '')`
+		coalesce(e.published_slug, ''), coalesce(e.published_locale, ''), e.sort_position`
 
-const selectEntries = entryColumns + `
-	FROM entries e JOIN schema_definitions d ON d.id = e.collection_id
-	WHERE e.deleted_at IS NULL`
+// entriesFrom and publishedFrom are the relation a listing reads, without its WHERE: a tree order joins
+// its own rows between the two.
+const entriesFrom = entryColumns + `
+	FROM entries e JOIN schema_definitions d ON d.id = e.collection_id`
 
-// selectPublished shows the published copy of each entry that is online under the names of the working
+// publishedFrom shows the published copy of each entry that is online under the names of the working
 // copy's columns, so that one query grammar reads both. Nothing of the working copy passes through,
 // nor any editorial plan, and an entry past its unpublish time is hidden even before the scheduler gets to it.
-const selectPublished = entryColumns + `
+const publishedFrom = entryColumns + `
 	FROM (SELECT id, collection_id, published_schema_version AS schema_version, published_slug AS slug,
 			published_locale AS locale, 'published'::text AS status, published_data AS data, created_at,
 			published_at AS updated_at, author_id, published_revision AS revision, published_revision,
 			published_at, NULL::integer AS scheduled_revision, NULL::timestamptz AS publish_at,
 			NULL::timestamptz AS unpublish_at, NULL::text AS scheduled_by_kind, NULL::text AS scheduled_by_id,
-			published_slug, published_locale, deleted_at
+			published_slug, published_locale, deleted_at, sort_position
 		FROM entries
 		WHERE published_revision IS NOT NULL AND (unpublish_at IS NULL OR unpublish_at > now())) e
-	JOIN schema_definitions d ON d.id = e.collection_id
-	WHERE e.deleted_at IS NULL`
+	JOIN schema_definitions d ON d.id = e.collection_id`
+
+const (
+	selectEntries   = entriesFrom + ` WHERE e.deleted_at IS NULL`
+	selectPublished = publishedFrom + ` WHERE e.deleted_at IS NULL`
+)
+
+const (
+	selectEntriesByID   = selectEntries + ` AND e.id = ANY($1::uuid[])`
+	selectPublishedByID = selectPublished + ` AND e.id = ANY($1::uuid[])`
+)
 
 const (
 	selectEntry          = selectEntries + ` AND e.id = $1`
@@ -49,7 +59,7 @@ func scanEntry(row pgx.CollectableRow) (content.Entry, error) {
 	err := row.Scan(&e.ID, &e.Collection, &e.SchemaVersion, &e.Slug, &e.Locale, &e.Status, &e.Data,
 		&e.CreatedAt, &e.UpdatedAt, &e.AuthorID, &e.Revision, &p.PublishedRevision, &p.PublishedAt,
 		&p.ScheduledRevision, &p.PublishAt, &p.UnpublishAt, &p.ScheduledBy.Kind, &p.ScheduledBy.ID,
-		&p.PublishedSlug, &p.PublishedLocale)
+		&p.PublishedSlug, &p.PublishedLocale, &e.Position)
 	return e, err
 }
 
@@ -247,4 +257,15 @@ func record(ctx context.Context, tx pgx.Tx, e audit.Event) error {
 	_, err := tx.Exec(ctx, `INSERT INTO audit_log (actor_kind, actor_id, action, target, request_id, detail)
 		VALUES ($1, $2, $3, $4, $5, $6)`, e.Actor.Kind, e.Actor.ID, e.Action, e.Target, e.RequestID, detail)
 	return err
+}
+
+// EntriesByID implements content.Repository. The service sends UUIDs only.
+func (r *Repository) EntriesByID(ctx context.Context, ids []string, published bool) ([]content.Entry, error) {
+	query := selectEntriesByID
+	if published {
+		query = selectPublishedByID
+	}
+	rows, _ := r.db.Query(ctx, query, ids)
+	all, err := pgx.CollectRows(rows, scanEntry)
+	return all, translate(err)
 }

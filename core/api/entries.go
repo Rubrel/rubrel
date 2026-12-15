@@ -81,8 +81,8 @@ type ListEntriesInput struct {
 	CollectionPath
 	Filter   string `query:"filter" doc:"JSON object: {\"field\": {\"op\": value}}. Operators: eq, ne, in, contains, gt, gte, lt, lte, between, near, exists; combinators: and, or, not. A bare value means eq. At most 20 conditions."`
 	Fields   string `query:"fields" doc:"Comma-separated sparse fieldset; id is always returned."`
-	Sort     string `query:"sort" doc:"Comma-separated sortable fields (created_at, updated_at, slug), - first for descending. At most 3. Default: -created_at."`
-	Include  string `query:"include" doc:"Comma-separated relation paths, at most 3 levels deep."`
+	Sort     string `query:"sort" doc:"Comma-separated sortable fields, - first for descending. At most 3. They are created_at, updated_at, slug, the fields the collection's model marks as indexed (single values), _position (the order editors gave) and _tree (the depth-first order of a tree, alone). Default: the collection's sort mode: -created_at, _position or _tree."`
+	Include  string `query:"include" doc:"Comma-separated relation paths: reference fields of the collection, each followed by a field of the entries it points to, at most 3 levels deep (author.company). The entries they lead to come once each in included, filtered by the caller's permissions."`
 	Locale   string `query:"locale" doc:"BCP 47 tag: only entries in this locale."`
 	Resolve  string `query:"resolve" doc:"Comma-separated: styles adds each entry's resolved block styles (classes, ids, CSS values) beside its stored data."`
 	PageSize int    `query:"page[size]" doc:"Entries per page, 1 to 100. Default: 20."`
@@ -92,8 +92,9 @@ type ListEntriesInput struct {
 // ListEntriesOutput is one page of entries.
 type ListEntriesOutput struct {
 	Body struct {
-		Entries []Entry  `json:"entries"`
-		Page    PageInfo `json:"page"`
+		Entries  []Entry  `json:"entries"`
+		Included []Entry  `json:"included,omitempty" doc:"With include: the entries the relation paths lead to, each once. The entries hold the IDs; this is where to read them."`
+		Page     PageInfo `json:"page"`
 	}
 }
 
@@ -124,6 +125,9 @@ func (h *Handlers) ListEntries(ctx context.Context, in *ListEntriesInput) (*List
 			return nil, err
 		}
 		out.Body.Entries = append(out.Body.Entries, entry)
+	}
+	for _, e := range page.Included {
+		out.Body.Included = append(out.Body.Included, entryOf(e, content.Fields{}))
 	}
 	out.Body.Page.Next = page.Next
 	return out, nil

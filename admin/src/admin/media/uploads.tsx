@@ -3,19 +3,30 @@ import { ApiError } from "../api";
 import { mm } from "./messages";
 import { upload } from "./upload";
 
-type State = { id: number; name: string; percent: number; done?: boolean; failure?: string };
+type State = {
+  id: number;
+  name: string;
+  percent: number;
+  done?: boolean;
+  failure?: string;
+  duplicates?: number;
+};
 
 let sequence = 0;
 
 const reasonOf = (error: unknown) => (error instanceof ApiError ? error.message : mm("media.failed.network"));
 
-function line({ name, percent, done, failure }: State) {
+function line({ name, percent, done, failure, duplicates }: State) {
   if (failure) return mm("media.failed", { name, reason: failure });
+  if (done && duplicates) return mm("media.uploaded.duplicate", { name, count: duplicates });
   return done ? mm("media.uploaded", { name }) : mm("media.uploading", { name, percent });
 }
 
 // Uploads the files handed to it, one after another per call, and says how each goes.
-export function useUploads<T>(uploaded: (id: string) => Promise<T>, then?: (result: T) => void) {
+export function useUploads<T extends { duplicates?: string[] }>(
+  uploaded: (id: string) => Promise<T>,
+  then?: (result: T) => void,
+) {
   const [states, setStates] = useState<State[]>([]);
   const change = (id: number, state: Partial<State>) =>
     setStates((all) => all.map((s) => (s.id === id ? { ...s, ...state } : s)));
@@ -29,6 +40,7 @@ export function useUploads<T>(uploaded: (id: string) => Promise<T>, then?: (resu
       change(id, { percent: 100, done: true });
       // Awaited on its own: `then?.(await …)` would skip the reload when nothing follows it.
       const result = await uploaded(asset);
+      change(id, { duplicates: result.duplicates?.length });
       then?.(result);
     } catch (error) {
       change(id, { failure: reasonOf(error) });

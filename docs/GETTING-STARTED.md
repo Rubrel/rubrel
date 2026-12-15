@@ -40,8 +40,8 @@ Status, 14 December 2026: the parts of the criterion exist (`docs/MCP.md`, "Tryi
 - [x] Block editor spike (ADR 0037): all seven pass criteria met, recorded in the ADR.
 - [x] Block editor (Tiptap): Markdown shortcuts, Markdown paste, `/` menu, drag handle, columns, inspector generated from a block's JSON Schema; performance measured on a 200-block page with nested columns (`admin/e2e/latency.spec.ts`).
 - [ ] Capability registry (ADR 0014): the MCP tools and the ⌘K palette are generated from the registry.
-  - Done: the registry, the MCP tools generated from it, and the export of palette entries.
-  - Remains: the ⌘K palette in the admin.
+  - Done: the registry, the MCP tools generated from it, the export of palette entries, and the ⌘K palette in the admin (screens, forms, entries, media).
+  - Remains: the palette does not run capabilities yet: nothing serves the `palette`-surface export.
 - [x] MCP (specification 2026-07-28): list and read entries, create a draft ([`docs/MCP.md`](MCP.md)).
 - [x] Negotiated Markdown: a public page responds in Markdown to `Accept: text/markdown`.
 - [x] Measure: API response time, binary size, idle memory: [`docs/MEASUREMENTS.md`](MEASUREMENTS.md). Every target is met except idle memory after load.
@@ -54,11 +54,11 @@ Criterion: the MVP scope of the project dossier is covered and every harness gat
   - Done: groups, theme blocks, list view, patterns.
   - Remains: content-type templates.
 - [ ] Media library: resumable upload, focal point, crops.
-  - Done: the core (`core/media`: resumable upload, imgproxy variants, focal point and crops), not yet served by the binary.
-  - Remains: the API and the screens, in open pull requests, not merged.
+  - Done: the core (`core/media`), the API and the library screens (search, upload, focal point, crops, usage, rights, duplicates), the media field of the entry editor.
+  - Remains: several libraries and their metadata blueprint (F-MED-02), smart collections and natural-language search (F-MED-05).
 - [ ] Roles and permissions, passkeys and 2FA, audit log.
-  - Done: roles, permissions and tokens on the server, audit log records.
-  - Remains: passkeys, 2FA and the admin screens (in open pull requests, not merged).
+  - Done: roles, permissions and tokens, the audit log, passkeys, accounts and the access screens.
+  - Remains: 2FA by authenticator code.
 - [ ] Contextual help (help API and help keys).
 - [x] React SSR rendering and headless mode; basic SEO ([ADR 0051](adr/0051-public-site-for-search-engines-and-agents.md), proposed).
 
