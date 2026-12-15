@@ -37,3 +37,35 @@ Known, not gated:
 
 - Only packages under `core/` except `core/render/react`, whose benchmark needs the demo theme's bundle and is
   already gated by its own render budgets.
+
+## Lighthouse CI (`make site-lighthouse`, `tools/lighthouse/lighthouserc.json`)
+
+Scores of 0.9 or more in performance, accessibility, SEO and best practices, and budgets for LCP, CLS and TBT,
+on the four pages `tools/seed-public-site.sh` publishes. Known, not blocking:
+
+- `errors-in-console`: `/favicon.ico` answers 404 (best practices at 0.96, above the threshold). The theme has
+  no icon and the page no `<link rel="icon">`: a theme feature to add.
+- `robots-txt` cannot run: Lighthouse fetches it through the page and the page's Content-Security-Policy
+  refuses (the audit is not applicable, so it does not lower the SEO score). `robots.txt` itself is tested in
+  Go (ADR 0051).
+- The "agentic browsing" category (`llms-txt`, `ard-schema`) is not asserted: `llms.txt` is served, Lighthouse
+  does not find it behind its own rules.
+
+## ZAP baseline (`make nightly-zap`)
+
+No high-risk alert. Medium alerts, listed in the nightly report, not blocking: CSP wildcard directive on
+`/admin/`, cross-domain misconfiguration on the theme's stylesheets (CORS `*`), missing
+Cross-Origin-Embedder-Policy header. The scan does not sign in: the API and the admin behind the session are
+reached by Schemathesis and the matrix, not by ZAP.
+
+## Authorization matrix (`cmd/rubrel/authz_matrix_test.go`, `harness/authz-matrix.txt`)
+
+Covers the 48 operations of the OpenAPI document and the MCP tools of the registry. Not covered: the routes
+that are not in the OpenAPI document (sessions, accounts, passkeys, tokens), the media-library upload routes
+(tus) and the theme's menus and styles, which need a theme and Node; no asset exists, so a role allowed to
+touch one answers 404 and shows as let through.
+
+## Browsers (`admin/e2e/browser-gaps.ts`)
+
+The tests that do not pass in Firefox or WebKit, one line each with its reason. Replay the list with
+`make front-browsers`.

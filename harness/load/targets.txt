@@ -1,0 +1,10 @@
+# Load targets (protected zone): docs/specs/Vision-and-functional.md (non-functional requirements) and the
+# measurements of docs/MEASUREMENTS.md. One scenario per line, run by harness/load/run.sh against the
+# dataset of harness/load/seed.py:
+#   name | request | rate per second | seconds | p95 limit in milliseconds
+# Requests: `api:` carries the administrator's token; `entries:N` stands for a distinct published entry per
+# request (so the page is built, not served from the cache); `warm:N` for the same N entries over and over.
+content API, 50 entries                | api:/api/v1/collections/articles/entries?page%5Bsize%5D=50 | 20 | 20 | 100
+media API, 50 assets                   | api:/api/v1/assets?page%5Bsize%5D=50                       | 20 | 20 | 100
+public entry, uncached                 | entries:/articles/entry-@                                  | 20 | 20 | 200
+public entry, cached                   | warm:/articles/entry-@                                     | 100 | 20 | 50

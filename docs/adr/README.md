@@ -62,6 +62,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0054 | [Uploaded images are decoded before they are accepted](0054-uploads-are-decoded-before-they-are-accepted.md) | Proposed |
 | 0055 | [Global content and menus are collections holding one entry per locale](0055-global-content-and-menus-as-collections.md) | Proposed |
 | 0056 | [Command palette, global keys and screen help](0056-command-palette-global-keys-and-screen-help.md) | Proposed |
+| 0075 | [Harness gates: contract, browsers and looks, nightly](0075-harness-gates-contract-browsers-nightly.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
