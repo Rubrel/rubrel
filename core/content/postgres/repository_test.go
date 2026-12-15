@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -107,6 +108,11 @@ func TestSchemaRevisionsAreAppendOnly(t *testing.T) {
 
 	_, err = repo.SchemaRevision(ctx, "articles", 3)
 	wantErr(t, "unknown version", err, content.ErrNotFound)
+	// A version beyond the int4 column is not a server error: no such version can exist (API contract gate).
+	for _, version := range []int{math.MaxInt32 + 1, math.MinInt32 - 1, math.MaxInt64} {
+		_, err = repo.SchemaRevision(ctx, "articles", version)
+		wantErr(t, "version out of the column's range", err, content.ErrNotFound)
+	}
 	_, err = repo.SchemaRevisions(ctx, "missing")
 	wantErr(t, "revisions of an unknown collection", err, content.ErrNotFound)
 }
