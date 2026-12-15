@@ -21,7 +21,7 @@ func Probe(ctx context.Context, addr, path string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+target+path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+target+path, nil) // nosemgrep: go-ssrf (the target is checked to be loopback by loopback())
 	if err != nil {
 		return err
 	}

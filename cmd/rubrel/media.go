@@ -43,7 +43,7 @@ const (
 	s3RegionEnv    = "RUBREL_S3_REGION"
 	s3PrefixEnv    = "RUBREL_S3_PREFIX"
 	s3AccessKeyEnv = "RUBREL_S3_ACCESS_KEY"
-	s3SecretKeyEnv = "RUBREL_S3_SECRET_KEY" //nolint:gosec // the name of a variable, not a secret
+	s3SecretKeyEnv = "RUBREL_S3_SECRET_KEY" //nolint:gosec // the name of a variable, not a secret // nosemgrep: hardcoded-secret
 )
 
 // staleUpload is how long an unfinished upload is kept for its client to resume it.

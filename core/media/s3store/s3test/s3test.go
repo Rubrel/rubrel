@@ -19,7 +19,7 @@ import (
 const (
 	EndpointEnv  = "RUBREL_TEST_S3_ENDPOINT"
 	AccessKeyEnv = "RUBREL_TEST_S3_ACCESS_KEY"
-	SecretKeyEnv = "RUBREL_TEST_S3_SECRET_KEY" //nolint:gosec // the name of a variable, not a secret
+	SecretKeyEnv = "RUBREL_TEST_S3_SECRET_KEY" //nolint:gosec // the name of a variable, not a secret // nosemgrep: hardcoded-secret
 )
 
 // Config returns the configuration of a bucket made for this test and emptied and removed at its end.
