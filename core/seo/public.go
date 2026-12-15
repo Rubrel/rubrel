@@ -40,7 +40,7 @@ type Public struct {
 	// sitemap, which needs absolute addresses; the request's Host is never used instead.
 	SiteURL string
 	// Cache holds the files (ADR 0012); nil builds them on every request.
-	Cache *pagecache.Cache
+	Cache pagecache.Store
 	// PerFile is how many entries a sitemap file lists; 0 means the default, for tests.
 	PerFile int
 }

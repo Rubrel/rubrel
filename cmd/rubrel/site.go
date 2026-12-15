@@ -70,7 +70,7 @@ type site struct {
 // siteHandler returns the theme's pages, or a zero site when no theme is configured. A headless theme
 // gets a handler that answers Markdown requests only. A React theme starts its Node renderers here, so
 // a theme that cannot render stops the server before it listens.
-func siteHandler(ctx context.Context, getenv func(string) string, development bool, contentReader render.Content, cache *pagecache.Cache) (site, error) {
+func siteHandler(ctx context.Context, getenv func(string) string, development bool, contentReader render.Content, cache pagecache.Store) (site, error) {
 	dir := getenv(themeDirEnv)
 	override := getenv(engineEnv)
 	if dir == "" {

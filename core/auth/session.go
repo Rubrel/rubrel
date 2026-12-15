@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"github.com/rubrel/rubrel/core/ratelimit"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -116,26 +117,32 @@ type Session struct {
 type Sessions struct {
 	tokens   *Service
 	store    SessionStore
-	attempts *limiter
+	attempts attempts
 }
 
 // NewSessions returns a session service on the tokens of s.
 func NewSessions(s *Service, store SessionStore) *Sessions {
-	return &Sessions{tokens: s, store: store, attempts: newLimiter()}
+	sessions := &Sessions{tokens: s, store: store}
+	sessions.attempts = attempts{ratelimit.NewMemory(func() time.Time { return sessions.tokens.now() })}
+	return sessions
 }
+
+// ShareLimits counts sign-in attempts in a store several instances share, in place of the instance's own
+// (ADR 0083). Call it before the server starts.
+func (s *Sessions) ShareLimits(store ratelimit.Store) { s.attempts = attempts{store} }
 
 // SignIn exchanges a personal API token for a new session and returns the secret for the cookie. A
 // refused token is ErrInvalidToken, whatever the reason; agent and public tokens are refused.
 func (s *Sessions) SignIn(ctx context.Context, raw string, from netip.Addr) (string, Session, error) {
 	now := s.tokens.now()
-	if wait := s.attempts.take(from, now); wait > 0 {
+	if wait := s.attempts.take(ctx, from); wait > 0 {
 		return "", Session{}, RateLimitError{RetryAfter: wait}
 	}
 	token, err := s.personalToken(ctx, raw, from)
 	if err != nil {
 		return "", Session{}, err
 	}
-	s.attempts.giveBack(from)
+	s.attempts.giveBack(ctx, from)
 	expires := now.Add(SessionLifetime)
 	if !token.ExpiresAt.IsZero() && token.ExpiresAt.Before(expires) {
 		expires = token.ExpiresAt
@@ -168,15 +175,15 @@ func (s *Sessions) open(ctx context.Context, n NewSession, e audit.Event) (strin
 
 // Attempt counts an attempt to prove an identity from a client against the sign-in limit; Succeeded
 // gives it back.
-func (s *Sessions) Attempt(from netip.Addr) error {
-	if wait := s.attempts.take(from, s.tokens.now()); wait > 0 {
+func (s *Sessions) Attempt(ctx context.Context, from netip.Addr) error {
+	if wait := s.attempts.take(ctx, from); wait > 0 {
 		return RateLimitError{RetryAfter: wait}
 	}
 	return nil
 }
 
 // Succeeded forgets the attempt of a client that proved who it is.
-func (s *Sessions) Succeeded(from netip.Addr) { s.attempts.giveBack(from) }
+func (s *Sessions) Succeeded(ctx context.Context, from netip.Addr) { s.attempts.giveBack(ctx, from) }
 
 // Confirm records a fresh proof of identity on a session, given by a passkey.
 func (s *Sessions) Confirm(ctx context.Context, session Session, from netip.Addr) error {
@@ -261,7 +268,7 @@ func (s Sessions) Fresh(session Session) bool {
 // same user (ADR 0052). Failures count against the sign-in rate limit and are audited.
 func (s *Sessions) Reauthenticate(ctx context.Context, session Session, raw string, from netip.Addr) error {
 	now := s.tokens.now()
-	if wait := s.attempts.take(from, now); wait > 0 {
+	if wait := s.attempts.take(ctx, from); wait > 0 {
 		return RateLimitError{RetryAfter: wait}
 	}
 	p, err := s.tokens.Authenticate(ctx, raw, from)
@@ -278,7 +285,7 @@ func (s *Sessions) Reauthenticate(ctx context.Context, session Session, raw stri
 		}
 		return ErrInvalidToken
 	}
-	s.attempts.giveBack(from)
+	s.attempts.giveBack(ctx, from)
 	return s.store.Reauthenticated(ctx, session.ID, now, e)
 }
 

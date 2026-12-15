@@ -1,0 +1,81 @@
+# Release of the container images (ADR 0083). It runs on a version tag and nowhere else: nothing is
+# published, and nothing is signed, from a branch or a pull request. The gates of the image are the same
+# as the pull requests' (`make image-check`: build, Trivy scan of the image, of the Dockerfile and of the
+# compose file, SBOM), and they run first: an image that fails them is never pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Image ${{ matrix.target }} (scan, publish, SBOM, signature)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [rubrel, rubrel-react]
+    permissions:
+      contents: read
+      packages: write # pushes to ghcr.io
+      id-token: write # keyless signing: the signature names this workflow, through GitHub's OIDC token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Gates of the image
+        run: make image-check IMAGE_TARGETS=${{ matrix.target }}
+      - name: Names
+        id: names
+        env:
+          TAG: ${{ github.ref_name }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          suffix=""
+          if [ "$TARGET" = rubrel-react ]; then suffix="-react"; fi
+          {
+            echo "image=$repository"
+            echo "version=${TAG#v}"
+            echo "tags=$repository:${TAG#v}$suffix"
+          } >>"$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.names.outputs.tags }}
+          build-args: VERSION=${{ steps.names.outputs.version }}
+          # An SBOM and a provenance statement, attached to the image in the registry.
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      # Signing is by digest, never by tag, and only here, on a tag.
+      - name: Sign the image and attach its SBOM
+        if: github.ref_type == 'tag'
+        env:
+          REFERENCE: ${{ steps.names.outputs.image }}@${{ steps.push.outputs.digest }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          cosign sign --yes "$REFERENCE"
+          cosign attest --yes --type spdxjson --predicate "bin/sbom/$TARGET.spdx.json" "$REFERENCE"
+      - name: Verify what was signed
+        if: github.ref_type == 'tag'
+        env:
+          REFERENCE: ${{ steps.names.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@${GITHUB_REF}"
+          cosign verify --certificate-identity "$identity" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$REFERENCE" >/dev/null
+          cosign verify-attestation --type spdxjson --certificate-identity "$identity" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$REFERENCE" >/dev/null

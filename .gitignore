@@ -31,3 +31,4 @@ __pycache__/
 
 # Lighthouse reports, written by `make site-lighthouse`
 tools/lighthouse/.lighthouseci/
+deploy/secrets/

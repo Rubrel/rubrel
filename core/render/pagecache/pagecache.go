@@ -1,6 +1,6 @@
 // Package pagecache is the full-page cache of ADR 0012: rendered public pages, tagged with the
 // objects they were built from, purged by tag when one changes. This store lives in the process;
-// the interface a Valkey store implements later is the same four methods.
+// Valkey (valkey.go) is the one instances of a deployment share (ADR 0083): both are a Store.
 //
 // Items have a soft TTL, after which they are served while a single request rebuilds them, and a hard
 // TTL, after which they are gone. A purge removes an item whatever its age: stale means old, never
@@ -93,9 +93,8 @@ type Cache struct {
 	order *list.List
 	bytes int64
 
-	flights sync.Map // key -> *flight
-
-	hits, staleHits, misses, purged, rebuilds, failures atomic.Int64
+	flights
+	hits, staleHits, misses, purged atomic.Int64
 	// epoch counts the purge calls: a rebuild that sees it move while it ran may hold a stale page.
 	epoch int64
 }
@@ -150,7 +149,7 @@ func (c *Cache) Set(key string, item Item) {
 }
 
 // setUnlessPurged stores the item only if no purge ran since epoch was read.
-func (c *Cache) setUnlessPurged(key string, item Item, epoch int64) {
+func (c *Cache) setUnlessPurged(_ context.Context, key string, item Item, epoch int64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.epoch == epoch {
@@ -158,10 +157,15 @@ func (c *Cache) setUnlessPurged(key string, item Item, epoch int64) {
 	}
 }
 
-func (c *Cache) readEpoch() int64 {
+func (c *Cache) readEpoch(context.Context) (int64, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.epoch
+	return c.epoch, nil
+}
+
+// Build is Store.Build.
+func (c *Cache) Build(ctx context.Context, key string, rebuild func(context.Context) (Item, error)) (Item, error) {
+	return c.build(ctx, key, rebuild, c)
 }
 
 // set stores an item; the caller holds the lock.
@@ -182,7 +186,7 @@ func (c *Cache) set(key string, item Item) {
 }
 
 // Remove drops the item under key, if any.
-func (c *Cache) Remove(key string) {
+func (c *Cache) Remove(_ context.Context, key string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if el, ok := c.items[key]; ok {
@@ -226,45 +230,4 @@ func (c *Cache) Stats() Stats {
 	c.mu.Unlock()
 	return Stats{Hits: c.hits.Load(), StaleHits: c.staleHits.Load(), Misses: c.misses.Load(), Purged: c.purged.Load(),
 		Rebuilds: c.rebuilds.Load(), RebuildFailures: c.failures.Load(), Items: items, Bytes: bytes}
-}
-
-// flight is one rebuild in progress; the requests that want the same key wait for it.
-type flight struct {
-	done chan struct{}
-	item Item
-	err  error
-}
-
-// Build runs rebuild for key once at a time: concurrent callers for the same key share its result, so
-// a popular page is rendered by one request, not by all. A rebuild that succeeds is stored. A purge
-// that lands while it runs is honoured: the result is stored only if no tag it carries was purged
-// since it started.
-func (c *Cache) Build(ctx context.Context, key string, rebuild func(context.Context) (Item, error)) (Item, error) {
-	f := &flight{done: make(chan struct{})}
-	if existing, loaded := c.flights.LoadOrStore(key, f); loaded {
-		f = existing.(*flight)
-		select {
-		case <-f.done:
-			return f.item, f.err
-		case <-ctx.Done():
-			return Item{}, ctx.Err()
-		}
-	}
-	defer func() {
-		c.flights.Delete(key)
-		close(f.done)
-	}()
-	c.rebuilds.Add(1)
-	before := c.readEpoch()
-	f.item, f.err = rebuild(ctx)
-	if f.err != nil {
-		c.failures.Add(1)
-		return Item{}, f.err
-	}
-	if f.item.Uncacheable {
-		c.Remove(key) // the page is no longer what was stored under this key
-	} else {
-		c.setUnlessPurged(key, f.item, before)
-	} // a page built while a purge ran may already be stale
-	return f.item, nil
 }

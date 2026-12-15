@@ -4,6 +4,8 @@
 //	rubrel admin     create the first administrator and print their API token (admin.go)
 //	rubrel recover   print a new token for a technical administrator (recover.go)
 //	rubrel openapi   print the OpenAPI document of the API
+//	rubrel check     check the configuration and report every mistake
+//	rubrel health    ask the server running here whether it is alive (a container health check)
 //	rubrel --help    print the usage
 package main
 
@@ -19,7 +21,11 @@ import (
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx, os.Args[1:], os.Getenv, os.Stdout)
+	getenv, err := newGetenv(os.Environ())
+	setupLogging(getenv, os.Stderr)
+	if err == nil {
+		err = run(ctx, os.Args[1:], getenv, os.Stdout)
+	}
 	stop()
 	if err != nil {
 		slog.Error("rubrel stopped", "error", err)

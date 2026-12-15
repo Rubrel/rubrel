@@ -296,7 +296,7 @@ func newCodes() (codes []string, hashes [][]byte) {
 // BeginSignIn starts a sign-in: the browser offers the passkeys it holds for this site. It counts as
 // an attempt until the answer is accepted.
 func (s *Service) BeginSignIn(ctx context.Context, from netip.Addr) (string, any, error) {
-	if err := s.sessions.Attempt(from); err != nil {
+	if err := s.sessions.Attempt(ctx, from); err != nil {
 		return "", nil, err
 	}
 	options, data, err := s.web.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationRequired))
@@ -325,7 +325,7 @@ func (s *Service) SignIn(ctx context.Context, handle string, response []byte, fr
 	if err != nil {
 		return "", auth.Session{}, s.refused(ctx, "session.signInRefused", "", from, err)
 	}
-	s.sessions.Succeeded(from)
+	s.sessions.Succeeded(ctx, from)
 	return s.sessions.OpenWithPasskey(ctx, found.ID, id, from)
 }
 
@@ -345,7 +345,7 @@ func (s *Service) BeginReauth(ctx context.Context, by auth.Session) (string, any
 
 // Reauthenticate renews the proof of identity of the caller's session.
 func (s *Service) Reauthenticate(ctx context.Context, by auth.Session, handle string, response []byte, from netip.Addr) error {
-	if err := s.sessions.Attempt(from); err != nil {
+	if err := s.sessions.Attempt(ctx, from); err != nil {
 		return err
 	}
 	a, err := s.account(ctx, by.Principal.UserID())
@@ -361,7 +361,7 @@ func (s *Service) Reauthenticate(ctx context.Context, by auth.Session, handle st
 	if err != nil {
 		return s.refused(ctx, "session.reauthRefused", a.ID, from, err)
 	}
-	s.sessions.Succeeded(from)
+	s.sessions.Succeeded(ctx, from)
 	return s.sessions.Confirm(ctx, by, from)
 }
 
