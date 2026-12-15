@@ -40,3 +40,8 @@ What does not change:
 - Open points need the owner or the framework's authors before the steps they block (`docs/LARAVEL-GO.md`, section 4): rollback and `down` migrations, the admin as API client or Inertia, the temporary double database pool, a user type without password, SMTP, cache tags.
 - Until a stable tag exists, nothing here changes the code. Each step records the framework version it was built on, and upgrades go through `docs/upgrade.md`, `apidiff` and a nightly build against the latest release.
 - This ADR becomes Accepted when the owner approves it, which does not start any step by itself: step 0 of the plan (the four gates) does.
+
+## Owner decisions (2026-12-15)
+
+- Migrations: the `down` files stay as the supported rollback (question O1 of `docs/LARAVEL-GO.md`).
+- The admin stays a client of the public API (ADR 0046); it does not move to Inertia pages. ADR 0028's Inertia line is therefore not followed; its shadcn/ui and Lucide lines stand.

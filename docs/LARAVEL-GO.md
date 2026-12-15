@@ -141,8 +141,8 @@ At v0.3.0 each new application ships `AGENTS.md`, `CLAUDE.md` and eight Agent Sk
 
 ### For the owner
 
-- **O1. Migrations.** Do `down` files stay as a supported rollback, or does Rubrel adopt the framework's forward-only rule? `Technical.md` (Infrastructure) promises "rollback in one command"; the framework offers none.
-- **O2. The admin.** ADR 0028 names Inertia; ADR 0046 built the admin as a single-page application on the public API. Does the admin stay an API client, or move to Inertia pages served by the framework?
+- **O1. Migrations. Decided 2026-12-15: the `down` files stay as the supported rollback; Rubrel keeps its own rollback command on top of the framework's runner.** Do `down` files stay as a supported rollback, or does Rubrel adopt the framework's forward-only rule? `Technical.md` (Infrastructure) promises "rollback in one command"; the framework offers none.
+- **O2. The admin. Decided 2026-12-15: the admin stays an API client (ADR 0046), not Inertia pages.** ADR 0028 names Inertia; ADR 0046 built the admin as a single-page application on the public API. Does the admin stay an API client, or move to Inertia pages served by the framework?
 - **O3. Two pools.** Is a temporary double pool acceptable while step 11 is pending, or is step 11 a precondition of production use of any framework-backed feature?
 - **O4. Dependency weight.** The framework brings MySQL, SQLite (modernc), Redis and OpenTelemetry modules into `go.mod`. They are under the allowed licenses at v0.3.0 (ADR 0001), but the binary and the audit surface grow. Is the measured binary size (`docs/MEASUREMENTS.md`) a limit for step 1?
 - **O5. Stale line.** `docs/specs/Technical.md` still says the Laravel Go license is "To be checked" (Stack table) although ADR 0001 recorded MIT on 2026-12-10, and still shows the ADR table only to 0017. Update them with the dossier export, not in this change.
