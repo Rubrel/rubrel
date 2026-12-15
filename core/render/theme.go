@@ -21,7 +21,7 @@ const (
 	EngineHeadless = "headless"
 )
 
-var templateName = regexp.MustCompile(`^(home|404|(entry|index)(/[a-z0-9]+(-[a-z0-9]+)*)?)$`)
+var templateName = regexp.MustCompile(`^(home|404|search|(entry|index)(/[a-z0-9]+(-[a-z0-9]+)*)?)$`)
 
 //go:embed theme.schema.json
 var manifestSchemaJSON []byte
@@ -170,7 +170,7 @@ func (m *Manifest) checkTemplates(add adder) {
 		t := m.Templates[name]
 		if !templateName.MatchString(name) {
 			// Checked here rather than with propertyNames, whose errors do not point at the name.
-			add("/templates/"+escapePointer(name), "template", "unknown template "+name+": home, 404, entry, index, entry/<collection> or index/<collection>")
+			add("/templates/"+escapePointer(name), "template", "unknown template "+name+": home, 404, search, entry, index, entry/<collection> or index/<collection>")
 		}
 		if len(t.Include) > 0 {
 			add("/templates/"+escapePointer(name)+"/include", "unavailable",

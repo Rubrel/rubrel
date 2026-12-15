@@ -21,6 +21,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/mcpserver"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
 )
@@ -56,6 +57,10 @@ type Config struct {
 	MCP http.Handler
 	// SEO serves the settings and redirect routes of the API (ADR 0051); nil leaves them out.
 	SEO *seo.Service
+	// Search answers GET /api/v1/search; nil leaves the route out (ADR 0076).
+	Search *search.Service
+	// SearchLimit limits how often a client searches, by the API or the page; nil limits nothing.
+	SearchLimit *RateLimiter
 	// HTTPS says the site is served over https: responses then ask browsers to keep to it.
 	HTTPS bool
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
@@ -77,6 +82,9 @@ func Handler(cfg Config) http.Handler {
 	}
 	if cfg.SEO != nil {
 		options = append(options, api.WithSEO(cfg.SEO))
+	}
+	if cfg.Search != nil {
+		options = append(options, api.WithSearch(cfg.Search))
 	}
 	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, options...))
 	routes := problemsForUnknownRoutes(mux)
@@ -107,6 +115,7 @@ func Handler(cfg Config) http.Handler {
 	if cfg.MCP != nil {
 		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it
 	}
+	routes = withRateLimit(routes, cfg.SearchLimit) // outermost of the routes: a refused search reaches nothing
 	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)), cfg.HTTPS)))
 }
 

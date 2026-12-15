@@ -137,7 +137,7 @@ func (p *Public) robots(ctx context.Context) ([]byte, []string, error) {
 	if len(signals) > 0 {
 		b.WriteString("Content-Signal: " + strings.Join(signals, ", ") + "\n")
 	}
-	b.WriteString("Allow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /mcp\nDisallow: /preview/\n")
+	b.WriteString("Allow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /mcp\nDisallow: /preview/\nDisallow: /search\n")
 	if p.SiteURL != "" {
 		b.WriteString("\nSitemap: " + p.SiteURL + "/sitemap.xml\n")
 	}

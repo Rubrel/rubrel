@@ -124,3 +124,79 @@ export function NotFound({ view }: { view: View }) {
     </Page>
   );
 }
+
+// The search page (F-RECH-02): a plain GET form and links, so it works without scripts. The label is
+// visible, the count is in the text and the facets are links, with the current one marked.
+export function Search({ view }: { view: View }) {
+  const search = view.search;
+  if (!search) return null;
+  return (
+    <Page view={view}>
+      <main>
+        <div className="rubrel-content">
+          <h1>Search</h1>
+          <form role="search" method="get" action={search.action} className="search-form">
+            <label htmlFor="search-q">Search this site</label>
+            <input id="search-q" type="search" name="q" defaultValue={search.query} />
+            <button type="submit">Search</button>
+          </form>
+          {search.searched && <SearchResults search={search} />}
+        </div>
+      </main>
+    </Page>
+  );
+}
+
+function SearchResults({ search }: { search: NonNullable<View["search"]> }) {
+  const { total, query, hits, facets, previousUrl, nextUrl } = search;
+  return (
+    <section aria-labelledby="search-results">
+      <h2 id="search-results">
+        {total === 0 ? "No results" : total === 1 ? "1 result" : `${total} results`}
+      </h2>
+      <p>
+        {total === 0
+          ? `Nothing matches “${query}”. Check the spelling or try other words.`
+          : search.fuzzy
+            ? `No page has “${query}”. These are close matches.`
+            : `For “${query}”.`}
+      </p>
+      {facets && facets.length > 0 && (
+        <nav aria-label="Filter by collection">
+          <ul className="search-facets">
+            {facets.map((f) => (
+              <li key={f.url}>
+                <a href={f.url} aria-current={f.current ? "true" : undefined}>
+                  {`${f.name} (${f.count})`}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <ol className="search-results">
+        {hits.map((hit) => (
+          <li key={hit.url}>
+            <h3>
+              <a href={hit.url}>{hit.title}</a>
+            </h3>
+            {hit.snippet && hit.snippet.length > 0 && (
+              <p>
+                {hit.snippet.map((part, i) =>
+                  part.match ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>,
+                )}
+              </p>
+            )}
+            <small>{hit.collection}</small>
+          </li>
+        ))}
+      </ol>
+      {(previousUrl || nextUrl) && (
+        <nav aria-label="Pagination">
+          {previousUrl && <a href={previousUrl}>Previous results</a>}{" "}
+          {nextUrl && <a href={nextUrl}>More results</a>}
+        </nav>
+      )}
+    </section>
+  );
+}

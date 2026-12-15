@@ -33,6 +33,23 @@ export type View = {
     previousUrl?: string;
     nextUrl?: string;
   };
+  // What the search page shows (core/render.SearchView).
+  search?: {
+    action: string;
+    query: string;
+    searched: boolean;
+    total: number;
+    fuzzy?: boolean;
+    hits: {
+      title: string;
+      url: string;
+      collection: string;
+      snippet?: { text: string; match?: boolean }[];
+    }[];
+    facets?: { name: string; count: number; url: string; current?: boolean }[];
+    previousUrl?: string;
+    nextUrl?: string;
+  };
   // What the template declares in theme.json: published menus and global content, by handle.
   menus?: Record<string, MenuItem[]>;
   globals?: Record<string, Record<string, unknown>>;

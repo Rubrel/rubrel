@@ -17,6 +17,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/render/markdown"
 	"github.com/rubrel/rubrel/core/render/pagecache"
+	"github.com/rubrel/rubrel/core/search"
 )
 
 // DefaultDeadline caps a render (ADR 0039): past it the engine's answer no longer matters.
@@ -41,6 +42,9 @@ type Site struct {
 	Cache *pagecache.Cache
 	// Redirects answers the paths that have no page any more; nil answers 404.
 	Redirects Redirector
+	// Search answers the search page at SearchPath; nil serves none, and a theme without a "search"
+	// template has none either.
+	Search *search.Service
 
 	nonceOnce sync.Once
 	nonceHold string
@@ -79,6 +83,10 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	markdownRequest := s.Markdown != nil && PrefersMarkdown(r.Header.Values("Accept"))
+	if s.searches(r) {
+		s.serveSearch(w, r, nonce, markdownRequest)
+		return
+	}
 	if s.cacheable(r) {
 		s.serveCached(w, r, nonce, markdownRequest)
 		return
@@ -140,6 +148,8 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 			}
 		case built.View.List != nil:
 			text = s.listMarkdown(built.View.List)
+		case built.View.Search != nil:
+			text = s.searchMarkdown(built.View.Search)
 		}
 		return pagecache.Item{Status: http.StatusOK, ContentType: markdownType, Body: []byte(text), Tags: tags}, nil
 	}

@@ -62,10 +62,11 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0054 | [Uploaded images are decoded before they are accepted](0054-uploads-are-decoded-before-they-are-accepted.md) | Proposed |
 | 0055 | [Global content and menus are collections holding one entry per locale](0055-global-content-and-menus-as-collections.md) | Proposed |
 | 0056 | [Command palette, global keys and screen help](0056-command-palette-global-keys-and-screen-help.md) | Proposed |
+| 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
-Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own.
+Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an owner decision, not from a row of `DECISIONS.md`. ADR 0076 refines ADR 0027 (`Editing and rendering › Search`). ADRs 0038 to 0041 implement ADR 0007 (`Editing and rendering › Site rendering`) and come from the rendering plan in `docs/specs/Rendering.md`, not from rows of their own.
 
 | DECISIONS.md row | ADR |
 | --- | --- |

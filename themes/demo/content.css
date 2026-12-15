@@ -288,3 +288,13 @@ main {
   margin-inline-start: var(--rubrel-spacing-space-2, 0.5rem);
   font-size: 0.875rem;
 }
+
+/* Search (F-RECH-02). */
+.search-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search-form input {
+  flex: 1;
+}

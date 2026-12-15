@@ -4755,6 +4755,196 @@
           ]
         }
       }
+    },
+    {
+      "name": "search form before any query",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "search",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "search": {
+          "action": "/search",
+          "query": "",
+          "searched": false,
+          "total": 0,
+          "hits": []
+        }
+      }
+    },
+    {
+      "name": "search with results, facets and pagination",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "search",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "search": {
+          "action": "/search",
+          "query": "compost",
+          "searched": true,
+          "total": 14,
+          "hits": [
+            {
+              "title": "Compost heap",
+              "url": "/blog/compost-heap",
+              "collection": "Articles",
+              "snippet": [
+                {
+                  "text": "Turn the "
+                },
+                {
+                  "text": "compost",
+                  "match": true
+                },
+                {
+                  "text": " every week."
+                }
+              ]
+            },
+            {
+              "title": "Kitchen waste",
+              "url": "/notes/kitchen",
+              "collection": "Notes",
+              "snippet": [
+                {
+                  "text": "Add "
+                },
+                {
+                  "text": "compost",
+                  "match": true
+                }
+              ]
+            },
+            {
+              "title": "No passage",
+              "url": "/blog/none",
+              "collection": "Articles"
+            }
+          ],
+          "facets": [
+            {
+              "name": "All",
+              "count": 14,
+              "url": "/search?q=compost",
+              "current": true
+            },
+            {
+              "name": "Articles",
+              "count": 9,
+              "url": "/search?collection=articles&q=compost"
+            },
+            {
+              "name": "Notes",
+              "count": 5,
+              "url": "/search?collection=notes&q=compost"
+            }
+          ],
+          "previousUrl": "/search?page=1&q=compost",
+          "nextUrl": "/search?page=3&q=compost"
+        }
+      }
+    },
+    {
+      "name": "search with one result",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "search",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "search": {
+          "action": "/search",
+          "query": "lighthouse",
+          "searched": true,
+          "total": 1,
+          "hits": [
+            {
+              "title": "Lighthouse",
+              "url": "/notes/lighthouse",
+              "collection": "Notes"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "search close spellings",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "search",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "search": {
+          "action": "/search",
+          "query": "gardning",
+          "searched": true,
+          "total": 1,
+          "fuzzy": true,
+          "hits": [
+            {
+              "title": "Gardening",
+              "url": "/blog/gardening",
+              "collection": "Articles",
+              "snippet": [
+                {
+                  "text": "Soil first."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "search without results and markup in the query",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "search",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "search": {
+          "action": "/search",
+          "query": "<b>\"x\"</b> & more",
+          "searched": true,
+          "total": 0,
+          "hits": []
+        }
+      }
     }
   ]
 }

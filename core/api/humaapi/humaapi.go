@@ -134,4 +134,5 @@ func register(a huma.API, h *api.Handlers) {
 	registerModelling(a, h, collection)
 	registerMedia(a, h)
 	registerSEO(a, h)
+	huma.Register(a, op("search", http.MethodGet, "/search", "Search the published entries", "Search", read, http.StatusTooManyRequests), h.Search)
 }

@@ -102,7 +102,7 @@ func TestRobots(t *testing.T) {
 	s := newSite(t)
 	rec := s.get("/robots.txt")
 	body := rec.Body.String()
-	for _, want := range []string{"User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n", "Disallow: /admin/\n", "Disallow: /preview/\n",
+	for _, want := range []string{"User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n", "Disallow: /admin/\n", "Disallow: /preview/\n", "Disallow: /search\n",
 		"Sitemap: https://site.example/sitemap.xml\n", "# Content Signals"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("%q missing from %s", want, body)

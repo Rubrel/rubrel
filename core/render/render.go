@@ -71,6 +71,8 @@ type View struct {
 	// Styles is what the page needs of the theme's styles outside its blocks; Go writes it into the
 	// head. Nil when the theme has none.
 	Styles *StylesView `json:"styles,omitempty"`
+	// Search is what the search page shows (F-RECH-02).
+	Search *SearchView `json:"search,omitempty"`
 	// Menus and Globals are those the template declares, by handle (F-CONT-07): the published links of
 	// each menu, and the published fields of each global.
 	Menus   map[string][]MenuItem      `json:"menus,omitempty"`

@@ -67,7 +67,7 @@ func testDatabaseURL(t *testing.T) string {
 		t.Fatal(err)
 	}
 	q := u.Query()
-	q.Set("search_path", schema)
+	q.Set("search_path", schema+",public") // public holds the extensions (databasetest)
 	u.RawQuery = q.Encode()
 	return u.String()
 }

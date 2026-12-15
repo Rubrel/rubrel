@@ -1,0 +1,105 @@
+status: 200
+title: Search: compost
+---
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Search"
+    </h1>
+    <form action="/search" class="search-form" method="get" role="search">
+      <label for="search-q">
+        "Search this site"
+      </label>
+      <input id="search-q" name="q" type="search" value="compost">
+      <button type="submit">
+        "Search"
+      </button>
+    </form>
+    <section aria-labelledby="search-results">
+      <h2 id="search-results">
+        "14 results"
+      </h2>
+      <p>
+        "For “compost”."
+      </p>
+      <nav aria-label="Filter by collection">
+        <ul class="search-facets">
+          <li>
+            <a aria-current="true" href="/search?q=compost">
+              "All (14)"
+            </a>
+          </li>
+          <li>
+            <a href="/search?collection=articles&amp;q=compost">
+              "Articles (9)"
+            </a>
+          </li>
+          <li>
+            <a href="/search?collection=notes&amp;q=compost">
+              "Notes (5)"
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <ol class="search-results">
+        <li>
+          <h3>
+            <a href="/blog/compost-heap">
+              "Compost heap"
+            </a>
+          </h3>
+          <p>
+            <span>
+              "Turn the"
+            </span>
+            <mark>
+              "compost"
+            </mark>
+            <span>
+              "every week."
+            </span>
+          </p>
+          <small>
+            "Articles"
+          </small>
+        </li>
+        <li>
+          <h3>
+            <a href="/notes/kitchen">
+              "Kitchen waste"
+            </a>
+          </h3>
+          <p>
+            <span>
+              "Add"
+            </span>
+            <mark>
+              "compost"
+            </mark>
+          </p>
+          <small>
+            "Notes"
+          </small>
+        </li>
+        <li>
+          <h3>
+            <a href="/blog/none">
+              "No passage"
+            </a>
+          </h3>
+          <small>
+            "Articles"
+          </small>
+        </li>
+      </ol>
+      <nav aria-label="Pagination">
+        <a href="/search?page=1&amp;q=compost">
+          "Previous results"
+        </a>
+        <a href="/search?page=3&amp;q=compost">
+          "More results"
+        </a>
+      </nav>
+    </section>
+  </div>
+</main>
