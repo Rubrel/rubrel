@@ -79,8 +79,16 @@ func notFound(err error) error {
 
 // Claim implements entrylock.Store.
 func (s *Store) Claim(ctx context.Context, collection, entryID string, who entrylock.Who, ttl time.Duration) (entrylock.Lock, bool, error) {
-	rows, _ := s.db.Query(ctx, claim, collection, entryID, who.UserID, who.Tab, who.Name, ttl.Seconds())
-	c, err := pgx.CollectExactlyOneRow(rows, scanClaim)
+	var c claimed
+	var err error
+	// The statement reads one snapshot. A window that lost to another inserting the lock at the same
+	// moment saw no lock to report: the statement run again does (an entry that is not there says so twice).
+	for range 2 {
+		rows, _ := s.db.Query(ctx, claim, collection, entryID, who.UserID, who.Tab, who.Name, ttl.Seconds())
+		if c, err = pgx.CollectExactlyOneRow(rows, scanClaim); !errors.Is(err, pgx.ErrNoRows) {
+			break
+		}
+	}
 	return c.Lock, c.held, notFound(err)
 }
 

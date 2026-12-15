@@ -148,7 +148,7 @@ func TestOneWindowWinsWhenManyClaimTogether(t *testing.T) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	winners := 0
-	for i := range 8 {
+	for i := range 32 {
 		wg.Go(func() {
 			user := ana
 			if i%2 == 1 {
