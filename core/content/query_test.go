@@ -287,7 +287,7 @@ func BenchmarkParseQuery(b *testing.B) {
 		Sort:   "-slug,created_at", Fields: "title,slug",
 	}
 	for b.Loop() {
-		if _, _, err := parseQuery("books", fields, params, signer); err != nil {
+		if _, _, err := parseQuery("books", SortByDate, fields, nil, params, signer); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -295,9 +295,9 @@ func BenchmarkParseQuery(b *testing.B) {
 
 func BenchmarkDecodeCursor(b *testing.B) {
 	signer := newCursorSigner([]byte("key"))
-	cursor := signer.encode(defaultSort, Entry{ID: "1", Slug: "a"})
+	cursor := signer.encode(defaultSort(SortByDate), Entry{ID: "1", Slug: "a"})
 	for b.Loop() {
-		if _, err := signer.decode(cursor, defaultSort); err != nil {
+		if _, err := signer.decode(cursor, defaultSort(SortByDate)); err != nil {
 			b.Fatal(err)
 		}
 	}
