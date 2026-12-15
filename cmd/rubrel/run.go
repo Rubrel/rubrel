@@ -24,6 +24,7 @@ import (
 	"github.com/rubrel/rubrel/core/help"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/preview"
+	"github.com/rubrel/rubrel/core/ratelimit"
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/search"
@@ -137,8 +138,24 @@ func serve(ctx context.Context, getenv func(string) string) error {
 // assemble wires everything the server serves: the API on its services, the theme's pages and the
 // styles that both read, and the device preview. The returned function stops what the theme started.
 func assemble(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool) (server.Config, func(), error) {
+	state, err := openSharing(ctx, getenv)
+	if err != nil {
+		return server.Config{}, nil, err
+	}
+	cfg, closeAll, err := assembleOn(ctx, getenv, db, cursorKey, open, state)
+	if err != nil {
+		state.close()
+		return server.Config{}, nil, err
+	}
+	return cfg, func() {
+		closeAll()
+		state.close()
+	}, nil
+}
+
+func assembleOn(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool, state *sharing) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
-	cache := pagecache.New(pagecache.Config{})
+	cache := state.cache
 	hooks, err := newWebhooks(db, getenv)
 	if err != nil {
 		return server.Config{}, nil, err
@@ -154,7 +171,8 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err != nil {
 		return server.Config{}, nil, err
 	}
-	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, pages.checks, pages.theme
+	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, state.checks(pages.checks), pages.theme
+	cfg.TrustedProxies = state.trusted
 	cfg.Admin = adminui.Handler(adminui.Files())
 	attachSEO(&cfg, db, pages, cache)
 	closeSite := func() {
@@ -162,11 +180,11 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 			pages.close()
 		}
 	}
-	if err := attachSearch(&cfg, searching, db, pages, getenv(searchRateEnv)); err != nil {
+	if err := attachSearch(&cfg, searching, db, pages, getenv(searchRateEnv), state.limits); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
@@ -189,7 +207,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		}
 	}
 	if err == nil {
-		err = attachCapabilities(&cfg, getenv, db, pages, open)
+		err = attachCapabilities(&cfg, getenv, db, pages, open, state.limits)
 	}
 	if err != nil {
 		closeSite()
@@ -214,7 +232,7 @@ const (
 // attachSearch turns on the site search (ADR 0076): the route of the API, and the page of a theme that
 // has a "search" template. No provider of embeddings is wired: search is by words until a deployment
 // adds one (F-IA-05).
-func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool, pages site, rate string) error {
+func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool, pages site, rate string, limits ratelimit.Store) error {
 	perMinute := defaultSearchRate
 	if rate != "" {
 		n, err := strconv.Atoi(rate)
@@ -225,7 +243,7 @@ func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool
 	}
 	service.Index, service.Scopes = postgres.NewSearch(db), cfg.Content
 	cfg.Search = service
-	cfg.SearchLimit = server.NewRateLimiter(perMinute, min(searchBurst, perMinute))
+	cfg.SearchLimit = server.NewRateLimiter(perMinute, min(searchBurst, perMinute), limits)
 	if pages.pages != nil {
 		pages.pages.Search = service
 	}
@@ -234,7 +252,7 @@ func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool
 
 // attachSEO adds what search engines and agents read (ADR 0051): the settings and redirect routes
 // of the API, and on a site with a theme its redirects, robots.txt, sitemap and llms.txt.
-func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache *pagecache.Cache) {
+func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecache.Store) {
 	service := &seo.Service{Store: postgres.NewSEO(db), OnChange: func() { cache.Purge(seo.Tag) }}
 	cfg.SEO = service
 	cfg.HTTPS = strings.HasPrefix(pages.siteURL, "https://")
@@ -252,11 +270,12 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache *pagecac
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
 // Passkeys (ADR 0052) work at the one origin configured; without it they are off.
-func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string, routes ...accountshttp.Extension) error {
+func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string, limits ratelimit.Store, routes ...accountshttp.Extension) error {
 	store := authpg.NewStore(db)
 	roles := permission.NewService(store)
 	tokens := auth.NewService(store, roles)
 	cfg.Sessions = auth.NewSessions(tokens, store)
+	cfg.Sessions.ShareLimits(limits)
 	var keys *passkeys.Service
 	if passkeyOrigin != "" {
 		var err error

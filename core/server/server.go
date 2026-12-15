@@ -63,6 +63,9 @@ type Config struct {
 	Search *search.Service
 	// SearchLimit limits how often a client searches, by the API or the page; nil limits nothing.
 	SearchLimit *RateLimiter
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For is believed (RUBREL_TRUSTED_PROXIES): the
+	// address of every limit, lockout and audit entry is then the client's, not the proxy's.
+	TrustedProxies TrustedProxies
 	// HTTPS says the site is served over https: responses then ask browsers to keep to it.
 	HTTPS bool
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
@@ -120,7 +123,8 @@ func Handler(cfg Config) http.Handler {
 	if cfg.MCP != nil {
 		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it
 	}
-	routes = withRateLimit(routes, cfg.SearchLimit) // outermost of the routes: a refused search reaches nothing
+	routes = withRateLimit(routes, cfg.SearchLimit)    // outermost of the routes: a refused search reaches nothing
+	routes = behindProxies(routes, cfg.TrustedProxies) // before everything that reads the client's address
 	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)), cfg.HTTPS)))
 }
 

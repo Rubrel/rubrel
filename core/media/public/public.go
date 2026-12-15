@@ -36,12 +36,12 @@ const decoders = 2
 
 type handler struct {
 	assets Assets
-	cache  *media.LocalStorage
+	cache  media.Cache
 	slots  chan struct{}
 }
 
 // NewHandler serves media.PublicPrefix from assets, keeping renditions it made in cache.
-func NewHandler(assets Assets, cache *media.LocalStorage) http.Handler {
+func NewHandler(assets Assets, cache media.Cache) http.Handler {
 	return &handler{assets: assets, cache: cache, slots: make(chan struct{}, decoders)}
 }
 

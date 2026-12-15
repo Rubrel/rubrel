@@ -11,6 +11,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/ratelimit"
 )
 
 // memorySessions is an in-memory SessionStore over the tokens of a fixture.
@@ -260,23 +261,6 @@ func TestSignInIsRateLimited(t *testing.T) {
 	}
 }
 
-func TestLimiterForgetsClientsWhenFull(t *testing.T) {
-	l := newLimiter()
-	address := netip.MustParseAddr("10.0.0.0")
-	next := func() netip.Addr { address = address.Next(); return address }
-	for range maxTracked {
-		l.take(next(), now)
-	}
-	l.take(next(), now) // full of live windows: one is dropped
-	if len(l.clients) != maxTracked {
-		t.Fatalf("%d clients tracked, want %d", len(l.clients), maxTracked)
-	}
-	l.take(next(), now.Add(signInWindow)) // every window ended
-	if len(l.clients) != 1 {
-		t.Fatalf("%d clients tracked after the window, want 1", len(l.clients))
-	}
-}
-
 func TestSessionStoreFailures(t *testing.T) {
 	for _, method := range []string{"create", "session", "append"} {
 		f := newSessionFixture(t)
@@ -471,15 +455,15 @@ func TestPasskeySession(t *testing.T) {
 	}
 	var limited RateLimitError
 	for range signInAttempts {
-		if err := f.sessions.Attempt(client); err != nil {
+		if err := f.sessions.Attempt(ctx, client); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := f.sessions.Attempt(client); !errors.As(err, &limited) {
+	if err := f.sessions.Attempt(ctx, client); !errors.As(err, &limited) {
 		t.Fatalf("Attempt() = %v", err)
 	}
-	f.sessions.Succeeded(client)
-	if err := f.sessions.Attempt(client); err != nil {
+	f.sessions.Succeeded(ctx, client)
+	if err := f.sessions.Attempt(ctx, client); err != nil {
 		t.Errorf("after Succeeded() = %v", err)
 	}
 	if c := Cookie("v", 1); c.Name != CookieName || !c.Secure || !c.HttpOnly {
@@ -488,5 +472,24 @@ func TestPasskeySession(t *testing.T) {
 	f.rows.fail = "create"
 	if _, _, err := f.sessions.OpenWithPasskey(ctx, "admin", "key", client); !errors.Is(err, errStore) {
 		t.Errorf("failing store = %v", err)
+	}
+}
+
+// ADR 0083: instances that share a store share the sign-in limit: failures counted by one are counted by
+// the other.
+func TestSignInAttemptsAreCountedInASharedStore(t *testing.T) {
+	f := newSessionFixture(t)
+	store := ratelimit.NewMemory(func() time.Time { return f.clock })
+	other := NewSessions(f.svc, f.rows)
+	f.sessions.ShareLimits(store)
+	other.ShareLimits(store)
+	for range signInAttempts {
+		if _, _, err := f.sessions.SignIn(t.Context(), "guess", client); !errors.Is(err, ErrInvalidToken) {
+			t.Fatalf("SignIn() = %v", err)
+		}
+	}
+	var limited RateLimitError
+	if _, _, err := other.SignIn(t.Context(), "guess", client); !errors.As(err, &limited) {
+		t.Fatalf("the other instance = %v, want the rate limit the first one used up", err)
 	}
 }

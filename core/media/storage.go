@@ -25,6 +25,15 @@ type Storage interface {
 	Delete(ctx context.Context, key string) error
 }
 
+// Cache is where the files rendered from the originals are kept (public.NewHandler, ADR 0049): a Storage
+// that can also drop everything under a prefix when its asset goes. LocalStorage is one, so is the S3
+// store (ADR 0083).
+type Cache interface {
+	Storage
+	// DeleteAll removes every file under the prefix, which has the shape of a key.
+	DeleteAll(ctx context.Context, prefix string) error
+}
+
 // keyPattern is the shape of every storage key: lowercase segments, one optional extension.
 var keyPattern = regexp.MustCompile(`^[a-z0-9]+(?:/[a-z0-9]+)*(?:\.[a-z0-9]+)?$`)
 
@@ -32,6 +41,10 @@ var keyPattern = regexp.MustCompile(`^[a-z0-9]+(?:/[a-z0-9]+)*(?:\.[a-z0-9]+)?$`
 func newKey(ext string) string {
 	return "originals/" + strings.ToLower(rand.Text()) + "." + ext
 }
+
+// CheckKey refuses what is not a key the service generated: a Storage checks every key it is given, whatever
+// it is backed by, since a key is also a path or an object name.
+func CheckKey(key string) error { return checkKey(key) }
 
 func checkKey(key string) error {
 	if !keyPattern.MatchString(key) {

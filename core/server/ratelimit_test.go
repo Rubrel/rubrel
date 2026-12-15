@@ -1,6 +1,7 @@
 package server
 
 import (
+	"github.com/rubrel/rubrel/core/ratelimit"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -11,29 +12,28 @@ import (
 // else.
 
 func TestRateLimiterAllowsBurstsThenMakesClientsWait(t *testing.T) {
-	l := NewRateLimiter(60, 3) // one a second, three at once
 	clock := time.Now()
-	l.now = func() time.Time { return clock }
+	l := NewRateLimiter(60, 3, ratelimit.NewMemory(func() time.Time { return clock })) // one a second, three at once
 	for i := range 3 {
-		if ok, _ := l.Allow("192.0.2.1:1000"); !ok {
+		if ok, _ := l.Allow(t.Context(), "192.0.2.1:1000"); !ok {
 			t.Fatalf("request %d of the burst was refused", i+1)
 		}
 	}
-	ok, wait := l.Allow("192.0.2.1:2000") // another port, the same client
+	ok, wait := l.Allow(t.Context(), "192.0.2.1:2000") // another port, the same client
 	if ok || wait <= 0 || wait > time.Second {
 		t.Fatalf("the fourth request = %v, wait %v; want a refusal that says to wait under a second", ok, wait)
 	}
-	if ok, _ := l.Allow("192.0.2.2:1000"); !ok {
+	if ok, _ := l.Allow(t.Context(), "192.0.2.2:1000"); !ok {
 		t.Fatal("another client shares the first one's budget")
 	}
 	clock = clock.Add(1100 * time.Millisecond)
-	if ok, _ := l.Allow("192.0.2.1:1000"); !ok {
+	if ok, _ := l.Allow(t.Context(), "192.0.2.1:1000"); !ok {
 		t.Fatal("the client is still refused after the wait")
 	}
 	// A refused request costs nothing: asking again at once does not push the wait further.
-	l.Allow("192.0.2.1:1000")
-	_, first := l.Allow("192.0.2.1:1000")
-	_, second := l.Allow("192.0.2.1:1000")
+	l.Allow(t.Context(), "192.0.2.1:1000")
+	_, first := l.Allow(t.Context(), "192.0.2.1:1000")
+	_, second := l.Allow(t.Context(), "192.0.2.1:1000")
 	if first != second {
 		t.Fatalf("waits %v then %v: refused requests are charged", first, second)
 	}
@@ -55,35 +55,14 @@ func TestRateLimiterTellsClientsByAddressOnly(t *testing.T) {
 	if key("nonsense").IsValid() {
 		t.Error("an address that is none has a bucket of its own")
 	}
-	if NewRateLimiter(0, 5) != nil || NewRateLimiter(-1, 5) != nil {
+	if NewRateLimiter(0, 5, nil) != nil || NewRateLimiter(-1, 5, nil) != nil {
 		t.Error("no rate means no limiter")
-	}
-}
-
-func TestRateLimiterIsBounded(t *testing.T) {
-	l := NewRateLimiter(60, 1)
-	l.max = 3
-	clock := time.Now()
-	l.now = func() time.Time { return clock }
-	for _, addr := range []string{"192.0.2.1", "192.0.2.2", "192.0.2.3"} {
-		l.Allow(addr)
-	}
-	clock = clock.Add(l.idle + time.Second)
-	l.Allow("192.0.2.4") // the idle ones go
-	if len(l.clients) != 1 {
-		t.Fatalf("%d clients after the idle ones went", len(l.clients))
-	}
-	for _, addr := range []string{"192.0.2.5", "192.0.2.6", "192.0.2.7"} {
-		l.Allow(addr)
-	}
-	if len(l.clients) > 3 {
-		t.Fatalf("%d clients, want at most 3", len(l.clients))
 	}
 }
 
 func TestOnlySearchesAreLimited(t *testing.T) {
 	served := 0
-	h := withRateLimit(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { served++ }), NewRateLimiter(60, 1))
+	h := withRateLimit(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { served++ }), NewRateLimiter(60, 1, nil))
 	do := func(method, path string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		r := httptest.NewRequest(method, path, nil)

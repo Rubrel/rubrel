@@ -211,7 +211,7 @@ func TestSearchIsRateLimitedAndTheLimitIsConfigured(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"fast", "-1"} {
-		err := attachSearch(&server.Config{}, nil, nil, site{}, bad)
+		err := attachSearch(&server.Config{}, nil, nil, site{}, bad, nil)
 		if err == nil || !strings.Contains(err.Error(), searchRateEnv) {
 			t.Errorf("%q: %v", bad, err)
 		}
