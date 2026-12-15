@@ -69,6 +69,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
 | 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
 | 0078 | [Indexed fields, manual and tree order, include and duplicate files](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) | Proposed |
+| 0082 | [Terms, term pages and the ordering screen](0082-terms-term-pages-and-the-ordering-screen.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -108,6 +109,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Admin interface › Design language | [0060](0060-admin-design-language.md) |
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
+| Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

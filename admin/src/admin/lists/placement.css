@@ -1,0 +1,39 @@
+/* The ordering screen: nested lists, each row a name and its move buttons, on the design tokens. */
+
+.admin-order-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.admin-order {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-order .admin-order {
+  padding-inline-start: var(--space-6);
+}
+
+.admin-order-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-2);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.admin-order-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.admin-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

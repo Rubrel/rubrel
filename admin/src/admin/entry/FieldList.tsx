@@ -118,7 +118,7 @@ function Choice({ field, value, onValue, control }: ControlProps) {
 // Several values of a list: one checkbox each, kept in the order of the list.
 export function Choices(props: {
   legend: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; depth?: number }[];
   value: unknown;
   onValue: (value: unknown) => void;
 }) {
@@ -131,7 +131,11 @@ export function Choices(props: {
     <fieldset className="admin-group">
       <legend>{props.legend}</legend>
       {props.options.map((o) => (
-        <label key={o.value} className="admin-check">
+        <label
+          key={o.value}
+          className="admin-check"
+          style={o.depth ? { paddingInlineStart: `calc(${o.depth} * var(--space-5))` } : undefined}
+        >
           <input
             type="checkbox"
             checked={chosen.includes(o.value)}

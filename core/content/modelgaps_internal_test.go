@@ -50,6 +50,7 @@ func newOrdering(t *testing.T, options ...Option) (*Service, *orderingRepo) {
 func TestReorderValidatesAndPlaces(t *testing.T) {
 	s, repo := newOrdering(t)
 	ctx := t.Context()
+	const idA, idB = "00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"
 	for _, c := range []Collection{{Handle: "pages", Name: "P", Sort: SortManual}, {Handle: "news", Name: "N"}, {Handle: "site", Name: "S", Kind: KindGlobal}} {
 		if _, err := s.CreateCollection(ctx, c, json.RawMessage(`{"type": "object"}`)); err != nil {
 			t.Fatal(err)
@@ -59,27 +60,44 @@ func TestReorderValidatesAndPlaces(t *testing.T) {
 		collection string
 		ids        []string
 	}{
-		"sorted by date": {"news", []string{"a"}},
-		"global":         {"site", []string{"a"}},
+		"sorted by date": {"news", []string{idA}},
+		"global":         {"site", []string{idA}},
 		"no entry":       {"pages", nil},
 		"too many":       {"pages", make([]string, MaxPlaced+1)},
-		"twice":          {"pages", []string{"a", "b", "a"}},
+		"twice":          {"pages", []string{idA, idB, idA}},
 	} {
 		if err := s.Reorder(ctx, tc.collection, tc.ids); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: Reorder() = %v, want ErrInvalid", name, err)
 		}
 	}
-	if err := s.Reorder(ctx, "missing", []string{"a"}); !errors.Is(err, ErrNotFound) {
+	if err := s.Reorder(ctx, "missing", []string{idA}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Reorder(missing) = %v, want ErrNotFound", err)
 	}
-	if err := s.Reorder(ctx, "pages", []string{"b", "a"}); err != nil || !slices.Equal(repo.placed, []string{"b", "a"}) {
+	if err := s.Reorder(ctx, "pages", []string{idB, idA}); err != nil || !slices.Equal(repo.placed, []string{idB, idA}) {
 		t.Fatalf("Reorder() = %v, placed %v", err, repo.placed)
 	}
 	// Placing entries is updating all of them: a role limited to its own entries cannot.
 	own := auth.WithPrincipal(ctx, auth.UserPrincipal("u", permission.Compile(permission.Role{Handle: "r", Name: "R", Grants: []permission.Grant{
 		{Permission: capability.Permission{Resource: "entries", Qualifier: "pages", Action: capability.Update}, Scope: permission.Own}}})))
-	if err := s.Reorder(own, "pages", []string{"a"}); !errors.Is(err, ErrForbidden) {
+	if err := s.Reorder(own, "pages", []string{idA}); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("Reorder() with the own scope = %v, want ErrForbidden", err)
+	}
+	// The admin offers the controls to those who can use them.
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		c    Collection
+		want bool
+	}{
+		"manual":             {ctx, Collection{Handle: "pages", Sort: SortManual}, true},
+		"tree":               {ctx, Collection{Handle: "pages", Sort: SortAsTree}, true},
+		"sorted by date":     {ctx, Collection{Handle: "news"}, false},
+		"global content":     {ctx, Collection{Handle: "site", Sort: SortManual, Kind: KindGlobal}, false},
+		"limited to its own": {own, Collection{Handle: "pages", Sort: SortManual}, false},
+		"another collection": {own, Collection{Handle: "other", Sort: SortManual}, false},
+	} {
+		if got := s.CanReorder(tc.ctx, tc.c); got != tc.want {
+			t.Errorf("CanReorder(%s) = %v, want %v", name, got, tc.want)
+		}
 	}
 }
 

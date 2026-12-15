@@ -277,3 +277,23 @@ func (h *Handlers) DeleteEntry(ctx context.Context, in *DeleteEntryInput) (*stru
 	}
 	return nil, nil
 }
+
+// ReorderInput places entries by hand (F-CONT-01, ADR 0078, ADR 0082).
+type ReorderInput struct {
+	CollectionPath
+	Body struct {
+		IDs []string `json:"ids" maxItems:"1000" doc:"The entries to place, in order (at least one): the first takes position 1. In a tree, the children of one parent. Entries not named keep their position and come after."`
+	}
+}
+
+// ReorderEntries gives entries the order of a list. It is for collections sorted by hand or as a tree,
+// and needs the permission to update every entry of the collection.
+func (h *Handlers) ReorderEntries(ctx context.Context, in *ReorderInput) (*struct{}, error) {
+	if err := h.authorize(ctx, entriesPermission(in.Collection, capability.Update)); err != nil {
+		return nil, err
+	}
+	if err := h.content.Reorder(ctx, in.Collection, in.Body.IDs); err != nil {
+		return nil, Problem(ctx, err)
+	}
+	return nil, nil
+}

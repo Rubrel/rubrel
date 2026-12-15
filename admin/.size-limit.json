@@ -606,6 +606,21 @@
     "limit": "2.3 kB"
   },
   {
+    "name": "Admin ordering of a collection sorted by hand or as a tree: buttons and keys (lazy, fetched with the Order button, brotli)",
+    "path": "dist/assets/Order-*.js",
+    "limit": "2.4 kB"
+  },
+  {
+    "name": "Admin ordering stylesheet (lazy, brotli)",
+    "path": "dist/assets/Order-*.css",
+    "limit": "0.25 kB"
+  },
+  {
+    "name": "Admin entries list filter by term (lazy, fetched with a collection that has reference fields, brotli)",
+    "path": "dist/assets/TermFilter-*.js",
+    "limit": "0.95 kB"
+  },
+  {
     "name": "Admin home screen (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Home-*.js",
     "limit": "1 kB"

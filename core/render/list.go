@@ -87,7 +87,7 @@ func (b *Builder) home(ctx context.Context, built *Built, mode Mode) error {
 			continue
 		}
 		built.Tags.Add("collection:" + c.Handle)
-		items, err := b.items(ctx, c.Handle, pattern, content.DefaultLocale, 0, homeItems, mode)
+		items, err := b.items(ctx, c.Handle, pattern, content.DefaultLocale, 0, homeItems, latest, mode)
 		if err != nil {
 			return err
 		}
@@ -143,7 +143,7 @@ func (b *Builder) index(ctx context.Context, built *Built, c content.Collection,
 	}
 	built.Tags.Add("collection:" + c.Handle)
 	// One more than a page tells whether there is a next one.
-	items, err := b.items(ctx, c.Handle, pattern, locale, (number-1)*indexItems, indexItems+1, mode)
+	items, err := b.items(ctx, c.Handle, pattern, locale, (number-1)*indexItems, indexItems+1, indexOrder(c), mode)
 	if err != nil {
 		return false, err
 	}
@@ -170,11 +170,23 @@ func (b *Builder) index(ctx context.Context, built *Built, c content.Collection,
 	return true, nil
 }
 
-// items reads the entries of a list, most recently published first.
-func (b *Builder) items(ctx context.Context, collection string, pattern Pattern, locale string, offset, limit int, mode Mode) ([]ListItem, error) {
+// latest orders a list by the last change, newest first.
+const latest = "-updated_at"
+
+// indexOrder is how a collection's index is ordered: the order its editors gave for a collection sorted
+// by hand or as a tree (the default of its sort mode, ADR 0078), the newest change first otherwise.
+func indexOrder(c content.Collection) string {
+	if c.Sort == content.SortManual || c.Sort == content.SortAsTree {
+		return ""
+	}
+	return latest
+}
+
+// items reads the entries of a list in the order given (the collection's own when empty).
+func (b *Builder) items(ctx context.Context, collection string, pattern Pattern, locale string, offset, limit int, sort string, mode Mode) ([]ListItem, error) {
 	filter, _ := json.Marshal(map[string]any{"locale": map[string]string{"eq": locale}}) // always encodes
 	page, err := b.Content.Entries(ctx, collection, content.QueryParams{
-		Filter: string(filter), Sort: "-updated_at", PageSize: limit, Offset: offset, Published: mode == Public,
+		Filter: string(filter), Sort: sort, PageSize: limit, Offset: offset, Published: mode == Public,
 	})
 	if err != nil {
 		return nil, err

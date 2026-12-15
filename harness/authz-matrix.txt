@@ -37,6 +37,7 @@ POST   /api/v1/collections/{collection}/entries/{id}/submit                     
 POST   /api/v1/collections/{collection}/entries/{id}/unarchive                          401 409 404 409 409 409
 POST   /api/v1/collections/{collection}/entries/{id}/unpublish                          401 403 403 409 409 409
 PUT    /api/v1/collections/{collection}/model                                           401 403 403 403 403 422
+POST   /api/v1/collections/{collection}/reorder                                         401 403 403 422 422 422
 PUT    /api/v1/collections/{collection}/schema                                          401 403 403 403 403 422
 POST   /api/v1/collections/{collection}/schema/revert                                   401 403 403 403 403 200
 GET    /api/v1/collections/{collection}/schema/revisions                                401 403 403 403 403 200

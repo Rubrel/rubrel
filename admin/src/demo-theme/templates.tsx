@@ -50,22 +50,6 @@ function Page({ view, children }: { view: View; children: React.ReactNode }) {
   );
 }
 
-export function Entry({ view }: { view: View }) {
-  const title = view.entry?.fields.title;
-  return (
-    <Page view={view}>
-      <main>
-        <article className="rubrel-content">
-          {typeof title === "string" && title !== "" && <h1>{title}</h1>}
-          {documents(view.entry?.fields).map((doc, i) => (
-            <Blocks key={i} doc={doc} />
-          ))}
-        </article>
-      </main>
-    </Page>
-  );
-}
-
 function List({ view }: { view: View }) {
   const items = view.list?.items ?? [];
   if (items.length === 0) return <p>Nothing is published here yet.</p>;
@@ -78,6 +62,29 @@ function List({ view }: { view: View }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// The page of a term (F-CONT-06) is an entry page that also lists what is tagged with it.
+export function Entry({ view }: { view: View }) {
+  const title = view.entry?.fields.title;
+  return (
+    <Page view={view}>
+      <main>
+        <article className="rubrel-content">
+          {typeof title === "string" && title !== "" && <h1>{title}</h1>}
+          {documents(view.entry?.fields).map((doc, i) => (
+            <Blocks key={i} doc={doc} />
+          ))}
+        </article>
+        {view.list && (
+          <section className="rubrel-content" aria-label="Entries">
+            <h2>Entries</h2>
+            <List view={view} />
+          </section>
+        )}
+      </main>
+    </Page>
   );
 }
 

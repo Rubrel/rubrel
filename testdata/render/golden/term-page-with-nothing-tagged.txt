@@ -1,0 +1,21 @@
+status: 200
+title: A title
+---
+<main>
+  <article class="rubrel-content">
+    <h1>
+      "A title"
+    </h1>
+    <p>
+      "Body."
+    </p>
+  </article>
+  <section aria-label="Entries" class="rubrel-content">
+    <h2>
+      "Entries"
+    </h2>
+    <p>
+      "Nothing is published here yet."
+    </p>
+  </section>
+</main>

@@ -55,7 +55,10 @@ export default function Collections({ canCreate }: { canCreate: boolean }) {
                     <span className="admin-path">{c.handle}</span>
                   </th>
                   <td className="admin-data">{c.url_pattern}</td>
-                  <td>{sortName(c.sort)}</td>
+                  <td>
+                    {sortName(c.sort)}
+                    {c.classification && <span className="admin-path">{l("collections.terms")}</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>

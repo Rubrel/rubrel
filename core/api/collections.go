@@ -62,27 +62,29 @@ func NewHandlers(service *content.Service, authz capability.Authorizer, options 
 
 // Collection is a collection as the API returns it.
 type Collection struct {
-	Handle        string          `json:"handle" doc:"Unique slug of the collection."`
-	Name          string          `json:"name"`
-	URLPattern    string          `json:"url_pattern,omitempty" doc:"Where entries are published, such as /blog/{slug}."`
-	Icon          string          `json:"icon,omitempty"`
-	Sort          string          `json:"sort" doc:"date, manual or tree."`
-	Kind          string          `json:"kind,omitempty" doc:"global or menu; absent for a collection of entries."`
-	SchemaVersion int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
-	Schema        json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
-	Model         *model.Model    `json:"model,omitempty" doc:"The fields of the current schema, field sets included, without those hidden from you (single collection only)."`
-	Definition    *model.Model    `json:"definition,omitempty" doc:"The model as written, to edit it; for whoever manages the schema (single collection only)."`
-	ReadOnly      []string        `json:"read_only_fields,omitempty" doc:"Fields you may read but not write (single collection only)."`
-	CanPublish    bool            `json:"can_publish,omitempty" doc:"You may publish its entries, your own at least (single collection only)."`
-	CanCreate     bool            `json:"can_create,omitempty" doc:"You may create entries in it (single collection only)."`
-	CanDelete     bool            `json:"can_delete,omitempty" doc:"You may delete its entries, your own at least (single collection only)."`
-	CreatedAt     time.Time       `json:"created_at"`
-	UpdatedAt     time.Time       `json:"updated_at"`
+	Handle         string          `json:"handle" doc:"Unique slug of the collection."`
+	Name           string          `json:"name"`
+	URLPattern     string          `json:"url_pattern,omitempty" doc:"Where entries are published, such as /blog/{slug}."`
+	Icon           string          `json:"icon,omitempty"`
+	Sort           string          `json:"sort" doc:"date, manual or tree."`
+	Kind           string          `json:"kind,omitempty" doc:"global or menu; absent for a collection of entries."`
+	Classification bool            `json:"classification,omitempty" doc:"A collection of terms others point to (F-CONT-06)."`
+	SchemaVersion  int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
+	Schema         json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
+	Model          *model.Model    `json:"model,omitempty" doc:"The fields of the current schema, field sets included, without those hidden from you (single collection only)."`
+	Definition     *model.Model    `json:"definition,omitempty" doc:"The model as written, to edit it; for whoever manages the schema (single collection only)."`
+	ReadOnly       []string        `json:"read_only_fields,omitempty" doc:"Fields you may read but not write (single collection only)."`
+	CanPublish     bool            `json:"can_publish,omitempty" doc:"You may publish its entries, your own at least (single collection only)."`
+	CanCreate      bool            `json:"can_create,omitempty" doc:"You may create entries in it (single collection only)."`
+	CanDelete      bool            `json:"can_delete,omitempty" doc:"You may delete its entries, your own at least (single collection only)."`
+	CanReorder     bool            `json:"can_reorder,omitempty" doc:"Its sort mode is manual or tree and you may update every entry, so you may place them (single collection only)."`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
 }
 
 func collectionOf(c content.Collection) Collection {
 	return Collection{
-		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort), Kind: string(c.Kind),
+		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort), Kind: string(c.Kind), Classification: c.Classification,
 		SchemaVersion: c.SchemaVersion, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 }
@@ -172,6 +174,7 @@ func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*Co
 		return h.authz.Authorize(ctx, entriesPermission(handle, action)) == nil
 	}
 	out.Body.CanPublish, out.Body.CanCreate, out.Body.CanDelete = may(capability.Publish), may(capability.Create), may(capability.Delete)
+	out.Body.CanReorder = h.content.CanReorder(ctx, c)
 	return out, nil
 }
 

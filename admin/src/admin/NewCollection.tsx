@@ -138,7 +138,13 @@ export default function NewCollection() {
               {...control}
               className="admin-input"
               value={form.kind}
-              onChange={(event) => form.set("kind")(event.target.value)}
+              onChange={(event) => {
+                form.set("kind")(event.target.value);
+                // Terms are placed by hand, a tree of them as a tree, unless a sort was chosen.
+                if (form.sort === "date" && event.target.value !== "content") {
+                  form.set("sort")(event.target.value === "tree" ? "tree" : "manual");
+                }
+              }}
             >
               {Object.entries(KINDS).map(([value, label]) => (
                 <option key={value} value={value}>

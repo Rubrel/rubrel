@@ -138,6 +138,12 @@ export const gaps: Gap[] = [
     why: "axe-crash",
   },
   {
+    file: "admin-terms.spec.ts",
+    title: "terms are ordered with buttons and with keys, and each move is announced",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
     file: "block-actions.spec.ts",
     title: "the options menu duplicates a block with the mouse, with a new id",
     engines: ["firefox"],

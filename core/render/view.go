@@ -124,6 +124,9 @@ func (b *Builder) entryByPath(ctx context.Context, built *Built, collections []c
 		found, err := b.entryPage(ctx, built, c.Handle, pattern, params, r.Mode)
 		if err != nil || found {
 			built.Sort = c.Sort
+			if found && c.Classification {
+				err = b.termList(ctx, built, c, r.Mode)
+			}
 			return found, err
 		}
 	}
