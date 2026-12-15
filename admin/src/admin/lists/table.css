@@ -1,0 +1,187 @@
+/* Lists, on the design tokens: no frame around a table, a rule under each row, a header that stays at the
+   top of a long list, and a row that opens whole. Shared by the lists, the dashboard and the screens of
+   accounts, roles and the log. */
+
+.admin-table-scroll {
+  inline-size: 100%;
+  overflow-x: auto;
+}
+
+@media (min-width: 48rem) {
+  /* A sticky header sticks to the window, which a scrolling box would prevent. */
+  .admin-table-scroll {
+    overflow: visible;
+  }
+}
+
+.admin-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: var(--rule-width) solid var(--border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.admin-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block: var(--space-2);
+  background: var(--background);
+  border-block-end-color: var(--input);
+  color: var(--muted-foreground);
+  font-size: var(--text-overline);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-table tbody tr {
+  position: relative;
+}
+
+.admin-table tbody tr:hover {
+  background: var(--card);
+}
+
+.admin-table tbody th {
+  font-weight: 600;
+}
+
+.admin-table a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The link of a row covers the row. */
+.admin-table tbody th a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* What a row offers stays quiet until it is wanted, above the link that covers the row. */
+.admin-table .admin-button {
+  position: relative;
+}
+
+.admin-table .admin-button:not(:hover) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.admin-cell-end {
+  inline-size: 1%;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* A quiet second line, in the face of the interface: an address, a collection, a state. */
+.admin-path {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+.admin-popover {
+  position: fixed;
+  inset: auto;
+  margin: var(--space-1) 0;
+  padding: var(--space-1);
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+  color: var(--popover-foreground);
+  background: var(--popover);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+}
+
+.admin-popover .admin-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--destructive);
+}
+
+.admin-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.admin-find > input {
+  flex: 1 1 14rem;
+  max-inline-size: 22rem;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.admin-tabs .admin-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.admin-tabs .admin-button[aria-pressed="true"] {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.admin-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-6);
+  inline-size: 100%;
+}
+
+.admin-columns > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  padding: var(--space-3) 0;
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.admin-list a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-list .admin-status {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+/* On a narrow screen the date makes way: the title and the status matter more. */
+@media (max-width: 30rem) {
+  .admin-entries :is(th, td):nth-child(3) {
+    display: none;
+  }
+}

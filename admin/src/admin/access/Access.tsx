@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import type { Session } from "../api";
 import { m as common } from "../messages";
 import "./access.css";
+import "../lists/table.css";
 
 // The screens of accounts, roles and the log (F-USR-01, F-USR-03): each a chunk of its own.
 const Users = lazy(() => import("./UsersScreen"));

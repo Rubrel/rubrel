@@ -110,6 +110,29 @@ in the entry; field settings behind each field's name; the history behind a disc
 primary action. The role editor's field rules stay visible: collapsing them would hide the selects the
 tests and screen-reader users reach by label, so a later change should split them onto their own screen.
 
+### Lists, headers, navigation and the landing screen
+
+- **Page head.** Every list and the home screen share one head: the title, then one muted line (count, what the
+  page is), then the screen's one primary action on the right.
+- **Rows.** The row's title is the link and the whole row opens it. The address is a quiet `/slug` line in the
+  face of the interface, not a code face; a date within a week is relative ("2 hours ago") with the full time
+  in its tooltip; a status is a dot and a word. Secondary actions (Delete) sit behind a "more" button, a native
+  popover, and a destructive one still goes through the existing confirmation dialog, which also says where the
+  entry is used. A status line (`role="status"`) tells what was deleted; there is no Undo because the API
+  has no restore call for it.
+- **Header of a long list.** Sticky, no outer frame. A search field and the status tabs (All, Published,
+  Drafts) appear once a list passes seven entries; they narrow the pages already loaded, because the API
+  filters by field value only (they will ask the server when it can).
+- **New entry.** One primary button opens a native `<dialog>` asking for the title; the address is derived and
+  editable under "Advanced", which opens by itself if the derived address is empty.
+- **Navigation.** Links are grouped (Content, Site, Access, Account) under small muted overlines, which a phone
+  hides. The sidebar shows the person's initial next to the name. A menu for the account was not built: the
+  profile is one link and Sign out one button, and a menu would hide both behind a Radix-sized dependency.
+  Navigation icons were skipped: the shell script has no budget left for them.
+- **Home.** `#/home`, and the address with no route, shows the latest entries across the first six
+  collections, those in review, and the quick links. It is a lazy chunk with its words; an address that leads
+  nowhere (or that the session may not open) still shows the collections.
+
 ## Consequences
 
 - Budgets are the constraint: the stylesheet of the shell has 1.6 kB, so the contract is kept small and

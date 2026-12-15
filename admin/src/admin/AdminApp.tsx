@@ -1,7 +1,5 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { ApiError, onSessionEnd, request, setCsrf, type Session } from "./api";
-import { Collections } from "./Collections";
-import { Entries } from "./Entries";
 import { m } from "./messages";
 import { go, href, mayLeave, useRoute, type Route } from "./router";
 import { SignInForm } from "./SignIn";
@@ -10,6 +8,9 @@ import "./admin.css";
 
 // Spec: F-CONT-01, F-EDIT-01, ADR-0046: the admin served at /admin/. The entry editor, with the block
 // editor, is a chunk of its own.
+const Collections = lazy(() => import("./lists/Collections"));
+const Entries = lazy(() => import("./lists/Entries"));
+const Home = lazy(() => import("./lists/Home"));
 const EntryEditor = lazy(() => import("./EntryEditor"));
 const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
@@ -101,15 +102,15 @@ function ExpiredDialog(props: { onSignedIn: (session: Session) => void; onDiscar
 const sections = (may: Session["permissions"]) =>
   (
     [
-      [href.collections, "nav.collections", true],
+      [href.collections, "nav.collections", true, "nav.content"],
       // Site administrators keep them (ADR 0055); whoever else may read them still can, by address.
-      [href.menus, "nav.menus", may.manage_settings],
-      [href.globals, "nav.globals", may.manage_settings],
-      [href.media, "nav.media", may.read_media],
-      [href.seo, "nav.seo", may.manage_settings],
-      [href.access("users"), "nav.users", may.read_users],
-      [href.access("audit"), "nav.audit", may.read_audit],
-      [href.access("profile"), "nav.profile", true],
+      [href.menus, "nav.menus", may.manage_settings, "nav.content"],
+      [href.globals, "nav.globals", may.manage_settings, "nav.content"],
+      [href.media, "nav.media", may.read_media, "nav.content"],
+      [href.seo, "nav.seo", may.manage_settings, "nav.site"],
+      [href.access("users"), "nav.users", may.read_users, "nav.access"],
+      [href.access("audit"), "nav.audit", may.read_audit, "nav.access"],
+      [href.access("profile"), "nav.profile", true, "nav.account"],
     ] as const
   ).filter(([, , shown]) => shown);
 
@@ -138,22 +139,29 @@ function Shell(props: ShellProps) {
         {m("nav.skip")}
       </button>
       <header className="admin-sidebar">
-        <span className="admin-brand">rubrel</span>
+        <a href={href.home} className="admin-brand">
+          rubrel
+        </a>
         {props.tools}
         <nav aria-label={m("nav.label")}>
-          {sections(props.session.permissions).map(([to, label]) => (
-            <a
-              key={to}
-              href={to}
-              className="admin-nav-link"
-              // The section the address belongs to: it starts with the section's.
-              aria-current={(location.hash || href.collections).startsWith(to) && "page"}
-            >
-              {m(label)}
-            </a>
+          {sections(props.session.permissions).map(([to, label, , group], i, all) => (
+            <Fragment key={to}>
+              {group !== all[i - 1]?.[3] && <span className="admin-nav-group">{group && m(group)}</span>}
+              <a
+                href={to}
+                className="admin-nav-link"
+                // The section the address belongs to: it starts with the section's.
+                aria-current={location.hash.startsWith(to) && "page"}
+              >
+                {m(label)}
+              </a>
+            </Fragment>
           ))}
         </nav>
         <div className="admin-user">
+          <span className="admin-avatar" aria-hidden="true">
+            {props.session.user.name.slice(0, 1)}
+          </span>
           <span>{props.session.user.name}</span>
           <button type="button" className="admin-button" onClick={props.onSignOut}>
             {m("session.signOut")}
@@ -167,35 +175,35 @@ function Shell(props: ShellProps) {
   );
 }
 
-function Screen({ route, session }: { route: Route; session: Session }) {
-  const may = session.permissions;
+// The screens a permission opens; without it, the address leads nowhere and the list of collections shows.
+function guarded(route: Route, may: Session["permissions"]) {
   const manage = may.manage_schema;
+  if (route.screen === "newCollection" && manage) return titled(m("collections.new"), <NewCollection />);
+  if (route.screen === "seo" && may.manage_settings) return titled(m("nav.seo"), <SeoScreen />);
+  if (route.screen === "media" && may.read_media) {
+    return later(<MediaScreen id={route.id} canDelete={may.delete_media} />);
+  }
+  if (route.screen === "fieldSets" && manage) return later(<FieldSets />);
+  if (route.screen === "fields" && manage) {
+    return later(<FieldEditor key={route.collection} collection={route.collection} />);
+  }
+}
+
+function Screen({ route, session }: { route: Route; session: Session }) {
+  const manage = session.permissions.manage_schema;
   switch (route.screen) {
-    case "newCollection":
-      if (manage) return titled(m("collections.new"), <NewCollection />);
-      break;
     case "site": {
       const screen = <SiteScreen kind={route.kind} handle={route.handle} canModel={manage} />;
       return route.handle ? later(screen) : titled(m(`nav.${route.kind}s`), screen);
     }
     case "entries":
-      return <Entries collection={route.collection} canModel={manage} />;
-    case "seo":
-      if (may.manage_settings) return titled(m("nav.seo"), <SeoScreen />);
-      break;
+      return later(<Entries collection={route.collection} canModel={manage} />);
+    case "home":
+      return later(<Home session={session} />);
     case "access":
       return later(<Access page={route.page} id={route.id} session={session} />);
-    case "media":
-      if (may.read_media) return later(<MediaScreen id={route.id} canDelete={may.delete_media} />);
-      break;
-    case "fieldSets":
-      if (manage) return later(<FieldSets />);
-      break;
-    case "fields":
-      if (manage) return later(<FieldEditor key={route.collection} collection={route.collection} />);
-      break;
   }
-  return <Collections canCreate={manage} />;
+  return guarded(route, session.permissions) ?? later(<Collections canCreate={manage} />);
 }
 
 // Moves the focus to the new screen's title; the first screen keeps the browser's own start.
@@ -205,7 +213,16 @@ function useScreenFocus(route: Route) {
   useEffect(() => {
     if (first.current === key) return;
     first.current = "";
-    document.querySelector<HTMLElement>("[data-screen-title]")?.focus();
+    // A lazy screen draws its title once its code is here.
+    const focus = () => {
+      const title = document.querySelector<HTMLElement>("[data-screen-title]");
+      title?.focus();
+      return !!title;
+    };
+    if (focus()) return;
+    const watch = new MutationObserver(() => focus() && watch.disconnect());
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
   }, [key]);
 }
 

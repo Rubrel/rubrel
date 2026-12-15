@@ -23,9 +23,32 @@
 
 .admin-brand {
   padding-inline: var(--space-3);
+  color: inherit;
   font-size: var(--text-heading);
   font-weight: 700;
   letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.admin-nav-group {
+  display: block;
+  padding: var(--space-4) var(--space-3) var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-overline);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 .admin-nav-link {
@@ -53,15 +76,17 @@
 
 .admin-user {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   margin-block-start: auto;
   padding: var(--space-3) var(--space-3) 0;
   border-block-start: var(--rule-width) solid var(--sidebar-border);
   font-size: var(--text-label);
   overflow-wrap: anywhere;
+}
+
+.admin-user .admin-button {
+  margin-inline-start: auto;
 }
 
 .admin-main {
@@ -111,6 +136,15 @@
   inline-size: 100%;
 }
 
+.admin-hint {
+  margin: var(--space-1) 0 0;
+  color: var(--muted-foreground);
+}
+
+.admin-hint:empty {
+  display: none;
+}
+
 .admin-main h2,
 .admin-dialog h2 {
   margin: 0;
@@ -141,7 +175,8 @@
 }
 
 /* Forms: one column, a field above its help. A form with a heading of its own is a card. */
-.admin-form {
+.admin-form,
+.admin-dialog form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -289,63 +324,6 @@
   color: var(--muted-foreground);
 }
 
-/* Lists: one surface, rows divided by rules, the name first and its address under it. */
-.admin-table-scroll {
-  inline-size: 100%;
-  overflow-x: auto;
-  background: var(--card);
-  border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-.admin-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  text-align: start;
-}
-
-.admin-table th,
-.admin-table td {
-  padding: var(--space-3) var(--space-4);
-  border-block-end: var(--rule-width) solid var(--border);
-  text-align: start;
-  vertical-align: middle;
-}
-
-.admin-table tbody tr:last-child > * {
-  border-block-end: 0;
-}
-
-.admin-table tbody tr:hover {
-  background: var(--background);
-}
-
-.admin-table thead th {
-  padding-block: var(--space-2);
-  background: var(--background);
-  color: var(--muted-foreground);
-  font-size: var(--text-overline);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* What a row offers stays quiet until it is wanted. */
-.admin-table .admin-button:not(:hover) {
-  border-color: transparent;
-  background: transparent;
-}
-
-.admin-table tbody th {
-  font-weight: 600;
-}
-
-.admin-table a {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
-
 .admin-data {
   color: var(--muted-foreground);
   font-family: var(--font-mono);
@@ -353,47 +331,9 @@
   font-weight: 400;
 }
 
-span.admin-data {
-  display: block;
-}
-
-/* A status: a dot and its word, never the colour alone. */
-.admin-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-caption);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.admin-status::before {
-  content: "";
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
-  background: var(--rule-strong);
-}
-
-.admin-status[data-status="published"]::before {
-  background: var(--success);
-}
-
-.admin-status[data-status="in_review"]::before {
-  background: var(--warning);
-}
-
-.admin-status[data-status="scheduled"]::before {
-  background: var(--info);
-}
-
-.admin-status[data-status="published"] {
-  color: var(--success);
-}
-
 /* Dialogs: the only surface with a shadow besides menus (design system). */
 .admin-dialog {
+  margin: auto;
   max-inline-size: min(26rem, calc(100vw - 2 * var(--space-4)));
   padding: var(--space-6);
   border: var(--rule-width) solid var(--border);
@@ -463,8 +403,14 @@ span.admin-data {
   }
 }
 
+@media (max-width: 48rem) {
+  .admin-nav-group {
+    display: none;
+  }
+}
+
 @media (max-width: 30rem) {
-  .admin-user > span {
+  .admin-user > span:last-of-type {
     display: none;
   }
 }
