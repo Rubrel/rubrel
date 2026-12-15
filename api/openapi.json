@@ -41,6 +41,16 @@
             },
             "type": "object"
           },
+          "duplicates": {
+            "description": "IDs of other files of the library with exactly the same bytes, at most 10. The upload is never refused for it: choosing between them is an editor's call.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "expires_on": {
             "format": "date",
             "type": "string"
@@ -834,6 +844,16 @@
         "additionalProperties": false,
         "properties": {
           "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "included": {
+            "description": "With include: the entries the relation paths lead to, each once. The entries hold the IDs; this is where to read them.",
             "items": {
               "$ref": "#/components/schemas/Entry"
             },
@@ -1871,6 +1891,16 @@
             "name": "expiring",
             "schema": {
               "description": "Only files whose rights end within 30 days or have ended.",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only files that another file of the library duplicates (same bytes).",
+            "explode": false,
+            "in": "query",
+            "name": "duplicates",
+            "schema": {
+              "description": "Only files that another file of the library duplicates (same bytes).",
               "type": "boolean"
             }
           },
@@ -3193,22 +3223,22 @@
             }
           },
           {
-            "description": "Comma-separated sortable fields (created_at, updated_at, slug), - first for descending. At most 3. Default: -created_at.",
+            "description": "Comma-separated sortable fields, - first for descending. At most 3. They are created_at, updated_at, slug, the fields the collection's model marks as indexed (single values), _position (the order editors gave) and _tree (the depth-first order of a tree, alone). Default: the collection's sort mode: -created_at, _position or _tree.",
             "explode": false,
             "in": "query",
             "name": "sort",
             "schema": {
-              "description": "Comma-separated sortable fields (created_at, updated_at, slug), - first for descending. At most 3. Default: -created_at.",
+              "description": "Comma-separated sortable fields, - first for descending. At most 3. They are created_at, updated_at, slug, the fields the collection's model marks as indexed (single values), _position (the order editors gave) and _tree (the depth-first order of a tree, alone). Default: the collection's sort mode: -created_at, _position or _tree.",
               "type": "string"
             }
           },
           {
-            "description": "Comma-separated relation paths, at most 3 levels deep.",
+            "description": "Comma-separated relation paths: reference fields of the collection, each followed by a field of the entries it points to, at most 3 levels deep (author.company). The entries they lead to come once each in included, filtered by the caller's permissions.",
             "explode": false,
             "in": "query",
             "name": "include",
             "schema": {
-              "description": "Comma-separated relation paths, at most 3 levels deep.",
+              "description": "Comma-separated relation paths: reference fields of the collection, each followed by a field of the entries it points to, at most 3 levels deep (author.company). The entries they lead to come once each in included, filtered by the caller's permissions.",
               "type": "string"
             }
           },

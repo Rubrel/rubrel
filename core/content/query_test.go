@@ -140,7 +140,7 @@ func TestPagesCarryASignedCursor(t *testing.T) {
 		t.Fatalf("last page = %+v, %v; want 1 entry and no cursor", last, err)
 	}
 	other := NewService(nil, WithCursorKey([]byte("another key")))
-	if _, err := other.cursors.decode(first.Next, defaultSort); err == nil {
+	if _, err := other.cursors.decode(first.Next, defaultSorts[SortByDate]); err == nil {
 		t.Fatal("a cursor signed with another key was accepted")
 	}
 	tampered := "e30" + first.Next[strings.Index(first.Next, "."):]
@@ -229,18 +229,18 @@ func FuzzParseQuery(f *testing.F) {
 	fields := newSchemaFields(json.RawMessage(querySchema))
 	signer := newCursorSigner([]byte("key"))
 	f.Fuzz(func(t *testing.T, filter, sort, projection, include string) {
-		_, _, _ = parseQuery("books", fields, QueryParams{Filter: filter, Sort: sort, Fields: projection, Include: include}, signer)
+		_, _, _ = parseQuery("books", SortByDate, fields, nil, QueryParams{Filter: filter, Sort: sort, Fields: projection, Include: include}, signer)
 	})
 }
 
 func FuzzDecodeCursor(f *testing.F) {
 	signer := newCursorSigner([]byte("key"))
-	valid := signer.encode(defaultSort, Entry{ID: "1", Slug: "a"})
+	valid := signer.encode(defaultSorts[SortByDate], Entry{ID: "1", Slug: "a"})
 	for _, seed := range []string{valid, "", ".", "e30.", valid + "x"} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, raw string) {
-		if c, err := signer.decode(raw, defaultSort); err == nil && raw != valid && c.ID == "" {
+		if c, err := signer.decode(raw, defaultSorts[SortByDate]); err == nil && raw != valid && c.ID == "" {
 			t.Fatalf("decode(%q) accepted a cursor without an ID", raw)
 		}
 	})

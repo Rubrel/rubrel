@@ -42,6 +42,12 @@ type Service struct {
 	// trees serializes the writes that move an entry under another one.
 	trees sync.Mutex
 
+	// syncIndexes builds the indexes of indexed fields after a schema change (WithIndexSync); indexing
+	// serializes the builds of this instance and building counts the running ones.
+	syncIndexes bool
+	indexing    sync.Mutex
+	building    sync.WaitGroup
+
 	mu      sync.RWMutex
 	schemas map[schemaKey]compiledSchema // revisions are immutable, so compiled schemas never go stale
 }
@@ -128,7 +134,7 @@ func (s *Service) CreateCollection(ctx context.Context, c Collection, schema jso
 	}
 	grants := defaultGrants(ctx, c)
 	created, err := s.repo.CreateCollection(ctx, c, schema, grants, collectionEvent(ctx, "collection.create", c.Handle, grants))
-	return created, s.changed(err, Change{Collection: c.Handle})
+	return created, s.schemaChanged(ctx, s.changed(err, Change{Collection: c.Handle}))
 }
 
 func checkCollection(c Collection) error {
@@ -329,7 +335,9 @@ func newCompiled(raw json.RawMessage) (compiledSchema, error) {
 	if err != nil {
 		return compiledSchema{}, err
 	}
-	return compiledSchema{validator: validator, fields: newSchemaFields(raw), model: model.Expanded(raw)}, nil
+	fields, expanded := newSchemaFields(raw), model.Expanded(raw)
+	fields.indexed = indexedKeys(expanded, fields)
+	return compiledSchema{validator: validator, fields: fields, model: expanded}, nil
 }
 
 func compile(schema json.RawMessage) (*validation.Schema, error) {
@@ -385,6 +393,8 @@ type Page struct {
 	Next string
 	// Resolve is what the page was asked to compute beyond the stored data.
 	Resolve Resolve
+	// Included are the entries the include parameter asked for, each once, as the caller may read them.
+	Included []Entry
 }
 
 // Entries lists the entries of a collection matching the ADR 0011 query parameters. A malformed query
@@ -400,13 +410,22 @@ func (s *Service) PublishedEntries(ctx context.Context, collection string, p Que
 }
 
 func (s *Service) entries(ctx context.Context, collection string, p QueryParams, published bool) (Page, error) {
-	fields, err := s.currentFields(ctx, collection)
+	c, err := s.repo.Collection(ctx, collection)
 	if err != nil {
 		return Page{}, err
 	}
+	compiled, err := s.schema(ctx, c.Handle, c.SchemaVersion)
+	if err != nil {
+		return Page{}, err
+	}
+	fields := compiled.fields
 	rules := rulesOf(ctx, collection)
 	fields = fields.without(rules.hidden())
-	q, projection, err := parseQuery(collection, fields, p, s.cursors)
+	relations, relationsFailed := s.relationsReader(ctx)
+	q, projection, err := parseQuery(collection, c.Sort, fields, relations, p, s.cursors)
+	if failed := relationsFailed(); failed != nil {
+		return Page{}, failed
+	}
 	if err != nil {
 		return Page{}, err
 	}
@@ -422,6 +441,12 @@ func (s *Service) entries(ctx context.Context, collection string, p QueryParams,
 	if len(entries) > size {
 		entries = entries[:size]
 		page.Next = s.cursors.encode(q.Sort, entries[size-1])
+	}
+	if len(q.Include) > 0 {
+		// From the entries as stored, before the sparse fieldset takes the references out.
+		if page.Included, err = s.included(ctx, q.Include, entries, published); err != nil {
+			return Page{}, err
+		}
 	}
 	for _, e := range entries {
 		page.Entries = append(page.Entries, projection.Project(rules.entry(e)))

@@ -204,3 +204,25 @@ func TestLibraryFailuresSayNothing(t *testing.T) {
 		t.Fatalf("problem = %s", encoded)
 	}
 }
+
+// F-MED-05: a file the same bytes as another says so, and the list can be narrowed to such files.
+func TestTheLibraryShowsDuplicates(t *testing.T) {
+	f := newMediaFixture(t, api.AllowAll{})
+	img := picture(t)
+	first := f.ingest("sea.png", img)
+	f.ingest("other.pdf", []byte("%PDF-1.7\n"))
+	copied := f.ingest("sea again.png", img)
+	only := f.send(http.MethodGet, "/assets?duplicates=true", "", http.StatusOK)["assets"].([]any)
+	if len(only) != 2 || only[0].(map[string]any)["id"] != copied.ID {
+		t.Fatalf("duplicates only = %v, want the two copies", only)
+	}
+	if got := only[0].(map[string]any)["duplicates"].([]any); len(got) != 1 || got[0] != first.ID {
+		t.Fatalf("duplicates of the copy = %v, want %s", got, first.ID)
+	}
+	if n := len(f.send(http.MethodGet, "/assets", "", http.StatusOK)["assets"].([]any)); n != 3 {
+		t.Fatalf("the list = %d files, want all three", n)
+	}
+	if f.send(http.MethodGet, "/assets/"+first.ID, "", http.StatusOK)["duplicates"] == nil {
+		t.Fatal("the original does not know its copy")
+	}
+}

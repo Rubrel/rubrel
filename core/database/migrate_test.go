@@ -119,3 +119,51 @@ func TestMigrateReportsDatabaseFailures(t *testing.T) {
 		t.Error("MigrateDown() on a closed pool = nil, want an error")
 	}
 }
+
+// Migration 0014 (ADR 0078) on a database that already holds content: nothing is rewritten, entries get
+// the "no position yet" value, the indexes the application built are removed by the down script, and
+// the history before it is untouched.
+func TestContentModelGapsMigrationOnAPopulatedDatabase(t *testing.T) {
+	db := databasetest.Open(t)
+	ctx := t.Context()
+	before := fstest.MapFS{}
+	all, err := loadMigrations(migrationFiles)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range all {
+		if m.name < "0014" {
+			before["migrations/"+m.name+".up.sql"] = &fstest.MapFile{Data: []byte(m.up)}
+			before["migrations/"+m.name+".down.sql"] = &fstest.MapFile{Data: []byte(m.down)}
+		}
+	}
+	if err := migrateUp(ctx, db, before); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		`INSERT INTO schema_definitions (kind, handle, name, current_version) VALUES ('collection', 'c', 'C', 1)`,
+		`INSERT INTO schema_revisions (definition_id, version, schema) SELECT id, 1, '{}' FROM schema_definitions`,
+		`INSERT INTO entries (collection_id, schema_version, slug, locale, data)
+			SELECT id, 1, 's' || g, 'en', jsonb_build_object('n', g) FROM schema_definitions, generate_series(1, 5000) g`,
+	} {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+	if err := Migrate(ctx, db); err != nil {
+		t.Fatalf("Migrate() on a populated database = %v", err)
+	}
+	const unplaced = `SELECT count(*) FROM entries WHERE sort_position = 2147483647`
+	if n := count(t, db, unplaced); n != 5000 {
+		t.Fatalf("%d entries unplaced after the migration, want all 5000", n)
+	}
+	if _, err := db.Exec(ctx, `CREATE INDEX entries_ixd_1_abc ON entries (collection_id, (data #> '{n}'::text[]))`); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateDown(ctx, db); err != nil {
+		t.Fatalf("MigrateDown() with an application index = %v", err)
+	}
+	if n := count(t, db, countApplied); n != 0 {
+		t.Fatalf("%d migrations left recorded", n)
+	}
+}

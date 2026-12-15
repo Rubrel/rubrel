@@ -314,3 +314,23 @@ func TestNewHandlerChecksItsConfig(t *testing.T) {
 		}
 	}
 }
+
+// F-MED-05: an upload of bytes already in the library succeeds and tells where the other copy is.
+func TestUploadReportsDuplicates(t *testing.T) {
+	f := newFixture(t, nil, media.DefaultLimits())
+	content := pngImage(t, 8, 8)
+	var ids []string
+	var headers []string
+	for range 2 {
+		path := f.create(t, "alice", len(content), metadata(map[string]string{"filename": "a.png", "filetype": "image/png"}))
+		w := f.patch("alice", path, 0, content)
+		if w.Code != http.StatusNoContent {
+			t.Fatalf("PATCH = %d %s", w.Code, w.Body)
+		}
+		ids = append(ids, w.Header().Get(AssetHeader))
+		headers = append(headers, w.Header().Get(DuplicateHeader))
+	}
+	if headers[0] != "" || headers[1] != ids[0] {
+		t.Fatalf("%s = %q then %q, want none then %s", DuplicateHeader, headers[0], headers[1], ids[0])
+	}
+}

@@ -193,7 +193,7 @@ func (s *Service) changeSchema(ctx context.Context, collection string, basedOn i
 	if err != nil || dryRun {
 		return SchemaRevision{}, *impact, err
 	}
-	return revisions[0], *impact, s.changed(nil, Change{Collection: collection, Listing: impact.Entries > 0})
+	return revisions[0], *impact, s.schemaChanged(ctx, s.changed(nil, Change{Collection: collection, Listing: impact.Entries > 0}))
 }
 
 // apply stores the changes unless a review refused one, or nothing at all for a dry run.

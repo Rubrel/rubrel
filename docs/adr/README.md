@@ -100,5 +100,6 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
+| Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

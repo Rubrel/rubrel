@@ -23,6 +23,8 @@ export type Asset = {
   thumbnail_url?: string;
   preview_url?: string;
   url?: string;
+  // Other files with exactly the same bytes (at most 10).
+  duplicates?: string[];
 };
 
 export type Usage = {
@@ -33,17 +35,24 @@ export type Usage = {
   published: boolean;
 };
 
-export type AssetQuery = { q?: string; kind?: "image" | "file" | ""; expiring?: boolean; after?: string };
+export type AssetQuery = {
+  q?: string;
+  kind?: "image" | "file" | "";
+  expiring?: boolean;
+  duplicates?: boolean;
+  after?: string;
+};
 
 export type AssetPage = { assets: Asset[]; page: { next?: string } };
 
 const assetPath = (id: string) => `/assets/${encodeURIComponent(id)}`;
 
-export function listAssets({ q, kind, expiring, after }: AssetQuery): Promise<AssetPage> {
+export function listAssets({ q, kind, expiring, duplicates, after }: AssetQuery): Promise<AssetPage> {
   const query = new URLSearchParams({
     ...(q ? { q } : {}),
     ...(kind ? { kind } : {}),
     ...(expiring ? { expiring: "true" } : {}),
+    ...(duplicates ? { duplicates: "true" } : {}),
     ...(after ? { "page[after]": after } : {}),
   });
   return request<AssetPage>("GET", `/assets?${query}`);

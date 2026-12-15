@@ -594,3 +594,44 @@ func TestPublicReadsAndClock(t *testing.T) {
 		t.Fatalf("WithClock: %v", err)
 	}
 }
+
+// F-MED-05: the same bytes uploaded twice are both kept, and each says where the other is: at upload,
+// when read, and in the list, which can be narrowed to such files.
+func TestDuplicatesAreReportedNotRefused(t *testing.T) {
+	f := newFixture(t, DefaultLimits())
+	ctx := t.Context()
+	img := pngImage(t, 4, 4)
+	first, err := f.svc.Ingest(ctx, upload("photo.png", img))
+	if err != nil || len(first.Duplicates) != 0 {
+		t.Fatalf("first Ingest() = %+v, %v; want no duplicate", first, err)
+	}
+	other, err := f.svc.Ingest(ctx, upload("other.png", pngImage(t, 5, 5)))
+	if err != nil || len(other.Duplicates) != 0 {
+		t.Fatalf("Ingest(another file) = %+v, %v", other, err)
+	}
+	again, err := f.svc.Ingest(ctx, upload("photo copy.png", img))
+	if err != nil || !slices.Equal(again.Duplicates, []string{first.ID}) {
+		t.Fatalf("second Ingest() = %+v, %v; want a duplicate of %s", again, err, first.ID)
+	}
+	if got, _ := f.svc.Asset(ctx, first.ID); !slices.Equal(got.Duplicates, []string{again.ID}) {
+		t.Fatalf("Asset(first).Duplicates = %v, want %s", got.Duplicates, again.ID)
+	}
+	page, err := f.svc.Assets(ctx, Query{DuplicatesOnly: true})
+	if err != nil || len(page.Assets) != 2 || page.Assets[0].ID != again.ID || page.Assets[1].ID != first.ID {
+		t.Fatalf("Assets(DuplicatesOnly) = %+v, %v; want the two copies", page.Assets, err)
+	}
+	if all, _ := f.svc.Assets(ctx, Query{}); len(all.Assets) != 3 {
+		t.Fatalf("Assets() = %d, want all three kept", len(all.Assets))
+	}
+	described, err := f.svc.Describe(ctx, first.ID, Description{Credit: new("Ada")})
+	if err != nil || len(described.Duplicates) != 1 {
+		t.Fatalf("Describe() lost the duplicates: %+v, %v", described, err)
+	}
+	// Deleting one copy ends the duplication.
+	if err := f.svc.Delete(ctx, again.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.svc.Asset(ctx, first.ID); len(got.Duplicates) != 0 {
+		t.Fatalf("Duplicates after deleting the copy = %v", got.Duplicates)
+	}
+}

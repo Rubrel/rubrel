@@ -37,10 +37,12 @@ func (m *MemoryRepository) Create(_ context.Context, a Asset, e audit.Event) (As
 	a.ID = "asset-" + strconv.Itoa(m.nextID)
 	a.CreatedAt = time.Now().UTC()
 	a.UpdatedAt = a.CreatedAt
+	duplicates := m.withDuplicates(a).Duplicates
 	m.assets[a.ID] = clone(a)
 	m.order = append(m.order, a.ID)
 	e.Target += a.ID
 	m.Events = append(m.Events, e)
+	a.Duplicates = duplicates
 	return clone(a), nil
 }
 
@@ -51,7 +53,7 @@ func (m *MemoryRepository) Asset(_ context.Context, id string) (Asset, error) {
 	if !ok {
 		return Asset{}, ErrNotFound
 	}
-	return clone(a), nil
+	return clone(m.withDuplicates(a)), nil
 }
 
 func (m *MemoryRepository) Assets(_ context.Context, q Query) (Page, error) {
@@ -67,7 +69,7 @@ func (m *MemoryRepository) Assets(_ context.Context, q Query) (Page, error) {
 	}
 	var page Page
 	for i := start - 1; i >= 0; i-- {
-		a := m.assets[m.order[i]]
+		a := m.withDuplicates(m.assets[m.order[i]])
 		if !matches(a, q) {
 			continue
 		}
@@ -87,10 +89,23 @@ func matches(a Asset, q Query) bool {
 		return false
 	case q.Kind != "" && (q.Kind == KindImage) != a.IsImage():
 		return false
+	case q.DuplicatesOnly && len(a.Duplicates) == 0:
+		return false
 	case q.ExpiringBefore != nil:
 		return a.ExpiresOn != nil && a.ExpiresOn.Before(*q.ExpiringBefore)
 	}
 	return true
+}
+
+// withDuplicates sets the IDs of the other assets that hold the same bytes, oldest first.
+func (m *MemoryRepository) withDuplicates(a Asset) Asset {
+	a.Duplicates = nil
+	for _, id := range m.order {
+		if other := m.assets[id]; id != a.ID && other.SHA256 == a.SHA256 && len(a.Duplicates) < MaxDuplicates {
+			a.Duplicates = append(a.Duplicates, id)
+		}
+	}
+	return a
 }
 
 func (m *MemoryRepository) Update(_ context.Context, a Asset, e audit.Event) (Asset, error) {
@@ -106,7 +121,7 @@ func (m *MemoryRepository) Update(_ context.Context, a Asset, e audit.Event) (As
 	stored.UpdatedAt = time.Now().UTC()
 	m.assets[a.ID] = stored
 	m.Events = append(m.Events, e)
-	return clone(stored), nil
+	return clone(m.withDuplicates(stored)), nil
 }
 
 func (m *MemoryRepository) Delete(_ context.Context, id string, e audit.Event) error {

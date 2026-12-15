@@ -27,7 +27,9 @@ var _ media.Repository = (*Repository)(nil)
 func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
 const columns = `id::text, library, filename, mime_type, size, sha256, storage_key, width, height, focal_x, focal_y,
-	crops, alt, credit, license, expires_on, data, provenance, uploaded_by, created_at, updated_at`
+	crops, alt, credit, license, expires_on, data, provenance, uploaded_by, created_at, updated_at,
+	ARRAY(SELECT other.id::text FROM assets other WHERE other.sha256 = assets.sha256 AND other.id <> assets.id
+		ORDER BY other.created_at, other.id LIMIT 10)`
 
 // idPattern keeps anything that is not a UUID away from the database: it names no asset.
 var idPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -36,7 +38,7 @@ func scan(row pgx.CollectableRow) (media.Asset, error) {
 	var a media.Asset
 	err := row.Scan(&a.ID, &a.Library, &a.Filename, &a.MIMEType, &a.Size, &a.SHA256, &a.StorageKey, &a.Width, &a.Height,
 		&a.FocalPoint.X, &a.FocalPoint.Y, &a.Crops, &a.Alt, &a.Credit, &a.License, &a.ExpiresOn, &a.Data, &a.Provenance,
-		&a.UploadedBy, &a.CreatedAt, &a.UpdatedAt)
+		&a.UploadedBy, &a.CreatedAt, &a.UpdatedAt, &a.Duplicates)
 	return a, err
 }
 
@@ -100,13 +102,14 @@ func (r *Repository) Asset(ctx context.Context, id string) (media.Asset, error) 
 // escapeLike makes a search term match itself in a LIKE pattern.
 var escapeLike = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// listAssets takes: the search pattern, the kind, the expiry bound, the cursor's time and ID, and the
-// number of rows.
+// listAssets takes: the search pattern, the kind, the expiry bound, the cursor's time and ID, the number
+// of rows and whether only files with a duplicate are wanted. The sha256 index serves the duplicates.
 const listAssets = `SELECT ` + columns + ` FROM assets
 	WHERE (filename ILIKE $1 OR alt ILIKE $1 OR credit ILIKE $1)
 		AND ($2 = '' OR ($2 = 'image') = (width > 0 AND height > 0))
 		AND ($3::date IS NULL OR expires_on < $3::date)
 		AND ($4::timestamptz IS NULL OR (created_at, id) < ($4, NULLIF($5, '')::uuid))
+		AND (NOT $7 OR EXISTS (SELECT 1 FROM assets other WHERE other.sha256 = assets.sha256 AND other.id <> assets.id))
 	ORDER BY created_at DESC, id DESC LIMIT $6`
 
 // Assets implements media.Repository.
@@ -121,7 +124,7 @@ func (r *Repository) Assets(ctx context.Context, q media.Query) (media.Page, err
 		after, afterID = &created, id
 	}
 	pattern := "%" + escapeLike.Replace(q.Search) + "%"
-	rows, err := r.db.Query(ctx, listAssets, pattern, q.Kind, q.ExpiringBefore, after, afterID, q.Limit+1)
+	rows, err := r.db.Query(ctx, listAssets, pattern, q.Kind, q.ExpiringBefore, after, afterID, q.Limit+1, q.DuplicatesOnly)
 	if err != nil {
 		return media.Page{}, err
 	}

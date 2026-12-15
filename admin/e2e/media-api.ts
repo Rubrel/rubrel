@@ -19,6 +19,8 @@ export type FakeAsset = {
   thumbnail_url?: string;
   preview_url?: string;
   url: string;
+  // Other files with the same bytes: the fake server says so of a file whose name holds "copy".
+  duplicates?: string[];
   // Entries that use it, and whether deleting must be forced.
   usages?: { collection: string; entry_id: string; slug: string; title: string; published: boolean }[];
 };
@@ -65,6 +67,7 @@ function upload(assets: FakeAsset[], route: Route) {
     return route.fulfill({ status: 415, body: "ERR_UNSUPPORTED_TYPE: this file type is not accepted\n" });
   }
   const asset = uploaded(`a${assets.length + 1}`, name);
+  if (name.includes("copy")) asset.duplicates = ["a1"];
   assets.unshift(asset);
   return route.fulfill({
     status: 204,
@@ -94,7 +97,11 @@ function change(assets: FakeAsset[], route: Route, asset: FakeAsset, [action, na
 
 function list(assets: FakeAsset[], route: Route) {
   const query = new URL(route.request().url()).searchParams;
-  const found = assets.filter((asset) => asset.filename.includes(query.get("q") ?? ""));
+  const found = assets.filter(
+    (asset) =>
+      asset.filename.includes(query.get("q") ?? "") &&
+      (query.get("duplicates") !== "true" || asset.duplicates?.length),
+  );
   return json(route, { assets: found, page: {} });
 }
 
