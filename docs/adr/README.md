@@ -66,6 +66,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0059 | [Adopt Laravel Go at its stable release](0059-adopt-laravel-go-at-its-stable-release.md) | Proposed |
 | 0060 | [Admin design language: one coherent finish on the existing tokens](0060-admin-design-language.md) | Proposed |
 | 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
+| 0075 | [Harness gates: contract, browsers and looks, nightly](0075-harness-gates-contract-browsers-nightly.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

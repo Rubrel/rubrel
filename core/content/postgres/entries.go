@@ -133,7 +133,7 @@ func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason st
 			FROM schema_definitions d
 			WHERE e.id = $1 AND e.deleted_at IS NULL AND d.id = e.collection_id AND d.current_version = $2
 				AND ($6 = '' OR e.status = $6) AND ($7 = 0 OR e.revision = $7)`,
-			e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data, expect.Status, expect.Revision)
+			e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data, expect.Status, clampInt4(expect.Revision))
 		if err != nil {
 			return err
 		}

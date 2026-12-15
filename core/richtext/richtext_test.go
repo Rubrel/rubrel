@@ -128,3 +128,16 @@ func FuzzSafeURL(f *testing.F) {
 		}
 	})
 }
+
+// BenchmarkRead is compared with the base branch by `make bench-check`.
+func BenchmarkRead(b *testing.B) {
+	var values []any
+	for _, c := range load(b).Cases {
+		values = append(values, c.Value)
+	}
+	for b.Loop() {
+		for _, v := range values {
+			richtext.Read(v)
+		}
+	}
+}

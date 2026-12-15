@@ -276,3 +276,29 @@ func TestResolveStylesIsPartOfTheGrammar(t *testing.T) {
 		t.Errorf("an unknown resolution is an invalid query: %v", err)
 	}
 }
+
+// Micro-benchmarks of the request path, compared with the base branch by `make bench-check`
+// (docs/specs/Harness.md: a regression of more than 10% is rejected).
+func BenchmarkParseQuery(b *testing.B) {
+	fields := newSchemaFields(json.RawMessage(querySchema))
+	signer := newCursorSigner([]byte("key"))
+	params := QueryParams{
+		Filter: `{"or": [{"pages": {"gt": 1}}, {"not": {"draft": true}}], "title": "x"}`,
+		Sort:   "-slug,created_at", Fields: "title,slug",
+	}
+	for b.Loop() {
+		if _, _, err := parseQuery("books", fields, params, signer); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkDecodeCursor(b *testing.B) {
+	signer := newCursorSigner([]byte("key"))
+	cursor := signer.encode(defaultSort, Entry{ID: "1", Slug: "a"})
+	for b.Loop() {
+		if _, err := signer.decode(cursor, defaultSort); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

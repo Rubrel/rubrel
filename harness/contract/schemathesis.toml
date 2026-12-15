@@ -1,0 +1,51 @@
+# API contract gate (protected zone). Docs: docs/specs/Harness.md, row "API contract".
+# Threshold: no response outside the schema and no 5xx, on every operation of api/openapi.json.
+#
+# Checks that are not listed here are left out on purpose, never silently:
+#   - positive_data_acceptance (ST202, "schema-valid request rejected"): the server validates more
+#     strictly than the document says (non-empty handles, integer-valued revisions, ...). That is a
+#     looser schema, not a response outside it. Recorded as known in harness/contract/KNOWN.md.
+#   - unsupported_method (ST204, "wrong response to undeclared method"): see KNOWN.md.
+#   - ignored_auth, use_after_free, ensure_resource_availability: they need a stateful model of the
+#     API that its OpenAPI document does not carry.
+
+color = false
+workers = 1
+seed = 20261215
+continue-on-failure = true
+
+[generation]
+# Few examples with a fixed seed on pull requests: the same requests every run, no flaky gate. The nightly
+# workflow raises the count and draws a new seed (see .github/workflows/nightly.yml).
+max-examples = 25
+database = "none"
+
+[checks]
+enabled = false
+not_a_server_error.enabled = true
+status_code_conformance.enabled = true
+content_type_conformance.enabled = true
+response_headers_conformance.enabled = true
+response_schema_conformance.enabled = true
+missing_required_header.enabled = true
+
+# What tools/api-contract.sh seeds before the run, so that the operations on a collection, an entry and
+# a redirect reach their real code instead of a 404.
+[parameters]
+collection = "seedposts"
+asset = "missing"
+
+[[operations]]
+include-path = "/api/v1/collections/{collection}/entries/{id}"
+[operations.parameters]
+id = "${CONTRACT_ENTRY_ID}"
+
+[[operations]]
+include-path-regex = "^/api/v1/collections/\\{collection\\}/entries/\\{id\\}/.+"
+[operations.parameters]
+id = "${CONTRACT_ENTRY_ID}"
+
+[[operations]]
+include-path = "/api/v1/redirects/{id}"
+[operations.parameters]
+id = "manual-1"

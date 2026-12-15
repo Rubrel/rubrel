@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -159,9 +160,17 @@ const (
 
 // SchemaRevision implements content.Repository.
 func (r *Repository) SchemaRevision(ctx context.Context, collection string, version int) (content.SchemaRevision, error) {
+	version = clampInt4(version)
 	rows, _ := r.db.Query(ctx, selectRevision, collection, version)
 	rev, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[content.SchemaRevision])
 	return rev, translate(err)
+}
+
+// clampInt4 brings a number from the API into the range of the int4 columns that revision and version
+// numbers are stored in. A number outside it names nothing that exists, and the clamped one is no more
+// likely to: it never reaches the driver as a value it cannot encode (a 500 in the API contract gate).
+func clampInt4(n int) int {
+	return min(max(n, math.MinInt32), math.MaxInt32)
 }
 
 // SchemaRevisions implements content.Repository.

@@ -3,6 +3,7 @@ package postgres
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -16,9 +17,7 @@ func TestRepositoryStoresRevisionsAndPublishedCopies(t *testing.T) {
 	db := testDB(t)
 	repo := NewRepository(db)
 	ctx := t.Context()
-	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "a", Name: "A"}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"}); err != nil {
-		t.Fatal(err)
-	}
+	createCollectionA(t, repo)
 	e := newEntry(t, repo, "a", "one")
 	now := time.Now().UTC().Truncate(time.Second)
 	online := func(revision int, at *time.Time) (content.Entry, error) {
@@ -84,5 +83,35 @@ func storeAutosaveAndDue(t *testing.T, repo *Repository, id string, now time.Tim
 	}
 	if got, err := online(0, nil); err != nil || got.Live() {
 		t.Fatalf("taken offline = %+v, %v", got.Publication, err)
+	}
+}
+
+// A revision or version number beyond the int4 columns is a stale write or a missing revision, never a
+// driver error that surfaces as a 500 (API contract gate, harness/contract).
+func TestRevisionNumbersBeyondTheColumnsAreNeitherFoundNorServerErrors(t *testing.T) {
+	db := testDB(t)
+	repo := NewRepository(db)
+	ctx := t.Context()
+	createCollectionA(t, repo)
+	e := newEntry(t, repo, "a", "one")
+	for _, n := range []int{math.MaxInt64, math.MaxInt32 + 1, math.MinInt64} {
+		_, err := repo.Revision(ctx, e.ID, n)
+		wantErr(t, "revision out of range", err, content.ErrNotFound)
+		_, err = repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{Revision: n}, ev())
+		wantErr(t, "update expecting a revision out of range", err, content.ErrConflict)
+		_, err = repo.SaveAutosave(ctx, e.ID, content.Revision{SchemaVersion: 1, Slug: "one", Locale: "en", Data: emptySchema, BasedOn: n, Author: ev().Actor}, ev())
+		wantErr(t, "autosave based on a revision out of range", err, content.ErrInvalid)
+		if page, err := repo.Revisions(ctx, e.ID, n, 10); err != nil || (n > 0 && len(page) != 1) || (n < 0 && len(page) != 0) {
+			t.Fatalf("Revisions(before %d) = %d revisions, %v; want all of them before a huge number and none before a negative one", n, len(page), err)
+		}
+	}
+}
+
+// createCollectionA makes the collection "a" of these tests.
+func createCollectionA(t *testing.T, repo *Repository) {
+	t.Helper()
+	event := audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"}
+	if _, err := repo.CreateCollection(t.Context(), content.Collection{Handle: "a", Name: "A"}, emptySchema, nil, event); err != nil {
+		t.Fatal(err)
 	}
 }
