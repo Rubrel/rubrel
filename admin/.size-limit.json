@@ -285,6 +285,11 @@
     "limit": "1.6 kB"
   },
   {
+    "name": "Inserter: most used blocks and dragging onto the page (lazy, fetched with the inserter, brotli)",
+    "path": "dist/assets/most-used-*.js",
+    "limit": "0.65 kB"
+  },
+  {
     "name": "Inserter search list: tiles, rows and cards with their keyboard (lazy, brotli)",
     "path": "dist/assets/SearchList-*.js",
     "limit": "1.4 kB"

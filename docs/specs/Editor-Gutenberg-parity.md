@@ -80,7 +80,9 @@ Notes on inline formatting (lot B):
 | Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`; `/` at a block start only (K1) |
 | Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
 | Pattern previews in the inserter                          | Done    | The theme's components and styles, in the browser (ADR 0041) |
-| Drag from the inserter                                    | Later   |                                                         |
+| Drag from the inserter                                    | Done    | Blocks and patterns, the mouse only: ProseMirror's own drop with its cursor (K8, G44); the keyboard and touch choose an entry |
+| "Most used" blocks first in the inserter                  | Done    | Counted in this browser, listed when nothing is searched (K8, G42) |
+| Inserter preview card with a rendered schema example       | Later   | Icon, name and description are shown (K8); a rendered `examples` entry waits for a block example convention |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
 | Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; move, group, remove (C2); menu, duplicate, copy, cut, drag (K3) |
