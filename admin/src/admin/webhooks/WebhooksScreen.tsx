@@ -202,7 +202,9 @@ export default function WebhooksScreen() {
                     <th scope="col">{m("webhooks.name")}</th>
                     <th scope="col">{m("webhooks.events")}</th>
                     <th scope="col">{m("webhooks.status")}</th>
-                    <td />
+                    <th scope="col">
+                      <span className="admin-hidden">{m("webhooks.actions")}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -210,7 +212,7 @@ export default function WebhooksScreen() {
                     <tr key={w.id}>
                       <th scope="row">
                         {w.name}
-                        <span className="admin-data">{w.url}</span>
+                        <div className="admin-data">{w.url}</div>
                       </th>
                       <td>
                         <span className="admin-data">{w.events.join(", ")}</span>

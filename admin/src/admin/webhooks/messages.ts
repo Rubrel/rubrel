@@ -10,6 +10,7 @@ export const en = {
   "webhooks.new": "New webhook",
   "webhooks.edit": "Edit webhook",
   "webhooks.change": "Edit",
+  "webhooks.actions": "Actions",
   "webhooks.name": "Name",
   "webhooks.url": "Receiver URL",
   "webhooks.url.help":
