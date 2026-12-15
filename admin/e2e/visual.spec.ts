@@ -24,6 +24,8 @@ for (const screen of screens) {
     for (const theme of ["light", "dark"] as const) {
       test(`${screen.name}, ${device}, ${theme}`, async ({ page }) => {
         await page.setViewportSize(size);
+        // Relative dates ("3 hours ago") depend on the wall clock: fix it, three hours after the fixtures.
+        await page.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
         await fakeApi(page, { signedIn: screen.signedIn, entries: [entryOf("Hello")] });
         await page.goto(`/admin/${screen.hash}`);
         await expect(page.getByText(screen.ready).first()).toBeVisible();
