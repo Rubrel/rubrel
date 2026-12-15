@@ -10,6 +10,7 @@ This kit gathers everything decided so far to start the repository of the first 
 | `AGENTS.md` | Working rules for code agents (and humans) | At the root of the future repository, as is |
 | `docs/DECISIONS.md` | The decisions made, with their rationale | Starting point for the repository's ADRs |
 | `docs/GETTING-STARTED.md` | Recommended start order, from POC to alpha | Roadmap for the first weeks |
+| `docs/LARAVEL-GO.md` | Laravel Go mapped to Rubrel's concerns, boundaries, migration plan and open questions (ADR 0059) | Read before the framework's stable release |
 | `docs/specs/` | Location of the specifications (project dossier to export here) | See "Reference documents" |
 | `design/design-system/` | Rubrel brand guidelines: brand book (`README.md`), `tokens.json`, fonts, logos, reference components | Visual source of truth |
 | `design/mockups/` | 6 admin screens (including Agents) as standalone HTML + PNG screenshots | Integration reference |
