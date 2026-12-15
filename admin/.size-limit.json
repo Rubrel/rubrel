@@ -195,6 +195,11 @@
     "limit": "150 kB"
   },
   {
+    "name": "Editor payload: block editor chunk and the shared ProseMirror and Tiptap chunk, together (lazy, brotli)",
+    "path": ["dist/assets/BlockEditor-*.js", "dist/assets/floating-*.js"],
+    "limit": "150 kB"
+  },
+  {
     "name": "Demo editor setup: block registry, theme blocks and patterns (lazy, brotli)",
     "path": "dist/assets/DemoEditor-*.js",
     "limit": "2 kB"
