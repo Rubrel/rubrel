@@ -35,6 +35,11 @@
     "limit": "2.5 kB"
   },
   {
+    "name": "Admin entry screen stylesheet: title, details, save state (lazy, fetched when an entry opens, brotli)",
+    "path": "dist/assets/EntryEditor-*.css",
+    "limit": "550 B"
+  },
+  {
     "name": "Admin entry fields of an open entry (lazy, fetched with an entry that has some, brotli)",
     "path": "dist/assets/EntryFields-*.js",
     "limit": "0.3 kB"
