@@ -1,0 +1,385 @@
+# Roadmap status
+
+State of `feat/wave-three-integration` (commit `35cf512`, 15 December 2026) against `docs/specs/`. Every status was
+checked in the code or the tests, not in PR descriptions. A comment, an ADR or a spec table that says "done" was not
+taken as evidence; where a spec or doc is wrong today, the row says so.
+
+- **Done**: the requirement works end to end and has a test. Limits that matter are listed in the last column.
+- **Partial**: a real part exists; the last column says what is missing.
+- **Not started**: no code. A mention in an ADR or a comment is not code.
+- Evidence is a code path plus a test. `e2e/` is `admin/e2e/`. ADRs 0038 to 0056 are all still *Proposed*: the owner has
+  not accepted them, so everything below that rests on them rests on proposed decisions.
+
+## Summary
+
+| Area | Done | Partial | Not started |
+| --- | --- | --- | --- |
+| Content (F-CONT, 9) | 5 | 4 | 0 |
+| Editing (F-EDIT, 6) | 3 | 2 | 1 |
+| Media (F-MED, 6) | 1 | 4 | 1 |
+| Search (F-RECH, 3) | 0 | 1 | 2 |
+| AI (F-IA, 9) | 0 | 5 | 4 |
+| Agents (F-AGENT, 6) | 0 | 1 | 5 |
+| Help (F-AIDE, 3) | 0 | 1 | 2 |
+| Users (F-USR, 3) | 2 | 1 | 0 |
+| I18N, SEO (F-I18N 1, F-SEO 3) | 2 | 1 | 1 |
+| Extensions, import (F-EXT 3, F-IMP 2) | 0 | 0 | 5 |
+
+The core of the **MVP content path is built**: model, entries, workflow, revisions, block editor, media, SEO and agent
+reading, roles, passkeys, audit log, MCP drafts, menus and global content, palette. What the MVP scope table still lacks:
+**site search, webhooks, contextual help served by the server, 2FA, compiled extension modules, content-type
+templates and developer skills for project templates**. The harness is also incomplete (see "Harness"): the alpha
+criterion is "every gate green", and half the gates of `Harness.md` do not exist yet.
+
+Stale documents, to correct in a docs lane (they must not be used as status): `docs/GETTING-STARTED.md` (still says
+media, passkeys, the palette and the access screens are unmerged), the "Editor chrome" table of
+`Editor-Gutenberg-parity.md` (device preview, revisions, autosave, save and publish are marked *Later* but exist),
+`Rendering.md` ("no entry screen passes the editor its link minter": `EntryEditor.tsx` does, and
+`admin/e2e/device-preview.spec.ts` covers it), the comment above `checkInclude` in `core/content/query.go`.
+
+## Content model (F-CONT)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-CONT-01 | Partial | Collections with name, handle, URL pattern, icon, sort: `core/content/service.go`, `core/api/collections.go`, `admin/src/admin/NewCollection.tsx`, `e2e/modelling.spec.ts` | `manual` and `tree` sort modes are stored but only change the JSON-LD type (`core/render/head.go`); there is no manual ordering and no tree display order. Tree parentage works (`core/content/tree.go`) |
+| F-CONT-02 | Done | Blueprints: `core/model/model.go`, `core/content/schema_test.go`; the editor chooses one in `admin/src/admin/NewEntry.tsx` | |
+| F-CONT-03 | Done | Field sets, edits flow to every blueprint: `core/content/fieldsets.go`, `fieldsets_test.go`, `e2e/modelling.spec.ts` | |
+| F-CONT-04 | Done | All 16 types in `core/model/model.go`, one control each in `admin/src/admin/entry/FieldList.tsx`; schema derivation tested in `core/model/model_test.go` | Block-document fields reach the editor only through the rich/blocks field, tested by `e2e/editor.spec.ts` |
+| F-CONT-05 | Partial | Required, default, validation, help, conditional display (`Field.When`), per-role visibility through field rules (`core/content/fieldrules.go`) | **`Indexed` is a stored flag with no effect**: no index or generated column is created (migrations 0001 to 0009 have none), and sorting on a data field is always refused (`core/content/query.go`, `CodeNotSortable`). No localizable or shared setting |
+| F-CONT-06 | Partial | A classification is a collection with `Classification` set (flat, or a tree through `parent`): `core/content/grants.go`, default grants for terms; optional public page is the URL pattern | No `terms` table, no dedicated term screens or attach UI, no term page template. The model works but nothing in the admin presents it as taxonomy |
+| F-CONT-07 | Done | Global content and menus as collections of a `kind`: `core/content/single.go`, `core/api/menus.go`, `admin/src/admin/site/`, `e2e/admin-site.spec.ts`, ADR 0055 | Menus are only read through `GET /api/v1/menus/{menu}`; writes go through entries |
+| F-CONT-08 | Partial | References, polymorphic `To`, "used in", confirmation before deleting: `core/content/references.go`, `references_test.go`, `admin/src/admin/entry/UsedIn.tsx`, `TrashDialog.tsx` | `include` of related entries is still refused for every path (`checkInclude`): the query grammar of ADR 0011 is half there. References live in `data`, not in an `entry_relations` table, so reverse links are a JSONB containment scan |
+| F-CONT-09 | Done | Schema revisions, revert, refusal of lossy changes with an explicit migration: `core/content/migration.go`, `schema_test.go`, `e2e/modelling.spec.ts`; migrations reversible, `core/database/migrate_test.go` | Export and import of the schema as files (v1.0 scope) is not started |
+
+## Editing and publishing (F-EDIT)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-EDIT-01 | Partial | Fluid editor: `/` menu, drag and drop, quote, media (image, gallery, file), buttons, table, details, columns: `admin/src/editor/`, `e2e/slash-menu.spec.ts`, `core-blocks.spec.ts`, `media-blocks.spec.ts` | No callout block, no embed (provider allowlist and CSP decision pending), no video or audio block |
+| F-EDIT-02 | Partial | Page mode through theme blocks, patterns, section and columns, inspector, block styles: `themes/demo`, `core/styles`, `e2e/theme-blocks.spec.ts`, `styles-*.spec.ts`; ADRs 0040 to 0043 | **No content-type templates** (MVP scope, "Remains" in GETTING-STARTED), no section locking (block locking is *Later* in the parity matrix) |
+| F-EDIT-03 | Done | Five statuses, schedule and unschedule, publish and unpublish, archive, own and all scopes, conflict on a moved revision, alt text warning: `core/content/workflow.go`, `scheduler.go`, `core/publishing`, `e2e/admin-workflow.spec.ts`, ADR 0044 | The scheduler is a polling loop of one instance (see "Production wiring") |
+| F-EDIT-04 | Done | Autosave, revisions, side-by-side comparison, restore: `core/content/revisions.go`, `admin/src/admin/autosave.ts`, `Comparison.tsx`, `History.tsx`, `e2e/admin-workflow.spec.ts` | |
+| F-EDIT-05 | Not started | Only an ADR remark ("there is no lock", ADR 0046, line 96). A stale save is caught by the revision conflict, which is not soft locking | Presence or lock record, the warning in the editor |
+| F-EDIT-06 | Done | Device preview at one width per breakpoint, in a sandboxed iframe, token link: `core/preview`, `core/render/preview.go`, `admin/src/editor/PreviewPanel.tsx`, `e2e/device-preview.spec.ts`, ADR 0041 | The "side-by-side live preview" row of the v1.0 scope (preview next to the editor) is not built |
+
+Editor parity (`Editor-Gutenberg-parity.md`): the feature matrix is sound except the chrome table above. Batches K0,
+K1, K2, K3, K7, K10 (palette, without cmdk) and K11 are merged; **K4** (Esc and screen regions), **K5** (partly: tabs,
+sections and anchor done, block card and enum titles not), **K6** (toolbar order, level picker), **K8** (inserter tiles,
+"most used", drag from the inserter) and **K9** (top toolbar, spotlight, distraction free, Markdown and JSON views,
+preferences dialog) are not. Open *Later* rows: block locking, rename, notes, synced patterns, zoom out, `[[` links,
+bindings, welcome tour. The editor chunk sits at about 149.7 of 150 kB, so each needs a lazy chunk first.
+
+Block styles (`Block-styles.md`): milestones 1 to 11 are merged (supports, `styles.json`, responsive values, colour,
+typography, border, shadow, block styles, anchor and classes, custom values with `styles.manage`, copy and paste
+styles, Go resolver). Evidence: `core/styles` (fuzz tests included), `core/render/styles.go`, `e2e/styles-*.spec.ts`.
+Open: styling several selected blocks at once (decision 7, *later*).
+
+Rendering (`Rendering.md`): milestones 1 to 14 are merged: theme kit, canvas theme blocks, inline regions, pattern
+previews, `core/render`, Markdown in Go, React engine under a supervisor, degraded mode with stale pages, render
+budgets (`core/render/react/budget_test.go`), device preview, cross-rendering goldens
+(`core/render/golden/golden_test.go`), templ engine and demo theme in templ (`themes/demo/templ`). Headless is selected
+by manifest (`cmd/rubrel/site.go`). Open: the four "still open" questions of section 9 (templ blocks in the editor,
+theme packaging, the Inertia label, harness changes), all owner decisions.
+
+## Media (F-MED)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-MED-01 | Done | tusd resumable upload to 2 GB, sniffed types, decoding before acceptance, drag and drop: `core/media/tus`, `core/media/policy.go`, `admin/src/admin/media/upload.ts`, `e2e/media.spec.ts`, ADRs 0049, 0054 | Storage is `LocalStorage` only: no S3 or Cellar implementation (`core/media/storage.go` names it as the reference hosting) |
+| F-MED-02 | Partial | `assets.library` and `data` columns exist | One library (`DefaultLibrary`); no library list, no metadata blueprint, no validation of `data` |
+| F-MED-03 | Partial | Focal point, named crops, usage, signed imgproxy URLs with WebP/AVIF: `core/media/imgproxy`, `core/media/public`, `admin/src/admin/media/AssetDetail.tsx`, `e2e/media.spec.ts` | Variants are never verified against a running imgproxy in CI (tests use a fake); imgproxy is optional and unset by default |
+| F-MED-04 | Not started | `Asset.provenance` column only | Any AI analysis (needs the AI layer) |
+| F-MED-05 | Partial | Search on file name, alt and credit, kind and expiring filters: `core/media/media.go` `Query`, `MediaBrowser.tsx` | No natural-language search, no smart collections, no duplicate detection (`sha256` is stored and indexed but never compared) |
+| F-MED-06 | Partial | Credit, licence, expiry date, usage list, "expiring" filter: `AssetDetail.tsx`, `core/media/memory.go` | No alert (no job, no notification, no dashboard) |
+
+## Search and related entries (F-RECH)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per-permission, global keys, screen help: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `e2e/palette.spec.ts`, ADR 0056 | It runs no capability: the route that lists and runs `palette`-surface capabilities does not exist (`core/capability/export.go` has the export, nothing serves it). Content search is one request per collection, titles only. Built without cmdk (licence allowlist) |
+| F-RECH-02 | Not started | No `tsvector`, no pgvector, no search route or page (`grep` finds none outside ADR 0027) | All of it; it is an MVP row ("search on the site") |
+| F-RECH-03 | Not started | | All of it (needs search and embeddings; v1.0) |
+
+## AI (F-IA)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-IA-01 | Not started | | `TaskRunner`, profiles, provider keys |
+| F-IA-02 | Partial | MCP writes are drafts only, publish and delete are refused to tokens and agents: `core/entrycapability/write.go`, `core/publishing`, `core/mcpserver`, `cmd/rubrel/mcp_test.go`; revisions comparison tool | No suggestion record and no approve-a-diff flow (no AI producer exists yet) |
+| F-IA-03 | Partial | MCP at `/mcp`, stateless, token permissions, field rules, rate limits, audit: `core/mcpserver`, `docs/MCP.md`, `cmd/rubrel/mcp_test.go` | Entries and schema only: **no media tools, no classification tools**, no resources or prompts. OAuth-only clients cannot connect |
+| F-IA-04 | Partial | Every MCP call is audited (token, tool, entry, field names): `core/audit`, `docs/MCP.md`; revisions carry `author_kind` `agent` | No budget, no `ai_jobs`, no "AI-generated" mark per entry |
+| F-IA-05 | Not started | The MCP doc warns that enabling it exposes content to the client's provider | No provider configuration or consent exists to enforce |
+| F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | Only the API, MCP and Agents surfaces are served. The palette export is not served, WebMCP is declared but nothing reads it, no module can register capabilities |
+| F-IA-07 | Not started | | Site skills (storage, admin, MCP resources) |
+| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository | No `.agents/skills`, no project template, so nothing is "shipped with the project templates" |
+| F-IA-09 | Not started | Asset `provenance` column and `author_kind` only | Per-block marks, notice, C2PA handling, tests of the Harness gate |
+
+## Site agents (F-AGENT)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-AGENT-01 | Not started | | Agent templates, profile, budget |
+| F-AGENT-02 | Partial | Agent accounts hold agent roles only, never sign in, cannot publish or delete: `core/auth/accounts`, ADRs 0016, 0052, `e2e/admin-access.spec.ts` | The "agent" itself (skills, capability list, model profile) |
+| F-AGENT-03 to 06 | Not started | | Triggers, "To rework" queue, `agent_runs`, templates. Needs the AI layer and a job queue |
+
+## Contextual help (F-AIDE)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-AIDE-01 | Partial | Hints (`Field.Help`), panel per screen (`admin/src/admin/shell/Help.tsx`, `help.<screen>` keys), shortcut sheet, `e2e/palette.spec.ts`, ADR 0056 | Help keys are in the admin bundle, not served; no per-collection, per-field or per-action keys; no guided tour (driver.js absent) |
+| F-AIDE-02 | Not started | `help_entries` table and API do not exist | Server help API, module declarations, site overrides |
+| F-AIDE-03 | Not started | | Needs the AI layer and F-AIDE-02 |
+
+## Users and security (F-USR)
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-USR-01 | Done | Roles, permissions per collection, field and action, default grants, no escalation: `core/permission`, `core/content/grants.go`, `fieldrules.go`, `admin/src/admin/access/`, `e2e/admin-access.spec.ts`, ADRs 0013, 0052, 0053 | |
+| F-USR-02 | Partial | Passkeys, recovery codes, personal tokens, sign-in codes by invitation, re-authentication within 10 minutes: `core/auth/passkeys`, `core/auth/session.go`, `Reauth.tsx`, ADR 0052 | **No password and no TOTP** (the specs say "password + 2FA"; the build uses tokens and passkeys instead, an owner decision to confirm), **no OIDC SSO**. Rate limit and lockout are in memory (`core/auth/ratelimit.go`) |
+| F-USR-03 | Done | Append-only log of sign-ins, schema, publishing, MCP calls and refusals, viewer with filters: `core/audit`, `core/auth/postgres`, `AuditScreen.tsx`, `e2e/admin-access.spec.ts` | AI actions are logged only as far as MCP exists |
+
+## Multilingual, SEO, extensions, import
+
+| ID | Status | Evidence | Missing |
+| --- | --- | --- | --- |
+| F-I18N-01 | Partial | `entries.locale`, per-locale slugs, `{locale}` in URL patterns, locale filter in the API (no hreflang links): `core/render/list.go`, `core/api/entries.go` | No locales per site, no localizable or shared fields, no translation group, no admin switch, no translation draft. The admin is English only (`admin/src/i18n/en.ts`); French is a v1 option (ADR 0031) |
+| F-SEO-01 | Done | Title, description, canonical, noindex, Open Graph, JSON-LD, sitemap, robots, `llms.txt`, redirects with history: `core/seo`, `core/render/head.go`, `admin/src/admin/SeoScreen.tsx`, `SeoPanel.tsx`, `e2e/admin-seo.spec.ts`, `cmd/rubrel/seo_test.go`, ADR 0051 | |
+| F-SEO-02 | Done | `Accept: text/markdown` with `Vary`, rendered from the block tree, Content-Signal lines configurable: `core/render/accept.go`, `core/render/markdown`, `core/seo/public.go`, `cmd/rubrel/site_test.go` | |
+| F-SEO-03 | Not started | | Web Bot Auth verification, per-agent policy, statistics |
+| F-EXT-01 to 03 | Not started | The capability registry is the only extension-shaped code | Module registration, manifest, events, filters, interceptors, the catalog, capability acceptance. `core/` is not yet written as modules |
+| F-IMP-01, 02 | Not started | | WXR and REST import, report |
+
+## Technical specification (`Technical.md`)
+
+| Topic | Status | Evidence and gap |
+| --- | --- | --- |
+| Laravel Go foundation (ADR 0001) | Not started | `go.mod` has no Laravel Go and the admin has no Inertia; routing, sessions, cache and workflows are the standard library plus Huma. Owner decision: the project builds on Laravel Go (stable expected about January 2027); the present code is transitional |
+| Service layer for every surface, one query grammar, Problem Details | Done | `core/content`, `core/problem`, `core/api`, ADR 0011. Grammar gap: `include` |
+| REST, OpenAPI 3.1, `v1` | Done | `api/openapi.json` generated and checked by `make generate-check` |
+| Signed webhooks, TypeScript SDK, MCP client | Not started | MVP scope row "REST + OpenAPI, webhooks" is half met |
+| JSONB entries, revisions, audit, tokens, assets, redirects | Done | migrations 0001 to 0009 |
+| `entry_relations`, `terms`, `embeddings`, `ai_jobs`, `help_entries`, `extensions`, `agents`, `agent_runs` tables | Not started | None exists |
+| Full-page cache in Valkey | Partial | In-memory page cache with stale and hard TTL (`core/render/pagecache`); Valkey is named in the code as "later". ADR 0018 is not implemented |
+| Rate limiting per token and IP | Partial | In memory, one instance (`core/auth/ratelimit.go`, `core/mcpserver/limit.go`) |
+| Security headers, CSP with nonces, SSRF, Argon2id | Partial | Headers and nonces done (`core/server/server.go`, `core/render/site.go`); no outgoing-request guard exists (no outgoing request yet); no password hashing (no passwords) |
+| Files: sniffed, decoded, never executed, SVG | Partial | `core/media`, ADR 0054; SVG is refused outright (`core/media/policy.go`), not sanitised |
+| Observability (OpenTelemetry), `/health`, `/ready` | Partial | `/ready` with named checks (`core/server/server.go`); no OpenTelemetry, structured logs through `slog` only |
+| Single binary, immutable production, supply chain (SBOM, signing) | Partial | `make build` gives one binary of 29 MB (`docs/MEASUREMENTS.md`); no Dockerfile, no release workflow, no SBOM, no signing |
+| `SECURITY.md`, CLA, code of conduct | Not started | None in the repository |
+
+## Non-functional requirements
+
+Measured on 14 December (`docs/MEASUREMENTS.md`, one machine, loopback): cached page p95 under 0.3 ms, uncached 1 to
+21 ms, API 50 entries 24 to 29 ms at 10 clients, binary 29 MB, idle memory 26 MB. **Missed: idle memory after load,
+157 to 159 MB (232 MB with a full page cache)**; the proposed fix (a default memory limit or a smaller cache) is
+undecided. Not measured: Core Web Vitals, admin timings, 100,000 entries and 50,000 media items, several instances. The admin
+is tested in Chromium only (no Firefox, Safari, Edge). Not started: availability, backups and restore drill,
+GDPR export and deletion of personal data, RGAA audit, ASVS review, upgrade tests. The reference theme's accessibility is
+covered by axe on the admin screens (`e2e/a11y.spec.ts`), not on the public theme.
+
+## Harness (`Harness.md`) and milestones
+
+Present: gofmt, `go vet`, golangci-lint with gocognit and depguard, ESLint, Prettier, jscpd, dupl, race tests with the
+coverage ratchet (`harness/coverage.txt`, baseline 97.0), integration tests on pgvector (skipped locally without the
+URL, failing in CI), migrations up and down (`core/database/migrate_test.go`), native fuzz tests (`core/styles`,
+`core/richtext`, `core/content`, `core/render/markdown`, `core/validation`), render budgets, editor input latency, size
+budgets, axe, gitleaks, osv-scanner, Semgrep, govulncheck, licence checks, generated code checks, actionlint, PR spec
+reference.
+
+Missing: Schemathesis, oasdiff, benchstat regression gate, the generated authorization matrix (route and tool by role),
+Firefox and WebKit runs, visual regression, Lighthouse CI, k6 on 100,000 entries, ZAP, Trivy, SBOM and signing,
+Gremlins, all **Nightly** jobs (there is no scheduled workflow: the fuzz tests run as ordinary tests with their seeds
+only), AI evaluations, agent guardrail tests, the requirements traceability report, log-content tests, SLO monitoring.
+
+Milestones of the Vision (an embedded block, so read through its proxies): POC criterion of `GETTING-STARTED.md` step 2
+is met in the parts (collection, entry in the editor, API, MCP), without a recorded end-to-end review by the
+maintainer; **alpha** (MVP scope with the full harness) is not met, for the gaps above; beta (three pilot sites) and
+v1.0 readiness items (audit, RGAA, backup drill, upgrade, pilots, documentation, `SECURITY.md`, CLA, assignment) are
+open. `CODEOWNERS` still lists only the harness, migrations, dependencies and ADRs: the code of auth, permissions,
+uploads, publishing and MCP now exists and is **not** listed (owner action below).
+
+# Backlog
+
+Order is by the Vision scope table: unfinished MVP rows first, then v1.0, then Later. Sizes: **S** one PR under about
+400 lines, **M** two to four PRs, **L** five or more. "Review" marks a sensitive zone of `AGENTS.md` (permissions, auth,
+uploads, publishing, MCP, data migrations, AI providers, extension execution) that the owner must review; harness and
+ADR changes are protected zones too.
+
+## Shared hot spots (every lane must plan around them)
+
+- **Go coverage 97.0, no headroom.** The ratchet only goes up. Any new Go code ships with tests covering it at 97 percent
+  or better, or the lane lowers the total. Never edit `harness/coverage.txt` to fit.
+- **Admin size budgets, `admin/.size-limit.json`** (protected; every lane that adds admin code edits it, so rebase
+  often and add only your own lines): entry chunk 65 kB, `AdminApp` 6 kB (it already overflowed once, `29614ed`), editor
+  chunk 150 kB at about 149.7 (nothing may land in it, only in lazy chunks), `Palette` 2.5 kB, `Tools` 2 kB.
+- **Migrations**, numbered from 0010, assigned below so lanes do not collide. `**/migrations/` is in `CODEOWNERS`.
+  `CREATE INDEX CONCURRENTLY` cannot run inside the migration transaction: a lane that needs it says how it will run it.
+- **ADRs** from 0060, assigned below. New ADRs are *Proposed*; `docs/adr/README.md` (the index) is touched by all, so
+  add your row last.
+- Generated and wiring files several lanes touch: `api/openapi.json` (regenerate, do not hand-merge),
+  `core/server/server.go` `Handler`, `cmd/rubrel/run.go` and `site.go`, `admin/src/admin/AdminApp.tsx` and `router.ts`,
+  `admin/src/i18n/en.ts`, `admin/e2e/a11y.spec.ts` (screen list), `core/capability` registry.
+
+## Lane index
+
+| Lane | Priority | Size | Migration | ADR | Review | Depends on |
+| --- | --- | --- | --- | --- | --- | --- |
+| A Harness gates | MVP | L | none | 0060 | Yes (harness) | none |
+| B Site search | MVP | M | 0010 | 0061 | Yes (reads published copies) | none |
+| C Webhooks and outgoing guard | MVP | M | 0011 | 0062 | Yes (outgoing requests, permissions) | none |
+| D Help API and tours | MVP | M | 0012 | 0063 | No | none |
+| E Authentication: password, 2FA, OIDC | MVP | L | 0013 | 0064 | Yes (auth) | owner decision |
+| F Compiled modules and extension points | MVP | L | none | 0065 | Yes (extension execution) | none |
+| G Content-type templates and locks | MVP | M | none | 0066 | Yes if locks use permissions | none |
+| H Palette runs capabilities | MVP | S | none | amend 0056 | Yes (permissions) | none |
+| I Developer skills and project template | MVP | S | none | none | No | none |
+| J Content model gaps | MVP | M | 0014 | 0067 | Yes (migration) | none |
+| K Soft locking | MVP | S | none | none | No | production wiring for several instances |
+| L Editor parity K4 to K9 | MVP | L | none | none | No | none |
+| M Production wiring | MVP | L | none | 0068 | Yes (rate limit, storage) | none |
+| N Laravel Go adoption | MVP | L | none | amend 0001 | Yes | Laravel Go stable, lanes land first |
+| O AI layer | v1.0 | L | 0015 | 0069 | Yes (providers) | owner decisions |
+| P Media v1.0 | v1.0 | M | 0016 | none | Yes (uploads) | O for analysis |
+| Q Multilingual | v1.0 | L | 0017 | 0070 | No | O for translation |
+| R Skills, agents, AI Act | v1.0 | L | 0018 | 0071 | Yes | O |
+| S Web Bot Auth | v1.0 | M | 0019 | 0072 | Yes (auth) | none |
+| T WordPress import | v1.0 | L | 0020 | 0073 | Yes (outgoing, uploads) | C (outgoing guard) |
+| U Schema files, SDK, MCP Apps | v1.0 | M | none | 0074 | Yes (MCP) | none |
+| V Related entries | v1.0 | M | 0021 | none | No | B, O |
+| W Owner and docs actions | now | S | none | none | Owner | none |
+
+## MVP lanes
+
+**A. Harness gates (L, three PRs).** Files: `Makefile`, `.github/workflows/`, `harness/`, `tools/`; no product code.
+(1) Contract: Schemathesis on `api/openapi.json`, oasdiff against `main`, benchstat. (2) Browsers and looks: Firefox
+and WebKit in `admin/playwright.config.ts`, visual regression, axe on the public demo theme, Lighthouse CI. (3) Nightly
+workflow: native fuzzing for longer, k6 on 100,000 entries and the 50,000-media dataset, ZAP baseline, simulated
+failures, flaky-test rerun, then the generated authorization matrix (every route and MCP tool by every default role,
+from `core/capability` and the OpenAPI document) and the requirements traceability report. Trivy, SBOM and cosign wait
+for a Dockerfile (lane M). Review: yes, all of it is a protected zone. Does not touch the lanes' files except the
+authorization matrix, which reads them.
+
+**B. Site search, F-RECH-02, then the palette's content search (M).** Migration 0010: `search tsvector` on entries,
+GIN index, written from the published copy only (ADR 0044). New `core/search` behind a `SearchIndex` interface (ADR
+0027), `GET /api/v1/search`, a `/search` page in the rendering path (`core/render`), faceting on collections, typo
+tolerance with `pg_trgm`. Vectors and rank fusion are lane V and O. Touches `core/content` (index on publish and
+unpublish), `api/openapi.json`, `core/server`. Admin cost: switch `Palette.tsx` to the one search route (net negative).
+
+**C. Webhooks and the outgoing guard, MVP row "REST + webhooks" (M).** Migration 0011: `webhooks` and `webhook_deliveries`.
+`core/outbound`: the SSRF guard (host allowlist, internal addresses blocked, DNS rebinding check) as a reusable client,
+needed again by import, the MCP client and AI providers. HMAC signature, retries with growing delay, events on create,
+update, publish, unpublish, delete. New permission `webhooks.manage` (ADR 0013 grammar), a small admin screen (about
+1.5 kB lazy). Review: yes.
+
+**D. Contextual help, F-AIDE-01 and 02 (M).** Migration 0012: `help_entries`. `core/help` with keys per screen,
+collection, field, action; module declaration through the registry (lane F); site override screen. Move the
+`help.<screen>` strings out of the admin bundle into the served set. Guided tours: driver.js (ADR 0029) in a lazy chunk,
+first tour for the persona's first article. Admin: `Help.tsx` (0.6 kB budget) and a new override screen. The help
+assistant (F-AIDE-03) waits for lane O.
+
+**E. Authentication, F-USR-02 (L).** Migration 0013. Password with Argon2id (`golang.org/x/crypto` is already
+indirect), TOTP with recovery codes reusing `recovery_codes`, OIDC through a vetted MIT library, lockout in the shared
+store of lane M. **Owner decision first**: the build deliberately signs in with tokens and passkeys (ADR 0046); do we add
+passwords or keep passkey-first and only add OIDC. ADR 0064 records the answer. Review: yes, strictest.
+
+**F. Compiled modules and extension points, F-EXT-01 to 03 (L, four PRs).** `core/extension`: `Register(module)`,
+manifest, typed events, filters, interceptors and the service container (ADR 0017), capability acceptance, the generated
+catalog (`make generate`) and an "Extension points" screen. Rewrite one core feature as a module to prove the design
+rule. Hot spots: `core/server/server.go`, `cmd/rubrel/run.go`, `core/capability`. Land it before lanes D, G, R so they
+can declare through it. Review: yes.
+
+**G. Content-type templates and block locks, F-EDIT-02 (M).** A `template` per blueprint in the model (initial
+document with locked regions), `NewEntry.tsx` applies it, section locking enforced in the editor and validated in Go.
+Lazy chunks only (editor chunk is full). Locks follow permissions: a locked block is editable by roles with
+`entries.template` (new action, ADR 0013 grammar). `core/model`, `core/validation`, `core/blocks/schemas`.
+
+**H. Palette runs capabilities (S).** Route listing and running the `palette` surface (`core/capability/export.go` has
+the export), executed with the session's permissions, audited, re-authentication for sensitive ones. Amends ADR 0056.
+Admin: `Palette.tsx` budget 2.5 kB. Review: yes.
+
+**I. Developer skills and project template, F-IA-08 (S).** `.agents/skills/` (add a field type, a block, a migration, an
+API route with tests, a theme), a project template folder carrying `AGENTS.md`. Documentation only. Owner action: accept
+that this repository's own `.agents` doubles as the template.
+
+**J. Content model gaps, F-CONT-01, 05, 06, 08 (M).** Migration 0014: indexes for `Indexed` fields (generated column
+and B-tree, created in the background), so sorting and filtering on them work; `include` of references up to depth 3
+(`core/content/query.go`); manual ordering (a `position` for `manual` sort) and tree order; term screens and a
+term picker in the entry form; optionally an `entry_relations` table if the JSONB scan is too slow at 100,000 entries.
+Review: yes (migration). Conflicts with lane B on `core/content`: sequence B first or coordinate on `query.go`.
+
+**K. Soft locking, F-EDIT-05 (S).** A heartbeat record per entry and user, the warning in `EntryEditor.tsx` through
+`entry-session.ts`. With one instance an in-memory record suffices; several instances need lane M.
+
+**L. Editor parity, K4, K5, K6, K8, K9, then the *Later* rows (L, one PR per batch).** `admin/src/editor/` only, each
+batch in a lazy chunk, with the editor chunk kept at or under 150 kB. Also update the parity matrix rows that are stale.
+No Gutenberg code, styles, icons or text (ADR 0010). Callout block and embeds (provider allowlist, CSP, ADR needed)
+close F-EDIT-01.
+
+**M. Production wiring (L).** Valkey (ADR 0018): shared page cache, rate limits and lockout, the lock and schedule
+leases, so that several instances run; S3 or Cellar `Storage`; OpenTelemetry traces and metrics; a Dockerfile and a
+release workflow with SBOM and signing; a default memory limit or a smaller cache to meet "idle memory after load"
+(`docs/MEASUREMENTS.md`); `/health`. `SECURITY.md`. Hot spots: `cmd/rubrel/run.go`, `core/server`, `core/auth/ratelimit.go`.
+Review: yes for rate limits and storage.
+
+**N. Laravel Go adoption (L, once the stable release is out, about January 2027).** Behind our own interfaces
+(AGENTS.md): put routing, sessions, queues and workflows behind small interfaces in `core`, then adopt Laravel Go
+module by module, starting with the queue and the scheduler (webhooks, jobs, agents need them), with its AI skills to
+follow API changes. Do it **after** lanes B, C, F, H, J, M have merged, because it touches `core/server`, `cmd/rubrel`
+and the wiring they all edit; before then, new code goes through interfaces so that the move stays mechanical. Amends
+ADR 0001's details; the decision itself stays.
+
+## v1.0 lanes
+
+**O. AI layer (L).** Migration 0015: `ai_jobs`, provider settings (keys encrypted in the database), budgets.
+`TaskRunner` with the seven tasks, profiles per task, outputs validated against JSON Schema, consent before any data
+leaves (F-IA-05), budget cut-off, per-entry and per-block AI marks (F-IA-04, F-IA-09), evaluation sets in
+`harness/evals/` (lane A runs them). Everything later depends on it: media analysis, translation, help assistant, agents.
+Review: yes (providers). Owner decisions: provider list, key storage.
+
+**P. Media v1.0 (M).** Migration 0016: media libraries with a metadata blueprint (F-MED-02), perceptual hash and
+duplicate detection (F-MED-05), smart collections, an expiry alert job, C2PA preservation on import. AI analysis and
+natural-language search after O. Review: yes (uploads).
+
+**Q. Multilingual, F-I18N-01 (L).** Migration 0017: locales per site, translation group, shared fields copied on save,
+`localizable` in the model (also closes F-CONT-05), locale switcher in the admin, French admin strings (formal "vous"),
+hreflang. Assisted translation as a draft after O.
+
+**R. Site skills, agents, AI Act (L).** Migration 0018: `agents`, `agent_runs`, skills as versioned entries (F-IA-07),
+MCP resources and prompts, the four agent templates, the "To rework" queue, triggers, run log with replay and undo,
+AI Act notice and the transparency tests. After O and F. Review: yes. Multi-step agents, A2A and commerce stay *Later*.
+
+**S. Web Bot Auth, F-SEO-03 (M).** Migration 0019, middleware verifying RFC 9421 signatures, policy per operator, traffic
+statistics screen. Review: yes (auth). Independent.
+
+**T. WordPress import, F-IMP-01 and 02 (L).** Migration 0020 for import runs. WXR and REST readers, ACF fields, taxonomies,
+media through the upload pipeline, redirects, shortcodes reported not converted, the report; fuzz target on the
+parser. Needs the outgoing guard of lane C. Review: yes.
+
+**U. Schema files, SDK, MCP Apps (M).** Schema export and import as files for Git (ADR 0003), TypeScript SDK generated
+from OpenAPI, media and classification MCP tools (F-IA-03), MCP Apps for approving a draft, WebMCP tools declared by the
+theme, an MCP client for the admin. Review: yes (MCP).
+
+**V. Related entries, F-RECH-03 (M).** Migration 0021: `embeddings` (`halfvec`, HNSW). Manual links, shared terms, then
+similarity; pinning and exclusion. After B and O.
+
+Also v1.0, not laned: the side-by-side live preview, the second rendering engine in other themes, usage-rights alerts
+(in P), the French documentation. *Later*: multisite, premium workflow, WASM plugins and registry, agentic commerce,
+GraphQL.
+
+## W. Owner and documentation actions (now)
+
+1. Add auth, permissions, uploads, publishing and MCP paths to `.github/CODEOWNERS` (`core/auth/`, `core/permission/`,
+   `core/media/`, `core/publishing/`, `core/mcpserver/`, `core/entrycapability/`). Protected file: the owner or an
+   explicit approval.
+2. Review and accept ADRs 0038 to 0056; all are *Proposed* and the code already rests on them.
+3. Decide: the sign-in model (lane E), the memory target (lane M), the open Rendering questions, whether cmdk and its
+   0BSD dependency join the licence allowlist (ADR 0056), and the logo.
+4. A docs PR to refresh `GETTING-STARTED.md`, the parity "Editor chrome" table and the `Rendering.md` preview note
+   with the facts above.
+5. Branch protection is unavailable on the private Free plan (`GETTING-STARTED.md`): a red gate does not block a merge.
+
+## Suggested order
+
+Parallel now (no shared files except the hot spots): **A, B, C, D, I, L, W**. Then **F**, **H**, **J**, **G**, **K**,
+**M**, **E** after the owner decision. **N** when Laravel Go is stable and those have merged. v1.0: **O** first, then
+**P, Q, R, V** in parallel, with **S, T, U** at any time after their dependencies.
