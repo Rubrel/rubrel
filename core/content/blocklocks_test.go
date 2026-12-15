@@ -137,25 +137,28 @@ func asTheEditorWrites(v any) any {
 		for key, child := range x {
 			x[key] = asTheEditorWrites(child)
 		}
-		if _, isNode := x["type"]; isNode && x["type"] != "text" && x["type"] != "doc" {
-			attrs, _ := x["attrs"].(map[string]any)
-			if attrs == nil {
-				attrs = map[string]any{}
-			}
-			for key, value := range map[string]any{"style": nil, "align": nil, "anchor": nil, "className": nil, "textAlign": nil, "locked": false, "id": "made-by-the-editor"} {
-				if _, set := attrs[key]; !set {
-					attrs[key] = value
-				}
-			}
-			x["attrs"] = attrs
+		if x["type"] != nil && x["type"] != "text" && x["type"] != "doc" {
+			withEveryAttribute(x)
 		}
-		return x
 	case []any:
 		for i, child := range x {
 			x[i] = asTheEditorWrites(child)
 		}
 	}
 	return v
+}
+
+func withEveryAttribute(node map[string]any) {
+	attrs, _ := node["attrs"].(map[string]any)
+	if attrs == nil {
+		attrs = map[string]any{}
+	}
+	for key, value := range map[string]any{"style": nil, "align": nil, "anchor": nil, "className": nil, "textAlign": nil, "locked": false, "id": "made-by-the-editor"} {
+		if _, set := attrs[key]; !set {
+			attrs[key] = value
+		}
+	}
+	node["attrs"] = attrs
 }
 
 // F-EDIT-02: the editor saves a page that came from a template as it writes every page, and that is not a
