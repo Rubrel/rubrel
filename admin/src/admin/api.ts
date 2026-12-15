@@ -17,6 +17,7 @@ export type Session = {
     read_users: boolean;
     read_audit: boolean;
     manage_webhooks: boolean;
+    manage_imports: boolean;
     manage_help: boolean;
     manage_templates: boolean;
   };

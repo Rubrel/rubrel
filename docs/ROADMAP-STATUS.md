@@ -23,7 +23,7 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 | Help (F-AIDE, 3) | 2 | 0 | 1 |
 | Users (F-USR, 3) | 2 | 1 | 0 |
 | I18N, SEO (F-I18N 1, F-SEO 3) | 2 | 1 | 1 |
-| Extensions, import (F-EXT 3, F-IMP 2) | 0 | 0 | 5 |
+| Extensions, import (F-EXT 3, F-IMP 2) | 2 | 0 | 3 |
 
 The core of the **MVP content path is built**: model, entries, workflow, revisions, block editor, media, SEO and agent
 reading, roles, passkeys, audit log, MCP drafts, menus and global content, palette. What the MVP scope table still lacks:
@@ -111,7 +111,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | F-IA-05 | Not started | The MCP doc warns that enabling it exposes content to the client's provider | No provider configuration or consent exists to enforce |
 | F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | The API, MCP, Agents and Palette surfaces are served (the palette through `/api/v1/palette/*`). WebMCP is declared but nothing reads it, no module can register capabilities |
 | F-IA-07 | Not started | | Site skills (storage, admin, MCP resources) |
-| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | The module and WordPress skills say that `core/extension` and the importer do not exist yet and must be revised when they do; no skill for a field type, an AI task or an ADR |
+| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | The module skill says that `core/extension` does not exist yet and must be revised when it does (the WordPress skill was, with the importer, ADR 0084); no skill for a field type, an AI task or an ADR |
 | F-IA-09 | Not started | Asset `provenance` column and `author_kind` only | Per-block marks, notice, C2PA handling, tests of the Harness gate |
 
 ## Site agents (F-AGENT)
@@ -147,7 +147,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | F-SEO-02 | Done | `Accept: text/markdown` with `Vary`, rendered from the block tree, Content-Signal lines configurable: `core/render/accept.go`, `core/render/markdown`, `core/seo/public.go`, `cmd/rubrel/site_test.go` | |
 | F-SEO-03 | Done | Web Bot Auth (RFC 9421, Ed25519) verified against key directories fetched through `core/outbound`, verified / claimed / human classes, policy per agent (allow, limit, block) on the public site and in `robots.txt`, privacy-minimal counts with retention, a lazy section of "Search and agents": `core/botauth`, `core/botauth/postgres`, `cmd/rubrel/botauth_test.go`, `admin/src/admin/agents`, `admin/e2e/admin-agents.spec.ts`, ADR 0085 | RSA-PSS, `jwks_uri` and `cimd` discovery, signed directories, nonces and limits shared between instances |
 | F-EXT-01 to 03 | Not started | The capability registry is the only extension-shaped code | Module registration, manifest, events, filters, interceptors, the catalog, capability acceptance. `core/` is not yet written as modules |
-| F-IMP-01, 02 | Not started | | WXR and REST import, report |
+| F-IMP-01, 02 | Done | WXR and REST readers, Gutenberg and classic HTML to blocks with flagged placeholders, ACF fields, taxonomies, media through `core/outbound` and the media service, redirects, drafts only, idempotent runs, dry run and report, permission `imports.manage`: `core/wpimport`, `core/wpimport/postgres`, `cmd/rubrel/import.go`, `admin/src/admin/wpimport/ImportScreen.tsx`, `admin/e2e/admin-import.spec.ts`, migration 0020, ADR 0084 | WordPress authors are kept as text (no account is made); PHP-serialized ACF values are listed for hand rework; the REST reader reads public data only; no redirects for terms or files |
 
 ## Technical specification (`Technical.md`)
 
@@ -356,7 +356,7 @@ statistics screen. Review: yes (auth). Independent.
 
 **T. WordPress import, F-IMP-01 and 02 (L).** Migration 0020 for import runs. WXR and REST readers, ACF fields, taxonomies,
 media through the upload pipeline, redirects, shortcodes reported not converted, the report; fuzz target on the
-parser. Needs the outgoing guard of lane C. Review: yes.
+parser. Needs the outgoing guard of lane C. Review: yes. **Built** (ADR 0084): see F-IMP-01, 02.
 
 **U. Schema files, SDK, MCP Apps (M).** Schema export and import as files for Git (ADR 0003), TypeScript SDK generated
 from OpenAPI, media and classification MCP tools (F-IA-03), MCP Apps for approving a draft, WebMCP tools declared by the

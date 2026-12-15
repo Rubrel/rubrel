@@ -4,6 +4,7 @@
 package accountshttp
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -33,6 +34,9 @@ const maxBody = 64 << 10
 type Extension struct {
 	SignedIn map[string]SignedIn
 	Public   map[string]Public
+	// Limits raises the size of the body a signed-in route reads, by route pattern: a file upload. The
+	// route reads the body itself and keeps within what it asked for. Every other route reads 64 KiB.
+	Limits map[string]int64
 }
 
 type handler struct {
@@ -55,7 +59,7 @@ func New(service *accounts.Service, sessions *auth.Sessions, extensions ...Exten
 	own := Extension{SignedIn: h.routes(), Public: map[string]Public{"POST " + PublicPrefix + "invitation": h.redeem}}
 	for _, e := range append(extensions, own) {
 		for pattern, serve := range e.SignedIn {
-			mux.Handle(pattern, h.withSession(serve))
+			mux.Handle(pattern, h.withSession(serve, cmp.Or(e.Limits[pattern], maxBody)))
 		}
 		for pattern, serve := range e.Public {
 			mux.Handle(pattern, h.public(serve))
@@ -100,7 +104,7 @@ func (h *handler) routes() map[string]SignedIn {
 	}
 }
 
-func (h *handler) withSession(serve SignedIn) http.Handler {
+func (h *handler) withSession(serve SignedIn, limit int64) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		by, ok := auth.SessionFrom(r.Context())
 		if !ok {
@@ -115,7 +119,7 @@ func (h *handler) withSession(serve SignedIn) http.Handler {
 			write(w, r, p)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		body, err := serve(r, by)
 		answer(w, r, body, err)
 	})

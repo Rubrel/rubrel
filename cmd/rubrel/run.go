@@ -33,6 +33,7 @@ import (
 	"github.com/rubrel/rubrel/core/server"
 	"github.com/rubrel/rubrel/core/version"
 	"github.com/rubrel/rubrel/core/webhooks"
+	"github.com/rubrel/rubrel/core/wpimport"
 )
 
 // Configuration, from the environment only (Technical.md, "Secrets").
@@ -168,7 +169,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 func assembleOn(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool, state *sharing) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
 	cache := state.cache
-	hooks, err := newWebhooks(db, getenv)
+	hooks, imports, err := newOutgoing(db, getenv)
 	if err != nil {
 		return server.Config{}, nil, err
 	}
@@ -196,10 +197,11 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service), wpimport.Routes(imports))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
+	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
 	hooks.service.Sessions = cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
@@ -210,6 +212,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	if err == nil && cfg.Media != nil {
 		cfg.Media.Service.OnAction(hooks.notifyAsset)
+		imports.Library = cfg.Media.Service
 	}
 	if err == nil && library != nil {
 		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
@@ -219,7 +222,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		}
 	}
 	if err == nil {
-		err = attachCapabilities(&cfg, getenv, db, pages, open, state.limits)
+		err = errors.Join(attachCapabilities(&cfg, getenv, db, pages, open, state.limits), imports.Open(ctx))
 	}
 	if err != nil {
 		closeSite()
@@ -227,6 +230,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	stopHooks, stopCounts := hooks.start(ctx), bots.service.Maintain(ctx, countsInterval)
 	return cfg, func() {
+		imports.Close()
 		stopHooks()
 		stopCounts()
 		closeMedia()
