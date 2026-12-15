@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import type { Draft } from "../entry-session";
 import { m } from "../messages";
 import type { EntryShape } from "../model";
-import { TextField } from "../ui";
+import { Loading, TextField } from "../ui";
 
 // The slug and the fields that are neither the title nor the document, fetched with the entry.
 
@@ -38,8 +38,8 @@ export default function Details({ shape, entry, initial, readOnly, change }: Pro
             }}
           />
         )}
-        {shape.fields.length > 0 && (
-          <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <Suspense fallback={<Loading />}>
+          {shape.fields.length > 0 && (
             <EntryFields
               collection={entry.collection}
               fields={shape.fields}
@@ -47,24 +47,20 @@ export default function Details({ shape, entry, initial, readOnly, change }: Pro
               readOnly={readOnly}
               onValue={(key, value) => change({ [key]: value })}
             />
-          </Suspense>
-        )}
-        <Suspense fallback={null}>
+          )}
           <UsedIn {...entry} />
         </Suspense>
       </details>
-      <Suspense fallback={null}>
+      <Suspense>
         <EntryTools {...entry} templates={!shape.single} />
-      </Suspense>
-      {shape.seo && (
-        <Suspense>
+        {shape.seo && (
           <SeoPanel
             initial={initial.data.seo}
             disabled={readOnly.includes("seo")}
             onChange={(seo) => change({ seo })}
           />
-        </Suspense>
-      )}
+        )}
+      </Suspense>
     </>
   );
 }

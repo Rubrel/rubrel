@@ -452,7 +452,12 @@
   {
     "name": "Admin accounts, roles and log: the screen router (lazy, fetched with those screens, brotli)",
     "path": "dist/assets/Access-*.js",
-    "limit": "0.9 kB"
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin accounts, roles and log: the router of the screens that need only a name (lazy, brotli)",
+    "path": "dist/assets/Single-*.js",
+    "limit": "0.6 kB"
   },
   {
     "name": "Admin accounts, roles and log: their words (lazy, brotli)",
