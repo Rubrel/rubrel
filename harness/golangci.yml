@@ -49,6 +49,7 @@ linters:
             - "!**/core/auth/postgres/*.go"
             - "!**/core/media/postgres/*.go"
             - "!**/core/webhooks/postgres/*.go"
+            - "!**/core/wpimport/postgres/*.go"
             - "!**/core/help/postgres/*.go"
             - "!**/core/entrylock/postgres/*.go"
             - "!**/core/templates/postgres/*.go"

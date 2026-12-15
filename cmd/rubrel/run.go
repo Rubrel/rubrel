@@ -30,6 +30,7 @@ import (
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/server"
 	"github.com/rubrel/rubrel/core/webhooks"
+	"github.com/rubrel/rubrel/core/wpimport"
 )
 
 // Configuration, from the environment only (Technical.md, "Secrets").
@@ -139,7 +140,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 func assemble(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
 	cache := pagecache.New(pagecache.Config{})
-	hooks, err := newWebhooks(db, getenv)
+	hooks, imports, err := newOutgoing(db, getenv)
 	if err != nil {
 		return server.Config{}, nil, err
 	}
@@ -166,10 +167,11 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), wpimport.Routes(imports))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
+	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
 	hooks.service.Sessions = cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
@@ -180,6 +182,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	}
 	if err == nil && cfg.Media != nil {
 		cfg.Media.Service.OnAction(hooks.notifyAsset)
+		imports.Library = cfg.Media.Service
 	}
 	if err == nil && library != nil {
 		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
@@ -189,7 +192,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		}
 	}
 	if err == nil {
-		err = attachCapabilities(&cfg, getenv, db, pages, open)
+		err = errors.Join(attachCapabilities(&cfg, getenv, db, pages, open), imports.Open(ctx))
 	}
 	if err != nil {
 		closeSite()
@@ -197,6 +200,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	}
 	stopHooks := hooks.start(ctx)
 	return cfg, func() {
+		imports.Close()
 		stopHooks()
 		closeMedia()
 		closeSite()
