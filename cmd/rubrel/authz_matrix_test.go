@@ -466,11 +466,28 @@ func (m *matrix) callTool(session *mcp.ClientSession, caller, name string, offer
 	return http.StatusOK
 }
 
+// publicOperations are the few operations that answer anyone, signed in or not: the site search finds
+// what the public site already shows (F-RECH-02, ADR 0076). Adding one here is a decision for review.
+var publicOperations = map[string]bool{"GET /api/v1/search": true}
+
 // checkMatrixPolicy states the rules the matrix must obey, whatever it holds (ADR 0013, ADR 0016).
 func checkMatrixPolicy(t *testing.T, rows []row) {
 	t.Helper()
 	for _, r := range rows {
 		label := r.kind + " " + r.name
+		if publicOperations[r.kind+" "+r.name] {
+			// Open to everyone on purpose, so nobody may be treated differently: a role that met a refusal
+			// here, or an anonymous caller who did not meet the same answer as the rest, is a mistake.
+			for col := colAgent; col <= colTechnicalAdmin; col++ {
+				if r.statuses[col] != r.statuses[colAnonymous] {
+					t.Errorf("%s is public but caller column %d got %d against %d for an anonymous one", label, col, r.statuses[col], r.statuses[colAnonymous])
+				}
+			}
+			if r.refused(colAnonymous) {
+				t.Errorf("%s is public but an anonymous caller was refused with %d", label, r.statuses[colAnonymous])
+			}
+			continue
+		}
 		if r.statuses[colAnonymous] != http.StatusUnauthorized {
 			t.Errorf("%s: an anonymous caller got %d, want 401", label, r.statuses[colAnonymous])
 		}
