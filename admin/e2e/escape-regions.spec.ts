@@ -88,8 +88,8 @@ test("the regions and the new keys are listed in the help, at 390 px too, withou
   await page.setViewportSize({ width: 390, height: 800 });
   await page.keyboard.press("Shift+Alt+h");
   const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
-  await expect(help).toContainText("Go to the next region");
-  await expect(help).toContainText("Select the block, then clear the selection");
+  await expect(help).toContainText("Move between regions");
+  await expect(help).toContainText("Select or clear the block");
   await noSeriousViolation(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

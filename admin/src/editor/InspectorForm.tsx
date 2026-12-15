@@ -1,10 +1,12 @@
 import { chosen, mediaHost, mediaKind } from "./media-host";
 import type { Editor } from "@tiptap/core";
 import { useId } from "react";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
+import { words } from "./words";
 import { updateAttributes } from "./inspector-update";
 import { LayoutControls } from "./LayoutControls";
 import { safeUrl } from "./safe-url";
+import { Section } from "./Section";
 import { Segmented } from "./Segmented";
 import { humanize, tokenLabels } from "./values";
 import { CONTROLS } from "./controls-module";
@@ -143,7 +145,10 @@ function Control({
 // The names of a prop's choices: its scale's steps (S, M, L…), or its values in words.
 function labelsOf(field: Field, config: StylesConfig | undefined, options: (string | number)[]): string[] {
   const scale = field.property["x-rubrel-token"];
-  if (!scale) return options.map(humanize);
+  if (!scale) {
+    const titles = field.property["x-rubrel-titles"];
+    return options.map((option) => titles?.[option] ?? humanize(option));
+  }
   const tokens = config?.tokens[scale] ?? [];
   const names = tokenLabels(tokens);
   return options.map(
@@ -202,35 +207,71 @@ export function SchemaForm(props: {
   // The table controls come with the editor's lazy controls (preloaded when idle).
   const controls = CONTROLS.use();
   const update = (key: string, value: unknown) => updateAttributes(editor, selected, { [key]: value });
+  const shown = fieldsFor(schema).filter((field) => !(rendered && field.property["x-rubrel-inline"]));
+  const render = (field: Field) =>
+    field.control === "asset" ? (
+      <AssetButton key={`${selected.pos}-${field.key}`} editor={editor} selected={selected} />
+    ) : field.control === "rich" ? (
+      controls && (
+        <controls.RichControl
+          key={`${selected.pos}-${field.key}`}
+          editor={editor}
+          field={field}
+          value={selected.attrs[field.key]}
+          onChange={(value) => update(field.key, value)}
+        />
+      )
+    ) : (
+      <Control
+        key={`${selected.pos}-${field.key}`}
+        field={field}
+        {...choices(field, config, selected.attrs[field.key])}
+        value={selected.attrs[field.key]}
+        onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
+      />
+    );
+  // Props of a group are folded into a section of their own, after the ungrouped ones (K5).
+  const groups = [...new Set(shown.map((field) => field.property["x-rubrel-group"]))].filter(Boolean);
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
       <LayoutControls editor={editor} registry={registry} pos={selected.pos} schema={schema} />
       {controls && <controls.TableControls editor={editor} />}
-      {fieldsFor(schema)
-        .filter((field) => !(rendered && field.property["x-rubrel-inline"]))
-        .map((field) =>
-          field.control === "asset" ? (
-            <AssetButton key={`${selected.pos}-${field.key}`} editor={editor} selected={selected} />
-          ) : field.control === "rich" ? (
-            controls && (
-              <controls.RichControl
-                key={`${selected.pos}-${field.key}`}
-                editor={editor}
-                field={field}
-                value={selected.attrs[field.key]}
-                onChange={(value) => update(field.key, value)}
-              />
-            )
-          ) : (
-            <Control
-              key={`${selected.pos}-${field.key}`}
-              field={field}
-              {...choices(field, config, selected.attrs[field.key])}
-              value={selected.attrs[field.key]}
-              onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-            />
-          ),
-        )}
+      {shown.filter((field) => !field.property["x-rubrel-group"]).map(render)}
+      {groups.map((group) => (
+        <Section key={`${selected.pos}-${group}`} title={group ?? ""}>
+          <div className="flex flex-col gap-4">
+            {shown.filter((field) => field.property["x-rubrel-group"] === group).map(render)}
+          </div>
+        </Section>
+      ))}
     </form>
+  );
+}
+
+const LEVELS = [1, 2, 3, 4, 5, 6];
+const w = words({ level: "Level" });
+
+// The level of a heading: a core block with no schema, so its one setting is here (C10). The same
+// change as the heading chords and the toolbar's level picker: the text, its formatting and its id stay.
+export function HeadingSettings({ editor, selected }: { editor: Editor; selected: SelectedBlock }) {
+  const id = useId();
+  return (
+    <div className="rubrel-settings">
+      <div className="rubrel-control">
+        <span id={id} className="rubrel-control-header">
+          {w("level")}
+        </span>
+        <Segmented
+          labelledBy={id}
+          options={LEVELS.map((level) => ({
+            value: String(level),
+            label: `H${level}`,
+            name: t(`editor.transform.heading${level}` as MessageKey),
+          }))}
+          value={String(selected.attrs.level ?? "")}
+          onChange={(level) => updateAttributes(editor, selected, { level: Number(level) })}
+        />
+      </div>
+    </div>
   );
 }

@@ -4,7 +4,12 @@ import { Kbd, KeyList, Sheet } from "./Modal";
 import { PANELS } from "./panels";
 import { COLLAPSE_OTHERS, SETTINGS_SHORTCUT } from "./editor-chords";
 import { SELECT_ALL, TEXT_CHORDS } from "./keyboard-parity";
-import { w } from "./words";
+import { words } from "./words";
+
+const w = words({
+  select: "Select or clear the block",
+  regions: "Move between regions",
+});
 
 // Lot A: the keyboard shortcuts help (lazy chunk). Block actions and panels come from their
 // registries, so a new action appears here by itself. Text shortcuts are those of Tiptap's
@@ -74,9 +79,8 @@ function sections(actions: BlockActions): { title: MessageKey; rows: Row[] }[] {
       keys: actionShortcuts(panel),
     })),
     { label: t("editor.shortcuts.collapseOthers"), keys: [COLLAPSE_OTHERS] },
-    { label: w("shortcuts.select"), keys: ["Escape"] },
-    { label: w("shortcuts.regionNext"), keys: ["Ctrl-`", "Ctrl-Alt-n"] },
-    { label: w("shortcuts.regionPrevious"), keys: ["Ctrl-Shift-`", "Ctrl-Alt-p"] },
+    { label: w("select"), keys: ["Escape"] },
+    { label: w("regions"), keys: ["Ctrl-`", "Ctrl-Shift-`", "Ctrl-Alt-n", "Ctrl-Alt-p"] },
   ];
   const blocks = actions
     .list()

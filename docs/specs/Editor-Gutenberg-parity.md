@@ -91,6 +91,7 @@ Notes on inline formatting (lot B):
 | Values per screen size (breakpoint switcher)               | Done    | Styles tab, canvas follows the breakpoint (ADR 0042)    |
 | Border, radius and shadow panels                           | Done    | Styles tab, theme presets (ADR 0042, 0043)              |
 | HTML anchor, additional CSS classes                        | Done    | Advanced section, validated (ADR 0042)                  |
+| Block card, heading level, enum titles, folded groups      | Done    | Card with icon, name and description (C10); level of a heading under Settings; `x-rubrel-titles` names an enum's values, `x-rubrel-group` folds props into a section (K5, C11) |
 | Per-breakpoint block styles (not in Gutenberg)             | Later   | Breakpoints from `styles.json` (ADR 0042, 0043)         |
 | Rename blocks in the list view                             | Later   | After D                                                 |
 | Block menu from a right-click, list view rows, Shift+F10   | Done    | One lazy menu, at the pointer or the caret (K3, note 5) |

@@ -130,20 +130,25 @@ function BlockBody(props: {
   // A text block has no settings schema, but declares the styles it takes (native-blocks.ts).
   const schema = styleSchema(registry, selected.type);
   const styled = schema && theme && hasStylesTab(theme.config, schema, selected.type);
-  const settings = hasSettings(selected.schema, rendered) && (
-    <div className="rubrel-settings">
-      {selected.schema && form && (
-        <form.SchemaForm
-          editor={editor}
-          registry={registry}
-          selected={selected}
-          schema={selected.schema}
-          rendered={rendered}
-          config={theme?.config}
-        />
-      )}
-    </div>
-  );
+  const settings =
+    selected.type === "heading" && form ? (
+      <form.HeadingSettings editor={editor} selected={selected} />
+    ) : (
+      hasSettings(selected.schema, rendered) && (
+        <div className="rubrel-settings">
+          {selected.schema && form && (
+            <form.SchemaForm
+              editor={editor}
+              registry={registry}
+              selected={selected}
+              schema={selected.schema}
+              rendered={rendered}
+              config={theme?.config}
+            />
+          )}
+        </div>
+      )
+    );
   const styles = styled && panels && (
     <div className="rubrel-styles">
       <panels.StylesPanel
