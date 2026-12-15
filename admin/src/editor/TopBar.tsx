@@ -199,7 +199,7 @@ export default function TopBar(props: TopBarProps) {
     );
   };
   return (
-    <div role="toolbar" aria-label={t("editor.topBar.label")} className="rubrel-top-bar">
+    <div role="toolbar" aria-label={t("editor.topBar.label")} data-region="" className="rubrel-top-bar">
       <div className="rubrel-top-bar-group">
         {props.back && (
           <WithTip label={props.back.label} align="start">

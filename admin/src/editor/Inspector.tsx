@@ -93,7 +93,13 @@ export function Inspector({
     );
 
   return (
-    <aside id={id} aria-labelledby="rubrel-inspector-title" className="rubrel-inspector">
+    <aside
+      id={id}
+      aria-labelledby="rubrel-inspector-title"
+      data-region=""
+      tabIndex={-1}
+      className="rubrel-inspector"
+    >
       {header?.(title, "rubrel-inspector-title", shortTitle(selected, range)) ?? (
         <h2 id="rubrel-inspector-title" className="rubrel-panel-header rubrel-panel-title">
           {title}

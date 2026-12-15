@@ -18,6 +18,8 @@ import { Appender } from "./BlockAppender";
 import { appenderExtension } from "./block-appender";
 import { containerSelectExtension } from "./container-select";
 import { blockDragExtension } from "./drag-block";
+import { blockSelectExtensions } from "./block-select";
+import { goToRegion, regionAttributes, regionStep } from "./regions";
 import { canvasStylesExtension, createStyleSource, type StyleSource } from "./canvas-styles";
 import { useThemeStyles } from "./use-theme-styles";
 import { createThemeViews } from "./theme-views";
@@ -202,6 +204,7 @@ export default function BlockEditor({
       keyboardParityExtension(registry),
       blockClipboardExtension(registry),
       blockDragExtension,
+      ...blockSelectExtensions(registry),
       canvasStylesExtension(registry, styleSource),
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
@@ -262,6 +265,12 @@ export default function BlockEditor({
     editor?.commands.focus();
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    const step = regionStep(event);
+    if (editor && step) {
+      event.preventDefault();
+      goToRegion(event.currentTarget as HTMLElement, step, () => editor.commands.focus());
+      return;
+    }
     const panel = PANELS.find((p) => actionShortcuts(p).some((key) => matchesShortcut(event, key)));
     if (panel) {
       event.preventDefault();
@@ -328,7 +337,7 @@ export default function BlockEditor({
           />
         )}
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
-        <div className="rubrel-canvas">
+        <div className="rubrel-canvas" role="region" {...regionAttributes("region.canvas", "page")}>
           <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
             {header}
             <EditorContent editor={editor} className="rubrel-editor-frame" />

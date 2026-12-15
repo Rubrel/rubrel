@@ -568,6 +568,7 @@ export function BlockPath({ editor, registry }: { editor: Editor; registry: Bloc
       ref={setBar}
       role="toolbar"
       aria-label={t("editor.path.label")}
+      data-region=""
       className="rubrel-block-path"
       onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
       onFocus={rememberFocus}

@@ -66,7 +66,7 @@ function clipboardParts(editor: Editor, registry: BlockRegistry, from: number, t
 // The editor's status line (BlockEditor) listens to this event on the editor's element.
 export const STATUS_EVENT = "rubrel-status";
 
-export function announce(editor: Editor, message: string) {
+export function announce(editor: { view: { dom: Element } }, message: string) {
   editor.view.dom.dispatchEvent(new CustomEvent(STATUS_EVENT, { detail: message }));
 }
 

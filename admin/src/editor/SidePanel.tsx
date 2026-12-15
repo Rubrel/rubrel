@@ -14,7 +14,7 @@ const RENDERERS = new Map<string, (props: PanelProps) => ReactNode>(
 export function SidePanel(props: { id: string; panel: PanelDefinition; header: ReactNode } & PanelProps) {
   const { id, panel, header, ...panelProps } = props;
   return (
-    <section id={id} aria-label={t(panel.label)} className="rubrel-side-panel">
+    <section id={id} aria-label={t(panel.label)} data-region="" tabIndex={-1} className="rubrel-side-panel">
       {header}
       <Suspense fallback={<p className="rubrel-panel-body text-muted-foreground">{t("editor.loading")}</p>}>
         {RENDERERS.get(panel.id)?.(panelProps)}
