@@ -11,6 +11,7 @@ import { emptyDocument, shapeOf, type EntryShape, type Model } from "./model";
 import { siteTheme, type SiteTheme } from "./site-theme";
 import { StatusBadge } from "./StatusBadge";
 import { Heading, Pending } from "./ui";
+import "./entry.css";
 
 // Spec: F-EDIT-01, F-EDIT-04, F-EDIT-06, ADR-0037, ADR-0046: one entry, edited with the block editor,
 // saved as it is typed and previewed in the site's theme.

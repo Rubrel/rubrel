@@ -5,6 +5,7 @@ import type { EntrySession } from "./entry-session";
 import type { Change } from "./revision-text";
 import { Problems } from "./ui";
 import { w } from "./workflow-messages";
+import "./lists/table.css";
 
 // Spec: F-EDIT-04, the history of an entry: list, compare with the current version, restore.
 

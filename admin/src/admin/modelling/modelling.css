@@ -20,7 +20,14 @@
 }
 
 .admin-field-row {
+  background: var(--card);
   border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.admin-field-head .admin-button:not(:hover) {
+  border-color: transparent;
+  background: transparent;
 }
 
 .admin-field-head {
@@ -48,4 +55,5 @@
   padding: var(--space-3);
   background: var(--card);
   border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius-md);
 }

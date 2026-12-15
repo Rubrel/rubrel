@@ -6,6 +6,7 @@ import { noSeriousViolation } from "./axe";
 
 const screens = [
   { name: "sign-in", hash: "", signedIn: false, ready: "API token" },
+  { name: "home", hash: "", signedIn: true, ready: "Recent work" },
   { name: "collections", hash: "#/collections", signedIn: true, ready: "Articles" },
   { name: "new collection", hash: "#/new-collection", signedIn: true, ready: "URL pattern" },
   { name: "entry list", hash: "#/collections/articles", signedIn: true, ready: "Hello" },
@@ -70,6 +71,8 @@ test("a collection and an article are created from the keyboard", async ({ page 
   expect(api.collections[0]?.model).toMatchObject({
     blueprints: [{ fields: [{ key: "title" }, { key: "body", type: "blocks" }] }],
   });
+  await page.getByRole("button", { name: "New entry" }).press("Enter");
+  await expect(page.getByLabel("Title", { exact: true })).toBeFocused();
   await page.getByLabel("Title", { exact: true }).fill("Hello world");
   await expect(page.getByLabel("Slug")).toHaveValue("hello-world");
   await page.keyboard.press("Enter");
@@ -167,4 +170,20 @@ test("signing out returns to the sign-in screen", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByLabel("API token")).toBeVisible();
   expect(api.signedIn).toBe(false);
+});
+
+test("ADR-0060: the new entry dialog and the row menu pass axe and close with Escape", async ({ page }) => {
+  await fakeApi(page, { entries: [entryOf("Hello")] });
+  await page.goto("/admin/#/collections/articles");
+  await page.getByRole("button", { name: "Actions for Hello" }).click();
+  await expect(page.getByRole("button", { name: "Delete Hello" })).toBeVisible();
+  await noSeriousViolation(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Delete Hello" })).toBeHidden();
+  await page.getByRole("button", { name: "New entry" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Title", { exact: true })).toBeFocused();
+  await noSeriousViolation(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });

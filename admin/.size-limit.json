@@ -7,7 +7,7 @@
   {
     "name": "Admin screens: sign-in, shell, collections and entry list (lazy, at /admin/, brotli)",
     "path": "dist/assets/AdminApp-*.js",
-    "limit": "6 kB"
+    "limit": "5 kB"
   },
   {
     "name": "Admin new collection form (lazy, fetched when opened, brotli)",
@@ -33,6 +33,11 @@
     "name": "Admin entry editor: fields, autosave, preview link (lazy, fetched when an entry opens, brotli)",
     "path": "dist/assets/EntryEditor-*.js",
     "limit": "2.5 kB"
+  },
+  {
+    "name": "Admin entry screen stylesheet: title, details, save state (lazy, fetched when an entry opens, brotli)",
+    "path": "dist/assets/EntryEditor-*.css",
+    "limit": "550 B"
   },
   {
     "name": "Admin entry fields of an open entry (lazy, fetched with an entry that has some, brotli)",
@@ -584,5 +589,50 @@
     "path": "dist/assets/*.woff2",
     "brotli": false,
     "limit": "215 kB"
+  },
+  {
+    "name": "Admin collections list (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/Collections-*.js",
+    "limit": "0.65 kB"
+  },
+  {
+    "name": "Admin entries list: filters, row menu, trash (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/Entries-*.js",
+    "limit": "2.3 kB"
+  },
+  {
+    "name": "Admin home screen (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/Home-*.js",
+    "limit": "1 kB"
+  },
+  {
+    "name": "Admin page heading shared by the lists and the home (lazy, brotli)",
+    "path": "dist/assets/PageHead-*.js",
+    "limit": "0.25 kB"
+  },
+  {
+    "name": "Admin lists' words: titles, filters, statuses (lazy, brotli)",
+    "path": "dist/assets/words-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin status badge (lazy, brotli)",
+    "path": "dist/assets/StatusBadge-*.js",
+    "limit": "0.25 kB"
+  },
+  {
+    "name": "Admin status badge stylesheet (lazy, brotli)",
+    "path": "dist/assets/StatusBadge-*.css",
+    "limit": "0.22 kB"
+  },
+  {
+    "name": "Admin lists' stylesheet: tables, row menu, filters (lazy, brotli)",
+    "path": "dist/assets/table-*.css",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin entry name for lists (lazy, brotli)",
+    "path": "dist/assets/name-*.js",
+    "limit": "0.15 kB"
   }
 ]
