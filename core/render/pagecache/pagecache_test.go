@@ -62,7 +62,7 @@ func TestPurgeRemovesByTagWhateverTheAge(t *testing.T) {
 }
 
 func TestTheLeastRecentlyUsedLeaveFirstAndHugeItemsAreNotStored(t *testing.T) {
-	c := New(Config{MaxBytes: 400})
+	c := New(Config{MaxBytes: 1000}) // room for two of these items
 	c.Set("a", item(string(make([]byte, 100))))
 	c.Set("b", item(string(make([]byte, 100))))
 	c.Get("a") // a is now more recent than b
@@ -80,6 +80,19 @@ func TestTheLeastRecentlyUsedLeaveFirstAndHugeItemsAreNotStored(t *testing.T) {
 	c.Set("a", item("replaced", "t"))
 	if it, _ := c.Get("a"); string(it.Body) != "replaced" {
 		t.Error("replace")
+	}
+}
+
+func TestTheBudgetCountsTagsAndKeysNotOnlyBodies(t *testing.T) {
+	c := New(Config{})
+	c.Set("key", item("body"))
+	bare := c.Stats().Bytes
+	c.Set("key", item("body", "entry:1", "collection:blog"))
+	if got, want := c.Stats().Bytes-bare, int64(len("entry:1")+len("collection:blog")+2*stringHeader); got != want {
+		t.Errorf("tags weigh %d, want %d", got, want)
+	}
+	if bare <= int64(len("key")+len("body")) {
+		t.Errorf("an item weighs more than its strings: %d", bare)
 	}
 }
 

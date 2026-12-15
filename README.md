@@ -107,6 +107,7 @@ RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 \
 | `RUBREL_MEDIA_DIR` | Turns the media library on: where uploads and renditions are kept (details below). |
 | `RUBREL_SITE_URL` | Public origin of the site, used in canonical addresses, the sitemap and `llms.txt` (details below). |
 | `RUBREL_PASSKEY_ORIGIN` | Turns passkeys on (F-USR-02, ADR 0052): the public origin of the admin, `https://host`, or `http://localhost:port` in development. A passkey only works at the origin it was made at. |
+| `GOMEMLIMIT` | The server's soft memory limit, 128 MiB when unset ([ADR 0058](docs/adr/0058-server-memory-limit-and-page-cache-budget.md)). Raise it for a large site (`512MiB`), or remove it (`off`). |
 
 Create the first passkey from "Your profile" after signing in with the token; its recovery codes are
 shown once. `./bin/rubrel recover <email>` gives an account a new sign-in code.

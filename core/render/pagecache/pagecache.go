@@ -10,6 +10,7 @@ package pagecache
 import (
 	"container/list"
 	"context"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -42,7 +43,8 @@ const (
 
 // Config sizes the cache. Zero values take the defaults.
 type Config struct {
-	// MaxBytes bounds the bodies held; the least recently used items leave first. Default 64 MiB.
+	// MaxBytes bounds the memory the items take (bodies, keys, tags and bookkeeping); the least
+	// recently used items leave first. Default 48 MiB (ADR 0058).
 	MaxBytes int64
 	// SoftTTL and HardTTL default to one minute and one hour.
 	SoftTTL, HardTTL time.Duration
@@ -64,6 +66,24 @@ type entry struct {
 	size   int64
 }
 
+// entryOverhead is what an item takes besides its strings and its body: the entry, its list element
+// and its slot in the map.
+const (
+	entryOverhead = 256
+	// stringHeader is what a string takes in a slice, besides its bytes.
+	stringHeader = 16
+)
+
+// size is what the item takes in memory. A body costs its capacity: the allocator rounds it up to a
+// size class.
+func size(key string, item Item) int64 {
+	n := entryOverhead + len(key) + len(item.Location) + cap(item.Body)
+	for _, tag := range item.Tags {
+		n += len(tag) + stringHeader
+	}
+	return int64(n)
+}
+
 // Cache is safe for concurrent use.
 type Cache struct {
 	cfg Config
@@ -71,7 +91,6 @@ type Cache struct {
 	mu    sync.Mutex
 	items map[string]*list.Element // of *entry, most recently used first
 	order *list.List
-	tags  map[string]map[string]struct{}
 	bytes int64
 
 	flights sync.Map // key -> *flight
@@ -84,7 +103,7 @@ type Cache struct {
 // New returns an empty cache.
 func New(cfg Config) *Cache {
 	if cfg.MaxBytes <= 0 {
-		cfg.MaxBytes = 64 << 20
+		cfg.MaxBytes = 48 << 20
 	}
 	if cfg.SoftTTL <= 0 {
 		cfg.SoftTTL = time.Minute
@@ -95,7 +114,7 @@ func New(cfg Config) *Cache {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return &Cache{cfg: cfg, items: map[string]*list.Element{}, order: list.New(), tags: map[string]map[string]struct{}{}}
+	return &Cache{cfg: cfg, items: map[string]*list.Element{}, order: list.New()}
 }
 
 // Get returns the item under key and whether it is fresh or stale. An item past its hard TTL is gone.
@@ -147,22 +166,16 @@ func (c *Cache) readEpoch() int64 {
 
 // set stores an item; the caller holds the lock.
 func (c *Cache) set(key string, item Item) {
-	size := int64(len(item.Body)) + int64(len(key)) + 64
+	n := size(key, item)
 	if el, ok := c.items[key]; ok {
 		c.remove(el)
 	}
-	if size > c.cfg.MaxBytes {
+	if n > c.cfg.MaxBytes {
 		return
 	}
-	e := &entry{key: key, item: item, stored: c.cfg.Now(), size: size}
+	e := &entry{key: key, item: item, stored: c.cfg.Now(), size: n}
 	c.items[key] = c.order.PushFront(e)
-	c.bytes += size
-	for _, tag := range item.Tags {
-		if c.tags[tag] == nil {
-			c.tags[tag] = map[string]struct{}{}
-		}
-		c.tags[tag][key] = struct{}{}
-	}
+	c.bytes += n
 	for c.bytes > c.cfg.MaxBytes {
 		c.remove(c.order.Back())
 	}
@@ -177,36 +190,33 @@ func (c *Cache) Remove(key string) {
 	}
 }
 
-// Purge removes every item tagged with any of the tags, whatever its age, and returns how many.
+// Purge removes every item tagged with any of the tags, whatever its age, and returns how many. It
+// reads every item: purges follow writes, which are rare, and an index by tag would cost more memory
+// than the pages' own tags (ADR 0058).
 func (c *Cache) Purge(tags ...string) int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.epoch++
 	n := 0
-	for _, tag := range tags {
-		for key := range c.tags[tag] {
-			if el, ok := c.items[key]; ok {
-				c.remove(el)
-				n++
-			}
+	tagged := func(tag string) bool { return slices.Contains(tags, tag) }
+	for el := c.order.Front(); el != nil; {
+		next := el.Next()
+		if slices.ContainsFunc(el.Value.(*entry).item.Tags, tagged) {
+			c.remove(el)
+			n++
 		}
+		el = next
 	}
 	c.purged.Add(int64(n))
 	return n
 }
 
-// remove drops an element and its tag entries; the caller holds the lock.
+// remove drops an element; the caller holds the lock.
 func (c *Cache) remove(el *list.Element) {
 	e := el.Value.(*entry)
 	c.order.Remove(el)
 	delete(c.items, e.key)
 	c.bytes -= e.size
-	for _, tag := range e.item.Tags {
-		delete(c.tags[tag], e.key)
-		if len(c.tags[tag]) == 0 {
-			delete(c.tags, tag)
-		}
-	}
 }
 
 // Stats returns the counters and the size.

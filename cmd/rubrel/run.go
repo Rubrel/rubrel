@@ -98,6 +98,7 @@ func flags(command string, args []string) (help bool, err error) {
 }
 
 func serve(ctx context.Context, getenv func(string) string) error {
+	limitMemory(getenv)
 	addr := getenv(addrEnv)
 	if addr == "" {
 		addr = defaultAddr
