@@ -14,7 +14,7 @@ import { Labelled, Problems, TextField } from "./ui";
 export default function NewEntry({ listing }: { listing: Pick<Listing, "collection"> }) {
   const [title, setTitle] = useState("");
   const [typed, setTyped] = useState<string | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { collection } = listing;
