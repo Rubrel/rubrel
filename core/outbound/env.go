@@ -57,3 +57,12 @@ func split(s string) []string {
 	}
 	return out
 }
+
+// KeyDirectories is the policy of reading the key directory of an agent that signs its requests (ADR
+// 0085): HTTPS only, no redirect, a short wait and a small answer. The address is a stranger's choice,
+// so the operator's internal-address rules apply as to every request, and an operator who lists the
+// hosts that may be reached limits the agents that can be verified to them.
+func KeyDirectories(operator Policy) Policy {
+	operator.Schemes, operator.MaxRedirects, operator.Timeout, operator.MaxResponse = []string{"https"}, 0, 3*time.Second, 64<<10
+	return operator
+}

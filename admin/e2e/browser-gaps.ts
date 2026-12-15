@@ -258,6 +258,18 @@ export const gaps: Gap[] = [
     why: "axe-crash",
   },
   {
+    file: "admin-agents.spec.ts",
+    title: "the agent traffic section has no serious or critical axe violation (light)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-agents.spec.ts",
+    title: "the agent traffic section has no serious or critical axe violation (dark)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
     file: "admin-webhooks.spec.ts",
     title: "the webhooks screen has no serious or critical axe violation (light)",
     engines: ["firefox"],

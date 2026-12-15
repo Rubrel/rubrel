@@ -565,6 +565,11 @@
     "limit": "0.25 kB"
   },
   {
+    "name": "Admin agent traffic: visits, policies, defaults (lazy, fetched with the search and agents screen, brotli)",
+    "path": "dist/assets/AgentTraffic-*.js",
+    "limit": "3.1 kB"
+  },
+  {
     "name": "Admin keys and buttons of the palette and help (lazy, fetched once signed in, brotli)",
     "path": "dist/assets/Tools-*.js",
     "limit": "2 kB"

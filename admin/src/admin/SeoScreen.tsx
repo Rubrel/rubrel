@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
 import schema from "../../../core/seo/settings.schema.json";
 import { request } from "./api";
 import { useLoad } from "./load";
@@ -8,6 +8,9 @@ import { t } from "./seo-messages";
 import { Pending, Problems, TextField } from "./ui";
 import "./seo.css";
 import "./lists/table.css";
+
+// Agent traffic is read less often than the settings: its code comes when the screen has opened.
+const AgentTraffic = lazy(() => import("./agents/AgentTraffic"));
 
 // Spec: F-SEO-01, F-SEO-02, ADR-0051: what the site tells search engines and agents, and its
 // redirects.
@@ -205,6 +208,9 @@ export default function SeoScreen() {
         <>
           <SettingsForm initial={loaded.data.settings} />
           <Redirects initial={loaded.data.redirects} />
+          <Suspense fallback={null}>
+            <AgentTraffic />
+          </Suspense>
         </>
       )}
     </>

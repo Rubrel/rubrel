@@ -15,7 +15,7 @@ const screens = [
   { name: "collections", hash: "#/collections", signedIn: true, ready: "Articles" },
   { name: "entry-list", hash: "#/collections/articles", signedIn: true, ready: "Hello" },
   { name: "entry-editor", hash: "#/collections/articles/e1", signedIn: true, ready: "First words" },
-  { name: "search-and-agents", hash: "#/seo", signedIn: true, ready: "/articles/first" },
+  { name: "search-and-agents", hash: "#/seo", signedIn: true, ready: "No visit of an agent in this period." },
 ];
 const sizes = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 

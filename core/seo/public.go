@@ -43,6 +43,9 @@ type Public struct {
 	Cache *pagecache.Cache
 	// PerFile is how many entries a sitemap file lists; 0 means the default, for tests.
 	PerFile int
+	// Blocked lists the User-Agent tokens of the agents the administrator blocks (ADR 0085): robots.txt
+	// refuses them the site, as the server does. nil lists none.
+	Blocked func(ctx context.Context) ([]string, error)
 }
 
 var errNoFile = errors.New("no such file")
@@ -138,6 +141,15 @@ func (p *Public) robots(ctx context.Context) ([]byte, []string, error) {
 		b.WriteString("Content-Signal: " + strings.Join(signals, ", ") + "\n")
 	}
 	b.WriteString("Allow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /mcp\nDisallow: /preview/\nDisallow: /search\n")
+	if p.Blocked != nil {
+		blocked, err := p.Blocked(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, token := range blocked {
+			b.WriteString("\nUser-agent: " + token + "\nDisallow: /\n")
+		}
+	}
 	if p.SiteURL != "" {
 		b.WriteString("\nSitemap: " + p.SiteURL + "/sitemap.xml\n")
 	}

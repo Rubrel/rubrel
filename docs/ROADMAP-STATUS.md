@@ -145,7 +145,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | F-I18N-01 | Partial | `entries.locale`, per-locale slugs, `{locale}` in URL patterns, locale filter in the API (no hreflang links): `core/render/list.go`, `core/api/entries.go` | No locales per site, no localizable or shared fields, no translation group, no admin switch, no translation draft. The admin is English only (`admin/src/i18n/en.ts`); French is a v1 option (ADR 0031) |
 | F-SEO-01 | Done | Title, description, canonical, noindex, Open Graph, JSON-LD, sitemap, robots, `llms.txt`, redirects with history: `core/seo`, `core/render/head.go`, `admin/src/admin/SeoScreen.tsx`, `SeoPanel.tsx`, `e2e/admin-seo.spec.ts`, `cmd/rubrel/seo_test.go`, ADR 0051 | |
 | F-SEO-02 | Done | `Accept: text/markdown` with `Vary`, rendered from the block tree, Content-Signal lines configurable: `core/render/accept.go`, `core/render/markdown`, `core/seo/public.go`, `cmd/rubrel/site_test.go` | |
-| F-SEO-03 | Not started | | Web Bot Auth verification, per-agent policy, statistics |
+| F-SEO-03 | Done | Web Bot Auth (RFC 9421, Ed25519) verified against key directories fetched through `core/outbound`, verified / claimed / human classes, policy per agent (allow, limit, block) on the public site and in `robots.txt`, privacy-minimal counts with retention, a lazy section of "Search and agents": `core/botauth`, `core/botauth/postgres`, `cmd/rubrel/botauth_test.go`, `admin/src/admin/agents`, `admin/e2e/admin-agents.spec.ts`, ADR 0085 | RSA-PSS, `jwks_uri` and `cimd` discovery, signed directories, nonces and limits shared between instances |
 | F-EXT-01 to 03 | Not started | The capability registry is the only extension-shaped code | Module registration, manifest, events, filters, interceptors, the catalog, capability acceptance. `core/` is not yet written as modules |
 | F-IMP-01, 02 | Not started | | WXR and REST import, report |
 
@@ -242,7 +242,7 @@ ADR changes are protected zones too.
 | P Media v1.0 | v1.0 | M | 0016 | none | Yes (uploads) | O for analysis |
 | Q Multilingual | v1.0 | L | 0017 | 0070 | No | O for translation |
 | R Skills, agents, AI Act | v1.0 | L | 0018 | 0071 | Yes | O |
-| S Web Bot Auth | v1.0 | M | 0019 | 0072 | Yes (auth) | none |
+| S Web Bot Auth | v1.0 | M | 0019 | 0085 | Yes (auth) | none |
 | T WordPress import | v1.0 | L | 0020 | 0073 | Yes (outgoing, uploads) | C (outgoing guard) |
 | U Schema files, SDK, MCP Apps | v1.0 | M | none | 0074 | Yes (MCP) | none |
 | V Related entries | v1.0 | M | 0021 | none | No | B, O |
