@@ -28,7 +28,7 @@
   margin: 0;
   padding: var(--space-3);
   border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .admin-check {

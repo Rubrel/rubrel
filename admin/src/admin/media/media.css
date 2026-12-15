@@ -65,16 +65,21 @@
   inline-size: 100%;
   padding: var(--space-2);
   border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--foreground);
   text-align: start;
   cursor: pointer;
 }
 
+.media-card:hover {
+  border-color: var(--input);
+}
+
 .media-thumbnail {
   inline-size: 100%;
   aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
   object-fit: contain;
   background: var(--muted);
 }

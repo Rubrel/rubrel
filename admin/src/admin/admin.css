@@ -1,16 +1,6 @@
 /* The admin's shell and shared components, on the design tokens of theme/rubrel.css (ADR 0060). A chunk of
    its own: the demo and the entry stylesheet do not carry it. */
 
-:root {
-  --quick: 120ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --quick: 0s;
-  }
-}
-
 /* Shell: a sticky sidebar and a page on the paper. */
 .admin-shell {
   display: grid;
@@ -48,9 +38,6 @@
 }
 
 .admin-nav-link:hover {
-  transition:
-    background var(--quick),
-    color var(--quick);
   background: color-mix(in srgb, var(--foreground) 6%, transparent);
   color: var(--foreground);
 }
@@ -142,20 +129,15 @@
   padding: var(--space-9) var(--space-4);
 }
 
-/* The drop cap, one per screen (design system). */
+/* The drop cap, one per screen (design system): sign-in, and the empty states. */
 .admin-lettrine,
 .admin-empty::first-letter {
   margin: 0;
   color: var(--lettrine);
   font-family: var(--font-display);
-  font-size: 96px;
+  font-size: 56px;
   font-weight: 700;
-  line-height: 84px;
-}
-
-.admin-lettrine {
-  font-size: 64px;
-  line-height: 56px;
+  line-height: 48px;
 }
 
 /* Forms: one column, a field above its help. A form with a heading of its own is a card. */
@@ -179,6 +161,14 @@
   background: var(--card);
   border: var(--rule-width) solid var(--border);
   border-radius: var(--radius-md);
+}
+
+.admin-form > .admin-button {
+  align-self: flex-start;
+}
+
+.admin-sign-in .admin-button {
+  align-self: stretch;
 }
 
 .admin-new-entry {
@@ -228,7 +218,6 @@
 
 .admin-input:hover {
   border-color: var(--foreground);
-  transition: border-color var(--quick);
 }
 
 /* Buttons: the quiet one by default, one primary per screen, no frame for the rest. */
@@ -251,7 +240,6 @@
 
 .admin-button:hover {
   background: var(--muted);
-  transition: background var(--quick);
 }
 
 .admin-primary,
@@ -299,11 +287,6 @@
   border: var(--rule-width) dashed var(--border);
   border-radius: var(--radius-md);
   color: var(--muted-foreground);
-}
-
-.admin-empty::first-letter {
-  float: inline-start;
-  margin-inline-end: var(--space-2);
 }
 
 /* Lists: one surface, rows divided by rules, the name first and its address under it. */

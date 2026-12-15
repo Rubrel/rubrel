@@ -68,7 +68,8 @@
 .admin-conflict {
   padding: var(--space-4);
   border: var(--rule-width) solid var(--destructive);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
+  background: var(--bordeaux-soft);
 }
 
 .admin-comparison {
