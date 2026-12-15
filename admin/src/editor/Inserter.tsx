@@ -3,13 +3,14 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { t } from "../i18n";
 import { useFloating } from "./floating";
 import { Icon } from "./Icon";
-import { PATTERNS } from "./inserter-module";
+import { EXTRAS, PATTERNS } from "./inserter-module";
 import { insertBlocks, type InsertAt } from "./insert-blocks";
+import type { BlockEntry } from "./most-used";
 import { blockGroups, type InserterGroup } from "./inserter-items";
 import type { PanelProps } from "./panels";
 import type { BlockRegistry } from "./registry";
 import { filterItems, slashItems, type SlashItem } from "./slash-menu";
-import { SearchList, type Entry } from "./SearchList";
+import { SearchList } from "./SearchList";
 
 // The inserter panel and the quick inserter of the block appender: one lazy chunk, loaded the
 // first time either opens. Both list the `/` menu's items (slash-menu.ts), so the three agree.
@@ -19,10 +20,14 @@ import { SearchList, type Entry } from "./SearchList";
 const blockEntries = (
   items: readonly SlashItem[],
   choose: (item: SlashItem) => void,
-): InserterGroup<Entry>[] =>
+): InserterGroup<BlockEntry>[] =>
   blockGroups(items).map((group) => ({
     ...group,
-    items: group.items.map((item) => ({ ...item, key: item.id, choose: () => choose(item) })),
+    items: group.items.map((item) => ({
+      ...item,
+      key: item.id,
+      choose: () => choose(item),
+    })),
   }));
 
 const TABS = ["blocks", "patterns"] as const;
@@ -40,6 +45,10 @@ export default function InserterPanel({ editor, registry, theme, styles, close }
   const [opening, setOpening] = useState(true);
   const items = useMemo(() => slashItems(registry), [registry]);
   const patterns = PATTERNS.use();
+  // The most used blocks and dragging, from their chunk (loaded with this one).
+  const extras = EXTRAS.use();
+  const decorate = (groups: InserterGroup<BlockEntry>[], draggable: boolean) =>
+    extras ? extras.decorate(editor, groups, query, draggable) : groups;
   // Arrow keys move between the tabs and select them (WAI-ARIA tabs, automatic activation).
   const onTabKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -85,8 +94,11 @@ export default function InserterPanel({ editor, registry, theme, styles, close }
             empty={t("editor.insert.empty")}
             variant="tile"
             autoFocus={opening}
-            groups={blockEntries(filterItems(items, query), (item) =>
-              insertBlocks(editor, registry, [item.content]),
+            groups={decorate(
+              blockEntries(filterItems(items, query), (item) =>
+                insertBlocks(editor, registry, [item.content]),
+              ),
+              true,
             )}
             query={query}
             onQuery={setQuery}
@@ -95,6 +107,7 @@ export default function InserterPanel({ editor, registry, theme, styles, close }
         ) : (
           patterns && (
             <patterns.default
+              drag={(pattern) => extras?.dragFromInserter(editor, pattern.content)}
               registry={registry}
               theme={theme()}
               styles={styles}
@@ -151,10 +164,15 @@ export function QuickInserter(props: {
         empty={t("editor.insert.empty")}
         variant="tile"
         autoFocus
-        groups={blockEntries(filterItems(items, query), (item) => {
-          insertBlocks(editor, registry, [item.content], at);
-          close(true);
-        })}
+        groups={(EXTRAS.get()?.decorate ?? ((_editor, groups) => groups))(
+          editor,
+          blockEntries(filterItems(items, query), (item) => {
+            insertBlocks(editor, registry, [item.content], at);
+            close(true);
+          }),
+          query,
+          false,
+        )}
         query={query}
         onQuery={setQuery}
         onEscape={() => close(false)}

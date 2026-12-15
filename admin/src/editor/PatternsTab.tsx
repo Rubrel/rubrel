@@ -6,7 +6,7 @@ import { lazyModule } from "./lazy-module";
 import type PatternPreview from "./PatternPreview";
 import type { Pattern } from "./patterns";
 import type { BlockRegistry } from "./registry";
-import { SearchList } from "./SearchList";
+import { SearchList, type Entry } from "./SearchList";
 import type { ThemeCanvas } from "./types";
 
 // The Patterns tab of the inserter: a search, the theme's categories as filters, and one card per
@@ -31,6 +31,8 @@ function Preview({
 }
 
 export default function PatternsTab(props: {
+  // Makes a pattern draggable onto the page (inserter-drag.ts).
+  drag?: (pattern: Pattern) => Entry["drag"];
   registry: BlockRegistry;
   theme: ThemeCanvas | null;
   styles: StylesRuntime | null;
@@ -51,6 +53,7 @@ export default function PatternsTab(props: {
       ...pattern,
       key: pattern.name,
       choose: () => props.insert(pattern),
+      drag: props.drag?.(pattern),
       preview: theme && (
         <Preview content={pattern.content} registry={registry} theme={theme} styles={styles} />
       ),

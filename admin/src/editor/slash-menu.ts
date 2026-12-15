@@ -3,6 +3,7 @@ import { PluginKey, TextSelection } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import { t, type MessageKey } from "../i18n";
 import { blockIcon } from "./block-label";
+import { preferences } from "./preferences";
 import { newBlock, type BlockRegistry } from "./registry";
 import type { BlockCategory } from "./schema";
 import { firstTextblock } from "./text-cursor";
@@ -58,7 +59,8 @@ const CORE_ITEMS: CoreItem[] = [
 
 // The blocks of every category together, in the categories' order, so that the arrow keys follow
 // what the lists show.
-export function slashItems(registry: BlockRegistry): SlashItem[] {
+// `all` keeps the blocks editors hid in their preferences, for the dialog that hides them.
+export function slashItems(registry: BlockRegistry, all = false): SlashItem[] {
   const text = CORE_ITEMS.map(({ id, key, hint, icon, content }) => ({
     id,
     title: t(key),
@@ -78,7 +80,10 @@ export function slashItems(registry: BlockRegistry): SlashItem[] {
       category: schema["x-rubrel"].category,
       content: newBlock(registry, schema),
     }));
-  return [...text, ...blocks].sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category));
+  const hidden = all ? [] : preferences().hidden;
+  return [...text, ...blocks]
+    .filter((item) => !hidden.includes(item.id))
+    .sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category));
 }
 
 export const optionId = (id: string) => `rubrel-slash-${id}`;

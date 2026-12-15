@@ -19,6 +19,9 @@ import { ariaShortcut, formatShortcut } from "./block-actions";
 import type { PanelDefinition } from "./panels";
 import type { BlockRegistry } from "./registry";
 import type { BlockEditorProps } from "./types";
+import { MODES } from "./modes-module";
+import type { View } from "./ModeItems";
+import { usePreferences } from "./preferences";
 
 // Spec: ADR-0037. K2 of the parity review: the top bar laid out as Gutenberg's. Left: back to the list (when the
 // host gives one), the inserter (primary), undo, redo, the document overview. Centre: the entry's
@@ -78,6 +81,8 @@ type BarButtonProps = {
 };
 
 function BarButton({ ref, ...props }: BarButtonProps) {
+  // The names beside the icons, where editors asked for them (K9, G7).
+  const labels = usePreferences().labels;
   return (
     <WithTip label={props.label} shortcut={props.shortcut} align={props.align ?? "center"}>
       <button
@@ -96,6 +101,7 @@ function BarButton({ ref, ...props }: BarButtonProps) {
         onClick={() => !props.disabled && props.onClick()}
       >
         {icon(props.icon)}
+        {labels && <span className="rubrel-bar-text">{props.label}</span>}
       </button>
     </WithTip>
   );
@@ -131,8 +137,19 @@ export function PanelHeader(props: {
 
 const OptionsMenu = lazy(() => import("./EditorOptionsMenu"));
 
-function Options(props: { editor: Editor; registry: BlockRegistry; onHelp: () => void }) {
+const PreferencesDialog = lazy(() => import("./PreferencesDialog"));
+
+function Options(props: {
+  editor: Editor;
+  registry: BlockRegistry;
+  onHelp: () => void;
+  view: View;
+  onView: (view: View) => void;
+}) {
   const [open, setOpen] = useState(false);
+  const [preferences, setPreferences] = useState(false);
+  // The modes are there by the time the menu opens.
+  const modes = MODES.use();
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   const close = (focusButton: boolean) => {
@@ -151,9 +168,20 @@ function Options(props: { editor: Editor; registry: BlockRegistry; onHelp: () =>
         align="end"
         onClick={() => (open ? close(true) : setOpen(true))}
       />
-      {open && (
+      {open && modes && (
         <Suspense fallback={null}>
-          <OptionsMenu {...props} id={id} button={button} close={close} />
+          <OptionsMenu
+            {...props}
+            id={id}
+            button={button}
+            close={close}
+            onPreferences={() => setPreferences(true)}
+          />
+        </Suspense>
+      )}
+      {preferences && (
+        <Suspense fallback={null}>
+          <PreferencesDialog registry={props.registry} onClose={() => setPreferences(false)} />
         </Suspense>
       )}
     </span>
@@ -172,6 +200,8 @@ export type TopBarProps = {
   settingsShortcut: string;
   onToggleSettings: () => void;
   onHelp: () => void;
+  view: View;
+  onView: (view: View) => void;
 } & Pick<BlockEditorProps, "title" | "back" | "actions">;
 
 export default function TopBar(props: TopBarProps) {
@@ -199,7 +229,7 @@ export default function TopBar(props: TopBarProps) {
     );
   };
   return (
-    <div role="toolbar" aria-label={t("editor.topBar.label")} className="rubrel-top-bar">
+    <div role="toolbar" aria-label={t("editor.topBar.label")} data-region="" className="rubrel-top-bar">
       <div className="rubrel-top-bar-group">
         {props.back && (
           <WithTip label={props.back.label} align="start">
@@ -252,7 +282,13 @@ export default function TopBar(props: TopBarProps) {
           controls={props.settings ? props.settingsId : undefined}
           onClick={props.onToggleSettings}
         />
-        <Options editor={editor} registry={props.registry} onHelp={props.onHelp} />
+        <Options
+          editor={editor}
+          registry={props.registry}
+          onHelp={props.onHelp}
+          view={props.view}
+          onView={props.onView}
+        />
       </div>
     </div>
   );

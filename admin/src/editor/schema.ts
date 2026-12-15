@@ -25,6 +25,11 @@ export type PropertySchema = {
   // The prop is typed in the canvas, inside the block's rendering, and leaves the inspector (ADR 0040):
   // "text" is plain text on one line, "rich" text with bold, italic, code and links.
   "x-rubrel-inline"?: InlineKind;
+  // What each choice of an enum is called in the inspector, by value; a value with no title reads
+  // as its words ("space-between" is "Space between"). Presentation only: the stored value is the enum's.
+  "x-rubrel-titles"?: Record<string, string>;
+  // The inspector section the prop is in; props with the same group are folded together (K5).
+  "x-rubrel-group"?: string;
 };
 
 export const INLINE_KINDS = ["text", "rich"] as const;
@@ -100,6 +105,8 @@ const PROPERTY_KEYS = new Set([
   "x-rubrel-token",
   "x-rubrel-markdown",
   "x-rubrel-inline",
+  "x-rubrel-titles",
+  "x-rubrel-group",
 ]);
 
 function fail(id: string, message: string): never {
@@ -127,7 +134,25 @@ function checkProperty(id: string, key: string, raw: unknown): void {
     fail(id, `property "${key}" has an unknown x-rubrel-widget value`);
   }
   checkInline(id, key, property);
+  checkPresentation(id, key, property);
 }
+
+// How the inspector words and folds a prop (K5): the titles of an enum's values, a group.
+function checkPresentation(id: string, key: string, property: Record<string, unknown>): void {
+  const titles = property["x-rubrel-titles"];
+  if (titles !== undefined && !(isStringMap(titles) && Array.isArray(property.enum))) {
+    fail(id, `property "${key}": x-rubrel-titles is an object of texts, on a prop with an enum`);
+  }
+  const group = property["x-rubrel-group"];
+  if (group !== undefined && !(typeof group === "string" && group !== "")) {
+    fail(id, `property "${key}": x-rubrel-group is a title`);
+  }
+}
+
+const isStringMap = (value: unknown): boolean =>
+  typeof value === "object" &&
+  value !== null &&
+  Object.values(value).every((text) => typeof text === "string");
 
 // A prop typed in the canvas is one line of text, plain (a string) or rich: with no choices, no link and no textarea
 // (ADR 0040). Anything else has no region to be typed in.

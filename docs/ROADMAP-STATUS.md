@@ -62,12 +62,14 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 | F-EDIT-05 | Done | Soft lock per entry in the database, claimed and refreshed by one call, expiring after 45 s, taken over on purpose, never read by a save: `core/entrylock`, `core/entrylock/postgres` (concurrent claims), `admin/src/admin/entry/EntryTools.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | Presence is per entry, not per block; no list of who has what open |
 | F-EDIT-06 | Done | Device preview at one width per breakpoint, in a sandboxed iframe, token link: `core/preview`, `core/render/preview.go`, `admin/src/editor/PreviewPanel.tsx`, `e2e/device-preview.spec.ts`, ADR 0041 | The "side-by-side live preview" row of the v1.0 scope (preview next to the editor) is not built |
 
-Editor parity (`Editor-Gutenberg-parity.md`): the feature matrix is sound except the chrome table above. Batches K0,
-K1, K2, K3, K7, K10 (palette, without cmdk) and K11 are merged; **K4** (Esc and screen regions), **K5** (partly: tabs,
-sections and anchor done, block card and enum titles not), **K6** (toolbar order, level picker), **K8** (inserter tiles,
-"most used", drag from the inserter) and **K9** (top toolbar, spotlight, distraction free, Markdown and JSON views,
-preferences dialog) are not. Open *Later* rows: block locking, rename, notes, synced patterns, zoom out, `[[` links,
-bindings, welcome tour. The editor chunk sits at about 149.7 of 150 kB, so each needs a lazy chunk first.
+Editor parity (`Editor-Gutenberg-parity.md`): batches K0 to K11 are merged except what is listed here. K4 (Escape, arrows
+between blocks, labelled regions), K5 (heading level, `x-rubrel-titles`, `x-rubrel-group`), K6 (level picker, list type and
+indent, table menu, sideways movers), K8 (most used, drag from the inserter, 350 px) and K9 (top toolbar, spotlight,
+distraction free, read-only Markdown and JSON views, preferences) are done. Still open: stacked movers, column vertical
+alignment, the inserter's rendered `examples`, the caret-in-block preference, editable Markdown and JSON views, and the
+*Later* rows (block locking, rename, notes, synced patterns, zoom out, `[[` links, bindings, welcome tour). The editor
+chunk alone is 52 kB of 150, but the gate only reads that file: the editor really costs it plus the shared `floating`
+chunk (about 146 kB brotli together).
 
 Block styles (`Block-styles.md`): milestones 1 to 11 are merged (supports, `styles.json`, responsive values, colour,
 typography, border, shadow, block styles, anchor and classes, custom values with `styles.manage`, copy and paste

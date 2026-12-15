@@ -72,6 +72,9 @@ export function MenuOption(props: {
   onPoint?: () => void;
   // A picture of what the option inserts.
   children?: ReactNode;
+  // Makes the option draggable onto the page (the inserter's); chosen on click then, since a
+  // mouse down that is not cancelled is what starts a drag.
+  drag?: { start: (data: DataTransfer) => void; end: () => void };
 }) {
   const { id, title, description, variant = "row" } = props;
   const tile = variant === "tile";
@@ -84,10 +87,15 @@ export function MenuOption(props: {
       aria-describedby={tile && description ? `${id}-text` : undefined}
       className={`rubrel-option rubrel-option-${variant}`}
       onMouseMove={props.onPoint}
+      draggable={props.drag ? true : undefined}
+      onDragStart={props.drag && ((event) => props.drag?.start(event.dataTransfer))}
+      onDragEnd={props.drag?.end}
       onMouseDown={(event) => {
+        if (props.drag) return;
         event.preventDefault();
         props.onChoose();
       }}
+      onClick={props.drag ? props.onChoose : undefined}
     >
       {props.children}
       {props.icon && (

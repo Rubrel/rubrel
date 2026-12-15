@@ -80,7 +80,9 @@ Notes on inline formatting (lot B):
 | Block appender "+" and inserter panel with search          | Done    | Lazy panel, `Mod-Shift-Enter`; same items as `/`; `/` at a block start only (K1) |
 | Patterns (compositions provided by the theme)              | Done    | `themes/*/patterns/*.json`, checked at registration     |
 | Pattern previews in the inserter                          | Done    | The theme's components and styles, in the browser (ADR 0041) |
-| Drag from the inserter                                    | Later   |                                                         |
+| Drag from the inserter                                    | Done    | Blocks and patterns, the mouse only: ProseMirror's own drop with its cursor (K8, G44); the keyboard and touch choose an entry |
+| "Most used" blocks first in the inserter                  | Done    | Counted in this browser, listed when nothing is searched (K8, G42) |
+| Inserter preview card with a rendered schema example       | Later   | Icon, name and description are shown (K8); a rendered `examples` entry waits for a block example convention |
 | Synced patterns (reusable blocks)                          | Later   | Content storage (#20)                                   |
 | List view (document tree)                                  | Done    | Lazy panel; keyboard and drag reordering, ids kept      |
 | Multi-block selection and actions on several blocks        | Done    | Shift+click or arrows; move, group, remove (C2); menu, duplicate, copy, cut, drag (K3) |
@@ -91,10 +93,16 @@ Notes on inline formatting (lot B):
 | Values per screen size (breakpoint switcher)               | Done    | Styles tab, canvas follows the breakpoint (ADR 0042)    |
 | Border, radius and shadow panels                           | Done    | Styles tab, theme presets (ADR 0042, 0043)              |
 | HTML anchor, additional CSS classes                        | Done    | Advanced section, validated (ADR 0042)                  |
+| Block card, heading level, enum titles, folded groups      | Done    | Card with icon, name and description (C10); level of a heading under Settings; `x-rubrel-titles` names an enum's values, `x-rubrel-group` folds props into a section (K5, C11) |
 | Per-breakpoint block styles (not in Gutenberg)             | Later   | Breakpoints from `styles.json` (ADR 0042, 0043)         |
 | Rename blocks in the list view                             | Later   | After D                                                 |
 | Block menu from a right-click, list view rows, Shift+F10   | Done    | One lazy menu, at the pointer or the caret (K3, note 5) |
 | Copy, cut, paste whole blocks (`Mod-c`, `Mod-x`, `Mod-v`)  | Done    | HTML for the editor, Markdown as plain text (K3)        |
+| Escape selects the block, again clears it; arrows between blocks | Done | `block-select.ts` (K4, C8); Up and Down move, Enter goes back into the text, typing never replaces the block |
+| Regions: labelled, `Ctrl+backquote` and `Ctrl+Alt+N` / `P` walk them | Done | `regions.ts` (K4): top bar, side panel, page, settings, block path |
+| Heading level picker, list type and indent, table menu in the toolbar | Done | `BlockControls.tsx`, lazy with the other controls (K6, G28, C13, C19); outdent only from a nested list |
+| Movers of blocks in a row go left and right                | Done    | Columns, and buttons side by side (K6, C14); the chords are the same |
+| Compact stacked movers (G31), column vertical alignment, column count picker on insert | Later | Stacked movers need two 24 px targets in a 40 px bar; alignment needs a block prop and its rendering on the public page |
 
 Note 4 (K1): Gutenberg's chords added in K1. `Mod-g` groups the selected blocks. Access+0 to Access+6
 (`⌃⌥` on macOS, `⇧⌥` elsewhere) turn a paragraph or heading into a heading of that level, or back
@@ -113,10 +121,12 @@ one block copies as text.
 | -------------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
 | Undo and redo buttons                                                | Done   | Top bar; keys work everywhere (C22)                              |
 | Header layout: inserter, history, overview; title; settings, options | Done   | K2: Lucide icons, tooltips with the chord, title centred and cut |
-| Options menu (⋮): shortcuts help, copy all blocks                    | Done   | K2: lazy chunk; view modes and preferences come with K9          |
+| Options menu (⋮): modes, views, preferences, shortcuts help, copy all | Done   | K2 and K9: lazy chunks                                            |
 | Save, preview and publish buttons                                    | Later  | Shown once content storage exists (#20)                          |
 | Settings sidebar (inspector)                                         | Done   | From the schema; closable (C4)                                   |
-| Top toolbar mode, spotlight mode, distraction free, fullscreen       | Later  | After A to D                                                     |
+| Top toolbar mode, spotlight mode, distraction free                   | Done   | Options menu, View (K9): attributes of the workspace set from `preferences.ts`; fullscreen stays the browser's |
+| Markdown and JSON views of the entry                                 | Done   | Options menu, Editor (K9): read-only text; editing raw text would need parsing and validation again (Later) |
+| Preferences dialog: block path, list view, names on the top bar, hidden blocks | Done | K9 (G6, G7, G9 to G11), kept in this browser; the caret-in-block preference (G8) is Later |
 | Preview in device sizes                                              | Later  | React SSR rendering (ADR 0007)                                   |
 | Revisions, autosave, publishing panel                                | Later  | Content storage (#20) and workflows                              |
 | Collaborative editing                                                | Later  | Not in the MVP                                                   |

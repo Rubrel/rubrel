@@ -10,7 +10,9 @@ import {
   actionLabel,
   actionTitle,
   ariaShortcut,
+  formatShortcut,
   runBlockAction,
+  type BlockAction,
   type BlockActions,
 } from "./block-actions";
 import { startBlockDrag, startBlocksDrag } from "./drag-block";
@@ -21,6 +23,8 @@ import { TRANSFORM_TARGETS } from "./block-transform";
 import { CONTROLS } from "./controls-module";
 import { ToolbarMenu } from "./ToolbarMenu";
 import { locateBlock } from "./move-block";
+import { usePreferences } from "./preferences";
+import { w } from "./words";
 import { clearCurrentBlock, editingStarted } from "./current-block";
 import type { BlockRegistry } from "./registry";
 import { itemFor, rememberFocus, toolbarItems, useRovingTabStops } from "./roving";
@@ -37,6 +41,8 @@ type Current = {
   path: { pos: number; type: string }[];
   // Number of blocks of a multi-selection (block-range.ts).
   count?: number;
+  // Whether the block sits in a row, where it moves left and right.
+  row: boolean;
 };
 
 function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
@@ -59,7 +65,16 @@ function currentBlock(editor: Editor, registry: BlockRegistry): Current | null {
     level: typeof node.attrs.level === "number" ? node.attrs.level : null,
     path,
     count: block.count,
+    row: !block.count && inRow(editor, path.at(-2)),
   };
+}
+
+// Whether the block sits in a row: columns, or buttons side by side.
+function inRow(editor: Editor, parent: { pos: number } | undefined): boolean {
+  const node = parent ? editor.state.doc.nodeAt(parent.pos) : null;
+  return (
+    node?.type.name === "columns" || (node?.type.name === "buttons" && node.attrs.orientation !== "vertical")
+  );
 }
 
 // Several blocks selected: the toolbar says how many, and offers what applies to all of them.
@@ -141,6 +156,7 @@ function useToolbarPosition(
   plus: HTMLElement | null,
   start: number | null,
   hidden: boolean,
+  docked: boolean,
 ) {
   useEffect(() => {
     if (!bar) return;
@@ -164,8 +180,10 @@ function useToolbarPosition(
       const onScreen = Math.min(Math.max(above, top - box.top + GAP), block.bottom - box.top - height);
       const floor = editor.view.dom.getBoundingClientRect().bottom;
       const y = Math.min(Math.max(above, onScreen), floor - box.top - height);
-      const x = Math.max(0, Math.min(block.left - box.left, box.width - bar.offsetWidth));
-      bar.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      // Top toolbar mode (K9): the bar stays at the top of the visible page, not above the block.
+      const x = docked ? 0 : Math.max(0, Math.min(block.left - box.left, box.width - bar.offsetWidth));
+      const at = docked ? top - box.top : y;
+      bar.style.transform = `translate(${Math.round(x)}px, ${Math.round(at)}px)`;
       bar.style.visibility = "visible";
     };
     const schedule = () => {
@@ -188,7 +206,7 @@ function useToolbarPosition(
       window.removeEventListener("resize", schedule);
       observer.disconnect();
     };
-  }, [editor, bar, plus, start, hidden]);
+  }, [editor, bar, plus, start, hidden, docked]);
 }
 
 const GAP = 6;
@@ -300,7 +318,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
   // Read here, not in a child, so the roving tab stops are set again when the controls arrive.
   const controls = CONTROLS.use();
   const [typing, setTyping] = useTypingMode(editor);
-  useToolbarPosition(editor, bar, plus, block?.start ?? null, typing);
+  useToolbarPosition(editor, bar, plus, block?.start ?? null, typing, usePreferences().topToolbar);
   useRovingTabStops(bar);
 
   useEffect(() => {
@@ -335,16 +353,14 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
     const action = actions.get(id);
     if (!action || (action.contextual && !enabled.includes(action.id))) return null;
     return (
-      <ToolButton
-        key={action.id}
-        label={actionLabel(action, context)}
-        title={actionTitle(action, context)}
-        shortcut={action.shortcut}
-        onClick={() => runBlockAction(action, editor, registry)}
-        disabled={!enabled.includes(action.id)}
-      >
-        <Icon name={action.icon} size={18} />
-      </ToolButton>
+      <RailButton
+        key={id}
+        action={action}
+        context={context}
+        sideways={block?.row}
+        disabled={!enabled.includes(id)}
+        onRun={() => runBlockAction(action, editor, registry)}
+      />
     );
   };
   const others = actions
@@ -387,7 +403,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         {railAction("block.moveUp")}
         {railAction("block.moveDown")}
         {others}
-        {controls && <controls.TextControls editor={editor} registry={registry} />}
+        {controls && <controls.BlockAndTextControls editor={editor} registry={registry} />}
         <Divider />
         {block && <BlockMenu editor={editor} registry={registry} actions={actions} />}
       </div>
@@ -396,6 +412,33 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
       )}
     </>,
     host,
+  );
+}
+
+// A button of the rail. The movers of blocks in a row go left and right (K6, C14), the same
+// actions with other names and arrows.
+function RailButton(props: {
+  action: BlockAction;
+  context: ReturnType<typeof actionContext>;
+  // Blocks laid out in a row (the columns, buttons side by side) move left and right (K6, C14).
+  sideways?: boolean;
+  disabled: boolean;
+  onRun: () => void;
+}) {
+  const { action, sideways } = props;
+  const up = action.id === "block.moveUp";
+  const side = sideways && (up || action.id === "block.moveDown");
+  const name = side ? w(up ? "move.left" : "move.right") : undefined;
+  return (
+    <ToolButton
+      label={name ?? actionLabel(action, props.context)}
+      title={name ? `${name} (${formatShortcut(action.shortcut ?? "")})` : actionTitle(action, props.context)}
+      shortcut={action.shortcut}
+      onClick={props.onRun}
+      disabled={props.disabled}
+    >
+      <Icon name={side ? (up ? "arrow-left" : "arrow-right") : action.icon} size={18} />
+    </ToolButton>
   );
 }
 
@@ -560,14 +603,18 @@ const headingLabel = (level: number | null) => {
 // its block. One tab stop; the arrow keys move along it.
 export function BlockPath({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
   const block = useCurrentBlock(editor, registry);
+  const shown = usePreferences().blockPath;
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
   useRovingTabStops(bar);
   const steps = block?.path ?? [];
+  // Editors may hide the path (K9, G9); its hooks run all the same.
+  if (!shown) return null;
   return (
     <div
       ref={setBar}
       role="toolbar"
       aria-label={t("editor.path.label")}
+      data-region=""
       className="rubrel-block-path"
       onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
       onFocus={rememberFocus}

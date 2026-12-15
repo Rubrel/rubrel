@@ -68,7 +68,6 @@ test("the Markdown chunk loads while the editor is idle; copied blocks are Markd
   await page.keyboard.type("Some ");
   await page.keyboard.press("ControlOrMeta+b");
   await page.keyboard.type("bold");
-  await page.keyboard.press("Escape");
   await page.keyboard.press("Shift+ArrowUp");
   await page.keyboard.press("ControlOrMeta+c");
   await expect
