@@ -121,10 +121,12 @@ one block copies as text.
 | -------------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
 | Undo and redo buttons                                                | Done   | Top bar; keys work everywhere (C22)                              |
 | Header layout: inserter, history, overview; title; settings, options | Done   | K2: Lucide icons, tooltips with the chord, title centred and cut |
-| Options menu (⋮): shortcuts help, copy all blocks                    | Done   | K2: lazy chunk; view modes and preferences come with K9          |
+| Options menu (⋮): modes, views, preferences, shortcuts help, copy all | Done   | K2 and K9: lazy chunks                                            |
 | Save, preview and publish buttons                                    | Later  | Shown once content storage exists (#20)                          |
 | Settings sidebar (inspector)                                         | Done   | From the schema; closable (C4)                                   |
-| Top toolbar mode, spotlight mode, distraction free, fullscreen       | Later  | After A to D                                                     |
+| Top toolbar mode, spotlight mode, distraction free                   | Done   | Options menu, View (K9): attributes of the workspace set from `preferences.ts`; fullscreen stays the browser's |
+| Markdown and JSON views of the entry                                 | Done   | Options menu, Editor (K9): read-only text; editing raw text would need parsing and validation again (Later) |
+| Preferences dialog: block path, list view, names on the top bar, hidden blocks | Done | K9 (G6, G7, G9 to G11), kept in this browser; the caret-in-block preference (G8) is Later |
 | Preview in device sizes                                              | Later  | React SSR rendering (ADR 0007)                                   |
 | Revisions, autosave, publishing panel                                | Later  | Content storage (#20) and workflows                              |
 | Collaborative editing                                                | Later  | Not in the MVP                                                   |

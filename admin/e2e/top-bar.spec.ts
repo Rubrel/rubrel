@@ -154,10 +154,12 @@ test("the options menu holds the shortcuts help and copies the whole entry as Ma
   await expect(menu).toBeVisible();
   await expect(options).toHaveAttribute("aria-expanded", "true");
   const help = menu.getByRole("menuitem", { name: "Keyboard shortcuts" });
-  await expect(help).toBeFocused();
+  // The menu opens on its first item, the writing modes (K9); the tools follow the views.
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Top toolbar" })).toBeFocused();
+  await help.focus();
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Copy all blocks as Markdown" })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
   await expect(help).toBeFocused();
   await noAxeViolation(page);
   await page.keyboard.press("Escape");

@@ -23,6 +23,7 @@ import { TRANSFORM_TARGETS } from "./block-transform";
 import { CONTROLS } from "./controls-module";
 import { ToolbarMenu } from "./ToolbarMenu";
 import { locateBlock } from "./move-block";
+import { usePreferences } from "./preferences";
 import { w } from "./words";
 import { clearCurrentBlock, editingStarted } from "./current-block";
 import type { BlockRegistry } from "./registry";
@@ -155,6 +156,7 @@ function useToolbarPosition(
   plus: HTMLElement | null,
   start: number | null,
   hidden: boolean,
+  docked: boolean,
 ) {
   useEffect(() => {
     if (!bar) return;
@@ -178,8 +180,10 @@ function useToolbarPosition(
       const onScreen = Math.min(Math.max(above, top - box.top + GAP), block.bottom - box.top - height);
       const floor = editor.view.dom.getBoundingClientRect().bottom;
       const y = Math.min(Math.max(above, onScreen), floor - box.top - height);
-      const x = Math.max(0, Math.min(block.left - box.left, box.width - bar.offsetWidth));
-      bar.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      // Top toolbar mode (K9): the bar stays at the top of the visible page, not above the block.
+      const x = docked ? 0 : Math.max(0, Math.min(block.left - box.left, box.width - bar.offsetWidth));
+      const at = docked ? top - box.top : y;
+      bar.style.transform = `translate(${Math.round(x)}px, ${Math.round(at)}px)`;
       bar.style.visibility = "visible";
     };
     const schedule = () => {
@@ -202,7 +206,7 @@ function useToolbarPosition(
       window.removeEventListener("resize", schedule);
       observer.disconnect();
     };
-  }, [editor, bar, plus, start, hidden]);
+  }, [editor, bar, plus, start, hidden, docked]);
 }
 
 const GAP = 6;
@@ -314,7 +318,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
   // Read here, not in a child, so the roving tab stops are set again when the controls arrive.
   const controls = CONTROLS.use();
   const [typing, setTyping] = useTypingMode(editor);
-  useToolbarPosition(editor, bar, plus, block?.start ?? null, typing);
+  useToolbarPosition(editor, bar, plus, block?.start ?? null, typing, usePreferences().topToolbar);
   useRovingTabStops(bar);
 
   useEffect(() => {
@@ -599,9 +603,12 @@ const headingLabel = (level: number | null) => {
 // its block. One tab stop; the arrow keys move along it.
 export function BlockPath({ editor, registry }: { editor: Editor; registry: BlockRegistry }) {
   const block = useCurrentBlock(editor, registry);
+  const shown = usePreferences().blockPath;
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
   useRovingTabStops(bar);
   const steps = block?.path ?? [];
+  // Editors may hide the path (K9, G9); its hooks run all the same.
+  if (!shown) return null;
   return (
     <div
       ref={setBar}

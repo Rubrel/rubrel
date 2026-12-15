@@ -100,6 +100,12 @@ export function allBlocks(state: Pick<EditorState, "doc">): SelectedBlocks {
   return { from: 0, to: state.doc.content.size, count: state.doc.childCount };
 }
 
+// The whole entry as Markdown, for the Markdown view (K9): empty until the Markdown chunk has loaded.
+export function documentMarkdown(editor: Editor, registry: BlockRegistry): string {
+  const all = allBlocks(editor.state);
+  return clipboardParts(editor, registry, all.from, all.to).markdown();
+}
+
 // Every block of the entry (K2, the top bar's options menu), as for a selection of them all: blocks
 // for a paste in an editor, Markdown for any other application.
 export function copyAllBlocks(editor: Editor, registry: BlockRegistry) {

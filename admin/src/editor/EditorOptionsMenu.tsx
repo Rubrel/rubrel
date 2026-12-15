@@ -7,6 +7,8 @@ import type { BlockRegistry } from "./registry";
 import { boxOf, useFloating } from "./floating";
 import { itemFor } from "./roving";
 import { HELP_SHORTCUTS } from "./shortcuts-help";
+import { MODES } from "./modes-module";
+import type { View } from "./ModeItems";
 
 // The top bar's options menu (lazy chunk), Gutenberg's three dots. It holds what exists today: the
 // keyboard shortcuts help and copying the whole entry as Markdown. View modes and preferences come
@@ -19,14 +21,18 @@ export default function EditorOptionsMenu(props: {
   editor: Editor;
   registry: BlockRegistry;
   onHelp: () => void;
+  view: View;
+  onView: (view: View) => void;
+  onPreferences: () => void;
   id: string;
   button: RefObject<HTMLButtonElement | null>;
   close: (focusButton: boolean) => void;
 }) {
   const { editor, registry, close, button } = props;
+  const modes = MODES.use();
   const menu = useRef<HTMLDivElement>(null);
   useFloating(menu, () => boxOf(button.current), { align: "end" });
-  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
 
   useEffect(() => {
     items()[0]?.focus();
@@ -71,6 +77,16 @@ export default function EditorOptionsMenu(props: {
       className="w-64 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-overlay"
       onKeyDown={onKeyDown}
     >
+      {modes && (
+        <modes.default
+          view={props.view}
+          onView={(view) => {
+            close(true);
+            props.onView(view);
+          }}
+          onPreferences={choose(props.onPreferences)}
+        />
+      )}
       <div role="group" aria-label={t("editor.topBar.tools")}>
         <button
           type="button"

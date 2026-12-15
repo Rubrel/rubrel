@@ -1,6 +1,17 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { use, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  use,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -45,6 +56,9 @@ import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
 import { TOP_BAR } from "./top-bar-module";
+import { preferences as currentPreferences, usePreferences, type Preferences } from "./preferences";
+import type { View } from "./ModeItems";
+import type { BlockRegistry } from "./registry";
 import type { BlockDocument, BlockEditorProps } from "./types";
 // Lot A: block actions menu, transforms and the keyboard shortcuts help.
 import { t } from "../i18n";
@@ -99,6 +113,30 @@ function panelHeader(
       closeLabel={closeLabel}
       onClose={onClose}
     />
+  );
+}
+
+const SourceView = lazy(() => import("./SourceView"));
+
+// Where the panel fits beside the page; on a phone it would cover it.
+const startingPanel = () =>
+  currentPreferences().listView && globalThis.matchMedia?.(WIDE).matches !== false ? "overview" : null;
+
+// The writing modes as attributes of the workspace: the CSS does the rest (panels.css).
+const modeAttributes = (chosen: Preferences) => ({
+  "data-spotlight": chosen.spotlight || undefined,
+  "data-top-toolbar": chosen.topToolbar || undefined,
+  "data-distraction-free": chosen.distractionFree || undefined,
+});
+
+// The Markdown and JSON views, in place of the page (its chunk comes when one is chosen).
+function Source(props: { editor: Editor | null; registry: BlockRegistry; view: View; onBack: () => void }) {
+  const { editor, view } = props;
+  if (!editor || view === "visual") return null;
+  return (
+    <Suspense fallback={null}>
+      <SourceView editor={editor} registry={props.registry} view={view} onBack={props.onBack} />
+    </Suspense>
   );
 }
 
@@ -175,7 +213,10 @@ export default function BlockEditor({
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
-  const [open, setOpen] = useState<string | null>(null);
+  const preferences = usePreferences();
+  // The list view stays open where editors asked for it (K9, G10).
+  const [open, setOpen] = useState<string | null>(startingPanel);
+  const [view, setView] = useState<View>("visual");
   const panelId = useId();
   const [help, setHelp] = useState(false); // Lot A
   // On small screens the inspector opens over the canvas (editor.css).
@@ -296,7 +337,7 @@ export default function BlockEditor({
   const panel = PANELS.find((p) => p.id === open);
 
   return (
-    <div className="rubrel-workspace" onKeyDown={onKeyDown}>
+    <div className="rubrel-workspace" onKeyDown={onKeyDown} {...modeAttributes(preferences)}>
       {editor && topBar ? (
         <topBar.default
           editor={editor}
@@ -310,6 +351,8 @@ export default function BlockEditor({
           settingsShortcut={SETTINGS_SHORTCUT}
           onToggleSettings={toggleSettings}
           onHelp={() => setHelp(true)}
+          view={view}
+          onView={setView}
           title={title}
           back={back}
           actions={hostActions}
@@ -338,7 +381,7 @@ export default function BlockEditor({
         )}
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
         <div className="rubrel-canvas" role="region" {...regionAttributes("region.canvas", "page")}>
-          <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
+          <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint} hidden={view !== "visual"}>
             {header}
             <EditorContent editor={editor} className="rubrel-editor-frame" />
             {editor && !readOnly && (
@@ -350,6 +393,7 @@ export default function BlockEditor({
               />
             )}
           </div>
+          <Source editor={editor} registry={registry} view={view} onBack={() => setView("visual")} />
         </div>
         {editor &&
           settings &&
