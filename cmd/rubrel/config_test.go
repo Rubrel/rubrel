@@ -80,14 +80,14 @@ func TestSecretsComeFromFilesToo(t *testing.T) {
 	if err := os.WriteFile(secret, []byte("postgres://db.example/rubrel\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	getenv, err := newGetenv([]string{"RUBREL_DATABASE_URL_FILE=" + secret, "RUBREL_CURSOR_KEY=direct", "RUBREL_CURSOR_KEY_FILE=" + secret, "PATH=/bin", "OTHER_FILE=" + secret, "RUBREL_EMPTY_FILE="})
+	getenv, err := newGetenv([]string{"RUBREL_DATABASE_URL_FILE=" + secret, "RUBREL_HTTP_ADDR=direct", "RUBREL_HTTP_ADDR_FILE=" + secret, "PATH=/bin", "OTHER_FILE=" + secret, "RUBREL_EMPTY_FILE="})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if getenv(databaseURLEnv) != "postgres://db.example/rubrel" {
 		t.Errorf("the value of the file is %q: the trailing newline stays, or the file was not read", getenv(databaseURLEnv))
 	}
-	if getenv(cursorKeyEnv) != "direct" || getenv("PATH") != "/bin" || getenv("OTHER") != "" || getenv("RUBREL_EMPTY") != "" {
+	if getenv("RUBREL_HTTP_ADDR") != "direct" || getenv("PATH") != "/bin" || getenv("OTHER") != "" || getenv("RUBREL_EMPTY") != "" {
 		t.Error("a variable that is set wins over its file; only RUBREL_ variables are read from files")
 	}
 	_, err = newGetenv([]string{"RUBREL_DATABASE_URL_FILE=" + filepath.Join(dir, "missing")})
