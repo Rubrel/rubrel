@@ -58,13 +58,18 @@ func (m *memory) Release(_ context.Context, entryID string, who Who) error {
 
 func session(t *testing.T, user, name string, grants ...string) auth.Session {
 	t.Helper()
+	return scoped(t, user, name, permission.All, grants...)
+}
+
+func scoped(t *testing.T, user, name string, scope permission.Scope, grants ...string) auth.Session {
+	t.Helper()
 	var all []permission.Grant
 	for _, g := range grants {
 		p, err := capability.ParsePermission(g)
 		if err != nil {
 			t.Fatal(err)
 		}
-		all = append(all, permission.Grant{Permission: p, Scope: permission.All})
+		all = append(all, permission.Grant{Permission: p, Scope: scope})
 	}
 	return auth.Session{Name: name, Principal: auth.UserPrincipal(user, permission.Compile(permission.Role{Handle: "test", Grants: all}))}
 }
@@ -76,7 +81,45 @@ const (
 
 func newService() (*Service, *memory) {
 	m := &memory{now: time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC), locks: map[string]Lock{}}
-	return &Service{Store: m}, m
+	// Ana wrote entry-1; any other entry is not there.
+	author := func(_ context.Context, _, id string) (string, error) {
+		if id != "entry-1" {
+			return "", permission.ErrNotFound
+		}
+		return "ana", nil
+	}
+	return &Service{Store: m, Author: author}, m
+}
+
+// ADR 0080: a person limited to their own entries is answered as for an entry that is not there, by every
+// route, so that the name of whoever has someone else's entry open is not theirs to learn.
+func TestAnEntryOfSomeoneElseIsNotThereForAPersonLimitedToTheirOwn(t *testing.T) {
+	s, m := newService()
+	ctx := t.Context()
+	ana := session(t, "ana", "Ana", "entries:articles.update")
+	eve := scoped(t, "eve", "Eve", permission.Own, "entries:articles.update")
+	if _, err := s.Claim(ctx, ana, "articles", "entry-1", tabA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Claim(ctx, eve, "articles", "entry-1", tabB); !errors.Is(err, permission.ErrNotFound) {
+		t.Errorf("Eve's claim = %v; want not found", err)
+	}
+	if _, err := s.Take(ctx, eve, "articles", "entry-1", tabB); !errors.Is(err, permission.ErrNotFound) {
+		t.Errorf("Eve's take-over = %v; want not found", err)
+	}
+	if err := s.Release(ctx, eve, "articles", "entry-1", tabB); !errors.Is(err, permission.ErrNotFound) {
+		t.Errorf("Eve's release = %v; want not found", err)
+	}
+	if _, err := s.Claim(ctx, eve, "articles", "unknown", tabB); !errors.Is(err, permission.ErrNotFound) {
+		t.Errorf("Eve on an unknown entry = %v; want the same answer", err)
+	}
+	if held := m.locks["entry-1"]; held.UserID != "ana" {
+		t.Errorf("the lock after Eve's calls = %+v; want Ana's", held)
+	}
+	// Her own entries are hers: the same person, as their author, is let in.
+	if _, err := s.Claim(ctx, scoped(t, "ana", "Ana", permission.Own, "entries:articles.update"), "articles", "entry-1", tabA); err != nil {
+		t.Errorf("an author limited to their own entries = %v", err)
+	}
 }
 
 // F-EDIT-05: the first window holds the lock; another person is told who, and may take it over.

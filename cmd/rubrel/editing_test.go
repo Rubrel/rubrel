@@ -171,4 +171,18 @@ func TestAnEditorMeetsTheLocksOfATemplate(t *testing.T) {
 		t.Errorf("an editor's list = %v", listed)
 	}
 	eve.admin(http.MethodPost, "/admin"+entry+"/lock", `{"tab": "eve-window-1"}`, http.StatusOK)
+
+	// ADR 0080: Eve is limited to her own entries. The administrator's entry is not there for her, whatever she does
+	// with its lock, and it says no more than an id that does not exist.
+	others := admin.admin(http.MethodPost, "/collections/pages/entries", `{"slug": "admins", "data": `+page("Intro", "Fixed")+`}`, http.StatusCreated)
+	theirs := "/admin/collections/pages/entries/" + others["id"].(string) + "/lock"
+	admin.admin(http.MethodPost, theirs, `{"tab": "root-window-1"}`, http.StatusOK)
+	for _, call := range []struct{ method, path string }{{http.MethodPost, theirs}, {http.MethodPost, theirs + "/take"}, {http.MethodDelete, theirs}} {
+		eve.admin(call.method, call.path, `{"tab": "eve-window-1"}`, http.StatusNotFound)
+	}
+	eve.admin(http.MethodPost, "/admin/collections/pages/entries/00000000-0000-0000-0000-000000000000/lock", `{"tab": "eve-window-1"}`, http.StatusNotFound)
+	// Root still has it, and learns of no one else.
+	if got := admin.admin(http.MethodPost, theirs, `{"tab": "root-window-1"}`, http.StatusOK); got["held"] != true {
+		t.Errorf("the administrator's lock after Eve's calls = %v", got)
+	}
 }

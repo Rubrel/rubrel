@@ -51,6 +51,9 @@ type Store interface {
 // Service claims, takes over and releases locks for signed-in people who may edit the entry.
 type Service struct {
 	Store Store
+	// Author returns who wrote the entry, read with the caller's own permissions: an entry the caller may
+	// not read is permission.ErrNotFound, as one that is not there.
+	Author func(ctx context.Context, collection, entryID string) (string, error)
 }
 
 var tabPattern = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -65,13 +68,18 @@ func who(by auth.Session, tab string) (Who, error) {
 	return Who{UserID: by.Principal.UserID(), Tab: tab, Name: by.Name}, nil
 }
 
-// allow answers as for a missing entry when the caller may not edit it: who is editing is not for
-// someone who could not edit it either.
-func allow(by auth.Session, collection string) error {
-	if !by.Principal.Allows(capability.Permission{Resource: "entries", Qualifier: collection, Action: capability.Update}) {
+// allow answers as for a missing entry when the caller may not edit this entry, as a person limited to
+// their own entries may not edit another's: who is editing is not for someone who could not edit it either.
+func (s *Service) allow(ctx context.Context, by auth.Session, collection, entryID string) error {
+	scope, held := by.Principal.Scope(capability.Permission{Resource: "entries", Qualifier: collection, Action: capability.Update})
+	if !held {
 		return fmt.Errorf("entry: %w", permission.ErrNotFound)
 	}
-	return nil
+	author, err := s.Author(ctx, collection, entryID)
+	if err == nil && scope != permission.All && author != by.Principal.UserID() {
+		err = fmt.Errorf("entry: %w", permission.ErrNotFound)
+	}
+	return err
 }
 
 // State is what a window is told: whether it holds the lock, and who does when it does not.
@@ -84,7 +92,7 @@ type State struct {
 func (s *Service) Claim(ctx context.Context, by auth.Session, collection, entryID, tab string) (State, error) {
 	w, err := who(by, tab)
 	if err == nil {
-		err = allow(by, collection)
+		err = s.allow(ctx, by, collection, entryID)
 	}
 	if err != nil {
 		return State{}, err
@@ -97,7 +105,7 @@ func (s *Service) Claim(ctx context.Context, by auth.Session, collection, entryI
 func (s *Service) Take(ctx context.Context, by auth.Session, collection, entryID, tab string) (State, error) {
 	w, err := who(by, tab)
 	if err == nil {
-		err = allow(by, collection)
+		err = s.allow(ctx, by, collection, entryID)
 	}
 	if err != nil {
 		return State{}, err
@@ -110,7 +118,7 @@ func (s *Service) Take(ctx context.Context, by auth.Session, collection, entryID
 func (s *Service) Release(ctx context.Context, by auth.Session, collection, entryID, tab string) error {
 	w, err := who(by, tab)
 	if err == nil {
-		err = allow(by, collection)
+		err = s.allow(ctx, by, collection, entryID)
 	}
 	if err != nil {
 		return err
