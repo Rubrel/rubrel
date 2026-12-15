@@ -22,6 +22,7 @@ const props = (may: boolean, canCreate: boolean) => {
         read_users: may,
         read_audit: may,
         manage_webhooks: may,
+        manage_imports: may,
         manage_help: may,
         manage_templates: may,
       },

@@ -530,6 +530,11 @@
     "limit": "2.4 kB"
   },
   {
+    "name": "Admin WordPress import screen: source, options, run and report (lazy, brotli)",
+    "path": "dist/assets/ImportScreen-*.js",
+    "limit": "2.6 kB"
+  },
+  {
     "name": "Admin sign-in by passkey or code (lazy, brotli)",
     "path": "dist/assets/SignInMore-*.js",
     "limit": "0.9 kB"

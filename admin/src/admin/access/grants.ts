@@ -20,6 +20,7 @@ export const RESOURCES = [
   { name: "webhooks", actions: ["manage"] },
   { name: "help", actions: ["manage"] },
   { name: "templates", actions: ["manage"] },
+  { name: "imports", actions: ["manage"] },
 ] as const;
 
 const PEOPLE_ONLY = [
@@ -32,6 +33,7 @@ const PEOPLE_ONLY = [
   "webhooks",
   "help",
   "templates",
+  "imports",
 ];
 
 // An agent never holds these (ADR 0013, ADR 0016); the server refuses them too.
