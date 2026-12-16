@@ -313,17 +313,19 @@ func (p *Public) urlFile(ctx context.Context, collections map[string]routed, han
 		return nil, err
 	}
 	for _, page := range pages {
-		path, ok := address(collections, languages, page)
-		if !ok {
-			continue
+		if path, ok := address(collections, languages, page); ok {
+			add(path, page.ModifiedAt, p.linksOf(languages, translated[page.Group], page.Locale, path))
 		}
-		var links []alternateLink
-		if paths := translated[page.Group]; paths[page.Locale] == path {
-			links = p.links(languages, paths)
-		}
-		add(path, page.ModifiedAt, links)
 	}
 	return document(set)
+}
+
+// linksOf are the alternates of an entry's page, when it is the one its group has in its language.
+func (p *Public) linksOf(languages content.Locales, paths map[string]string, locale, path string) []alternateLink {
+	if paths[locale] != path {
+		return nil
+	}
+	return p.links(languages, paths)
 }
 
 // translations gives, for each translation group of the pages, its paths by language.

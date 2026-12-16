@@ -42,7 +42,9 @@ func (l Locales) All() []string { return append([]string{l.Default}, l.Others...
 func (l Locales) Multiple() bool { return len(l.Others) > 0 }
 
 // Has reports whether the site is published in a language.
-func (l Locales) Has(locale string) bool { return locale == l.Default || slices.Contains(l.Others, locale) }
+func (l Locales) Has(locale string) bool {
+	return locale == l.Default || slices.Contains(l.Others, locale)
+}
 
 //go:embed locales.schema.json
 var localesSchemaJSON []byte

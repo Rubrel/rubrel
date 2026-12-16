@@ -12,7 +12,7 @@ import (
 // Page is a published entry as the sitemap and llms.txt list it.
 type Page struct {
 	// Group is the translation group of the entry, "" for one never translated.
-	Group string
+	Group                    string
 	Collection, Locale, Slug string
 	// Title is the entry's "title" field, "" without one.
 	Title      string

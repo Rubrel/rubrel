@@ -37,8 +37,8 @@ type Service struct {
 
 	onChange  func(context.Context, Change)
 	onLocales func(context.Context, Locales)
-	refusals Recorder
-	now      func() time.Time
+	refusals  Recorder
+	now       func() time.Time
 
 	// trees serializes the writes that move an entry under another one.
 	trees sync.Mutex

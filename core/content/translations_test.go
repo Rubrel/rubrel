@@ -17,8 +17,6 @@ import (
 // Spec: F-I18N-01, F-CONT-05, ADR-0091: the languages of a site, translation groups and shared fields,
 // on PostgreSQL.
 
-const english = `{"default": "en"}`
-
 func (f *flow) languages(document string) error {
 	_, err := f.service.SaveLocales(f.t.Context(), json.RawMessage(document))
 	return err
@@ -116,6 +114,16 @@ func TestTranslationsAreDraftCopies(t *testing.T) {
 	}
 	if _, err := translate("es", ""); !errors.Is(err, content.ErrInvalid) {
 		t.Errorf("a language the site has not: %v", err)
+	}
+	translationSlugs(t, f, source, french)
+}
+
+// translationSlugs goes on with a third language.
+func translationSlugs(t *testing.T, f *flow, source, french content.Entry) {
+	t.Helper()
+	ctx := t.Context()
+	translate := func(locale, slug string) (content.Entry, error) {
+		return f.service.CreateTranslation(ctx, "news", source.ID, locale, slug)
 	}
 	// A taken slug gets a number; a chosen one is refused.
 	f.must(f.service.CreateEntry(ctx, content.Entry{Collection: "news", Slug: "hello", Locale: "de", Data: doc("Taken")}))

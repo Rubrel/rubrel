@@ -242,7 +242,8 @@ func (s *Service) sharedKeys(ctx context.Context, collection string, data json.R
 	_ = json.Unmarshal(data, &fields) // validated data is an object
 	for _, f := range compiled.model.Blueprint(blueprintOf(fields)).Fields {
 		// A parent is an entry of one language: its translation is another entry.
-		if f.Shared && !(tree && f.Key == ParentField) {
+		treeParent := tree && f.Key == ParentField
+		if f.Shared && !treeParent {
 			keys = append(keys, f.Key)
 		}
 	}

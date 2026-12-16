@@ -179,7 +179,7 @@ const (
 		listed + ` ORDER BY d.handle, e.published_at DESC, e.id OFFSET $2 LIMIT $3`
 	selectAlternates = `SELECT d.handle, e.published_locale, e.published_slug, '', '{}'::jsonb, e.published_at,
 		e.translation_group::text` + listed + ` AND e.translation_group = ANY($2::uuid[])`
-	countPages = `SELECT count(*)` + listed
+	countPages   = `SELECT count(*)` + listed
 	listListings = `SELECT DISTINCT d.handle, e.published_locale` + listed + ` ORDER BY 1, 2`
 )
 

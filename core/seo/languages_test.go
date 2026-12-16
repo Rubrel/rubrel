@@ -55,7 +55,13 @@ func TestSitemapAndRedirectsOfTwoLanguages(t *testing.T) {
 	if llms := s.get("/llms.txt").Body.String(); !strings.Contains(llms, "(https://site.example/fr/blog/bonjour)") {
 		t.Errorf("%s", llms)
 	}
+	checkTranslatedRedirect(t, s, french)
 
+}
+
+func checkTranslatedRedirect(t *testing.T, s *site, french content.Entry) {
+	t.Helper()
+	ctx := t.Context()
 	if _, err := s.content.UpdateEntry(ctx, content.Entry{Collection: "articles", ID: french.ID, Slug: "salut", Data: french.Data}); err != nil {
 		t.Fatal(err)
 	}

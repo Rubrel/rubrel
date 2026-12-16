@@ -129,14 +129,7 @@ func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason st
 			WHERE e.id = $1 FOR SHARE OF d`, e.ID); err != nil {
 			return err
 		}
-		ids := []string{e.ID}
-		for _, t := range translations {
-			ids = append(ids, t.Entry.ID)
-		}
-		// Lock the entries too: concurrent writers then number their revisions one after the other,
-		// each in a statement that sees the previous one. In the order of the IDs, so that two writers
-		// of one translation group never wait for each other.
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM entries WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`, ids); err != nil {
+		if err := lockEntries(ctx, tx, e, translations); err != nil {
 			return err
 		}
 		if err := writeWorkingCopy(ctx, tx, e, expect); err != nil {
@@ -145,16 +138,7 @@ func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason st
 		if err := saved(ctx, tx, id, reason, ev, &e); err != nil {
 			return err
 		}
-		for _, t := range translations {
-			if err := writeWorkingCopy(ctx, tx, t.Entry, content.Expect{Revision: t.Entry.Revision}); err != nil {
-				return err
-			}
-			var written content.Entry
-			if err := saved(ctx, tx, t.Entry.ID, content.RevisionUpdate, t.Event, &written); err != nil {
-				return err
-			}
-		}
-		return nil
+		return writeTranslations(ctx, tx, translations)
 	})
 	if errors.Is(err, content.ErrNotFound) {
 		if _, err := r.Entry(ctx, id); err != nil {
@@ -163,6 +147,31 @@ func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason st
 		return e, content.ErrConflict
 	}
 	return e, err
+}
+
+// lockEntries locks an entry and the translations written with it: concurrent writers then number
+// their revisions one after the other, each in a statement that sees the previous one. In the order
+// of the IDs, so that two writers of one translation group never wait for each other.
+func lockEntries(ctx context.Context, tx pgx.Tx, e content.Entry, translations []content.Rewrite) error {
+	ids := []string{e.ID}
+	for _, t := range translations {
+		ids = append(ids, t.Entry.ID)
+	}
+	_, err := tx.Exec(ctx, `SELECT 1 FROM entries WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`, ids)
+	return err
+}
+
+func writeTranslations(ctx context.Context, tx pgx.Tx, translations []content.Rewrite) error {
+	for _, t := range translations {
+		if err := writeWorkingCopy(ctx, tx, t.Entry, content.Expect{Revision: t.Entry.Revision}); err != nil {
+			return err
+		}
+		var written content.Entry
+		if err := saved(ctx, tx, t.Entry.ID, content.RevisionUpdate, t.Event, &written); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // writeWorkingCopy writes an entry as expected, or nothing: pgx.ErrNoRows.

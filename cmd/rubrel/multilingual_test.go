@@ -41,17 +41,7 @@ func TestMultilingualSiteEndToEnd(t *testing.T) {
 		}
 		return e
 	}
-	for _, c := range []struct {
-		collection content.Collection
-		schema     json.RawMessage
-	}{
-		{content.Collection{Handle: "journal", Name: "Journal", URLPattern: "/journal/{slug}", Sort: content.SortByDate}, json.RawMessage(`{"type": "object"}`)},
-		{content.Collection{Handle: "header", Name: "Header", Kind: content.KindMenu}, nil},
-	} {
-		if _, err := cfg.Content.CreateCollection(ctx, c.collection, c.schema); err != nil {
-			t.Fatal(err)
-		}
-	}
+	createJournalAndHeader(t, cfg.Content)
 	english := publish(cfg.Content.CreateEntry(ctx, content.Entry{Collection: "journal", Slug: "hello", Data: json.RawMessage(`{"title": "Hello"}`)}))
 	publish(cfg.Content.CreateEntry(ctx, content.Entry{Collection: "header", Data: json.RawMessage(`{"items": [{"entry": "` + english.ID + `"}]}`)}))
 	// Cached while the site has one language.
@@ -65,6 +55,16 @@ func TestMultilingualSiteEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	french := publish(cfg.Content.CreateTranslation(ctx, "journal", english.ID, "fr", "bonjour"))
+	checkBothLanguages(t, get)
+	checkRenamedTranslation(t, cfg.Content, get, french)
+	if to, ok := importPaths(cfg.Content)("/journal/{slug}", "a", "fr"); !ok || to != "/fr/journal/a" {
+		t.Errorf("%q %v", to, ok)
+	}
+}
+
+// checkBothLanguages reads the pages of the two languages.
+func checkBothLanguages(t *testing.T, get fetch) {
+	t.Helper()
 	for path, wants := range map[string][]string{
 		"/journal/hello":      {`hreflang="fr" href="https://site.example/fr/journal/bonjour"`, `href="/journal/hello"`},
 		"/fr/journal/bonjour": {`<html lang="fr">`, `href="/fr/journal/bonjour"`},
@@ -79,11 +79,33 @@ func TestMultilingualSiteEndToEnd(t *testing.T) {
 			}
 		}
 	}
+}
+
+func createJournalAndHeader(t *testing.T, service *content.Service) {
+	t.Helper()
+	ctx := t.Context()
+	for _, c := range []struct {
+		collection content.Collection
+		schema     json.RawMessage
+	}{
+		{content.Collection{Handle: "journal", Name: "Journal", URLPattern: "/journal/{slug}", Sort: content.SortByDate}, json.RawMessage(`{"type": "object"}`)},
+		{content.Collection{Handle: "header", Name: "Header", Kind: content.KindMenu}, nil},
+	} {
+		if _, err := service.CreateCollection(ctx, c.collection, c.schema); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// checkRenamedTranslation gives the translation a new slug.
+func checkRenamedTranslation(t *testing.T, service *content.Service, get fetch, french content.Entry) {
+	t.Helper()
+	ctx := t.Context()
 	// A new slug redirects the old address of the language, through the cache.
-	if _, err := cfg.Content.UpdateEntry(ctx, content.Entry{Collection: "journal", ID: french.ID, Slug: "salut", Data: french.Data}); err != nil {
+	if _, err := service.UpdateEntry(ctx, content.Entry{Collection: "journal", ID: french.ID, Slug: "salut", Data: french.Data}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := cfg.Content.Publish(ctx, "journal", french.ID, content.Transition{}); err != nil {
+	if _, err := service.Publish(ctx, "journal", french.ID, content.Transition{}); err != nil {
 		t.Fatal(err)
 	}
 	if old := get("/fr/journal/bonjour", "text/html"); old.Code != http.StatusMovedPermanently || old.Header().Get("Location") != "/fr/journal/salut" {
@@ -91,8 +113,5 @@ func TestMultilingualSiteEndToEnd(t *testing.T) {
 	}
 	if page := get("/journal/hello", "text/html").Body.String(); !strings.Contains(page, "/fr/journal/salut") {
 		t.Errorf("the source page keeps the old address of its translation: %s", page)
-	}
-	if to, ok := importPaths(cfg.Content)("/journal/{slug}", "a", "fr"); !ok || to != "/fr/journal/a" {
-		t.Errorf("%q %v", to, ok)
 	}
 }

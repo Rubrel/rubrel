@@ -132,17 +132,22 @@ func linkedPages(ctx context.Context, reader Content, collections []content.Coll
 		if err != nil {
 			return nil, err
 		}
-		for _, e := range linked {
-			shown := e
-			if t, ok := translated[cmp.Or(e.Group, e.ID)]; ok {
-				shown = t
-			}
-			if pattern.Serves(languages, shown.Locale) {
-				found[e.ID] = linkedPage{title: titleOf(shown), url: pattern.PathIn(languages, shown)}
-			}
-		}
+		addPages(found, pattern, languages, linked, translated)
 	}
 	return found, nil
+}
+
+// addPages adds the page of each linked entry, or of its translation.
+func addPages(found map[string]linkedPage, pattern Pattern, languages content.Locales, linked []content.Entry, translated map[string]content.Entry) {
+	for _, e := range linked {
+		shown := e
+		if t, ok := translated[cmp.Or(e.Group, e.ID)]; ok {
+			shown = t
+		}
+		if pattern.Serves(languages, shown.Locale) {
+			found[e.ID] = linkedPage{title: titleOf(shown), url: pattern.PathIn(languages, shown)}
+		}
+	}
 }
 
 // publishedByID reads those of the ids that are published entries of one collection.
