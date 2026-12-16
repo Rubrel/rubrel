@@ -18,6 +18,9 @@ func enter(app http.Handler) http.Handler {
 		routed := r.Clone(context.WithValue(r.Context(), sentKey{}, r))
 		routed.URL = &url.URL{Path: routable(r.URL.Path), RawQuery: r.URL.RawQuery}
 		routed.RequestURI = ""
+		// A visitor does not choose the trace its request belongs to, nor adds anything to it.
+		routed.Header.Del("Traceparent")
+		routed.Header.Del("Tracestate")
 		// The framework's logs and errors name the request by the ID Rubrel already gave it.
 		if id := w.Header().Get("X-Request-Id"); id != "" {
 			routed.Header.Set("X-Request-Id", id)

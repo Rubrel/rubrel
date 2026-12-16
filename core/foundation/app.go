@@ -41,6 +41,8 @@ type Config struct {
 	Around []func(http.Handler) http.Handler
 	// Ticks run while Run does.
 	Ticks []Tick
+	// Tracing exports spans of requests and ticks (ADR 0087); nil traces nothing.
+	Tracing *Tracing
 	// ShutdownTimeout bounds how long a tick in progress may take once Run returns (default 30s).
 	ShutdownTimeout time.Duration
 }
@@ -56,7 +58,15 @@ type App struct {
 // that conflict.
 func New(cfg Config) (*App, error) {
 	a := &App{}
-	app, err := laravel.New(a.options(cfg))
+	options := a.options(cfg)
+	if cfg.Tracing != nil {
+		provider, err := cfg.Tracing.provider()
+		if err != nil {
+			return nil, err
+		}
+		options.TracerProvider = provider // Close exports what is left and shuts it down
+	}
+	app, err := laravel.New(options)
 	if err != nil {
 		return nil, err
 	}

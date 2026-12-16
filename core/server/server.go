@@ -76,6 +76,8 @@ type Config struct {
 	Checks map[string]func(context.Context) string
 	// Ticks are the work repeated while the process serves (foundation.App.Run).
 	Ticks []foundation.Tick
+	// Tracing exports spans to a collector (ADR 0087); nil traces nothing.
+	Tracing *foundation.Tracing
 	// ShutdownTimeout bounds how long a tick in progress may take once the server has stopped.
 	ShutdownTimeout time.Duration
 }
@@ -102,6 +104,7 @@ func Application(cfg Config) (*foundation.App, error) {
 		Headers:         securityHeaders(cfg.HTTPS),
 		Around:          append(around, recovering),
 		Ticks:           cfg.Ticks,
+		Tracing:         cfg.Tracing,
 		ShutdownTimeout: cfg.ShutdownTimeout,
 	})
 }
@@ -200,10 +203,12 @@ func securityHeaders(https bool) http.Header {
 // text of net/http: ADR 0011 has one error format and no 405.
 func problemsForUnknownRoutes(mux *http.ServeMux) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, pattern := mux.Handler(r); pattern == "" {
+		_, pattern := mux.Handler(r)
+		if pattern == "" {
 			writeProblem(w, r, problem.New(problem.NotFound, "No such route."))
 			return
 		}
+		foundation.NameRoute(r.Context(), pattern)
 		mux.ServeHTTP(w, r)
 	})
 }
