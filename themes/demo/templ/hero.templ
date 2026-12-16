@@ -21,8 +21,10 @@ templ Hero(p HeroProps, s templengine.Style, variant string) {
 		data-full-width={ strconv.FormatBool(p.FullWidth) }
 	>
 		<h2>{ p.Headline }</h2>
-		if p.Intro != "" {
-			<p>{ p.Intro }</p>
+		if len(p.Intro) > 0 {
+			<p>
+				@templengine.RichText(p.Intro)
+			</p>
 		}
 		if href := markdown.SafeURL(p.CtaURL); href != "" && p.CtaLabel != "" {
 			<a href={ templ.SafeURL(href) }>{ p.CtaLabel }</a>

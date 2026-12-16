@@ -1,12 +1,7 @@
 import { Link } from "@tiptap/extension-link";
-import { safeUrl } from "./safe-url";
+import { linkRel, safeUrl } from "./safe-url";
 
-// Absolute web links leave the site: the new page gets no handle on this one and no referrer.
-// Relative, anchor and mail links stay plain. Computed when rendering, never stored, so a rel or a
-// target pasted from another page cannot reach the front.
-export function linkRel(href: string): string | null {
-  return /^https?:\/\//i.test(href) ? "noopener noreferrer" : null;
-}
+export { linkRel };
 
 // What an editor types in the link field, made into a URL: "example.com" becomes https, an email
 // address becomes mailto. Anything that is still not a safe URL is refused (null).

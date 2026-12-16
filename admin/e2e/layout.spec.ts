@@ -32,7 +32,8 @@ test("typing, Markdown shortcuts, / and Enter work inside a column inside a sect
   const column = editor(page)
     .locator('[data-block="section"] [data-block="columns"] [data-block="column"]')
     .first();
-  await expect(column.locator("h2")).toHaveText("Column title");
+  // Text headings carry an id; the hero's own h2 is part of its rendering.
+  await expect(column.locator("h2[data-id]")).toHaveText("Column title");
   await expect(column.locator("li")).toHaveCount(2);
   await expect(column.locator('[data-block="hero"]')).toHaveCount(1);
   await expect(page.getByRole("complementary", { name: "Hero settings" })).toBeVisible();

@@ -1,0 +1,39 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "Rich"
+      </h2>
+      <p>
+        "Rubrel is"
+        <strong>
+          "fast"
+        </strong>
+        ","
+        <em>
+          "light"
+        </em>
+        ","
+        <code>
+          "go fmt"
+        </code>
+        ", see"
+        <a href="https://example.test/docs?a=1&amp;b=2" rel="noopener noreferrer">
+          "the docs"
+        </a>
+        "or"
+        <a href="/docs">
+          "this page"
+        </a>
+        "or"
+        <a href="mailto:a@example.test">
+          "write"
+        </a>
+        "."
+      </p>
+    </section>
+  </article>
+</main>

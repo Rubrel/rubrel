@@ -1,9 +1,11 @@
-import { safeUrl } from "../editor/safe-url";
-import type { BlockProps } from "../theme/types";
+import { EditableText, useEditing, type BlockProps } from "../theme";
+import { safeUrl } from "../theme/safe-url";
 
 export function Hero({ attrs, className, id }: BlockProps) {
   const href = safeUrl(attrs.ctaUrl);
-  const label = typeof attrs.ctaLabel === "string" ? attrs.ctaLabel : "";
+  // Editors see the button as soon as it has a link, or a label to type, even before both are set.
+  const labelled = typeof attrs.ctaLabel === "string" && attrs.ctaLabel !== "";
+  const button = useEditing() || (href !== null && labelled);
   return (
     <section
       className={className ? `hero ${className}` : "hero"}
@@ -11,9 +13,13 @@ export function Hero({ attrs, className, id }: BlockProps) {
       data-variant={typeof attrs.variant === "string" ? attrs.variant : undefined}
       data-full-width={attrs.fullWidth === true}
     >
-      <h2>{String(attrs.headline ?? "")}</h2>
-      {typeof attrs.intro === "string" && attrs.intro !== "" && <p>{attrs.intro}</p>}
-      {href && label !== "" && <a href={href}>{label}</a>}
+      <EditableText prop="headline" as="h2" />
+      <EditableText prop="intro" as="p" />
+      {button && (
+        <a href={href ?? undefined}>
+          <EditableText prop="ctaLabel" />
+        </a>
+      )}
     </section>
   );
 }

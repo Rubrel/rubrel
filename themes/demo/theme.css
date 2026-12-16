@@ -1,0 +1,46 @@
+/* The demo theme's styles for its block components. The site's stylesheet takes this file as it is; the
+   editor wraps every rule under the canvas, in a cascade layer (ADR 0041). Colours and sizes come from
+   the theme's tokens (styles.json); the fallbacks keep a block readable if a token is missing. */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rubrel-spacing-space-4, 1rem);
+  padding: var(--rubrel-spacing-space-8, 3rem) var(--rubrel-spacing-space-6, 1.5rem);
+  font-family: var(--rubrel-font-family-text, sans-serif);
+}
+
+.hero[data-full-width="true"] {
+  padding-inline: var(--rubrel-spacing-space-9, 4rem);
+}
+
+.hero h2 {
+  margin: 0;
+  max-inline-size: 24ch;
+  font-family: var(--rubrel-font-family-display, serif);
+  font-size: var(--rubrel-font-size-xl, 2.5rem);
+  line-height: var(--rubrel-line-height-tight, 1.2);
+}
+
+.hero p {
+  margin: 0;
+  max-inline-size: 40rem;
+  font-size: var(--rubrel-font-size-lg, 1.25rem);
+  line-height: var(--rubrel-line-height-normal, 1.5);
+}
+
+.hero a {
+  border: var(--rubrel-border-width-thin, 1px) solid currentcolor;
+  border-radius: var(--rubrel-radius-sm, 2px);
+  padding: var(--rubrel-spacing-space-2, 0.5rem) var(--rubrel-spacing-space-4, 1rem);
+  color: inherit;
+  font-size: var(--rubrel-font-size-md, 1rem);
+  text-decoration: none;
+}
+
+@media (min-width: 64rem) {
+  .hero {
+    padding-block: var(--rubrel-spacing-space-9, 4rem);
+  }
+}

@@ -1,0 +1,35 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+        "Rich"
+      </h2>
+      <p>
+        <strong>
+          <em>
+            "both"
+          </em>
+        </strong>
+        <a href="HTTPS://example.test/" rel="noopener noreferrer">
+          <strong>
+            <em>
+              "all"
+            </em>
+          </strong>
+        </a>
+        <strong>
+          "twice"
+        </strong>
+        <code>
+          "code"
+        </code>
+        <strong>
+          "ab"
+        </strong>
+      </p>
+    </section>
+  </article>
+</main>

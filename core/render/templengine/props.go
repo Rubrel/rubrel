@@ -1,5 +1,11 @@
 package templengine
 
+import (
+	"strings"
+
+	"github.com/rubrel/rubrel/core/richtext"
+)
+
 // The decoders of the generated props: an attr that is missing, null or of another type is the
 // default, as in the React engine.
 
@@ -33,4 +39,23 @@ func DecodeFloat(attrs map[string]any, key string, def float64) float64 {
 		return v
 	}
 	return def
+}
+
+// Rich is the text of a rich prop (ADR 0040), in its one stored form.
+type Rich = []richtext.Node
+
+// DecodeRich reads a rich attr as the React engine does: the stored form of whatever it holds, a plain
+// string being one unmarked run.
+func DecodeRich(attrs map[string]any, key string) Rich {
+	v := attrs[key]
+	if text, ok := v.(string); ok {
+		v = []any{map[string]any{"type": "text", "text": text}}
+	}
+	return richtext.Read(v)
+}
+
+// isWebLink tells the links that leave the site.
+func isWebLink(href string) bool {
+	lower := strings.ToLower(href)
+	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
 }

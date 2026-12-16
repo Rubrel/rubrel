@@ -86,14 +86,22 @@ test("the + sits in the gap under the current block and does not cover its text 
     // The glyphs of both blocks stay clear (their line boxes may share the leading).
     const glyphs = async (locator: Locator) =>
       locator.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        return [...range.getClientRects()].map((r) => ({
-          top: r.top,
-          bottom: r.bottom,
-          left: r.left,
-          right: r.right,
-        }));
+        // The rectangles of the text itself: a rendered theme block has padding of its own.
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const rects: { top: number; bottom: number; left: number; right: number }[] = [];
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          rects.push(
+            ...[...range.getClientRects()].map((r) => ({
+              top: r.top,
+              bottom: r.bottom,
+              left: r.left,
+              right: r.right,
+            })),
+          );
+        }
+        return rects;
       });
     for (const rect of [...(await glyphs(block)), ...(await glyphs(next))]) {
       const overlapsX = rect.left < disc.x + disc.width && rect.right > disc.x;
@@ -142,9 +150,11 @@ test("the page has no card or ring; container frames keep their dashed rule and 
   const canvas = await page.locator(".rubrel-canvas").evaluate((el) => getComputedStyle(el).backgroundColor);
   const sheet = await editor(page).evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(sheet).toBe(canvas);
+  // A theme block is rendered by the theme: no frame (theme-blocks.spec.ts), but its label stays.
   const hero = editor(page).locator('[data-block="hero"]');
-  await expect(hero).toHaveCSS("border-top-style", "dashed");
+  await expect(hero).toHaveCSS("border-top-style", "none");
   await expect(hero).toHaveAttribute("data-label", "Hero");
+  await expect(editor(page).locator('[data-block="group"]').first()).toHaveCSS("border-top-style", "dashed");
 });
 
 for (const theme of ["light", "dark"] as const) {

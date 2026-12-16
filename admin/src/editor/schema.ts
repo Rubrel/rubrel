@@ -1,10 +1,14 @@
 // The subset of JSON Schema a block's props may use. Anything else is rejected at registration,
 // so the inspector, the node spec and server-side validation always understand the same schema.
+export const RICH_SCHEMA_ID = "urn:rubrel:schema:inline-rich";
+
 export type PropertySchema = {
-  type: "string" | "number" | "integer" | "boolean";
+  // Absent for a rich prop, whose shape is the core schema it refers to.
+  type?: "string" | "number" | "integer" | "boolean";
+  $ref?: typeof RICH_SCHEMA_ID;
   title?: string;
   description?: string;
-  default?: string | number | boolean;
+  default?: string | number | boolean | [];
   enum?: (string | number)[];
   minLength?: number;
   maxLength?: number;
@@ -17,7 +21,20 @@ export type PropertySchema = {
   "x-rubrel-token"?: string;
   // Role of the prop in the block's Markdown export; unmarked props are not exported.
   "x-rubrel-markdown"?: MarkdownRole;
+  // The prop is typed in the canvas, inside the block's rendering, and leaves the inspector (ADR 0040):
+  // "text" is plain text on one line, "rich" text with bold, italic, code and links.
+  "x-rubrel-inline"?: InlineKind;
 };
+
+export const INLINE_KINDS = ["text", "rich"] as const;
+export type InlineKind = (typeof INLINE_KINDS)[number];
+
+// Whether the block has props typed in the canvas.
+export const hasInlineProps = (schema: BlockSchema): boolean =>
+  Object.values(schema.properties ?? {}).some((property) => property["x-rubrel-inline"] !== undefined);
+
+export const hasRichProps = (schema: BlockSchema): boolean =>
+  Object.values(schema.properties ?? {}).some((property) => property["x-rubrel-inline"] === "rich");
 
 export const MARKDOWN_ROLES = ["heading", "paragraph", "strong", "linkLabel", "linkUrl"] as const;
 export type MarkdownRole = (typeof MARKDOWN_ROLES)[number];
@@ -63,6 +80,7 @@ const NAME = /^[a-z][a-zA-Z0-9]*$/;
 const PROPERTY_TYPES = new Set(["string", "number", "integer", "boolean"]);
 const PROPERTY_KEYS = new Set([
   "type",
+  "$ref",
   "title",
   "description",
   "default",
@@ -76,6 +94,7 @@ const PROPERTY_KEYS = new Set([
   "x-rubrel-widget",
   "x-rubrel-token",
   "x-rubrel-markdown",
+  "x-rubrel-inline",
 ]);
 
 function fail(id: string, message: string): never {
@@ -86,13 +105,39 @@ function checkProperty(id: string, key: string, raw: unknown): void {
   if (!NAME.test(key)) fail(id, `property name "${key}" must be camelCase`);
   if (typeof raw !== "object" || raw === null) fail(id, `property "${key}" must be an object`);
   const property = raw as Record<string, unknown>;
-  if (!PROPERTY_TYPES.has(property.type as string)) fail(id, `property "${key}" has an unsupported type`);
+  const rich = property["x-rubrel-inline"] === "rich";
+  // A rich prop is a $ref to its core schema, and only a rich prop is.
+  const typed = rich
+    ? property.$ref === RICH_SCHEMA_ID && !("type" in property)
+    : !("$ref" in property) && PROPERTY_TYPES.has(property.type as string);
+  if (!typed) fail(id, `property "${key}" has an unsupported type`);
   for (const name of Object.keys(property)) {
     if (!PROPERTY_KEYS.has(name)) fail(id, `property "${key}" uses unsupported keyword "${name}"`);
   }
   const role = property["x-rubrel-markdown"];
   if (role !== undefined && !(MARKDOWN_ROLES as readonly unknown[]).includes(role)) {
     fail(id, `property "${key}" has an unknown Markdown role`);
+  }
+  checkInline(id, key, property);
+}
+
+// A prop typed in the canvas is one line of text, plain (a string) or rich: with no choices, no link and no textarea
+// (ADR 0040). Anything else has no region to be typed in.
+function checkInline(id: string, key: string, property: Record<string, unknown>): void {
+  const kind = property["x-rubrel-inline"];
+  if (kind === undefined) return;
+  if (!(INLINE_KINDS as readonly unknown[]).includes(kind)) {
+    fail(id, `property "${key}" has an unknown x-rubrel-inline value`);
+  }
+  const plain = kind === "rich" || property.type === "string";
+  if (
+    !plain ||
+    property.enum ||
+    property.format ||
+    property["x-rubrel-token"] ||
+    property["x-rubrel-widget"]
+  ) {
+    fail(id, `property "${key}": x-rubrel-inline takes a text with no enum, format, token or widget`);
   }
 }
 
@@ -152,6 +197,9 @@ export function holdsBlocks(schema: BlockSchema | undefined): boolean {
 
 export function defaultProps(schema: BlockSchema): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(schema.properties ?? {}).map(([key, property]) => [key, property.default ?? null]),
+    Object.entries(schema.properties ?? {}).map(([key, property]) => [
+      key,
+      property.default ?? (property["x-rubrel-inline"] === "rich" ? [] : null),
+    ]),
   );
 }

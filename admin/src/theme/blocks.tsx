@@ -1,7 +1,9 @@
 import { createElement, Fragment, useContext, type ReactNode } from "react";
-import { safeUrl } from "../editor/safe-url";
 import type { BlockSchema } from "../editor/schema";
+import { BlockScope } from "./block-scope";
 import { KitContext, type Kit, type Node } from "./kit";
+import { readRich } from "./rich";
+import { safeUrl } from "./safe-url";
 
 // Renders the stored block tree (ADR 0037) to React for the public site, without the editor: plain
 // elements for the text nodes and the layout blocks, the theme's components for its blocks. The output
@@ -170,9 +172,11 @@ function registered(kit: Kit, n: Node, inner: () => ReactNode[]): ReactNode {
     // The block style is stored beside the schema's props (ADR 0042): a component may read it.
     const own = typeof n.attrs?.variant === "string" ? { ...attrs, variant: n.attrs.variant } : attrs;
     return (
-      <Component attrs={own} className={classNames("", n.classes) || undefined} id={n.id}>
-        {schema["x-rubrel"].content ? inner() : undefined}
-      </Component>
+      <BlockScope attrs={own} schema={schema}>
+        <Component attrs={own} className={classNames("", n.classes) || undefined} id={n.id}>
+          {schema["x-rubrel"].content ? inner() : undefined}
+        </Component>
+      </BlockScope>
     );
   }
   return (
@@ -189,13 +193,15 @@ function registered(kit: Kit, n: Node, inner: () => ReactNode[]): ReactNode {
 }
 
 // The schema's props, in schema order, with their defaults: what the editor's node gives a component.
+// Rich text is read into its one stored form, as core/richtext reads it for the templ engine.
 function withDefaults(
   schema: BlockSchema,
   attrs: Record<string, unknown> | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
-    out[key] = attrs?.[key] ?? property.default ?? null;
+    const value = attrs?.[key] ?? property.default ?? null;
+    out[key] = property["x-rubrel-inline"] === "rich" ? readRich(value) : value;
   }
   return out;
 }
@@ -203,7 +209,8 @@ function withDefaults(
 function dataAttributes(attrs: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(attrs)) {
-    if (value !== null && value !== undefined)
+    // A list (rich text) is content, not a setting: it has no data attribute.
+    if (value !== null && value !== undefined && typeof value !== "object")
       out[`data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] = String(value);
   }
   return out;

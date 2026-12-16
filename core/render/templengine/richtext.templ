@@ -1,0 +1,49 @@
+package templengine
+
+import "github.com/rubrel/rubrel/core/richtext"
+
+// Rich prop text (ADR 0040) as elements, never as an HTML string: the same ones as the React kit
+// (admin/src/theme/rich-render.tsx). The text is escaped and only the four marks make an element; the
+// value comes through DecodeRich, so marks are in their stored order and links are safe.
+
+templ RichText(nodes Rich) {
+	for _, n := range nodes {
+		@richRun(n.Text, n.Marks)
+	}
+}
+
+// richRun wraps a run of text in its marks, the first being the outermost.
+templ richRun(text string, marks []richtext.Mark) {
+	if len(marks) == 0 {
+		{ text }
+	} else {
+		switch marks[0].Type {
+			case "bold":
+				<strong>
+					@richRun(text, marks[1:])
+				</strong>
+			case "italic":
+				<em>
+					@richRun(text, marks[1:])
+				</em>
+			case "code":
+				<code>
+					@richRun(text, marks[1:])
+				</code>
+			case "link":
+				@richLink(marks[0].Attrs.Href, text, marks[1:])
+		}
+	}
+}
+
+// Absolute web links leave the site: no handle on this page and no referrer (the kit's linkRel).
+templ richLink(href, text string, marks []richtext.Mark) {
+	<a
+		href={ templ.SafeURL(href) }
+		if isWebLink(href) {
+			rel="noopener noreferrer"
+		}
+	>
+		@richRun(text, marks)
+	</a>
+}

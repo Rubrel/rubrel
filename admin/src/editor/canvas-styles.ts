@@ -3,6 +3,7 @@ import { ReplaceStep } from "@tiptap/pm/transform";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { INLINE_EDIT } from "./inline-text";
 import type { StylesConfig } from "./styles/config";
 import { NATIVE_STYLED, styleSchema } from "./native-blocks";
 import type { BlockRegistry } from "./registry";
@@ -66,6 +67,35 @@ function typedText(tr: Transaction): boolean {
   });
 }
 
+// A custom value's rule joins the page the first time a block uses it.
+function addRules(found: Map<string, string>, source: StyleSource) {
+  for (const [name, css] of found) {
+    if (source.rules.has(name)) continue;
+    source.rules.set(name, css);
+    source.addRule?.(css);
+  }
+}
+
+// The classes of one block as its decoration. A registered block renders the class its theme defaults
+// and block styles aim at; a text block gets it here, when the theme styles its type. A plain
+// paragraph costs nothing.
+function blockDecoration(
+  node: PMNode,
+  pos: number,
+  source: StyleSource,
+  runtime: StylesRuntime,
+  found: Map<string, string>,
+): Decoration | null {
+  const type = node.type.name;
+  const defaults = runtime.config.blocks[type];
+  const marker = NATIVE_STYLED[type] && (defaults?.style || defaults?.styles);
+  const { style, variant, className } = node.attrs;
+  if (NATIVE_STYLED[type] && !marker && !style && !variant && !className) return null;
+  const classes = runtime.resolve(runtime.config, type, node.attrs, source.breakpoint, found);
+  if (marker) classes.push(`rubrel-block-${type}`);
+  return classes.length > 0 ? Decoration.node(pos, pos + node.nodeSize, { class: classes.join(" ") }) : null;
+}
+
 function decorate(
   doc: PMNode,
   registry: BlockRegistry,
@@ -75,27 +105,32 @@ function decorate(
   const decorations: Decoration[] = [];
   const found = new Map<string, string>();
   doc.descendants((node, pos) => {
-    const type = node.type.name;
-    if (!styleSchema(registry, type)) return node.isBlock && !node.isTextblock;
-    // A registered block renders the class its theme defaults and block styles aim at; a text block
-    // gets it here, when the theme styles its type. A plain paragraph costs nothing.
-    const defaults = runtime.config.blocks[type];
-    const marker = NATIVE_STYLED[type] && (defaults?.style || defaults?.styles);
-    const { style, variant, className } = node.attrs;
-    if (NATIVE_STYLED[type] && !marker && !style && !variant && !className) return false;
-    const classes = runtime.resolve(runtime.config, type, node.attrs, source.breakpoint, found);
-    if (marker) classes.push(`rubrel-block-${type}`);
-    if (classes.length > 0)
-      decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes.join(" ") }));
+    if (!styleSchema(registry, node.type.name)) return node.isBlock && !node.isTextblock;
+    const decoration = blockDecoration(node, pos, source, runtime, found);
+    if (decoration) decorations.push(decoration);
     return true;
   });
-  // A custom value's rule joins the page the first time a block uses it.
-  for (const [name, css] of found) {
-    if (source.rules.has(name)) continue;
-    source.rules.set(name, css);
-    source.addRule?.(css);
-  }
+  addRules(found, source);
   return DecorationSet.create(doc, decorations);
+}
+
+// A prop typed in the canvas replaces its block's node, and the decoration with it: only this block's
+// classes are computed again, the rest of the page is mapped (as for typed text).
+function afterInlineEdit(
+  set: DecorationSet,
+  tr: Transaction,
+  pos: number,
+  source: StyleSource,
+  runtime: StylesRuntime,
+): DecorationSet {
+  const node = tr.doc.nodeAt(pos);
+  const mapped = set.map(tr.mapping, tr.doc);
+  if (!node) return mapped;
+  const found = new Map<string, string>();
+  const decoration = blockDecoration(node, pos, source, runtime, found);
+  addRules(found, source);
+  const cleared = mapped.remove(mapped.find(pos, pos + node.nodeSize));
+  return decoration ? cleared.add(tr.doc, [decoration]) : cleared;
 }
 
 export function canvasStylesExtension(registry: BlockRegistry, source: StyleSource) {
@@ -113,6 +148,9 @@ export function canvasStylesExtension(registry: BlockRegistry, source: StyleSour
               if (!tr.docChanged && !tr.getMeta(STYLES_REFRESH)) return set;
               if (tr.docChanged && !tr.getMeta(STYLES_REFRESH) && typedText(tr))
                 return set.map(tr.mapping, tr.doc);
+              const edited = tr.getMeta(INLINE_EDIT) as number | undefined;
+              if (tr.docChanged && edited !== undefined && !tr.getMeta(STYLES_REFRESH))
+                return afterInlineEdit(set, tr, edited, source, source.runtime);
               return decorate(state.doc, registry, source, source.runtime);
             },
           },

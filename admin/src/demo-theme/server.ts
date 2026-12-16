@@ -1,5 +1,5 @@
 import hero from "../../../themes/demo/blocks/hero.schema.json";
-import { serve, type ThemeServer } from "../theme";
+import { serve, type ThemeServer } from "../theme/server";
 import { Hero } from "./Hero";
 import { Entry, Home, NotFound } from "./templates";
 

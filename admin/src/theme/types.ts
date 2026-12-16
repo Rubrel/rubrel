@@ -1,5 +1,6 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 import type { BlockSchema } from "../editor/schema";
+import type { BlockProps } from "./block-context";
 
 // The theme kit (rendering plan, section 3), server side: what a theme gives Rubrel's renderer, and
 // what the renderer gives the theme. The view mirrors core/render.View in Go (ADR 0038).
@@ -25,16 +26,6 @@ export type View = {
   };
 };
 
-// A block's component receives its props, defaults filled in, and its children for a container. Go
-// resolves the block's style classes and HTML id (ADR 0042): the component prints them on its root
-// element, next to its own classes, and computes nothing.
-export type BlockProps = {
-  attrs: Record<string, unknown>;
-  children?: ReactNode;
-  className?: string;
-  id?: string;
-};
-
 export type Head = { title: string; meta?: { name: string; content: string }[] };
 
 // A template renders a whole page body; head gives its title and meta, which Go escapes.
@@ -49,4 +40,4 @@ export type ThemeServer = {
   templates: Record<string, Template>;
 };
 
-export type { BlockSchema };
+export type { BlockProps, BlockSchema };

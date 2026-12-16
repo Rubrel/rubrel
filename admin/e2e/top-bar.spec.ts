@@ -33,6 +33,7 @@ test("the bar has the tools on the left, the title in the middle and settings an
     "Undo",
     "Redo",
     "Document overview",
+    "Device preview",
     "Settings",
     "Editor options",
   ]);

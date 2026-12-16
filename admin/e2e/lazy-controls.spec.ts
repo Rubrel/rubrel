@@ -95,7 +95,7 @@ test("the inspector comes in its own chunk and edits the selected block as befor
   const hero = editor(page).locator('[data-block="hero"]');
   await hero.click();
   const inspector = page.getByRole("complementary", { name: "Hero settings" });
-  await expect(inspector.getByLabel("Headline")).toBeVisible();
+  await expect(inspector.getByLabel("Button link")).toBeVisible();
   // The hero supports styles: the Settings and Styles tabs show, and the Styles chunk arrives.
   await expect(inspector.getByRole("tablist", { name: "Inspector sections" })).toBeVisible();
   await inspector.getByRole("tab", { name: "Styles" }).click();

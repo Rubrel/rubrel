@@ -15,9 +15,79 @@
     "limit": "6 kB"
   },
   {
+    "name": "Theme blocks in the canvas: node views' renderer, error boundary, scoped theme CSS (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/theme-canvas-*.js",
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "Theme stylesheet scoper: nesting under the canvas, in a cascade layer (lazy, fetched with the canvas, brotli)",
+    "path": "dist/assets/theme-css-*.js",
+    "limit": "0.7 kB"
+  },
+  {
+    "name": "Editable regions of props typed in place: plain text (lazy, fetched with the canvas when a block has inline props, brotli)",
+    "path": "dist/assets/theme-region-*.js",
+    "limit": "1 kB"
+  },
+  {
+    "name": "Rich text field: the nested view limited to four marks, its toolbar and link form (lazy, fetched when a block has a rich prop, brotli)",
+    "path": "dist/assets/rich-field-*.js",
+    "limit": "2.8 kB"
+  },
+  {
+    "name": "Editable region of a rich prop, bound to its block (lazy, brotli)",
+    "path": "dist/assets/rich-region-*.js",
+    "limit": "0.35 kB"
+  },
+  {
+    "name": "What editable regions do to the editor's document, shared by plain and rich (lazy, brotli)",
+    "path": "dist/assets/region-actions-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Link dialog, shared by the text of the document and rich props (lazy, brotli)",
+    "path": "dist/assets/LinkForm-*.js",
+    "limit": "0.85 kB"
+  },
+  {
+    "name": "Pattern previews of the inserter, with the static renderer (lazy, fetched when patterns are listed, brotli)",
+    "path": "dist/assets/PatternPreview-*.js",
+    "limit": "3 kB"
+  },
+  {
+    "name": "Theme kit: block context and static EditableText, shared by the canvas and the theme's components (lazy, brotli)",
+    "path": "dist/assets/theme-????????.js",
+    "limit": "0.4 kB"
+  },
+  {
+    "name": "Demo theme components (lazy, fetched with the editor, brotli)",
+    "path": "dist/assets/canvas-*.js",
+    "limit": "0.55 kB"
+  },
+  {
+    "name": "Demo theme stylesheet (lazy, fetched with the components, brotli)",
+    "path": "dist/assets/stylesheet-*.js",
+    "limit": "0.45 kB"
+  },
+  {
     "name": "Document overview panel (lazy, brotli)",
     "path": "dist/assets/DocumentOverview-*.js",
     "limit": "5 kB"
+  },
+  {
+    "name": "Device preview panel: link refresh, device widths, scaled frame (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/PreviewPanel-*.js",
+    "limit": "1.35 kB"
+  },
+  {
+    "name": "Demo welcome page, the tour written as content (lazy, fetched when shown, brotli)",
+    "path": "dist/assets/welcome-document-*.js",
+    "limit": "1.4 kB"
+  },
+  {
+    "name": "Outline tab of the document overview: headings and figures (lazy, fetched with the tab, brotli)",
+    "path": "dist/assets/Outline-*.js",
+    "limit": "1.15 kB"
   },
   {
     "name": "Block inserter chunk (lazy, brotli)",

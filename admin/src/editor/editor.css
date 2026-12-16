@@ -1,7 +1,9 @@
-/* The cascade layers of the theme's stylesheet (ADR 0042), declared first so their order holds
-   whichever stylesheet the page loads first. The frame's own margin and padding sit in the lowest, so
-   a block's spacing presets win; unlayered rules would beat every layer. */
-@layer rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+/* The cascade layers of the theme's stylesheets, declared first so their order holds whichever
+   stylesheet the page loads first. `rubrel.blocks` is the theme's component styles, scoped under the
+   canvas (ADR 0041, theme-css.ts); the rest are the block styles (ADR 0042). The frame's own margin and
+   padding sit in the lowest of those, so a block's spacing presets win; unlayered rules would beat every
+   layer. */
+@layer rubrel.blocks, rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
 
 /* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
    large documents stay fast (ADR 0037). Theme tokens only. */
@@ -28,6 +30,44 @@
   color: var(--muted-foreground);
   font-size: var(--text-overline);
   line-height: var(--text-overline--line-height);
+}
+
+/* A theme block the theme renders: no frame and no label, the block looks as it does on the site. The
+   selected block's outline (below) shows which one it is. The blocks keep their margin, so the "+" between blocks has its gap. Unlayered, so it beats the frame's layer. */
+.rubrel-editor .rubrel-block.rubrel-block-rendered {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.rubrel-editor .rubrel-block.rubrel-block-rendered::before {
+  content: none;
+}
+
+/* The regions of a theme block's props typed in place (ADR 0040): the theme's own element, with a
+   hint where they are, a ring when they have the focus, and their label as a placeholder when empty. */
+.rubrel-editor [data-rubrel-region] {
+  cursor: text;
+  outline-offset: 2px;
+}
+
+.rubrel-editor [data-rubrel-region]:hover {
+  outline: 1px dashed var(--border);
+}
+
+.rubrel-editor [data-rubrel-region]:focus {
+  outline: 2px solid var(--ring);
+}
+
+/* A rich region keeps its spaces, and holds a placeholder line break while empty. */
+.rubrel-editor [data-rubrel-region][data-rich] {
+  white-space: pre-wrap;
+}
+
+.rubrel-editor [data-rubrel-region]:empty::before,
+.rubrel-editor [data-rubrel-region][data-empty]::before {
+  content: attr(data-placeholder);
+  opacity: 0.55;
 }
 
 /* Containers are selected by clicking their frame or their label. */
@@ -456,48 +496,52 @@ textarea.rubrel-input {
 }
 
 /* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. In
-   the lowest layer, so a paragraph's or a heading's own styles (presets) win. */
+   the lowest layer, so a paragraph's or a heading's own styles (presets) win. They stop at a theme
+   block's rendering (`.rubrel-block-render`): the admin's styles never reach the theme's elements
+   (ADR 0041), so its own stylesheet decides how they look. */
 @layer rubrel.theme {
-  .rubrel-editor h1 {
+  .rubrel-editor h1:not(.rubrel-block-render *) {
     font-size: var(--text-title-1);
     line-height: var(--text-title-1--line-height);
     font-family: var(--font-display);
   }
 
-  .rubrel-editor h2 {
+  .rubrel-editor h2:not(.rubrel-block-render *) {
     font-size: var(--text-title-2);
     line-height: var(--text-title-2--line-height);
     font-family: var(--font-display);
   }
 
-  .rubrel-editor h3 {
+  .rubrel-editor h3:not(.rubrel-block-render *) {
     font-size: var(--text-heading);
     line-height: var(--text-heading--line-height);
     font-weight: 600;
   }
 
-  .rubrel-editor :is(p, h1, h2, h3, ul, ol, blockquote, pre) + :is(p, h1, h2, h3, ul, ol, blockquote, pre) {
+  .rubrel-editor
+    :is(p, h1, h2, h3, ul, ol, blockquote, pre)
+    + :is(p, h1, h2, h3, ul, ol, blockquote, pre):not(.rubrel-block-render *) {
     margin-block-start: var(--space-2);
   }
 }
 
-.rubrel-editor ul {
+.rubrel-editor ul:not(.rubrel-block-render *) {
   list-style: disc;
   padding-inline-start: var(--space-6);
 }
 
-.rubrel-editor ol {
+.rubrel-editor ol:not(.rubrel-block-render *) {
   list-style: decimal;
   padding-inline-start: var(--space-6);
 }
 
-.rubrel-editor blockquote {
+.rubrel-editor blockquote:not(.rubrel-block-render *) {
   border-inline-start: 2px solid var(--border);
   padding-inline-start: var(--space-4);
   font-style: italic;
 }
 
-.rubrel-editor pre {
+.rubrel-editor pre:not(.rubrel-block-render *) {
   background: var(--muted);
   padding: var(--space-3);
   font-family: var(--font-mono);
@@ -660,7 +704,7 @@ textarea.rubrel-input {
 }
 
 /* Inline formatting (lot B): links stay visible after the preflight reset, alignment is data-align. */
-.rubrel-editor a {
+.rubrel-editor a:not(.rubrel-block-render *) {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -670,7 +714,7 @@ textarea.rubrel-input {
   background: var(--accent);
 }
 
-.rubrel-editor code {
+.rubrel-editor code:not(.rubrel-block-render *) {
   border-radius: var(--radius-xs);
   background: var(--muted);
   padding-inline: var(--space-1);
@@ -678,7 +722,7 @@ textarea.rubrel-input {
   font-size: var(--text-code);
 }
 
-.rubrel-editor pre code {
+.rubrel-editor pre code:not(.rubrel-block-render *) {
   background: none;
   padding: 0;
 }
@@ -989,6 +1033,78 @@ textarea.rubrel-input {
   border: 1px solid var(--border);
   padding: var(--space-2);
   pointer-events: none;
+}
+
+/* Pattern previews in the inserter: a page 48rem wide, seen from afar, cut after its first screen. */
+.rubrel-canvas.rubrel-preview {
+  flex: none;
+  max-block-size: 9rem;
+  margin-block-start: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  padding: 0;
+  color: var(--foreground);
+  pointer-events: none;
+}
+
+.rubrel-preview-page {
+  inline-size: 48rem;
+  padding: var(--space-4);
+  zoom: 0.3;
+}
+
+/* The device preview (ADR 0041): the panel widens, and the page keeps its device's width, scaled. */
+.rubrel-side-panel:has(> .rubrel-device) {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(40rem, 45vw);
+}
+
+@media (width < 48rem) {
+  .rubrel-side-panel:has(> .rubrel-device) {
+    inline-size: 100%;
+  }
+}
+
+.rubrel-device {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+}
+
+.rubrel-device-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.rubrel-device-sizes > button {
+  flex: 1;
+}
+
+/* The chosen size: an ink outline, doubled so it does not rest on colour alone. */
+.rubrel-device-sizes > [aria-pressed="true"] {
+  border-color: var(--foreground);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--foreground);
+}
+
+.rubrel-device-room {
+  position: relative;
+  border: var(--rule-width) solid var(--border);
+  flex: 1;
+  min-block-size: 20rem;
+  overflow: hidden;
+}
+
+.rubrel-device-frame {
+  position: absolute;
+  inset-block-start: 0;
+  /* No border: it would take from the width the page sees. */
+  border: 0;
+  background: var(--card);
+  transform-origin: top left;
 }
 
 /* Floating surfaces (floating.ts) are popovers: the browser's own centring and frame are undone in a

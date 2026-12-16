@@ -14,11 +14,11 @@ var _ = strconv.Itoa
 
 // HeroProps are the props of the "hero" block, with their defaults filled in.
 type HeroProps struct {
-	Headline  string // headline
-	Intro     string // intro
-	CtaLabel  string // ctaLabel
-	CtaURL    string // ctaUrl
-	FullWidth bool   // fullWidth
+	Headline  string           // headline
+	Intro     templengine.Rich // intro
+	CtaLabel  string           // ctaLabel
+	CtaURL    string           // ctaUrl
+	FullWidth bool             // fullWidth
 }
 
 // DecodeHeroProps reads a "hero" block's attrs: a prop that is missing, null or of the wrong
@@ -26,18 +26,18 @@ type HeroProps struct {
 func DecodeHeroProps(attrs map[string]any) HeroProps {
 	return HeroProps{
 		Headline:  templengine.DecodeString(attrs, "headline", ""),
-		Intro:     templengine.DecodeString(attrs, "intro", ""),
+		Intro:     templengine.DecodeRich(attrs, "intro"),
 		CtaLabel:  templengine.DecodeString(attrs, "ctaLabel", ""),
 		CtaURL:    templengine.DecodeString(attrs, "ctaUrl", ""),
 		FullWidth: templengine.DecodeBool(attrs, "fullWidth", false),
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p HeroProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-headline":   p.Headline,
-		"data-intro":      p.Intro,
 		"data-cta-label":  p.CtaLabel,
 		"data-cta-url":    p.CtaURL,
 		"data-full-width": strconv.FormatBool(p.FullWidth),

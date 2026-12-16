@@ -4,7 +4,7 @@ import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema, PropertySchema } from "./schema";
 
-export type Control = "text" | "textarea" | "url" | "number" | "checkbox" | "select";
+export type Control = "text" | "textarea" | "url" | "number" | "checkbox" | "select" | "rich";
 
 export type Field = {
   key: string;
@@ -16,6 +16,7 @@ export type Field = {
 };
 
 function controlFor(property: PropertySchema): Control {
+  if (property["x-rubrel-inline"] === "rich") return "rich";
   if (property.enum || property["x-rubrel-token"]) return "select";
   if (property.type === "boolean") return "checkbox";
   if (property.type === "number" || property.type === "integer") return "number";

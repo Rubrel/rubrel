@@ -302,3 +302,35 @@ func TestJSStringWritesScalarsAndAnythingElse(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// Spec: ADR-0040. Rich prop text is drawn from its stored form, as the React kit draws it.
+func TestRichTextIsReadAndDrawnAsElements(t *testing.T) {
+	cases := map[string]struct {
+		value any
+		want  string
+	}{
+		"a plain string": {"a <b>", "a &lt;b&gt;"},
+		"marks, outermost first": {
+			[]any{map[string]any{"type": "text", "text": "x", "marks": []any{map[string]any{"type": "italic"}, map[string]any{"type": "bold"}}}},
+			"<strong><em>x</em></strong>",
+		},
+		"code":            {[]any{map[string]any{"type": "text", "text": "x", "marks": []any{map[string]any{"type": "code"}}}}, "<code>x</code>"},
+		"a web link":      {linked("HTTPS://e.test/"), `<a href="HTTPS://e.test/" rel="noopener noreferrer">x</a>`},
+		"a relative link": {linked("/docs"), `<a href="/docs">x</a>`},
+		"an unsafe link":  {linked("javascript:alert(1)"), "x"},
+		"something else":  {42.0, ""},
+	}
+	for name, c := range cases {
+		var out bytes.Buffer
+		if err := RichText(DecodeRich(map[string]any{"intro": c.value}, "intro")).Render(t.Context(), &out); err != nil {
+			t.Fatal(err)
+		}
+		if out.String() != c.want {
+			t.Errorf("%s: got %q, want %q", name, out.String(), c.want)
+		}
+	}
+}
+
+func linked(href string) []any {
+	return []any{map[string]any{"type": "text", "text": "x", "marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": href}}}}}
+}

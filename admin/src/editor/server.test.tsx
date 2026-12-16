@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { demoComponents, registerDemoTheme } from "../demo-theme";
+import { registerDemoTheme } from "../demo-theme";
+import { demoComponents } from "../demo-theme/components";
 import { createBlockRegistry } from "./registry";
 import { renderDocument, toMarkdown } from "./server";
 import type { BlockDocument } from "./types";
@@ -23,7 +24,7 @@ const page: BlockDocument = {
           type: "hero",
           attrs: {
             headline: "Build with *earth*",
-            intro: "Raw and local.",
+            intro: [{ type: "text", text: "Raw and local." }],
             ctaLabel: "Visit",
             ctaUrl: "https://example.test/visit",
             variant: "ink",

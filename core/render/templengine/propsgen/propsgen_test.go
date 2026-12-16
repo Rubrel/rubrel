@@ -116,3 +116,23 @@ func TestFromFS(t *testing.T) {
 		t.Error("a bad pattern")
 	}
 }
+
+// Spec: ADR-0040. A rich prop needs no default, decodes to its stored form and has no data attribute.
+func TestARichPropIsReadAsRichText(t *testing.T) {
+	b, err := Parse([]byte(`{"x-rubrel": {"name": "note"}, "properties": {"body": {"$ref": "urn:rubrel:schema:inline-rich"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Generate(Options{Package: "p", Engine: "templengine.", Source: "s"}, []Block{b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Body templengine.Rich // body", `templengine.DecodeRich(attrs, "body")`} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(string(out), "data-body") {
+		t.Errorf("rich text is content, not an attribute:\n%s", out)
+	}
+}

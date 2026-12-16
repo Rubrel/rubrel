@@ -181,6 +181,18 @@ export const en = {
   "editor.table.columnRemove": "Remove column",
   // Inserter panel, block appender and patterns (lot C).
   "editor.inserter.label": "Block inserter",
+  // Device preview panel (ADR 0041).
+  "editor.preview.label": "Device preview",
+  "editor.preview.close": "Close device preview",
+  "editor.preview.unavailable": "A saved entry on a site with a theme can be previewed here.",
+  "editor.preview.phone": "Phone",
+  "editor.preview.tablet": "Tablet",
+  "editor.preview.desktop": "Desktop",
+  "editor.preview.device": "{name}, {width} px",
+  "editor.preview.frame": "Preview of the page",
+  "editor.preview.loading": "Loading the preview…",
+  "editor.preview.failed": "The preview could not be loaded.",
+  "editor.preview.retry": "Try again",
   "editor.inserter.search": "Search",
   "editor.inserter.blocks": "Blocks",
   "editor.inserter.patterns": "Patterns",

@@ -1,6 +1,6 @@
 import { createContext, type ComponentType } from "react";
-import { CORE_BLOCKS } from "../editor/core-blocks";
 import type { BlockSchema } from "../editor/schema";
+import { CORE_BLOCKS } from "./core-blocks";
 import type { BlockProps } from "./types";
 
 export type Node = {

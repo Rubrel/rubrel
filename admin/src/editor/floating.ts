@@ -9,8 +9,9 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 export type Box = { top: number; left: number; bottom: number; right: number };
 export type Anchor = () => Box | null | undefined;
 export type Placing = {
-  // "bottom" flips above the anchor; "right" (a menu beside its button) flips to its left.
-  side?: "bottom" | "right";
+  // "bottom" flips above the anchor and "top" below it; "right" (a menu beside its button) flips to
+  // its left.
+  side?: "top" | "bottom" | "right";
   // Which edges line up, under or above the anchor.
   align?: "start" | "end";
   gap?: number;
@@ -24,27 +25,32 @@ const LEAST = 160;
 const within = (value: number, size: number, room: number) =>
   Math.max(MARGIN, Math.min(value, room - size - MARGIN));
 
+// A menu beside its button: after it, or before it without room.
+function beside(anchor: Box, size: Size, view: Size, gap: number) {
+  const after = anchor.right + gap;
+  const before = anchor.left - gap - size.width;
+  return {
+    left: within(
+      after + size.width <= view.width - MARGIN || before < MARGIN ? after : before,
+      size.width,
+      view.width,
+    ),
+    top: within(anchor.top, size.height, view.height),
+    height: size.height,
+  };
+}
+
 export function place(anchor: Box, size: Size, view: Size, options: Placing = {}) {
   const { side = "bottom", align = "start", gap = 4 } = options;
   const width = Math.min(size.width, view.width - 2 * MARGIN);
   const most = view.height - 2 * MARGIN;
-  if (side === "right") {
-    const after = anchor.right + gap;
-    const before = anchor.left - gap - width;
-    const height = Math.min(size.height, most);
-    return {
-      left: within(
-        after + width <= view.width - MARGIN || before < MARGIN ? after : before,
-        width,
-        view.width,
-      ),
-      top: within(anchor.top, height, view.height),
-      height,
-    };
-  }
+  if (side === "right") return beside(anchor, { width, height: Math.min(size.height, most) }, view, gap);
   const below = view.height - MARGIN - anchor.bottom - gap;
   const above = anchor.top - gap - MARGIN;
-  const down = size.height <= below || (size.height > above && below >= above);
+  const down =
+    side === "top"
+      ? size.height > above && (size.height <= below || below > above)
+      : size.height <= below || (size.height > above && below >= above);
   const height = Math.min(size.height, most, Math.max(down ? below : above, LEAST));
   return {
     left: within(align === "end" ? anchor.right - width : anchor.left, width, view.width),

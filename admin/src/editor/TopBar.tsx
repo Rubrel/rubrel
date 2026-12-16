@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   EllipsisVertical,
   ListTree,
+  MonitorSmartphone,
   PanelRight,
   Plus,
   Redo2,
@@ -20,11 +21,15 @@ import type { BlockEditorProps } from "./types";
 
 // Spec: ADR-0037. K2 of the parity review: the top bar laid out as Gutenberg's. Left: back to the list (when the
 // host gives one), the inserter (primary), undo, redo, the document overview. Centre: the entry's
-// title. Right: the settings sidebar toggle and the options menu. Only what works today is shown: no
-// save, preview or publish until there is storage behind them (ADR 0037, #20).
+// title. Right: the device preview, the settings sidebar toggle and the options menu. Only what works
+// today is shown: no save or publish until there is storage behind them (ADR 0037, #20).
 // A chunk of its own, fetched with the editor's (lazy.tsx), so the editor chunk keeps its budget.
 
-const PANEL_ICONS: Record<string, LucideIcon> = { inserter: Plus, overview: ListTree };
+const PANEL_ICONS: Record<string, LucideIcon> = {
+  inserter: Plus,
+  overview: ListTree,
+  preview: MonitorSmartphone,
+};
 
 // Lucide at the design system's size and stroke (ADR 0028: 20 px, 1.5).
 const icon = (Icon: LucideIcon) => <Icon aria-hidden="true" size={20} strokeWidth={1.5} />;
@@ -217,6 +222,7 @@ export default function TopBar(props: TopBarProps) {
         <span />
       )}
       <div className="rubrel-top-bar-group rubrel-top-bar-end">
+        {panel("preview")}
         <BarButton
           label={t("editor.topBar.settings")}
           icon={PanelRight}

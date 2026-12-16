@@ -1,4 +1,4 @@
-import { Blocks, documents, type View } from "../theme";
+import { Blocks, documents, type View } from "../theme/server";
 
 // The demo theme's page templates, rendered on the server only.
 

@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import corpus from "../../../testdata/markdown/corpus.json";
-import { demoComponents, registerDemoTheme } from "../demo-theme";
+import { registerDemoTheme } from "../demo-theme";
+import { demoComponents } from "../demo-theme/components";
 import hero from "../../../themes/demo/blocks/hero.schema.json";
 import { createBlockRegistry } from "../editor/registry";
 import { renderDocument } from "../editor/server";

@@ -3,7 +3,8 @@
 // missing prop its default, and the data attributes a block without a component renders.
 //
 // Every prop is a string, a boolean, an integer or a number with a default: the default is what an
-// engine shows for a prop that is absent, so every engine shows the same.
+// engine shows for a prop that is absent, so every engine shows the same. Rich text (a $ref to
+// urn:rubrel:schema:inline-rich, ADR 0040) needs none: absent, it is empty.
 package propsgen
 
 import (
@@ -31,9 +32,11 @@ type Block struct {
 type Prop struct {
 	Key     string // the JSON key: "ctaUrl"
 	Field   string // the Go field: "CtaURL"
-	Type    string // string, bool, int, float64
+	Type    string // string, bool, int, float64, rich
 	Default string // a Go literal
 }
+
+const richSchema = "urn:rubrel:schema:inline-rich"
 
 // Parse reads a block schema.
 func Parse(raw []byte) (Block, error) {
@@ -75,11 +78,16 @@ func parseProp(key string, raw json.RawMessage) (Prop, error) {
 	var s struct {
 		Type    string          `json:"type"`
 		Default json.RawMessage `json:"default"`
+		Ref     string          `json:"$ref"`
 	}
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return Prop{}, err
 	}
 	p := Prop{Key: key, Field: fieldName(key)}
+	if s.Ref == richSchema {
+		p.Type = "rich"
+		return p, nil
+	}
 	switch s.Type {
 	case "string":
 		p.Type = "string"
@@ -235,7 +243,7 @@ var _ = strconv.Itoa
 // {{$t}}Props are the props of the {{quote .Name}} block, with their defaults filled in.
 type {{$t}}Props struct {
 {{- range .Props}}
-	{{.Field}} {{.Type}} // {{.Key}}
+	{{.Field}} {{if eq .Type "rich"}}{{$.Options.Engine}}Rich{{else}}{{.Type}}{{end}} // {{.Key}}
 {{- end}}
 }
 
@@ -244,17 +252,22 @@ type {{$t}}Props struct {
 func Decode{{$t}}Props(attrs map[string]any) {{$t}}Props {
 	return {{$t}}Props{
 {{- range .Props}}
+{{- if eq .Type "rich"}}
+		{{.Field}}: {{$.Options.Engine}}DecodeRich(attrs, {{quote .Key}}),
+{{- else}}
 		{{.Field}}: {{$.Options.Engine}}Decode{{if eq .Type "string"}}String{{else if eq .Type "bool"}}Bool{{else if eq .Type "int"}}Int{{else}}Float{{end}}(attrs, {{quote .Key}}, {{.Default}}),
+{{- end}}
 {{- end}}
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p {{$t}}Props) Attributes() templ.Attributes {
 	return templ.Attributes{
-{{- range .Props}}
+{{- range .Props}}{{if ne .Type "rich"}}
 		"data-{{kebab .Key}}": {{if eq .Type "string"}}p.{{.Field}}{{else if eq .Type "bool"}}strconv.FormatBool(p.{{.Field}}){{else if eq .Type "int"}}strconv.Itoa(p.{{.Field}}){{else}}strconv.FormatFloat(p.{{.Field}}, 'f', -1, 64){{end}},
-{{- end}}
+{{- end}}{{end}}
 	}
 }
 

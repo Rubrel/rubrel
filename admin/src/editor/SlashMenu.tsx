@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { t } from "../i18n";
 import { useFloating } from "./floating";
 import { optionId, type MenuStore } from "./slash-menu";
@@ -58,6 +58,8 @@ export function MenuOption(props: {
   title: string;
   description?: string;
   onChoose: () => void;
+  // A picture of what the option inserts.
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -72,6 +74,7 @@ export function MenuOption(props: {
     >
       <span className="block font-medium">{props.title}</span>
       {props.description && <span className="block text-sm text-muted-foreground">{props.description}</span>}
+      {props.children}
     </div>
   );
 }

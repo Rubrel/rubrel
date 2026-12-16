@@ -25,7 +25,8 @@ func DecodeButtonProps(attrs map[string]any) ButtonProps {
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p ButtonProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-url":     p.URL,
@@ -54,7 +55,8 @@ func DecodeButtonsProps(attrs map[string]any) ButtonsProps {
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p ButtonsProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-justification": p.Justification,
@@ -81,7 +83,8 @@ func DecodeColumnProps(attrs map[string]any) ColumnProps {
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p ColumnProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-width": p.Width,
@@ -107,7 +110,8 @@ func DecodeColumnsProps(attrs map[string]any) ColumnsProps {
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p ColumnsProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-stack-on-mobile": strconv.FormatBool(p.StackOnMobile),
@@ -135,7 +139,8 @@ func DecodeDetailsProps(attrs map[string]any) DetailsProps {
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p DetailsProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-summary": p.Summary,
@@ -159,7 +164,8 @@ func DecodeGroupProps(attrs map[string]any) GroupProps {
 	return GroupProps{}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p GroupProps) Attributes() templ.Attributes {
 	return templ.Attributes{}
 }
@@ -180,7 +186,8 @@ func DecodeSectionProps(attrs map[string]any) SectionProps {
 	return SectionProps{}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p SectionProps) Attributes() templ.Attributes {
 	return templ.Attributes{}
 }
@@ -204,7 +211,8 @@ func DecodeSpacerProps(attrs map[string]any) SpacerProps {
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p SpacerProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-height": p.Height,
@@ -232,7 +240,8 @@ func DecodeTableProps(attrs map[string]any) TableProps {
 	}
 }
 
-// Attributes are the data attributes a block without a component renders.
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
 func (p TableProps) Attributes() templ.Attributes {
 	return templ.Attributes{
 		"data-header-row": strconv.FormatBool(p.HeaderRow),

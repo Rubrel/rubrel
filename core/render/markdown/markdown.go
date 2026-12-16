@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/rubrel/rubrel/core/blocks"
+	"github.com/rubrel/rubrel/core/richtext"
 )
 
 // maxDepth bounds the walk: deeper nodes are left out rather than risking the stack on a hostile tree.
@@ -263,6 +264,10 @@ func leaf(b blocks.Block, attrs map[string]any, label string) string {
 	var parts []string
 	var url string
 	for _, p := range b.Markdown {
+		if rich, ok := attrs[p.Name].([]any); ok {
+			parts = appendNonEmpty(parts, richPart(p.Role, rich))
+			continue
+		}
 		value, _ := attrs[p.Name].(string)
 		value = trim(value)
 		if value == "" {
@@ -289,6 +294,16 @@ func leaf(b blocks.Block, attrs map[string]any, label string) string {
 		parts = append(parts, escapeProp(label)) // a block's own text is kept without a safe URL
 	}
 	return strings.Join(parts, "\n\n")
+}
+
+// richPart writes a rich prop (ADR 0040) as the editor's export does: inline Markdown, under a
+// heading marker when that is the prop's role.
+func richPart(role string, value []any) string {
+	text := richtext.Markdown(value)
+	if text != "" && role == blocks.RoleHeading {
+		return "## " + text
+	}
+	return text
 }
 
 func prefixLines(text, prefix, blank string) string {

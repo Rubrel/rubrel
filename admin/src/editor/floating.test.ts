@@ -37,6 +37,14 @@ describe("floating placement", () => {
     expect(place(edge, size, view, { side: "right" }).left).toBe(236);
   });
 
+  it("opens above its anchor when asked to, and under it without room", () => {
+    const size = { width: 200, height: 100 };
+    const view = { width: 800, height: 600 };
+    const low = { top: 300, bottom: 320, left: 40, right: 60 };
+    expect(place(low, size, view, { side: "top" }).top).toBe(196);
+    expect(place({ ...low, top: 20, bottom: 40 }, size, view, { side: "top" }).top).toBe(44);
+  });
+
   it("is never wider than the window", () => {
     expect(place(pointBox(50, 40), { width: 900, height: 20 }, view).left).toBe(8);
   });

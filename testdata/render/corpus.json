@@ -3914,6 +3914,413 @@
           "updatedAt": "2026-01-01T00:00:00Z"
         }
       }
+    },
+    {
+      "name": "hero rich text with every mark",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Rich",
+                    "intro": [
+                      {
+                        "type": "text",
+                        "text": "Rubrel is "
+                      },
+                      {
+                        "type": "text",
+                        "text": "fast",
+                        "marks": [
+                          {
+                            "type": "bold"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": ", "
+                      },
+                      {
+                        "type": "text",
+                        "text": "light",
+                        "marks": [
+                          {
+                            "type": "italic"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": ", "
+                      },
+                      {
+                        "type": "text",
+                        "text": "go fmt",
+                        "marks": [
+                          {
+                            "type": "code"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": ", see "
+                      },
+                      {
+                        "type": "text",
+                        "text": "the docs",
+                        "marks": [
+                          {
+                            "type": "link",
+                            "attrs": {
+                              "href": "https://example.test/docs?a=1&b=2"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " or "
+                      },
+                      {
+                        "type": "text",
+                        "text": "this page",
+                        "marks": [
+                          {
+                            "type": "link",
+                            "attrs": {
+                              "href": "/docs"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " or "
+                      },
+                      {
+                        "type": "text",
+                        "text": "write",
+                        "marks": [
+                          {
+                            "type": "link",
+                            "attrs": {
+                              "href": "mailto:a@example.test"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "."
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero rich text with nested marks in any order",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Rich",
+                    "intro": [
+                      {
+                        "type": "text",
+                        "text": "both",
+                        "marks": [
+                          {
+                            "type": "italic"
+                          },
+                          {
+                            "type": "bold"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " all",
+                        "marks": [
+                          {
+                            "type": "italic"
+                          },
+                          {
+                            "type": "link",
+                            "attrs": {
+                              "href": "HTTPS://example.test/"
+                            }
+                          },
+                          {
+                            "type": "bold"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " twice",
+                        "marks": [
+                          {
+                            "type": "bold"
+                          },
+                          {
+                            "type": "bold"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " code",
+                        "marks": [
+                          {
+                            "type": "bold"
+                          },
+                          {
+                            "type": "code"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " a",
+                        "marks": [
+                          {
+                            "type": "bold"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "b",
+                        "marks": [
+                          {
+                            "type": "bold"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero rich text never trusted",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Rich",
+                    "intro": [
+                      {
+                        "type": "text",
+                        "text": "script",
+                        "marks": [
+                          {
+                            "type": "link",
+                            "attrs": {
+                              "href": "javascript:alert(1)"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " <img src=x onerror=alert(1)> & \"quotes\" "
+                      },
+                      {
+                        "type": "text",
+                        "text": "relative to a host",
+                        "marks": [
+                          {
+                            "type": "link",
+                            "attrs": {
+                              "href": "//evil.test"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": " unknown",
+                        "marks": [
+                          {
+                            "type": "underline"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "image",
+                        "text": "no"
+                      },
+                      {
+                        "type": "text",
+                        "text": ""
+                      },
+                      {
+                        "type": "text",
+                        "text": " héllo こんにちは 🌍"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "hero rich text empty or unreadable",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Empty",
+                    "intro": []
+                  }
+                },
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Unreadable",
+                    "intro": [
+                      {
+                        "type": "image"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Object",
+                    "intro": {
+                      "type": "text",
+                      "text": "no"
+                    }
+                  }
+                },
+                {
+                  "type": "hero",
+                  "attrs": {
+                    "headline": "Plain string",
+                    "intro": "Stored before rich text <b>"
+                  }
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
     }
   ]
 }

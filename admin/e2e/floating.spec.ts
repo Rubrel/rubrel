@@ -75,6 +75,22 @@ for (const viewport of VIEWPORTS) {
       await expectInside(page, dialog.getByRole("option", { selected: true }));
     });
 
+    test("the toolbar of a rich text region and its link form", async ({ page }) => {
+      await fill(page);
+      await page.keyboard.type("/hero");
+      await page.keyboard.press("Enter");
+      const intro = editor(page).getByRole("textbox", { name: "Introduction" });
+      await intro.click();
+      await page.keyboard.type("docs");
+      const toolbar = page.getByRole("toolbar", { name: "Text formatting" }).last();
+      await expectInside(page, toolbar);
+      await scrollTo(intro, "start");
+      await expectInside(page, toolbar);
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("ControlOrMeta+k");
+      await expectInside(page, page.getByRole("dialog", { name: "Link" }));
+    });
+
     test("the block toolbar and its menus, at the top and the foot", async ({ page }) => {
       await fill(page);
       const toolbar = page.getByRole("toolbar", { name: "Paragraph block tools" });
