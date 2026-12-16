@@ -7,12 +7,12 @@ type Props = { title: string; hint?: string; count?: string; children?: ReactNod
 
 export function PageHead({ title, hint, count, children }: Props) {
   return (
-    <div className="admin-head">
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div>
         <Heading>{title}</Heading>
-        <p className="admin-hint">{[count, hint].filter(Boolean).join(" · ")}</p>
+        <p className="mt-1 text-muted-foreground empty:hidden">{[count, hint].filter(Boolean).join(" · ")}</p>
       </div>
-      <div className="admin-actions">{children}</div>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
 }

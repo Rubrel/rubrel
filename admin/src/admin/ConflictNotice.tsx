@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import type { Entry } from "./api";
 import { Comparison } from "./Comparison";
@@ -23,35 +24,38 @@ export default function ConflictNotice({ session, theirs, onReload }: Props) {
       <h2 id="admin-conflict">{w("conflict.title")}</h2>
       <p>{w("conflict.body")}</p>
       <div className="admin-workflow-actions">
-        <button
+        <Button
+          variant="outline"
           type="button"
-          className="admin-button"
+
           aria-expanded={compare}
           onClick={() => setCompare(!compare)}
         >
           {w("conflict.compare")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="outline"
           type="button"
-          className="admin-button"
+
           aria-describedby="admin-mine"
           onClick={() => run(session.keepMine())}
         >
           {w("conflict.mine")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="outline"
           type="button"
-          className="admin-button"
+
           aria-describedby="admin-theirs"
           onClick={() => run(session.setMineAside().then(onReload))}
         >
           {w("conflict.theirs")}
-        </button>
+        </Button>
       </div>
-      <p id="admin-mine" className="admin-help">
+      <p id="admin-mine" className="text-xs text-muted-foreground">
         {w("conflict.mineHelp")}
       </p>
-      <p id="admin-theirs" className="admin-help">
+      <p id="admin-theirs" className="text-xs text-muted-foreground">
         {w("conflict.theirsHelp")}
       </p>
       {compare && (

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { AdminDialog } from "../modal";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { entryPath, request } from "../api";
 import { Pending, Problems } from "../ui";
 import { m } from "./entry-messages";
@@ -16,9 +18,7 @@ type Props = {
 export default function TrashDialog({ collection, entry, onClose }: Props) {
   const path = entryPath(collection, entry.id);
   const load = useUsage(collection, entry.id);
-  const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<unknown>(null);
-  useEffect(() => dialog.current?.showModal(), []);
   const usage = load.data;
   const count = usage ? countOf(usage) : 0;
   const trash = () => {
@@ -26,13 +26,7 @@ export default function TrashDialog({ collection, entry, onClose }: Props) {
     request("DELETE", count > 0 ? `${path}?confirm=references` : path).then(() => onClose(true), setError);
   };
   return (
-    <dialog
-      ref={dialog}
-      className="admin-dialog"
-      aria-labelledby="admin-trash-title"
-      onCancel={() => onClose(false)}
-    >
-      <h2 id="admin-trash-title">{m("trash.title", { entry: entry.name })}</h2>
+    <AdminDialog title={m("trash.title", { entry: entry.name })} onClose={() => onClose(false)}>
       {!usage ? (
         <Pending load={load} />
       ) : (
@@ -42,16 +36,16 @@ export default function TrashDialog({ collection, entry, onClose }: Props) {
         </>
       )}
       <Problems error={error} />
-      <div className="admin-new-entry">
-        <button type="button" className="admin-button" onClick={() => onClose(false)}>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" type="button" onClick={() => onClose(false)}>
           {m("trash.cancel")}
-        </button>
+        </Button>
         {usage && (
-          <button type="button" className="admin-button admin-primary" onClick={trash}>
+          <Button type="button" variant="destructive" onClick={trash}>
             {count > 0 ? m("trash.anyway") : m("trash.confirm")}
-          </button>
+          </Button>
         )}
       </div>
-    </dialog>
+    </AdminDialog>
   );
 }

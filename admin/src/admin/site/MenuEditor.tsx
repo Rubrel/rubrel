@@ -1,3 +1,6 @@
+import { confirmAction } from "../confirm";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, collectionPath, entryPath, request, type Collection, type Entry } from "../api";
 import { entryChoices } from "../entry/options";
@@ -5,7 +8,7 @@ import { messagesOf, useLoad } from "../load";
 import { m } from "../messages";
 import { guardLeave, href } from "../router";
 import { useTitleFocus } from "../title-focus";
-import { Heading, Labelled, Pending, TextField } from "../ui";
+import { Heading, Labelled, Pending, TextField, EmptyState } from "../ui";
 import { t } from "./messages";
 import {
   allowed,
@@ -55,21 +58,21 @@ function Target({ link, pages, onChange }: Pick<RowProps, "link" | "pages" | "on
   return (
     <Labelled label={t("item.entry")}>
       {(control) => (
-        <select
+        <NativeSelect
           {...control}
-          className="admin-input"
+          className="w-full"
           required
           value={link.entry}
           onChange={(e) => onChange(link.key, { entry: e.target.value })}
         >
-          <option value="">{t("item.choose")}</option>
+          <NativeSelectOption value="">{t("item.choose")}</NativeSelectOption>
           {pages.map((page) => (
-            <option key={page.id} value={page.id}>
+            <NativeSelectOption key={page.id} value={page.id}>
               {page.name}
-            </option>
+            </NativeSelectOption>
           ))}
-          {!listed && <option value={link.entry}>{link.entry}</option>}
-        </select>
+          {!listed && <NativeSelectOption value={link.entry}>{link.entry}</NativeSelectOption>}
+        </NativeSelect>
       )}
     </Labelled>
   );
@@ -102,32 +105,33 @@ function Row(props: RowProps) {
           />
           <Labelled label={t("item.kind")}>
             {(control) => (
-              <select
+              <NativeSelect
                 {...control}
-                className="admin-input"
+                className="w-full"
                 value={link.entry === undefined ? "url" : "entry"}
                 onChange={(e) => onChange(link.key, { entry: e.target.value === "url" ? undefined : "" })}
               >
-                <option value="url">{t("item.kind.url")}</option>
-                <option value="entry">{t("item.kind.entry")}</option>
-              </select>
+                <NativeSelectOption value="url">{t("item.kind.url")}</NativeSelectOption>
+                <NativeSelectOption value="entry">{t("item.kind.entry")}</NativeSelectOption>
+              </NativeSelect>
             )}
           </Labelled>
           <Target link={link} pages={pages} onChange={onChange} />
         </div>
         <div className="admin-link-actions">
           {MOVES.map((move) => (
-            <button
+            <Button
+              variant="outline"
               key={move}
               type="button"
-              className="admin-button"
+
               data-move={move}
               disabled={!may[move]}
               aria-label={t("item.action", { action: t(`item.${move}`), name })}
               onClick={() => onMove(link.key, move)}
             >
               {t(`item.${move}`)}
-            </button>
+            </Button>
           ))}
         </div>
       </fieldset>
@@ -211,7 +215,7 @@ function useUnsaved(unsaved: boolean) {
     if (!unsaved) return;
     const unload = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", unload);
-    const release = guardLeave(async () => window.confirm(m("save.leave")));
+    const release = guardLeave(async () => confirmAction(m("save.leave")));
     return () => {
       release();
       window.removeEventListener("beforeunload", unload);
@@ -279,37 +283,37 @@ function Workspace({ collection, entry: opened, links: initial, pages }: Loaded)
   };
   return (
     <form ref={form} className="admin-menu" onSubmit={submit} aria-label={t("menu.items")}>
-      {!editable && <p className="admin-help">{t("menu.readOnly")}</p>}
+      {!editable && <p className="text-xs text-muted-foreground">{t("menu.readOnly")}</p>}
       <fieldset className="admin-menu-links" disabled={!editable || busy}>
-        {links.length === 0 && <p className="admin-empty">{t("menu.noItems")}</p>}
+        {links.length === 0 && <EmptyState>{t("menu.noItems")}</EmptyState>}
         <Rows links={links} all={links} pages={pages} onChange={change} onMove={move} />
-        <button type="button" className="admin-button" data-add onClick={add}>
+        <Button variant="outline" type="button" data-add onClick={add}>
           {t("menu.add")}
-        </button>
+        </Button>
       </fieldset>
       {entry?.published_revision && (unsaved || entry.has_unpublished_changes) ? (
-        <p className="admin-help">{t("menu.unpublished")}</p>
+        <p className="text-xs text-muted-foreground">{t("menu.unpublished")}</p>
       ) : null}
       {error ? (
-        <div role="alert" className="admin-problem">
+        <div role="alert" className="text-sm text-destructive">
           {problemsOf(error).map((message) => (
             <p key={message}>{message}</p>
           ))}
         </div>
       ) : null}
       <p role="status">{status}</p>
-      <p role="status" className="admin-hidden">
+      <p role="status" className="sr-only">
         {said}
       </p>
       {editable && (
-        <div className="admin-actions">
-          <button type="submit" className="admin-button" disabled={busy}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" type="submit" disabled={busy}>
             {t("menu.save")}
-          </button>
+          </Button>
           {collection.can_publish && (
-            <button type="button" className="admin-button admin-primary" disabled={busy} onClick={publish}>
+            <Button type="button" disabled={busy} onClick={publish}>
               {t("menu.publish")}
-            </button>
+            </Button>
           )}
         </div>
       )}

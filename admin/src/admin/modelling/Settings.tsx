@@ -1,3 +1,7 @@
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import { FieldList } from "../entry/FieldList";
 import type { Field } from "../model";
@@ -53,10 +57,10 @@ const COMPARABLE = new Set(["text", "number", "boolean", "date", "select"]);
 
 export function Check(props: { label: ModelKey; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="admin-check">
-      <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} />
+    <Label>
+      <Checkbox checked={props.checked} onCheckedChange={(checked) => props.onChange(checked)} />
       {m(props.label)}
-    </label>
+    </Label>
   );
 }
 
@@ -85,9 +89,9 @@ function Options({ field, onChange }: Props) {
   return (
     <Labelled label={m("setting.options")} help={m("setting.options.help")}>
       {(control) => (
-        <textarea
+        <Textarea
           {...control}
-          className="admin-input"
+
           rows={4}
           value={text}
           onChange={(e) => {
@@ -109,14 +113,13 @@ function Targets({ field, targets, onChange }: Props) {
     <fieldset className="admin-group">
       <legend>{m("setting.to")}</legend>
       {targets.map((target) => (
-        <label key={target.handle} className="admin-check">
-          <input
-            type="checkbox"
+        <Label key={target.handle}>
+          <Checkbox
             checked={field.to?.includes(target.handle) ?? false}
-            onChange={(e) => toggle(target.handle, e.target.checked)}
+            onCheckedChange={(checked) => toggle(target.handle, checked)}
           />
           {target.name}
-        </label>
+        </Label>
       ))}
     </fieldset>
   );
@@ -130,9 +133,9 @@ function When({ field, siblings, onChange }: Props) {
     <>
       <Labelled label={m("setting.when")}>
         {(control) => (
-          <select
+          <NativeSelect
             {...control}
-            className="admin-input"
+            className="w-full"
             value={field.when?.field ?? ""}
             onChange={(e) => {
               const next = comparable.find((s) => s.key === e.target.value);
@@ -140,13 +143,13 @@ function When({ field, siblings, onChange }: Props) {
               onChange({ when: next?.key ? { field: next.key, equals } : undefined });
             }}
           >
-            <option value="">{m("setting.when.always")}</option>
+            <NativeSelectOption value="">{m("setting.when.always")}</NativeSelectOption>
             {comparable.map((s) => (
-              <option key={s.uid} value={s.key}>
+              <NativeSelectOption key={s.uid} value={s.key}>
                 {s.label || s.key}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         )}
       </Labelled>
       {compared && field.when && (

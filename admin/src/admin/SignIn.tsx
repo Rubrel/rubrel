@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useState, type FormEvent } from "react";
 import { ApiError, request, type Session } from "./api";
 import { m, type AdminKey } from "./messages";
@@ -60,7 +61,10 @@ function TokenSignIn({ onSignedIn }: Props) {
     );
   };
   return (
-    <form onSubmit={submit} className="admin-form">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+    >
       <TextField
         label={m("signIn.token")}
         help={m("signIn.help")}
@@ -72,13 +76,13 @@ function TokenSignIn({ onSignedIn }: Props) {
         onValue={setToken}
       />
       {failure && (
-        <p role="alert" className="admin-problem">
+        <p role="alert" className="text-sm text-destructive">
           {failure}
         </p>
       )}
-      <button type="submit" className="admin-button admin-primary" disabled={busy}>
+      <Button type="submit" className="w-full" disabled={busy}>
         {m("signIn.submit")}
-      </button>
+      </Button>
     </form>
   );
 }

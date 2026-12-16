@@ -1,8 +1,10 @@
+import { confirmAction } from "../confirm";
+import { Button } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
 import { m as common } from "../messages";
-import { Pending, TextField } from "../ui";
+import { Pending, TextField, EmptyState } from "../ui";
 import { dateTime, userPath } from "./api";
 import { m } from "./messages";
 import { addPasskey, enabled } from "./passkey";
@@ -28,7 +30,11 @@ function Add({ onAdded, renewable }: { onAdded: () => void; renewable: boolean }
   };
   const renew = () => action.run(async () => show(await request("POST", "/admin/recovery-codes", {})));
   return (
-    <form onSubmit={add} className="admin-form" aria-labelledby="new-passkey">
+    <form
+      onSubmit={add}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      aria-labelledby="new-passkey"
+    >
       <h3 id="new-passkey">{m("passkeys.new")}</h3>
       <TextField
         label={common("common.name")}
@@ -39,14 +45,14 @@ function Add({ onAdded, renewable }: { onAdded: () => void; renewable: boolean }
         onValue={setName}
       />
       {action.feedback}
-      <div className="admin-actions">
-        <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={action.busy}>
           {m("passkeys.add")}
-        </button>
+        </Button>
         {renewable && (
-          <button type="button" className="admin-button" onClick={renew}>
+          <Button variant="outline" type="button" onClick={renew}>
             {m("codes.renew")}
-          </button>
+          </Button>
         )}
       </div>
       {codes.length > 0 && (
@@ -69,8 +75,8 @@ export default function Passkeys({ user, own }: { user: string; own: boolean }) 
   const refresh = () => void fetch().then(load.set);
   const action = useAction();
   const [list, available] = load.data ?? [];
-  const remove = (p: Passkey) => {
-    if (!window.confirm(m("passkeys.remove.confirm", { name: p.name }))) return;
+  const remove = async (p: Passkey) => {
+    if (!(await confirmAction(m("passkeys.remove.confirm", { name: p.name })))) return;
     action.run(async () => {
       await request("DELETE", `${path}/${encodeURIComponent(p.id)}`);
       refresh();
@@ -82,14 +88,14 @@ export default function Passkeys({ user, own }: { user: string; own: boolean }) 
       {!list ? (
         <Pending load={load} />
       ) : list.passkeys.length === 0 ? (
-        <p className="admin-empty">{m("passkeys.empty")}</p>
+        <EmptyState>{m("passkeys.empty")}</EmptyState>
       ) : (
         <ul className="admin-passkeys">
           {list.passkeys.map((p) => (
             <li key={p.id}>
               <span>
                 {p.name}
-                <span className="admin-data">
+                <span className="font-mono text-xs font-normal text-muted-foreground">
                   {p.last_used_at
                     ? m("passkeys.used", { date: dateTime(p.last_used_at) })
                     : m("passkeys.unused")}
@@ -106,7 +112,7 @@ export default function Passkeys({ user, own }: { user: string; own: boolean }) 
       )}
       {action.feedback}
       {own && available && <Add onAdded={refresh} renewable={!!list?.passkeys.length} />}
-      {own && available === false && <p className="admin-help">{m("passkeys.off")}</p>}
+      {own && available === false && <p className="text-xs text-muted-foreground">{m("passkeys.off")}</p>}
     </section>
   );
 }

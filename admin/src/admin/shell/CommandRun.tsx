@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { s } from "./messages";
 
@@ -26,28 +27,29 @@ export function CommandRun(props: Props) {
   }, [done]);
   return (
     <>
-      <div className="shell-palette-head">
+      <div className="flex items-center justify-end gap-2 border-b px-3 py-2">
         {running ? (
-          <button type="button" className="admin-button" autoFocus onClick={props.onClose}>
+          <Button variant="outline" type="button" autoFocus onClick={props.onClose}>
             {s("palette.close")}
-          </button>
+          </Button>
         ) : (
           <>
-            <button type="button" className="admin-button" autoFocus onClick={props.onClose}>
+            <Button variant="outline" type="button" autoFocus onClick={props.onClose}>
               {s("palette.cancel")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
               type="button"
-              className="admin-button"
+
               aria-describedby="palette-run"
               onClick={() => setRunning(true)}
             >
               {s("palette.confirmYes")}
-            </button>
+            </Button>
           </>
         )}
       </div>
-      <p id="palette-run" role="status" className="shell-status">
+      <p id="palette-run" role="status" className="px-3 py-3 text-sm">
         {done?.text ?? s(running ? "palette.working" : "palette.confirm", { title: props.label })}
       </p>
     </>

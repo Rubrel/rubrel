@@ -1,5 +1,5 @@
+import { Badge } from "@/components/ui/badge";
 import { l, type ListKey } from "./lists/words";
-import "./status.css";
 
 const LABELS: Record<string, ListKey> = {
   draft: "status.draft",
@@ -13,8 +13,12 @@ const LABELS: Record<string, ListKey> = {
 export function StatusBadge({ status }: { status?: string }) {
   const key = status && LABELS[status];
   return (
-    <span className="admin-status" data-status={status}>
+    <Badge
+      variant="outline"
+      data-status={status}
+      className="gap-1.5 before:size-2 before:shrink-0 before:rounded-full before:bg-rule-strong data-[status=in_review]:before:bg-warning data-[status=published]:text-success data-[status=published]:before:bg-success data-[status=scheduled]:before:bg-info"
+    >
       {key ? l(key) : status}
-    </span>
+    </Badge>
   );
 }

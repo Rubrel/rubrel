@@ -1,7 +1,10 @@
+import { confirmAction } from "../confirm";
+import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
-import { Heading, Pending, TextField } from "../ui";
+import { Heading, Pending, TextField, EmptyState, TableCard } from "../ui";
 import { dateTime } from "../access/api";
 import { Check } from "../access/RoleChoices";
 import { useAction } from "../access/Reauth";
@@ -71,7 +74,11 @@ function WebhookForm(props: {
     });
   };
   return (
-    <form onSubmit={submit} className="admin-form" aria-labelledby="webhook-form">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      aria-labelledby="webhook-form"
+    >
       <h2 id="webhook-form">{form.id ? m("webhooks.edit") : m("webhooks.new")}</h2>
       <TextField
         label={m("webhooks.name")}
@@ -90,7 +97,7 @@ function WebhookForm(props: {
       />
       <fieldset className="admin-choices">
         <legend>{m("webhooks.events")}</legend>
-        <p className="admin-help">{m("webhooks.events.help")}</p>
+        <p className="text-xs text-muted-foreground">{m("webhooks.events.help")}</p>
         {props.events.map((e) => (
           <Check
             key={e}
@@ -108,13 +115,13 @@ function WebhookForm(props: {
       />
       <Check label={m("webhooks.enabled")} checked={form.enabled} onChange={(enabled) => set({ enabled })} />
       {action.feedback}
-      <div className="admin-actions">
-        <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={action.busy}>
           {form.id ? m("webhooks.save") : m("webhooks.create")}
-        </button>
-        <button type="button" className="admin-button" onClick={props.onDone}>
+        </Button>
+        <Button variant="outline" type="button" onClick={props.onDone}>
           {m("webhooks.cancel")}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -131,36 +138,36 @@ function Log({ webhook }: { webhook: Webhook }) {
       {!load.data ? (
         <Pending load={load} />
       ) : load.data.length === 0 ? (
-        <p className="admin-empty">{m("webhooks.log.empty")}</p>
+        <EmptyState>{m("webhooks.log.empty")}</EmptyState>
       ) : (
-        <div className="admin-table-scroll" tabIndex={0} role="group" aria-labelledby="webhook-log">
-          <table className="admin-table">
-            <thead>
-              <tr>
+        <TableCard tabIndex={0} role="group" aria-labelledby="webhook-log">
+          <Table>
+            <TableHeader>
+              <TableRow>
                 {(["when", "event", "state", "answer"] as const).map((c) => (
-                  <th key={c} scope="col">
+                  <TableHead key={c} scope="col">
                     {m(`webhooks.log.${c}`)}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {load.data.map((d) => (
-                <tr key={d.id}>
-                  <td>{dateTime(d.created_at)}</td>
-                  <td>
-                    <span className="admin-data">{d.event}</span>
-                  </td>
-                  <td>{state(d)}</td>
-                  <td>
+                <TableRow key={d.id}>
+                  <TableCell>{dateTime(d.created_at)}</TableCell>
+                  <TableCell>
+                    <span className="font-mono text-xs font-normal text-muted-foreground">{d.event}</span>
+                  </TableCell>
+                  <TableCell>{state(d)}</TableCell>
+                  <TableCell>
                     {d.response_status ? `${d.response_status} ` : ""}
                     {d.error}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
     </section>
   );
@@ -174,8 +181,8 @@ export default function WebhooksScreen() {
   const [secret, setSecret] = useState("");
   const [told, setTold] = useState(false);
   const action = useAction();
-  const act = (confirm: string | null, run: () => Promise<unknown>) => {
-    if (confirm && !window.confirm(confirm)) return;
+  const act = async (confirm: string | null, run: () => Promise<unknown>) => {
+    if (confirm && !(await confirmAction(confirm))) return;
     setTold(false);
     action.run(async () => {
       await run();
@@ -193,33 +200,35 @@ export default function WebhooksScreen() {
         <>
           {!list.ready && <p role="status">{m("webhooks.off")}</p>}
           {list.webhooks.length === 0 ? (
-            <p className="admin-empty">{m("webhooks.empty")}</p>
+            <EmptyState>{m("webhooks.empty")}</EmptyState>
           ) : (
-            <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={m("webhooks.title")}>
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{m("webhooks.name")}</th>
-                    <th scope="col">{m("webhooks.events")}</th>
-                    <th scope="col">{m("webhooks.status")}</th>
-                    <th scope="col">
-                      <span className="admin-hidden">{m("webhooks.actions")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+            <TableCard tabIndex={0} role="group" aria-label={m("webhooks.title")}>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">{m("webhooks.name")}</TableHead>
+                    <TableHead scope="col">{m("webhooks.events")}</TableHead>
+                    <TableHead scope="col">{m("webhooks.status")}</TableHead>
+                    <TableHead scope="col">
+                      <span className="sr-only">{m("webhooks.actions")}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {list.webhooks.map((w) => (
-                    <tr key={w.id}>
-                      <th scope="row">
+                    <TableRow key={w.id}>
+                      <TableHead scope="row">
                         {w.name}
-                        <div className="admin-data">{w.url}</div>
-                      </th>
-                      <td>
-                        <span className="admin-data">{w.events.join(", ")}</span>
-                      </td>
-                      <td>{w.enabled ? m("webhooks.status.on") : m("webhooks.status.off")}</td>
-                      <td>
-                        <div className="admin-actions">
+                        <div className="font-mono text-xs font-normal text-muted-foreground">{w.url}</div>
+                      </TableHead>
+                      <TableCell>
+                        <span className="font-mono text-xs font-normal text-muted-foreground">
+                          {w.events.join(", ")}
+                        </span>
+                      </TableCell>
+                      <TableCell>{w.enabled ? m("webhooks.status.on") : m("webhooks.status.off")}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-2">
                           <RowButton
                             text={m("webhooks.change")}
                             label={m("webhooks.edit.label", { name: w.name })}
@@ -260,12 +269,12 @@ export default function WebhooksScreen() {
                             }
                           />
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableCard>
           )}
           <p role="status">{told && m("webhooks.tested")}</p>
           {action.feedback}
@@ -282,9 +291,9 @@ export default function WebhooksScreen() {
             />
           ) : (
             list.ready && (
-              <button type="button" className="admin-button admin-primary" onClick={() => setEditing(BLANK)}>
+              <Button type="button" onClick={() => setEditing(BLANK)}>
                 {m("webhooks.new")}
-              </button>
+              </Button>
             )
           )}
           {logOf && <Log key={logOf.id} webhook={logOf} />}

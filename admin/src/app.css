@@ -11,10 +11,10 @@
   color-scheme: dark;
 }
 
-/* A shadcn component's border takes the rule colour unless it names another. Scoped to the components:
-   the editor's canvas keeps the theme's own borders. */
+/* A border takes the rule colour unless it names another, outside the editor's canvas: the theme's
+   own borders follow the text there. */
 @layer base {
-  [data-slot] {
+  :not(.ProseMirror, .ProseMirror *) {
     border-color: var(--border);
   }
 }

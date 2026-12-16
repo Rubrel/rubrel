@@ -1,99 +1,14 @@
-/* The admin's shell and shared components, on the design tokens of theme/rubrel.css (ADR 0060). A chunk of
-   its own: the demo and the entry stylesheet do not carry it. */
-
-/* Shell: a sticky sidebar and a page on the paper. */
-.admin-shell {
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-block-size: 100dvh;
-}
-
-.admin-sidebar {
-  position: sticky;
-  inset-block-start: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  block-size: 100dvh;
-  padding: var(--space-5) var(--space-3) var(--space-3);
-  overflow-y: auto;
-  background: var(--sidebar);
-  border-inline-end: var(--rule-width) solid var(--sidebar-border);
-}
-
-.admin-brand {
-  padding-inline: var(--space-3);
-  color: inherit;
-  font-size: var(--text-heading);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  text-decoration: none;
-}
-
-.admin-nav-group {
-  display: block;
-  padding: var(--space-4) var(--space-3) var(--space-1);
-  color: var(--muted-foreground);
-  font-size: var(--text-overline);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.admin-avatar {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  background: var(--accent);
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.admin-nav-link {
-  display: block;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-  color: var(--muted-foreground);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.admin-nav-link:hover {
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
-  color: var(--foreground);
-}
-
-/* A coloured rule on the left never has a rounded corner (design system). */
-.admin-nav-link[aria-current="page"] {
-  border-radius: 0;
-  background: var(--card);
-  box-shadow: inset 2px 0 0 var(--primary);
-  color: var(--foreground);
-  font-weight: 600;
-}
-
-.admin-user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-block-start: auto;
-  padding: var(--space-3) var(--space-3) 0;
-  border-block-start: var(--rule-width) solid var(--sidebar-border);
-  font-size: var(--text-label);
-  overflow-wrap: anywhere;
-}
-
-.admin-user .admin-button {
-  margin-inline-start: auto;
-}
+/* The layouts the admin's screens share, on the design tokens of theme/rubrel.css. Controls, tables,
+   dialogs, menus and badges are the shadcn/ui components of src/components/ui (ADR 0086). A chunk of its
+   own: the demo does not carry it. */
 
 .admin-main {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-5);
+  gap: var(--space-6);
+  min-inline-size: 0;
   inline-size: 100%;
   max-inline-size: var(--content-max);
   padding: var(--space-7) var(--space-7) var(--space-8);
@@ -103,54 +18,54 @@
   max-inline-size: 100%;
 }
 
-.admin-skip {
-  position: absolute;
-  inset-inline-start: var(--space-2);
-  inset-block-start: -10rem;
-  z-index: 20;
-  padding: var(--space-2) var(--space-3);
-  background: var(--card);
-  border: var(--rule-width) solid var(--input);
-}
-
-.admin-skip:focus {
-  inset-block-start: var(--space-2);
-}
-
-/* A page: its title, with the one primary action to the right. */
-.admin-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-title-2);
-  line-height: var(--text-title-2--line-height);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.admin-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  inline-size: 100%;
-}
-
-.admin-hint {
-  margin: var(--space-1) 0 0;
-  color: var(--muted-foreground);
-}
-
-.admin-hint:empty {
-  display: none;
-}
-
-.admin-main h2,
-.admin-dialog h2 {
-  margin: 0;
+.admin-main h2 {
   font-size: var(--text-heading);
   line-height: var(--text-heading--line-height);
   font-weight: 600;
+}
+
+/* A row opens whole: the link of its header covers it, and its own buttons stay above. */
+.admin-main tbody tr {
+  position: relative;
+}
+
+.admin-main tbody th > a {
+  display: block;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-main tbody th > a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.admin-main tbody td > button,
+.admin-main tbody td > div > button {
+  position: relative;
+}
+
+/* Links in running text. */
+.admin-main p > a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A disclosure reads as one: a quiet, full-width row with its marker. */
+.admin-main summary,
+[data-slot="dialog-content"] summary {
+  min-block-size: 32px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  cursor: pointer;
+  align-content: center;
+}
+
+.admin-main summary:hover,
+[data-slot="dialog-content"] summary:hover {
+  color: var(--foreground);
 }
 
 /* Sign-in, and the screens that wait for the server. */
@@ -158,14 +73,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  inline-size: 100%;
   max-inline-size: 26rem;
   margin: auto;
   padding: var(--space-9) var(--space-4);
 }
 
-/* The drop cap, one per screen (design system): sign-in, and the empty states. */
-.admin-lettrine,
-.admin-empty::first-letter {
+/* The drop cap, one per screen (design system). */
+.admin-lettrine {
   margin: 0;
   color: var(--lettrine);
   font-family: var(--font-display);
@@ -174,243 +89,8 @@
   line-height: 48px;
 }
 
-/* Forms: one column, a field above its help. A form with a heading of its own is a card. */
-.admin-form,
-.admin-dialog form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  inline-size: 100%;
-  max-inline-size: 30rem;
-}
-
-.admin-form[aria-labelledby] {
-  padding: var(--space-5);
-  background: var(--card);
-  border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-.admin-sign-in .admin-form {
-  padding: var(--space-5);
-  background: var(--card);
-  border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-.admin-form > .admin-button {
-  align-self: flex-start;
-}
-
-.admin-sign-in .admin-button {
-  align-self: stretch;
-}
-
-.admin-new-entry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-3);
-  inline-size: 100%;
-}
-
-.admin-new-entry > .admin-field {
-  flex: 1 1 14rem;
-}
-
-.admin-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.admin-field > label {
-  font-size: var(--text-label);
-  font-weight: 500;
-}
-
-.admin-field > input[type="checkbox"] {
-  align-self: flex-start;
-  inline-size: 24px;
-  block-size: 24px;
-}
-
-.admin-help {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: var(--text-caption);
-}
-
-.admin-input {
-  inline-size: 100%;
-  min-block-size: var(--control-height);
-  padding: var(--space-1) var(--space-3);
-  border: var(--rule-width) solid var(--input);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--foreground);
-}
-
-.admin-input:hover {
-  border-color: var(--foreground);
-}
-
-/* Buttons: the quiet one by default, one primary per screen, no frame for the rest. */
-.admin-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-block-size: var(--control-height);
-  padding-inline: var(--space-4);
-  border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--foreground);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.admin-button:hover {
-  background: var(--muted);
-}
-
-.admin-primary,
-.admin-primary:hover {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.admin-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.admin-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.admin-problem {
-  margin: 0;
-  color: var(--destructive);
-}
-
-.admin-problem > p {
-  margin: 0;
-}
-
-/* Waiting: a few bars on the paper, and the words for screen readers. */
-.admin-loading {
-  inline-size: min(24rem, 100%);
-  block-size: 5rem;
-  margin: 0;
-  background: var(--muted);
-  border-radius: var(--radius-md);
-  color: transparent;
-}
-
-/* Nothing to show: a calm panel that says what to do next, with a drop cap. */
-.admin-empty {
-  inline-size: 100%;
-  max-inline-size: 36rem;
-  margin: 0;
-  padding: var(--space-6);
-  border: var(--rule-width) dashed var(--border);
-  border-radius: var(--radius-md);
-  color: var(--muted-foreground);
-}
-
-.admin-data {
-  color: var(--muted-foreground);
-  font-family: var(--font-mono);
-  font-size: var(--text-data);
-  font-weight: 400;
-}
-
-/* Dialogs: the only surface with a shadow besides menus (design system). */
-.admin-dialog {
-  margin: auto;
-  max-inline-size: min(26rem, calc(100vw - 2 * var(--space-4)));
-  padding: var(--space-6);
-  border: var(--rule-width) solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: var(--shadow-overlay, var(--elevation-overlay));
-}
-
-.admin-dialog > .admin-button {
-  margin-block-start: var(--space-3);
-}
-
-.admin-dialog::backdrop {
-  background: color-mix(in srgb, var(--surface-200) 80%, transparent);
-}
-
-.admin-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @media (max-width: 48rem) {
-  .admin-shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  /* The bar holds the brand, the two tools and the account; the sections wrap under them. */
-  .admin-sidebar {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    block-size: auto;
-    padding: var(--space-3) var(--space-4);
-    border-inline-end: 0;
-    border-block-end: var(--rule-width) solid var(--sidebar-border);
-  }
-
-  .admin-sidebar > nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    order: 3;
-    inline-size: 100%;
-  }
-
-  .admin-nav-link {
-    padding-block: var(--space-1);
-  }
-
-  .admin-user {
-    margin-block-start: 0;
-    margin-inline-start: auto;
-    padding: 0;
-    border: 0;
-  }
-
   .admin-main {
     padding: var(--space-5) var(--space-4) var(--space-7);
-  }
-}
-
-@media (max-width: 48rem) {
-  .admin-nav-group {
-    display: none;
-  }
-}
-
-@media (max-width: 30rem) {
-  .admin-user > span:last-of-type {
-    display: none;
   }
 }

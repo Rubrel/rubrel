@@ -1,15 +1,26 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { EllipsisIcon, Trash2Icon } from "lucide-react";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { lazy, Suspense, useState } from "react";
 import { collectionPath, request, type Collection, type Entry } from "../api";
 import { useLoad, type Loaded } from "../load";
 import { href } from "../router";
 import { shapeOf, type EntryShape, type Model } from "../model";
 import { StatusBadge } from "../StatusBadge";
-import { Pending, Problems } from "../ui";
+import { EmptyState, Pending, Problems, TableCard } from "../ui";
 import { l } from "./words";
 import { nameOf } from "./name";
 import { pageOf } from "./entries-page";
 import { PageHead } from "./PageHead";
-import "./table.css";
 
 const NewEntry = lazy(() => import("../NewEntry"));
 const TrashDialog = lazy(() => import("../entry/TrashDialog"));
@@ -69,73 +80,68 @@ function EntryTable({
   const { collection, shape } = listing;
   const [now] = useState(Date.now);
   return (
-    <div className="admin-table-scroll">
-      <table className="admin-table admin-entries">
-        <thead>
-          <tr>
-            <th scope="col">{l("entries.title")}</th>
-            <th scope="col">{l("entries.status")}</th>
-            <th scope="col">{l("entries.updated")}</th>
+    <TableCard>
+      <Table className="max-sm:[&_:is(th,td):nth-child(3)]:hidden">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{l("entries.title")}</TableHead>
+            <TableHead scope="col">{l("entries.status")}</TableHead>
+            <TableHead scope="col">{l("entries.updated")}</TableHead>
             {collection.can_delete && (
-              <th scope="col">
-                <span className="admin-hidden">{l("entries.actions")}</span>
-              </th>
+              <TableHead scope="col">
+                <span className="sr-only">{l("entries.actions")}</span>
+              </TableHead>
             )}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {entries.map((entry) => {
             const name = nameOf(shape, entry);
             return (
-              <tr key={entry.id}>
-                <th scope="row">
+              <TableRow key={entry.id}>
+                <TableHead scope="row">
                   <a href={href.entry(collection.handle, entry.id)}>{name}</a>
-                  <span className="admin-path">/{entry.slug}</span>
-                </th>
-                <td>
+                  <span className="block text-xs font-normal text-muted-foreground">/{entry.slug}</span>
+                </TableHead>
+                <TableCell>
                   <StatusBadge status={entry.status} />
-                  {entry.has_unpublished_changes && <span className="admin-path">{l("entries.online")}</span>}
-                </td>
-                <td>
+                  {entry.has_unpublished_changes && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {l("entries.online")}
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell>
                   <When at={entry.updated_at} now={now} />
-                </td>
+                </TableCell>
                 {collection.can_delete && (
-                  <td className="admin-cell-end">
-                    <button
-                      type="button"
-                      className="admin-button admin-more"
-                      popoverTarget={`more-${entry.id}`}
-                      aria-label={l("entries.menu", { entry: name })}
-                      style={{ anchorName: `--more-${entry.id}` }}
-                    >
-                      ⋯
-                    </button>
-                    <div
-                      id={`more-${entry.id}`}
-                      popover="auto"
-                      className="admin-popover"
-                      style={{ positionAnchor: `--more-${entry.id}` }}
-                    >
-                      <button
-                        type="button"
-                        className="admin-button"
-                        aria-label={l("entries.trashNamed", { entry: name })}
-                        onClick={() => {
-                          document.getElementById(`more-${entry.id}`)?.hidePopover();
-                          onTrash({ id: entry.id, name });
-                        }}
+                  <TableCell className="w-px text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon" className="relative" />}
+                        aria-label={l("entries.menu", { entry: name })}
                       >
-                        {l("entries.trash")}
-                      </button>
-                    </div>
-                  </td>
+                        <EllipsisIcon />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-auto min-w-44">
+                        <DropdownMenuItem
+                          variant="destructive"
+                          aria-label={l("entries.trashNamed", { entry: name })}
+                          onClick={() => onTrash({ id: entry.id, name })}
+                        >
+                          <Trash2Icon />
+                          {l("entries.trash")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
                 )}
-              </tr>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableCard>
   );
 }
 
@@ -153,28 +159,27 @@ function Filters(props: {
     ["draft", "entries.drafts"],
   ] as const;
   return (
-    <div className="admin-find">
-      <input
+    <div className="flex w-full flex-wrap items-center gap-3">
+      <Input
         type="search"
-        className="admin-input"
+        className="max-w-xs flex-1 basis-56"
         aria-label={l("entries.search")}
         placeholder={l("entries.search")}
         value={props.query}
         onChange={(e) => props.onQuery(e.target.value)}
       />
-      <div role="group" aria-label={l("entries.filters")} className="admin-tabs">
+      <ToggleGroup
+        variant="outline"
+        aria-label={l("entries.filters")}
+        value={[props.status]}
+        onValueChange={(next) => next[0] !== undefined && props.onStatus(next[0] as string)}
+      >
         {tabs.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            className="admin-button"
-            aria-pressed={props.status === value}
-            onClick={() => props.onStatus(value)}
-          >
+          <ToggleGroupItem key={value} value={value}>
             {l(label)}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
     </div>
   );
 }
@@ -196,9 +201,9 @@ function More({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
   };
   return (
     <>
-      <button type="button" className="admin-button" onClick={more}>
+      <Button variant="outline" type="button" onClick={more}>
         {l("entries.more")}
-      </button>
+      </Button>
       <Problems error={error} />
     </>
   );
@@ -231,7 +236,7 @@ function Body({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
   const shown = narrow(listing, query, status);
   return (
     <>
-      <p role="status" className="admin-help">
+      <p role="status" className="text-xs text-muted-foreground">
         {deleted}
       </p>
       {listing.shape.fields.some((f) => f.type === "reference") &&
@@ -241,14 +246,14 @@ function Body({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
           </Suspense>
         )}
       {listing.entries.length === 0 && !listing.filter ? (
-        <p className="admin-empty">{l(collection.can_create ? "entries.empty" : "entries.emptyRead")}</p>
+        <EmptyState>{l(collection.can_create ? "entries.empty" : "entries.emptyRead")}</EmptyState>
       ) : (
         <>
           {listing.entries.length > 7 && (
             <Filters query={query} status={status} onQuery={setQuery} onStatus={setStatus} />
           )}
           {shown.length === 0 ? (
-            <p className="admin-empty">{l("entries.none")}</p>
+            <EmptyState>{l("entries.none")}</EmptyState>
           ) : (
             <EntryTable listing={listing} entries={shown} onTrash={setDoomed} />
           )}
@@ -285,12 +290,12 @@ export default function Entries({ collection, canModel }: { collection: string; 
         }
       >
         {listing?.collection.can_reorder && !ordering && (
-          <button type="button" className="admin-button" onClick={() => setOrdering(true)}>
+          <Button variant="outline" type="button" onClick={() => setOrdering(true)}>
             {l("entries.order")}
-          </button>
+          </Button>
         )}
         {canModel && (
-          <a href={href.fields(collection)} className="admin-button">
+          <a href={href.fields(collection)} className={buttonVariants({ variant: "outline" })}>
             {l("entries.fields")}
           </a>
         )}
