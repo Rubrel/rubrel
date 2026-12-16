@@ -728,7 +728,7 @@
   {
     "name": "Admin lists' words: titles, filters, statuses (lazy, brotli)",
     "path": "dist/assets/words-*.js",
-    "limit": "800 B"
+    "limit": "780 B"
   },
   {
     "name": "Admin status badge (lazy, brotli)",
@@ -738,7 +738,7 @@
   {
     "name": "Admin entry name for lists (lazy, brotli)",
     "path": "dist/assets/name-*.js",
-    "limit": "0.35 kB"
+    "limit": "0.32 kB"
   },
   {
     "name": "Admin shadcn components and their Base UI primitives, shared by the screens (lazy, brotli)",
