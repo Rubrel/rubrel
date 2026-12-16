@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mm } from "./messages";
+import { mm } from "./media-messages";
 import { isDuplicate } from "./rights";
 import type { Asset } from "./api";
 

@@ -37,13 +37,16 @@ const (
 	MediaCreated         Event = "media.created"
 	MediaUpdated         Event = "media.updated"
 	MediaDeleted         Event = "media.deleted"
+	// MediaRightsExpiring is sent once per file and expiry date, when the right to use it ends within
+	// 30 days or has ended (F-MED-06).
+	MediaRightsExpiring Event = "media.rights_expiring"
 	// Ping is the test a person asks for; it is sent to one webhook, whatever it asked for.
 	Ping Event = "webhook.ping"
 )
 
 // Events lists the events a webhook can ask for, in the order the admin shows them.
 var Events = []Event{EntryCreated, EntryUpdated, EntryPublished, EntryUnpublished, EntryDeleted,
-	EntryReviewRequested, EntryReviewReturned, MediaCreated, MediaUpdated, MediaDeleted}
+	EntryReviewRequested, EntryReviewReturned, MediaCreated, MediaUpdated, MediaDeleted, MediaRightsExpiring}
 
 // Webhook is a receiver and what it wants to hear.
 type Webhook struct {

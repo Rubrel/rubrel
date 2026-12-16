@@ -30,9 +30,13 @@ var (
 	ErrForbidden = errors.New("forbidden")
 	// ErrInUse reports the deletion of an asset that entries still refer to.
 	ErrInUse = errors.New("the file is in use")
+	// ErrTaken reports a library handle another library has.
+	ErrTaken = errors.New("this handle is taken")
+	// ErrKept reports a library that cannot be deleted: files are in it, or it is the default one.
+	ErrKept = errors.New("the library cannot be deleted")
 )
 
-// DefaultLibrary is the media library an asset belongs to until several libraries exist (F-MED-02).
+// DefaultLibrary is the library of a file no other was named for (F-MED-02). It always exists.
 const DefaultLibrary = "default"
 
 // MaxDuplicates bounds the IDs an asset lists as its duplicates.
@@ -72,9 +76,11 @@ type Asset struct {
 	Credit, License string
 	// ExpiresOn is the day the right to use the file ends, nil when it does not.
 	ExpiresOn *time.Time
-	// Data holds the fields of the library's metadata blueprint (F-MED-02), validated against the
-	// library's JSON Schema once libraries have one. Nil until then.
+	// Data holds the values of the library's metadata blueprint (F-MED-02), validated against the
+	// library's JSON Schema when they are saved. Nil while none was.
 	Data json.RawMessage
+	// PerceptualHash is the difference hash of an image, nil when it has none (F-MED-05).
+	PerceptualHash *uint64
 	// Provenance is reserved for C2PA and AI-generation records (ADR 0024, v1.0). Nil until then.
 	Provenance json.RawMessage
 	// UploadedBy is the actor who uploaded the file, for the "own" permission scope (ADR 0013).
@@ -121,6 +127,8 @@ const (
 type Query struct {
 	// Search matches the file name, the alternative text and the credit, ignoring case.
 	Search string
+	// Library keeps the files of one library, "" for all of them.
+	Library string
 	// Kind is KindImage, KindFile or "" for both.
 	Kind string
 	// ExpiringBefore keeps only the assets whose rights end before this day.
@@ -157,10 +165,28 @@ type Repository interface {
 	Asset(ctx context.Context, id string) (Asset, error)
 	// Assets lists the assets matching q, newest first.
 	Assets(ctx context.Context, q Query) (Page, error)
-	// Update replaces the editable fields (FocalPoint, Crops, Alt, Credit, License, ExpiresOn, Data) of
-	// an existing asset; the file fields never change after upload.
+	// Update replaces the editable fields (Library, FocalPoint, Crops, Alt, Credit, License, ExpiresOn,
+	// Data) of an existing asset; the file fields never change after upload.
 	Update(ctx context.Context, a Asset, e audit.Event) (Asset, error)
 	Delete(ctx context.Context, id string, e audit.Event) error
 	// Usages lists the entries that refer to the asset, in their working, published or scheduled copy.
 	Usages(ctx context.Context, id string) ([]Usage, error)
+	// Similar lists the other images whose hash differs from a's by at most distance bits and whose bytes
+	// differ, closest first, at most limit.
+	Similar(ctx context.Context, a Asset, distance, limit int) ([]Asset, error)
+	// ClaimExpiring marks at most limit files whose rights end before day and were not marked for that
+	// date, appends e (with the file's ID added to its target) for each, and returns their IDs.
+	ClaimExpiring(ctx context.Context, day time.Time, limit int, e audit.Event) ([]string, error)
+
+	// Libraries lists the media libraries by name.
+	Libraries(ctx context.Context) ([]Library, error)
+	Library(ctx context.Context, handle string) (Library, error)
+	// CreateLibrary answers ErrTaken when the handle is taken.
+	CreateLibrary(ctx context.Context, l Library, e audit.Event) (Library, error)
+	UpdateLibrary(ctx context.Context, l Library, e audit.Event) (Library, error)
+	// DeleteLibrary answers ErrKept when files are in it.
+	DeleteLibrary(ctx context.Context, handle string, e audit.Event) error
+	SavedSearches(ctx context.Context) ([]SavedSearch, error)
+	CreateSavedSearch(ctx context.Context, s SavedSearch, e audit.Event) (SavedSearch, error)
+	DeleteSavedSearch(ctx context.Context, id string, e audit.Event) error
 }

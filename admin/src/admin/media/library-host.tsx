@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import type { MediaFile, MediaKind } from "../../editor/types";
 import { getAsset, type Asset } from "./api";
 import { MediaBrowser } from "./MediaBrowser";
-import { mm } from "./messages";
+import { mm } from "./media-messages";
 import { upload as send } from "./upload";
 
 // The library as the editor's blocks use it.

@@ -9,6 +9,9 @@ export type Rect = { x: number; y: number; width: number; height: number };
 export type Asset = {
   id: string;
   filename: string;
+  library?: string;
+  // The values of the library's metadata fields.
+  data?: Record<string, unknown>;
   mime_type: string;
   size: number;
   width?: number;
@@ -37,6 +40,7 @@ export type Usage = {
 
 export type AssetQuery = {
   q?: string;
+  library?: string;
   kind?: "image" | "file" | "";
   expiring?: boolean;
   duplicates?: boolean;
@@ -47,9 +51,17 @@ export type AssetPage = { assets: Asset[]; page: { next?: string } };
 
 const assetPath = (id: string) => `/assets/${encodeURIComponent(id)}`;
 
-export function listAssets({ q, kind, expiring, duplicates, after }: AssetQuery): Promise<AssetPage> {
+export function listAssets({
+  q,
+  library,
+  kind,
+  expiring,
+  duplicates,
+  after,
+}: AssetQuery): Promise<AssetPage> {
   const query = new URLSearchParams({
     ...(q ? { q } : {}),
+    ...(library ? { library } : {}),
     ...(kind ? { kind } : {}),
     ...(expiring ? { expiring: "true" } : {}),
     ...(duplicates ? { duplicates: "true" } : {}),

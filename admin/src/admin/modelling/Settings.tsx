@@ -17,6 +17,8 @@ type Props = {
   field: DraftField;
   siblings: DraftField[];
   targets: Target[];
+  // No index and no condition.
+  plain?: boolean;
   onChange: (patch: Partial<DraftField>) => void;
 };
 
@@ -125,10 +127,10 @@ function Targets({ field, targets, onChange }: Props) {
   );
 }
 
-function When({ field, siblings, onChange }: Props) {
+function When({ field, siblings, plain, onChange }: Props) {
   const comparable = siblings.filter((s) => s.uid !== field.uid && s.key && COMPARABLE.has(s.type));
   const compared = comparable.find((s) => s.key === field.when?.field);
-  if (!comparable.length) return null;
+  if (plain || !comparable.length) return null;
   return (
     <>
       <Labelled label={m("setting.when")}>
@@ -165,6 +167,13 @@ function When({ field, siblings, onChange }: Props) {
   );
 }
 
+function Indexed({ field, plain, onChange }: Props) {
+  if (plain) return null;
+  return (
+    <Check label="setting.indexed" checked={!!field.indexed} onChange={(indexed) => onChange({ indexed })} />
+  );
+}
+
 const number = (value: string) => (value === "" ? undefined : Number(value));
 
 export function Settings(props: Props) {
@@ -178,11 +187,7 @@ export function Settings(props: Props) {
         checked={!!field.required}
         onChange={(required) => onChange({ required })}
       />
-      <Check
-        label="setting.indexed"
-        checked={!!field.indexed}
-        onChange={(indexed) => onChange({ indexed })}
-      />
+      <Indexed {...props} />
       {field.type === "select" && <Options {...props} />}
       {field.type === "reference" && <Targets {...props} />}
       {field.type === "media" && (

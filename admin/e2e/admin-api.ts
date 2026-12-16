@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
-import { media, photoOf, PIXEL, type FakeAsset } from "./media-api";
+import { newShelves, shelves, type Shelves, media, photoOf, PIXEL, type FakeAsset } from "./media-api";
 
 // The server of the admin tests: the API routes the screens call, kept in memory, so the end-to-end
 // gate runs with no server. The Go tests cover the real ones.
@@ -110,6 +110,7 @@ export type FakeApi = {
   // The data of each revision, by number, kept as it was saved.
   revisions: Map<number, Data>;
   assets: FakeAsset[];
+  shelves: Shelves;
   // The help the server serves, by key; the shipped one when a test gives none (F-AIDE-01).
   help: Record<string, unknown>;
   // The tours this person has seen. The first one is seen by default, so that it does not start in
@@ -308,6 +309,14 @@ function notHere(route: Route, handle: string | undefined, method: string) {
   return refuse(route, 404, "Not found");
 }
 
+// The media library: its files, their uploads, the libraries and the smart collections.
+const FILE_ROUTES = /^(assets|uploads|asset-libraries|asset-searches)$/;
+
+function files(api: FakeApi, route: Route, [root, handle, sub]: (string | undefined)[]) {
+  if (root?.startsWith("asset-")) return shelves(api.shelves, route, handle);
+  return media(api.assets, route, [root, handle, sub]);
+}
+
 function answer(api: FakeApi, route: Route) {
   const request = route.request();
   const method = request.method();
@@ -321,7 +330,7 @@ function answer(api: FakeApi, route: Route) {
   if (method !== "GET" && request.headers()["x-csrf-token"] !== SESSION.csrf_token) {
     return refuse(route, 403, "no CSRF value");
   }
-  if (root === "assets" || root === "uploads") return media(api.assets, route, [root, handle, sub]);
+  if (root && FILE_ROUTES.test(root)) return files(api, route, [root, handle, sub]);
   if (root === "seo") return settings(api, route);
   if (root === "admin" && handle === "help") return help(api, route, [handle, sub, rest[0]]);
   if (root === "redirects") return redirects(api, route, handle);
@@ -338,6 +347,7 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
     failSaves: 0,
     revisions: new Map(),
     assets: [photoOf("a1", "harbour.png")],
+    shelves: newShelves(),
     help: SHIPPED_HELP,
     toursSeen: ["tour.first-article"],
     settings: {

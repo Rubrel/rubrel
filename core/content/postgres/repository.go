@@ -193,6 +193,8 @@ func translate(err error) error {
 		return content.ErrConflict
 	case errors.As(err, &pgErr) && pgErr.Code == "23503": // foreign_key_violation: an entry was written meanwhile
 		return content.ErrConflict
+	case errors.As(err, &pgErr) && (pgErr.Code == "22P05" || pgErr.Code == "22021"): // a NUL or half a surrogate pair
+		return fmt.Errorf("%w: the text holds a character that cannot be stored", content.ErrInvalid)
 	case errors.As(err, &pgErr) && pgErr.Code == "22P02": // invalid_text_representation: not a UUID
 		return content.ErrNotFound
 	}

@@ -3,6 +3,7 @@ package media
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
@@ -30,6 +31,24 @@ func permit(ctx context.Context, action capability.Action, owner string) error {
 		return ErrForbidden
 	}
 	return nil
+}
+
+// holds checks a permission that is not about files.
+func holds(ctx context.Context, permission capability.Permission) error {
+	if p, ok := auth.PrincipalFrom(ctx); ok {
+		if _, held := p.Scope(permission); !held {
+			return ErrForbidden
+		}
+	}
+	return nil
+}
+
+// actorOf is who the audit log names for a change.
+func actorOf(ctx context.Context) audit.Actor {
+	if p, ok := auth.PrincipalFrom(ctx); ok {
+		return p.AuditActor()
+	}
+	return audit.Actor{Kind: audit.User, ID: "system"}
 }
 
 // permitSurvey is permit for what tells about more than one known file: the list, and where a file
@@ -61,11 +80,8 @@ func visible(ctx context.Context, u Usage) (Usage, bool) {
 
 // event is the audit line of a write on an asset.
 func event(ctx context.Context, action, id string, detail map[string]any) audit.Event {
-	actor := audit.Actor{Kind: audit.User, ID: "system"}
-	if p, ok := auth.PrincipalFrom(ctx); ok {
-		actor = p.AuditActor()
-	}
-	e := audit.New(ctx, actor, action, "assets/"+id)
+	resource, _, _ := strings.Cut(action, ".")
+	e := audit.New(ctx, actorOf(ctx), action, resource+"/"+id)
 	if detail != nil {
 		e.Detail, _ = json.Marshal(detail) // strings and numbers always encode
 	}

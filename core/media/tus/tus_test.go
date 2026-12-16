@@ -334,3 +334,25 @@ func TestUploadReportsDuplicates(t *testing.T) {
 		t.Fatalf("%s = %q then %q, want none then %s", DuplicateHeader, headers[0], headers[1], ids[0])
 	}
 }
+
+// F-MED-02: an upload names its library; one that does not exist is refused before any byte is sent.
+func TestUploadGoesToTheNamedLibrary(t *testing.T) {
+	f := newFixture(t, nil, media.DefaultLimits())
+	if _, err := f.svc.CreateLibrary(t.Context(), media.Library{Handle: "press", Name: "Press"}); err != nil {
+		t.Fatal(err)
+	}
+	content := pngImage(t, 8, 8)
+	meta := func(library string) string {
+		return metadata(map[string]string{"filename": "a.png", "filetype": "image/png", LibraryKey: library})
+	}
+	w := f.patch("alice", f.create(t, "alice", len(content), meta("press")), 0, content)
+	a, err := f.svc.Asset(t.Context(), w.Header().Get(AssetHeader))
+	if err != nil || a.Library != "press" {
+		t.Fatalf("asset = %+v, %v; want it in the press library", a, err)
+	}
+	refused := f.do(http.MethodPost, mount, "alice", map[string]string{"Upload-Length": "10", "Upload-Metadata": meta("nowhere")}, nil)
+	if refused.Code != http.StatusUnprocessableEntity || !strings.Contains(refused.Body.String(), "no such library") {
+		t.Errorf("POST to no library = %d %s", refused.Code, refused.Body)
+	}
+	stagingIsClean(t, f.staging)
+}
