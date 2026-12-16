@@ -88,6 +88,16 @@ func (s *Service) Library(ctx context.Context, handle string) (Library, error) {
 	return s.repo.Library(ctx, handle)
 }
 
+// HasLibrary answers ErrInvalid when there is no library of that handle, so that an upload front end can
+// refuse a file before receiving it. It says nothing else of the library.
+func (s *Service) HasLibrary(ctx context.Context, handle string) error {
+	_, err := s.repo.Library(ctx, handle)
+	if errors.Is(err, ErrNotFound) {
+		return fmt.Errorf("%w: there is no library %q", ErrInvalid, handle)
+	}
+	return err
+}
+
 // compile checks a library's name and blueprint and compiles the schema.
 func compile(l Library) (Library, error) {
 	l.Name = strings.TrimSpace(l.Name)

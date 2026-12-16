@@ -107,10 +107,7 @@ func (s *Service) Ingest(ctx context.Context, u Upload) (Asset, error) {
 	if u.Library == "" {
 		u.Library = DefaultLibrary
 	}
-	if _, err := s.repo.Library(ctx, u.Library); err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return Asset{}, fmt.Errorf("%w: there is no library %q", ErrInvalid, u.Library)
-		}
+	if err := s.HasLibrary(ctx, u.Library); err != nil {
 		return Asset{}, err
 	}
 	p, err := s.probe(ctx, u)
@@ -349,9 +346,7 @@ func (s *Service) Describe(ctx context.Context, id string, d Description) (Asset
 // place moves a file to another library and sets its metadata, checked against the library it ends in.
 func (s *Service) place(ctx context.Context, a *Asset, library *string, data json.RawMessage) error {
 	if library != nil && *library != a.Library {
-		if _, err := s.repo.Library(ctx, *library); errors.Is(err, ErrNotFound) {
-			return fmt.Errorf("%w: there is no library %q", ErrInvalid, *library)
-		} else if err != nil {
+		if err := s.HasLibrary(ctx, *library); err != nil {
 			return err
 		}
 		a.Library = *library

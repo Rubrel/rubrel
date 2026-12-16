@@ -145,6 +145,11 @@ func (h *handler) beforeCreate(ev tusd.HookEvent) (tusd.HTTPResponse, tusd.FileI
 	}
 	meta := tusd.MetaData{"filename": media.SanitizeFilename(ev.Upload.MetaData["filename"]), "owner": actor}
 	if library := ev.Upload.MetaData[LibraryKey]; library != "" {
+		if err := h.svc.HasLibrary(ev.Context, library); errors.Is(err, media.ErrInvalid) {
+			return tusd.HTTPResponse{}, tusd.FileInfoChanges{}, tusd.NewError("ERR_UNKNOWN_LIBRARY", "there is no such library", http.StatusUnprocessableEntity)
+		} else if err != nil {
+			return tusd.HTTPResponse{}, tusd.FileInfoChanges{}, refusal(ev.Context, err)
+		}
 		meta[LibraryKey] = library
 	}
 	return tusd.HTTPResponse{}, tusd.FileInfoChanges{MetaData: meta}, nil

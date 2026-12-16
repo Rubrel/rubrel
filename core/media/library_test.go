@@ -72,6 +72,14 @@ func savesAndMoves(t *testing.T, f fixture, a Asset) {
 	if err := f.svc.DeleteLibrary(ctx, "press"); !errors.Is(err, ErrKept) {
 		t.Errorf("deleting a library with files = %v", err)
 	}
+	renamed := press
+	renamed.Name = "Press kit"
+	if l, err := f.svc.UpdateLibrary(ctx, renamed); err != nil || l.Name != "Press kit" {
+		t.Errorf("UpdateLibrary() = %+v, %v", l, err)
+	}
+	if err := f.svc.DeleteLibrary(ctx, "nowhere"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("deleting no library = %v", err)
+	}
 	main, missing := DefaultLibrary, "nowhere"
 	if _, err := f.svc.Describe(ctx, a.ID, Description{Library: &missing}); !errors.Is(err, ErrInvalid) {
 		t.Errorf("moving to no library = %v", err)

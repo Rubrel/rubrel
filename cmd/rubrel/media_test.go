@@ -20,6 +20,7 @@ import (
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/media/tus"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
@@ -320,4 +321,16 @@ func heldByAField(t *testing.T, p *person, id string) {
 	entry := p.admin(http.MethodPost, entries, `{"slug": "cover", "data": {"cover": "`+id+`"}}`, http.StatusCreated)
 	p.admin(http.MethodDelete, "/assets/"+id, "", http.StatusConflict)
 	p.admin(http.MethodDelete, entries+"/"+entry["id"].(string), "", http.StatusNoContent)
+}
+
+// F-MED-06: the server looks for ending rights as long as it runs, from its start.
+func TestRightsAlertsAreATick(t *testing.T) {
+	library, err := media.NewService(media.NewMemoryRepository(), nil, media.DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tick := rightsAlerts(library)
+	if tick.Every != media.AlertInterval || !tick.Immediately || tick.Run(t.Context()) != nil {
+		t.Errorf("tick = %+v", tick)
+	}
 }
