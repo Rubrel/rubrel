@@ -285,6 +285,14 @@ function notHere(route: Route, handle: string | undefined, method: string) {
   return refuse(route, 404, "Not found");
 }
 
+// The media library: its files, their uploads, the libraries and the smart collections.
+const FILE_ROUTES = /^(assets|uploads|asset-libraries|asset-searches)$/;
+
+function files(api: FakeApi, route: Route, [root, handle, sub]: (string | undefined)[]) {
+  if (root?.startsWith("asset-")) return shelves(api.shelves, route, handle);
+  return media(api.assets, route, [root, handle, sub]);
+}
+
 function answer(api: FakeApi, route: Route) {
   const request = route.request();
   const method = request.method();
@@ -298,8 +306,7 @@ function answer(api: FakeApi, route: Route) {
   if (method !== "GET" && request.headers()["x-csrf-token"] !== SESSION.csrf_token) {
     return refuse(route, 403, "no CSRF value");
   }
-  if (root === "assets" || root === "uploads") return media(api.assets, route, [root, handle, sub]);
-  if (root === "asset-libraries" || root === "asset-searches") return shelves(api.shelves, route, handle);
+  if (root && FILE_ROUTES.test(root)) return files(api, route, [root, handle, sub]);
   if (root === "seo") return settings(api, route);
   if (root === "admin" && handle === "help") return help(api, route, [handle, sub, rest[0]]);
   if (root === "redirects") return redirects(api, route, handle);
