@@ -1074,3 +1074,19 @@
   outline: 1px dotted var(--muted-foreground);
   outline-offset: 2px;
 }
+
+/* The tools sit on the paper, the page being written on the sheet between them. */
+.rubrel-side-panel,
+.rubrel-inspector,
+.rubrel-block-path {
+  background: var(--background);
+}
+
+.rubrel-inspector > p.rubrel-panel-body {
+  margin: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+  border: var(--rule-width) dashed var(--rule-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  color: var(--muted-foreground);
+}

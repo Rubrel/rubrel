@@ -38,8 +38,10 @@
 }
 
 /* A form is a sheet of its own, not fields adrift on the page. */
-.admin-main form.max-w-md {
-  max-inline-size: 36rem;
+.admin-main form.max-w-md,
+.admin-main form.max-w-xl {
+  inline-size: 100%;
+  max-inline-size: 40rem;
   padding: var(--space-6);
   border: var(--rule-width) solid var(--border);
   border-radius: var(--radius-lg);
@@ -247,14 +249,275 @@
 /* Nothing yet: a sheet waiting to be written, with the step that fills it. */
 .admin-empty {
   flex: none;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-4);
   inline-size: 100%;
-  max-inline-size: 36rem;
-  padding: var(--space-7);
+  padding: var(--space-8) var(--space-6);
   border: var(--rule-width) dashed var(--rule-strong);
   background: var(--card);
-  text-align: start;
+  text-align: center;
+}
+
+/* The way back: a quiet line above the title, led by a chevron drawn rather than written. */
+.admin-main > a:first-child,
+.admin-main > p:first-child > a,
+.admin-plain > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 24px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.admin-main > a:first-child::before,
+.admin-main > p:first-child > a:first-child::before,
+.admin-plain > a:first-child::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border: solid currentcolor;
+  border-width: 0 0 2px 2px;
+  rotate: 45deg;
+}
+
+.admin-main > a:first-child:hover,
+.admin-main > p:first-child > a:hover {
+  color: var(--foreground);
+}
+
+/* Screens made of forms keep to a column in the middle, instead of leaving half the page bare. */
+.admin-main:has(> form.max-w-md, > div > form.max-w-md, > form.max-w-xl, > .admin-modelling):not(
+    :has(> div > [data-slot="table-container"])
+  ) {
+  max-inline-size: 52rem;
+  margin-inline: auto;
+}
+
+.admin-main:has(> form.max-w-md, > form.max-w-xl):not(:has(> div > [data-slot="table-container"]))
+  form:is(.max-w-md, .max-w-xl) {
+  max-inline-size: none;
+}
+
+/* A list and the form that adds to it stand side by side when there is room. */
+@media (min-width: 70rem) {
+  .admin-main:has(> [aria-labelledby="new-single"], > [aria-labelledby="add-account"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-content: start;
+    align-items: start;
+  }
+
+  .admin-main:has(> [aria-labelledby="new-single"], > [aria-labelledby="add-account"])
+    > :not(form, ul, [role="group"], .admin-empty) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The menus and the global contents are tiles that open whole. */
+.admin-main .admin-singles {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.admin-main .admin-singles > li {
+  position: relative;
+  padding: var(--space-4) var(--space-8) var(--space-4) var(--space-5);
+}
+
+.admin-main .admin-singles a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.admin-main .admin-singles > li::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: var(--space-5);
+  inset-block-start: calc(50% - 4px);
+  inline-size: 8px;
+  block-size: 8px;
+  border: solid var(--muted-foreground);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+}
+
+/* Steps repeated on every row are quiet until they are pointed at. */
+.admin-main :is(.admin-link-actions, .admin-order-actions, .admin-field-head, tbody td > div) > button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.admin-main :is(.admin-link-actions, .admin-order-actions, .admin-field-head, tbody td > div) > button:hover {
+  background: var(--muted);
+}
+
+.admin-main .admin-link {
+  border-radius: var(--radius-lg);
+}
+
+.admin-main .admin-link-actions {
+  padding-block-start: var(--space-2);
+  border-block-start: var(--rule-width) solid var(--border);
+}
+
+.admin-main .admin-links .admin-links {
+  border-inline-start: var(--rule-width) solid var(--rule-strong);
+}
+
+/* The ordering screen: one sheet, a rule per row, a guide line per level. */
+.admin-main .admin-order-panel {
+  inline-size: 100%;
+}
+
+.admin-main .admin-order-panel > [aria-label] > .admin-order {
+  padding-inline: var(--space-4);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.admin-main .admin-order .admin-order {
+  border-inline-start: var(--rule-width) solid var(--rule-strong);
+  margin-inline-start: var(--space-2);
+}
+
+.admin-main .admin-order > li:last-child > .admin-order-row:last-child {
+  border-block-end: 0;
+}
+
+/* The content model: each field a line of its sheet, its kind a label. */
+.admin-main .admin-modelling {
+  max-inline-size: none;
+}
+
+.admin-main .admin-field-row {
+  inline-size: 100%;
+  border-radius: var(--radius-lg);
+}
+
+.admin-main .admin-field-head > button:first-child {
+  font-size: var(--text-subheading);
+  font-weight: 600;
+}
+
+.admin-main .admin-field-head > span {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.admin-main .admin-modelling div:has(> button):has([data-slot="native-select"]),
+.admin-main .admin-modelling > form {
+  padding: var(--space-4);
+  border: var(--rule-width) dashed var(--rule-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* Filters are a tray above what they sift. */
+.admin-main .admin-filters {
+  padding: var(--space-4);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.admin-main .admin-choices {
+  border-radius: var(--radius-lg);
+}
+
+/* A role's grid: what is granted shows, what is not stays out of the way. */
+.admin-wide-form td select:has(option[value=""]:checked) {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}
+
+.admin-wide-form td select:has(option:checked:not([value=""])) {
+  background-color: var(--vert-imprimerie-soft);
+  font-weight: 600;
+}
+
+/* A file's page: the picture and what is done with it on one side, what is known of it on the other. */
+@media (min-width: 70rem) {
+  .admin-main .media-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: start;
+  }
+
+  .admin-main .media-detail > * {
+    grid-column: 1;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .admin-main .media-detail > :is([data-screen-title], p:first-of-type) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-main .media-detail > :is(form, [aria-labelledby="media-usage"]) {
+    grid-column: 2;
+  }
+}
+
+.admin-main .media-detail > p > .media-thumbnail {
+  max-inline-size: 100%;
+  max-block-size: 24rem;
+  margin-block-end: var(--space-2);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+}
+
+/* Dialogs and sheets stand clearly in front of the page. */
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  background: color-mix(in oklab, var(--ink) 32%, transparent);
+}
+
+.dark :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]) {
+  background: color-mix(in oklab, var(--surface-200) 80%, transparent);
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  border-radius: var(--radius-lg);
+}
+
+/* A content with no document (global content) is a sheet too. */
+.admin-plain .admin-entry-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  inline-size: 100%;
+  padding: var(--space-6);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.admin-plain textarea {
+  inline-size: 100%;
+}
+
+/* The disclosures above a document: panels, with room between their fields. */
+.admin-entry-head details {
+  margin-block-start: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.admin-entry-head details[open] {
+  padding-block-end: var(--space-4);
+}
+
+.admin-entry-head details > * + *,
+.admin-entry-head details form > * + * {
+  margin-block-start: var(--space-3);
 }
 
 /* Sign-in, and the screens that wait for the server. */

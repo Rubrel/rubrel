@@ -162,7 +162,7 @@
   {
     "name": "Admin screens' stylesheet (lazy, brotli)",
     "path": "dist/assets/AdminApp-*.css",
-    "limit": "1.6 kB"
+    "limit": "2.25 kB"
   },
   {
     "name": "Admin entry session: saving from a revision, conflicts, workflow calls (lazy, fetched with an entry, brotli)",
