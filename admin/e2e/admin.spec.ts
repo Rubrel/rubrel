@@ -16,14 +16,19 @@ const screens = [
 
 for (const screen of screens) {
   for (const theme of ["light", "dark"] as const) {
-    test(`${screen.name} has no serious or critical axe violation (${theme})`, async ({ page }) => {
-      await fakeApi(page, { signedIn: screen.signedIn, entries: [entryOf("Hello")] });
-      await page.goto(`/admin/${screen.hash}`);
-      await expect(page.getByText(screen.ready).first()).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
-      await noSeriousViolation(page);
-    });
+    for (const width of [1280, 390]) {
+      test(`${screen.name} has no serious or critical axe violation (${theme}, ${width}px)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await fakeApi(page, { signedIn: screen.signedIn, entries: [entryOf("Hello")] });
+        await page.goto(`/admin/${screen.hash}`);
+        await expect(page.getByText(screen.ready).first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
+        await noSeriousViolation(page);
+      });
+    }
   }
 
   // WCAG 1.4.10: no horizontal scrolling down to 320 px.

@@ -30,12 +30,19 @@ had not yet set up.
   Tailwind's `dark:` variant reads that class. The demo page stays light.
 - A native `<select>` (shadcn `NativeSelect`) stays for lists of values. Confirmations are a shadcn alert
   dialog, fetched when first needed, in place of `window.confirm`.
-- **The editor.** Its panels and dialogs use the shadcn inputs, buttons, checkboxes, switch and dialog. Its
-  keyboard widgets (block toolbar and its menus, block and slash menus, inserter list, list view, tabs,
-  segmented choices, swatches) stay the project's own WAI-ARIA code on the same tokens: they carry editor
-  behaviour a generic menu does not, and the editor's static chunks take nothing from Base UI. The canvas is
-  not restyled.
-- No toast library: what an action did is said in place, in a `role="status"` line.
+- **The editor.** Its panels, dialogs and tab strips use the shadcn inputs, buttons, checkboxes, switch, dialog
+  and tabs. The canvas is not restyled.
+
+## Open questions
+
+These are not converted yet; each needs a decision.
+
+- The editor's keyboard widgets (block toolbar menus, block and slash menus, inserter list, list view,
+  segmented choices, swatches) are still the project's own WAI-ARIA code on the same tokens. They carry editor
+  keyboard behaviour that a generic menu does not, and would add Base UI to the editor's first chunks.
+- There are no toasts: what an action did is said in place, in a `role="status"` line. A toast beside it would
+  be announced twice unless the line goes.
+- The field help tooltip stays custom: it must keep its hover, focus, pin and Escape behaviour (WCAG 1.4.13).
 
 ## Consequences
 
