@@ -140,11 +140,11 @@ func (r *Repository) Assets(ctx context.Context, q media.Query) (media.Page, err
 	pattern := "%" + escapeLike.Replace(q.Search) + "%"
 	rows, err := r.db.Query(ctx, listAssets, pattern, q.Kind, q.ExpiringBefore, after, afterID, q.Limit+1, q.DuplicatesOnly, q.Library)
 	if err != nil {
-		return media.Page{}, err
+		return media.Page{}, unstorable(err)
 	}
 	assets, err := pgx.CollectRows(rows, scan)
 	if err != nil {
-		return media.Page{}, err
+		return media.Page{}, unstorable(err)
 	}
 	page := media.Page{Assets: assets}
 	if len(assets) > q.Limit {
@@ -168,11 +168,12 @@ func (r *Repository) Update(ctx context.Context, a media.Asset, e audit.Event) (
 		data = json.RawMessage(a.Data)
 	}
 	target := e.Target
-	return r.write(ctx, e, func(media.Asset) string { return target }, `
+	written, err := r.write(ctx, e, func(media.Asset) string { return target }, `
 		UPDATE assets SET focal_x = $2, focal_y = $3, crops = $4, alt = $5, credit = $6, license = $7, expires_on = $8,
 			data = $9, library = COALESCE(NULLIF($10, ''), library), updated_at = now()
 		WHERE id = $1 RETURNING `+columns,
 		a.ID, a.FocalPoint.X, a.FocalPoint.Y, crops, a.Alt, a.Credit, a.License, a.ExpiresOn, data, a.Library)
+	return written, unstorable(err)
 }
 
 // Delete implements media.Repository.

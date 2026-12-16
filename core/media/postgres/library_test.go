@@ -177,3 +177,18 @@ func TestLibraryQueriesReportDatabaseFailures(t *testing.T) {
 		}
 	}
 }
+
+// Spec: F-MED-02, F-MED-05: a text PostgreSQL cannot hold is the caller's mistake, never a server error.
+func TestUnstorableTextIsRefusedAsInvalid(t *testing.T) {
+	_, r := open(t)
+	ctx, nul := t.Context(), "a\x00b"
+	_, library := r.Library(ctx, nul)
+	_, create := r.CreateLibrary(ctx, media.Library{Handle: "nul", Name: nul}, line)
+	_, search := r.CreateSavedSearch(ctx, media.SavedSearch{Name: "n", Filter: media.Filter{Search: nul}, CreatedBy: "u"}, line)
+	_, list := r.Assets(ctx, media.Query{Library: nul, Limit: 1})
+	for name, err := range map[string]error{"library": library, "create": create, "search": search, "list": list} {
+		if !errors.Is(err, media.ErrInvalid) {
+			t.Errorf("%s = %v, want ErrInvalid", name, err)
+		}
+	}
+}

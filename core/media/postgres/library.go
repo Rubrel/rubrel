@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strconv"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -62,7 +62,23 @@ func (r *Repository) ClaimExpiring(ctx context.Context, day time.Time, limit int
 	return claimed, nil
 }
 
+// unstorable turns PostgreSQL's refusal of a text it cannot hold (a NUL character, half a surrogate pair) into
+// the caller's mistake it is.
+func unstorable(err error) error {
+	var refused *pgconn.PgError
+	if errors.As(err, &refused) && (refused.Code == "22021" || refused.Code == "22P05" || refused.Code == "22P02") {
+		return fmt.Errorf("%w: the text holds a character that cannot be stored", media.ErrInvalid)
+	}
+	return err
+}
+
 const libraryColumns = `handle, name, fields, schema, created_at, updated_at`
+
+const (
+	selectLibraries = `SELECT ` + libraryColumns + ` FROM media_libraries ORDER BY name, handle`
+	selectLibrary   = `SELECT ` + libraryColumns + ` FROM media_libraries WHERE handle = $1`
+	deleteLibrary   = `DELETE FROM media_libraries WHERE handle = $1 RETURNING ` + libraryColumns
+)
 
 func scanLibrary(row pgx.CollectableRow) (media.Library, error) {
 	var l media.Library
@@ -77,7 +93,7 @@ func scanLibrary(row pgx.CollectableRow) (media.Library, error) {
 
 // Libraries implements media.Repository.
 func (r *Repository) Libraries(ctx context.Context) ([]media.Library, error) {
-	rows, err := r.db.Query(ctx, `SELECT `+libraryColumns+` FROM media_libraries ORDER BY name, handle`)
+	rows, err := r.db.Query(ctx, selectLibraries)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +102,7 @@ func (r *Repository) Libraries(ctx context.Context) ([]media.Library, error) {
 
 // Library implements media.Repository.
 func (r *Repository) Library(ctx context.Context, handle string) (media.Library, error) {
-	rows, err := r.db.Query(ctx, `SELECT `+libraryColumns+` FROM media_libraries WHERE handle = $1`, handle)
+	rows, err := r.db.Query(ctx, selectLibrary, handle)
 	if err != nil {
 		return media.Library{}, err
 	}
@@ -94,7 +110,7 @@ func (r *Repository) Library(ctx context.Context, handle string) (media.Library,
 	if errors.Is(err, pgx.ErrNoRows) {
 		return media.Library{}, media.ErrNotFound
 	}
-	return l, err
+	return l, unstorable(err)
 }
 
 // writeLibrary runs a statement that returns the written library, with its audit line.
@@ -117,7 +133,7 @@ func (r *Repository) writeLibrary(ctx context.Context, e audit.Event, query stri
 	case errors.As(err, &refused) && refused.Code == "23505":
 		return media.Library{}, media.ErrTaken
 	case err != nil:
-		return media.Library{}, err
+		return media.Library{}, unstorable(err)
 	}
 	return written, nil
 }
@@ -159,7 +175,7 @@ func (r *Repository) UpdateLibrary(ctx context.Context, l media.Library, e audit
 
 // DeleteLibrary implements media.Repository.
 func (r *Repository) DeleteLibrary(ctx context.Context, handle string, e audit.Event) error {
-	_, err := r.writeLibrary(ctx, e, `DELETE FROM media_libraries WHERE handle = $1 RETURNING `+libraryColumns, handle)
+	_, err := r.writeLibrary(ctx, e, deleteLibrary, handle)
 	var refused *pgconn.PgError
 	if errors.As(err, &refused) && refused.Code == "23503" {
 		return media.ErrKept
@@ -169,6 +185,12 @@ func (r *Repository) DeleteLibrary(ctx context.Context, handle string, e audit.E
 
 const searchColumns = `id::text, name, filter, created_by, created_at`
 
+const (
+	selectSearches = `SELECT ` + searchColumns + ` FROM media_searches ORDER BY name, created_at LIMIT $1`
+	insertSearch   = `INSERT INTO media_searches (name, filter, created_by) VALUES ($1, $2, $3)
+		RETURNING ` + searchColumns
+)
+
 func scanSearch(row pgx.CollectableRow) (media.SavedSearch, error) {
 	var s media.SavedSearch
 	err := row.Scan(&s.ID, &s.Name, &s.Filter, &s.CreatedBy, &s.CreatedAt)
@@ -177,8 +199,7 @@ func scanSearch(row pgx.CollectableRow) (media.SavedSearch, error) {
 
 // SavedSearches implements media.Repository.
 func (r *Repository) SavedSearches(ctx context.Context) ([]media.SavedSearch, error) {
-	rows, err := r.db.Query(ctx, `SELECT `+searchColumns+` FROM media_searches ORDER BY name, created_at
-		LIMIT `+strconv.Itoa(media.MaxSavedSearches))
+	rows, err := r.db.Query(ctx, selectSearches, media.MaxSavedSearches)
 	if err != nil {
 		return nil, err
 	}
@@ -189,8 +210,7 @@ func (r *Repository) SavedSearches(ctx context.Context) ([]media.SavedSearch, er
 func (r *Repository) CreateSavedSearch(ctx context.Context, s media.SavedSearch, e audit.Event) (media.SavedSearch, error) {
 	var written media.SavedSearch
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `INSERT INTO media_searches (name, filter, created_by) VALUES ($1, $2, $3)
-			RETURNING `+searchColumns, s.Name, s.Filter, s.CreatedBy)
+		rows, err := tx.Query(ctx, insertSearch, s.Name, s.Filter, s.CreatedBy)
 		if err != nil {
 			return err
 		}
@@ -201,7 +221,7 @@ func (r *Repository) CreateSavedSearch(ctx context.Context, s media.SavedSearch,
 		return record(ctx, tx, e)
 	})
 	if err != nil {
-		return media.SavedSearch{}, err
+		return media.SavedSearch{}, unstorable(err)
 	}
 	return written, nil
 }
