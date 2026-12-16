@@ -60,7 +60,7 @@ export function ToolbarMenuList(props: {
       id={`${props.id}-menu`}
       role="menu"
       aria-label={props.label}
-      className="flex min-w-44 flex-col gap-0.5 rounded-sm border border-border bg-card p-1 shadow-md"
+      className="flex min-w-44 flex-col gap-0.5 rounded-sm border border-border bg-card p-1 shadow-overlay"
       onKeyDown={onMenuKey}
     >
       {props.items.length === 0 && (

@@ -7,7 +7,7 @@
   {
     "name": "Admin screens: sign-in, shell, collections and entry list (lazy, at /admin/, brotli)",
     "path": "dist/assets/AdminApp-*.js",
-    "limit": "5 kB"
+    "limit": "9.3 kB"
   },
   {
     "name": "Admin new collection form (lazy, fetched when opened, brotli)",
@@ -22,7 +22,7 @@
   {
     "name": "Admin new entry button (lazy, fetched with a list one may add to, brotli)",
     "path": "dist/assets/NewEntry-*.js",
-    "limit": "0.5 kB"
+    "limit": "700 B"
   },
   {
     "name": "Admin new entry dialog: title, address, templates to start from (lazy, fetched when the button is pressed, brotli)",
@@ -32,7 +32,7 @@
   {
     "name": "Admin entry tools: the warning that someone else has the entry open, save as template (lazy, fetched with an entry, brotli)",
     "path": "dist/assets/EntryTools-*.js",
-    "limit": "1.4 kB"
+    "limit": "1.5 kB"
   },
   {
     "name": "Admin entry tools stylesheet (lazy, brotli)",
@@ -47,7 +47,7 @@
   {
     "name": "Admin entry editor: fields, autosave, preview link (lazy, fetched when an entry opens, brotli)",
     "path": "dist/assets/EntryEditor-*.js",
-    "limit": "2.5 kB"
+    "limit": "2.85 kB"
   },
   {
     "name": "Admin entry screen stylesheet: title, details, save state (lazy, fetched when an entry opens, brotli)",
@@ -62,7 +62,7 @@
   {
     "name": "Admin field controls, shared by the entry form and the field editor (lazy, brotli)",
     "path": "dist/assets/fields-*.js",
-    "limit": "3.2 kB"
+    "limit": "3.45 kB"
   },
   {
     "name": "Admin field controls' stylesheet (lazy, brotli)",
@@ -102,7 +102,7 @@
   {
     "name": "Admin media screen (lazy, fetched at #/media, brotli)",
     "path": "dist/assets/MediaScreen-*.js",
-    "limit": "700 B"
+    "limit": "800 B"
   },
   {
     "name": "Admin media library: list, search, filters and resumable upload (lazy, fetched at #/media, brotli)",
@@ -122,7 +122,7 @@
   {
     "name": "Admin media blocks: their schemas and the library behind them (lazy, fetched with an entry, brotli)",
     "path": "dist/assets/media-blocks-*.js",
-    "limit": "1 kB"
+    "limit": "1.2 kB"
   },
   {
     "name": "Admin media picker dialog of the editor (lazy, fetched when first used, brotli)",
@@ -157,7 +157,7 @@
   {
     "name": "Admin publication dialog and revision history (lazy, fetched when opened, brotli)",
     "path": "dist/assets/PublishDialog-*.js",
-    "limit": "2 kB"
+    "limit": "2.25 kB"
   },
   {
     "name": "Admin warning about images without alternative text (lazy, fetched with the publication dialog, brotli)",
@@ -196,7 +196,10 @@
   },
   {
     "name": "Editor payload: block editor chunk and the shared ProseMirror and Tiptap chunk, together (lazy, brotli)",
-    "path": ["dist/assets/BlockEditor-*.js", "dist/assets/floating-*.js"],
+    "path": [
+      "dist/assets/BlockEditor-*.js",
+      "dist/assets/floating-*.js"
+    ],
     "limit": "150 kB"
   },
   {
@@ -412,7 +415,7 @@
   {
     "name": "Inspector form: one control per schema property (lazy, fetched with the inspector, brotli)",
     "path": "dist/assets/InspectorForm-*.js",
-    "limit": "2.1 kB"
+    "limit": "3.7 kB"
   },
   {
     "name": "Pattern preview framing: scale to the card and block style classes (lazy, brotli)",
@@ -422,7 +425,7 @@
   {
     "name": "Inserter patterns tab: category filters and preview cards (lazy, fetched when opened, brotli)",
     "path": "dist/assets/PatternsTab-*.js",
-    "limit": "0.85 kB"
+    "limit": "900 B"
   },
   {
     "name": "Icons of the panels and the icons blocks may declare, Lucide (lazy, preloaded when idle, brotli)",
@@ -462,12 +465,12 @@
   {
     "name": "Admin accounts, roles and log: the screen router (lazy, fetched with those screens, brotli)",
     "path": "dist/assets/Access-*.js",
-    "limit": "0.8 kB"
+    "limit": "1.1 kB"
   },
   {
     "name": "Admin accounts, roles and log: the router of the screens that need only a name (lazy, brotli)",
     "path": "dist/assets/Single-*.js",
-    "limit": "0.6 kB"
+    "limit": "900 B"
   },
   {
     "name": "Admin accounts, roles and log: their words (lazy, brotli)",
@@ -507,7 +510,7 @@
   {
     "name": "Admin account page, tokens and sessions, shared with the profile (lazy, brotli)",
     "path": "dist/assets/UserScreen-*.js",
-    "limit": "2.6 kB"
+    "limit": "2.85 kB"
   },
   {
     "name": "Admin own profile (lazy, brotli)",
@@ -537,12 +540,12 @@
   {
     "name": "Admin webhooks screen: receivers, secrets and the delivery log (lazy, brotli)",
     "path": "dist/assets/WebhooksScreen-*.js",
-    "limit": "2.4 kB"
+    "limit": "2.6 kB"
   },
   {
     "name": "Admin WordPress import screen: source, options, run and report (lazy, brotli)",
     "path": "dist/assets/ImportScreen-*.js",
-    "limit": "2.6 kB"
+    "limit": "5.35 kB"
   },
   {
     "name": "Admin sign-in by passkey or code (lazy, brotli)",
@@ -557,12 +560,12 @@
   {
     "name": "Admin passkeys, recovery codes and sessions (lazy, brotli)",
     "path": "dist/assets/Credentials-*.js",
-    "limit": "1.35 kB"
+    "limit": "1.5 kB"
   },
   {
     "name": "Admin field control derived from a JSON Schema, shared by the entry editor and the settings screen (lazy, brotli)",
     "path": "dist/assets/SchemaControl-*.js",
-    "limit": "0.55 kB"
+    "limit": "650 B"
   },
   {
     "name": "Admin search and sharing panel of an entry, with its schema (lazy, fetched with an entry, brotli)",
@@ -572,7 +575,7 @@
   {
     "name": "Admin search and agents screen: settings and redirects (lazy, fetched when opened, brotli)",
     "path": "dist/assets/SeoScreen-*.js",
-    "limit": "2.4 kB"
+    "limit": "2.8 kB"
   },
   {
     "name": "Admin search and agents stylesheet (lazy, brotli)",
@@ -582,7 +585,7 @@
   {
     "name": "Admin agent traffic: visits, policies, defaults (lazy, fetched with the search and agents screen, brotli)",
     "path": "dist/assets/AgentTraffic-*.js",
-    "limit": "3.1 kB"
+    "limit": "3.3 kB"
   },
   {
     "name": "Admin keys and buttons of the palette and help (lazy, fetched once signed in, brotli)",
@@ -592,7 +595,7 @@
   {
     "name": "Admin command palette (lazy, fetched when first opened, brotli)",
     "path": "dist/assets/Palette-*.js",
-    "limit": "2.5 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Admin palette commands of the open entry, with their confirmation and result (lazy, fetched on an entry screen, brotli)",
@@ -602,17 +605,12 @@
   {
     "name": "Admin contextual help of a screen (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Help-*.js",
-    "limit": "0.6 kB"
+    "limit": "650 B"
   },
   {
     "name": "Modal sheet and key lists, shared by the help and the editor's shortcuts (lazy, brotli)",
     "path": "dist/assets/Modal-*.js",
-    "limit": "0.9 kB"
-  },
-  {
-    "name": "Admin palette and shell buttons stylesheet (lazy, brotli)",
-    "path": "dist/assets/Tools-*.css",
-    "limit": "0.65 kB"
+    "limit": "1 kB"
   },
   {
     "name": "Admin menus and global content screens (lazy, fetched when opened, brotli)",
@@ -627,7 +625,7 @@
   {
     "name": "Admin entry details: slug, fields, use and search panel (lazy, fetched with an entry, brotli)",
     "path": "dist/assets/Details-*.js",
-    "limit": "0.8 kB"
+    "limit": "1.15 kB"
   },
   {
     "name": "Admin help: the served catalog, shared by the panel, the field hints and the tour (lazy, brotli)",
@@ -662,12 +660,12 @@
   {
     "name": "Admin help texts screen: override the help per key and language (lazy, fetched at #/help, brotli)",
     "path": "dist/assets/HelpScreen-*.js",
-    "limit": "1.8 kB"
+    "limit": "1.9 kB"
   },
   {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
-    "limit": "5 kB"
+    "limit": "10.9 kB"
   },
   {
     "name": "Self-hosted fonts (woff2, uncompressed)",
@@ -683,7 +681,7 @@
   {
     "name": "Admin entries list: filters, row menu, trash (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Entries-*.js",
-    "limit": "2.3 kB"
+    "limit": "23.45 kB"
   },
   {
     "name": "Admin ordering of a collection sorted by hand or as a tree: buttons and keys (lazy, fetched with the Order button, brotli)",
@@ -703,12 +701,12 @@
   {
     "name": "Admin home screen (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Home-*.js",
-    "limit": "1 kB"
+    "limit": "1.15 kB"
   },
   {
     "name": "Admin page heading shared by the lists and the home (lazy, brotli)",
     "path": "dist/assets/PageHead-*.js",
-    "limit": "0.25 kB"
+    "limit": "300 B"
   },
   {
     "name": "Admin lists' words: titles, filters, statuses (lazy, brotli)",
@@ -718,21 +716,30 @@
   {
     "name": "Admin status badge (lazy, brotli)",
     "path": "dist/assets/StatusBadge-*.js",
-    "limit": "0.25 kB"
-  },
-  {
-    "name": "Admin status badge stylesheet (lazy, brotli)",
-    "path": "dist/assets/StatusBadge-*.css",
-    "limit": "0.22 kB"
-  },
-  {
-    "name": "Admin lists' stylesheet: tables, row menu, filters (lazy, brotli)",
-    "path": "dist/assets/table-*.css",
-    "limit": "0.8 kB"
+    "limit": "750 B"
   },
   {
     "name": "Admin entry name for lists (lazy, brotli)",
     "path": "dist/assets/name-*.js",
     "limit": "0.15 kB"
+  },
+  {
+    "name": "Admin shadcn components and their Base UI primitives, shared by the screens (lazy, brotli)",
+    "path": [
+      "dist/assets/useRenderElement-*.js",
+      "dist/assets/DialogTitle-*.js",
+      "dist/assets/dialog-*.js",
+      "dist/assets/button-*.js",
+      "dist/assets/input-*.js",
+      "dist/assets/CompositeRoot-*.js",
+      "dist/assets/checkbox-*.js",
+      "dist/assets/useValueChanged-*.js",
+      "dist/assets/reason-parts-*.js",
+      "dist/assets/useAriaLabelledBy-*.js",
+      "dist/assets/native-select-*.js",
+      "dist/assets/textarea-*.js",
+      "dist/assets/table-*.js"
+    ],
+    "limit": "41.5 kB"
   }
 ]

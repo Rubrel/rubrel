@@ -6,7 +6,7 @@ import { linkFromInput } from "./link";
 import { linkRel } from "./safe-url";
 
 const actionClass = "rounded-sm px-2 py-1 text-sm hover:bg-accent";
-const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-sm";
+const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-overlay";
 
 // The link dialog, of the text of the document and of the rich props typed in place. Only safe URLs are
 // accepted (safeUrl, after linkFromInput turns "example.com" into https). Escape closes it.

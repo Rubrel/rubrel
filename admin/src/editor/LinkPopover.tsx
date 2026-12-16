@@ -7,7 +7,7 @@ import { LinkForm } from "./LinkForm";
 import { linkRel, safeUrl } from "./safe-url";
 
 const actionClass = "rounded-sm px-2 py-1 text-sm hover:bg-accent";
-const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-sm";
+const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-overlay";
 
 // What a click in a link shows, as in Gutenberg: the address, which opens in a new tab, then edit
 // and remove. It keeps the caret in the text; Mod-k reaches the same actions from the keyboard.
