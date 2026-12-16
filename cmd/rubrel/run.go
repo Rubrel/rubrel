@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"strings"
@@ -48,70 +47,6 @@ const (
 	defaultAddr        = "127.0.0.1:8080"
 )
 
-func run(ctx context.Context, args []string, getenv func(string) string, stdout io.Writer) error {
-	command := "serve"
-	if len(args) > 0 {
-		command, args = args[0], args[1:]
-	}
-	if help, err := flags(command, args); help || err != nil {
-		if help {
-			_, err = fmt.Fprint(stdout, usage)
-		}
-		return err
-	}
-	switch command {
-	case "serve":
-		if len(args) > 0 {
-			return errors.New("usage: rubrel serve")
-		}
-		return serve(ctx, getenv)
-	case "check":
-		return checkCommand(args, getenv, stdout)
-	case "health":
-		return probe(ctx, args, getenv)
-	case "admin":
-		return createAdmin(ctx, args, getenv, stdout)
-	case "recover":
-		return recoverAdmin(ctx, args, getenv, stdout)
-	case "openapi":
-		if len(args) > 0 {
-			return errors.New("usage: rubrel openapi")
-		}
-		doc, err := humaapi.OpenAPI()
-		if err == nil {
-			_, err = stdout.Write(doc)
-		}
-		return err
-	}
-	return fmt.Errorf("unknown command %q: want serve, check, health, admin, recover or openapi", command)
-}
-
-const usage = `usage: rubrel [command]
-
-  serve                  serve the site and the API (the default)
-  admin <email> [name]   create the first administrator and print their API token
-  recover <email>        print a new token for a technical administrator
-  openapi                print the OpenAPI document of the API
-  check                  check the configuration in the environment, and report every mistake
-  health [ready]         ask the server running here whether it is alive (or ready), for a container health check
-
-The configuration comes from the environment, such as RUBREL_DATABASE_URL.
-`
-
-// flags reads the command line for what starts with a dash. No command takes a flag but the one asking
-// for help, and none is ever taken for an argument: an email or a name cannot start with a dash.
-func flags(command string, args []string) (help bool, err error) {
-	for _, arg := range append([]string{command}, args...) {
-		switch {
-		case arg == "-h" || arg == "--help" || arg == "-help":
-			return true, nil
-		case strings.HasPrefix(arg, "-"):
-			err = fmt.Errorf("unknown flag %q: see rubrel --help", arg)
-		}
-	}
-	return command == "help", err
-}
-
 func serve(ctx context.Context, getenv func(string) string) (err error) {
 	if err := checkConfig(getenv); err != nil {
 		return fmt.Errorf("the configuration is not valid:\n%w", err)
@@ -145,8 +80,11 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
 	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
-	if cfg.Media != nil {
+if cfg.Media != nil {
 		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
+	}
+	if cfg.Tracing, err = readTracing(getenv); err != nil {
+		return errors.Join(err, listener.Close())
 	}
 	app, err := server.Application(cfg)
 	if err != nil {
