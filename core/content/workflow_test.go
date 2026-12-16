@@ -43,7 +43,7 @@ func newFlow(t *testing.T) *flow {
 	f := &flow{t: t, db: db, now: time.Now().UTC().Truncate(time.Second)}
 	f.service = content.NewService(postgres.NewRepository(db),
 		content.WithClock(func() time.Time { return f.now }),
-		content.WithOnChange(func(c content.Change) { f.changes = append(f.changes, c) }))
+		content.WithOnChange(func(_ context.Context, c content.Change) { f.changes = append(f.changes, c) }))
 	schema := json.RawMessage(`{"type": "object", "required": ["title"], "properties": {"title": {"type": "string"}}}`)
 	if _, err := f.service.CreateCollection(t.Context(), content.Collection{Handle: "news", Name: "News"}, schema); err != nil {
 		t.Fatal(err)

@@ -190,11 +190,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	// The search keeps recent answers for a short time; a change of content forgets them (ADR 0076).
 	searching := &search.Service{DefaultLocale: content.DefaultLocale, Path: render.PathOf}
-	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) {
-		cache.Purge(render.ChangeTags(c)...)
-		searching.Purge()
-		hooks.notifyContent(c)
-	}))
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(contentChanged(cache, searching, hooks.notifyContent)))
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
 		return server.Config{}, nil, err

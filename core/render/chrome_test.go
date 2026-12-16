@@ -30,7 +30,7 @@ func newChromed(t *testing.T) *chromed {
 		t.Fatal(err)
 	}
 	cache := pagecache.New(pagecache.Config{})
-	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(_ context.Context, c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
 	manifest, err := render.ParseManifest("theme.json", []byte(`{"name": "t", "version": "1.0.0", "engine": "react",
 		"templates": {"entry": {"menus": ["header", "missing"], "globals": ["site"]}, "404": {"menus": ["header"]}}}`))
 	if err != nil {

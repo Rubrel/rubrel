@@ -328,7 +328,7 @@ func (m *memoryRepo) DeleteEntry(_ context.Context, id string, _ audit.Event) er
 func TestWritesReportWhatChanged(t *testing.T) {
 	repo := &memoryRepo{collections: map[string]Collection{}, revisions: map[string][]SchemaRevision{}, entries: map[string]Entry{}}
 	var changes []Change
-	s := NewService(repo, WithOnChange(func(c Change) { changes = append(changes, c) }))
+	s := NewService(repo, WithOnChange(func(_ context.Context, c Change) { changes = append(changes, c) }))
 	ctx := t.Context()
 	if _, err := s.CreateCollection(ctx, Collection{Handle: "articles", Name: "Articles"}, json.RawMessage(articleSchema)); err != nil {
 		t.Fatal(err)

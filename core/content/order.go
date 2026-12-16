@@ -43,7 +43,7 @@ func (s *Service) Reorder(ctx context.Context, collection string, ids []string) 
 	ev := audit.New(ctx, actorOf(ctx), "entries.reorder", collection)
 	ev.Detail, _ = json.Marshal(map[string]int{"entries": len(ids)}) // a map of integers always encodes
 	err = s.repo.PlaceEntries(ctx, collection, ids, ev)
-	return s.changed(err, Change{Collection: collection, Listing: true})
+	return s.changed(ctx, err, Change{Collection: collection, Listing: true})
 }
 
 // CanReorder reports whether the caller may place the entries of the collection: it is sorted by hand
