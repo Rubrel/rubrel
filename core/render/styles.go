@@ -114,24 +114,33 @@ func resolveStyles(cfg *styles.Config, fields json.RawMessage) (json.RawMessage,
 	if len(bytes.TrimSpace(fields)) == 0 {
 		return fields, nil, nil
 	}
+	state := &styleState{cfg: cfg, ids: map[string]bool{}, rules: map[string]string{}}
+	out, err := mapFields(fields, state.document)
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, state.css(), nil
+}
+
+// mapFields rewrites an entry's fields one by one, keeping their order.
+func mapFields(fields json.RawMessage, f func(json.RawMessage) (json.RawMessage, error)) (json.RawMessage, error) {
 	dec := json.NewDecoder(bytes.NewReader(fields))
 	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
-		return nil, nil, errors.New("the entry's fields are not an object")
+		return nil, errors.New("the entry's fields are not an object")
 	}
-	state := &styleState{cfg: cfg, ids: map[string]bool{}, rules: map[string]string{}}
 	var out bytes.Buffer
 	out.WriteByte('{')
 	for first := true; dec.More(); first = false {
 		key, err := dec.Token()
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		var raw json.RawMessage
 		if err := dec.Decode(&raw); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
-		if raw, err = state.document(raw); err != nil {
-			return nil, nil, err
+		if raw, err = f(raw); err != nil {
+			return nil, err
 		}
 		name, _ := json.Marshal(key)
 		if !first {
@@ -142,11 +151,16 @@ func resolveStyles(cfg *styles.Config, fields json.RawMessage) (json.RawMessage,
 		out.Write(raw)
 	}
 	out.WriteByte('}')
-	return out.Bytes(), state.css(), nil
+	return out.Bytes(), nil
 }
 
 // document annotates a value when it is a block document and returns anything else as it is.
 func (s *styleState) document(raw json.RawMessage) (json.RawMessage, error) {
+	return mapDocument(raw, s.children)
+}
+
+// mapDocument walks the nodes of a value that is a block document and returns anything else as it is.
+func mapDocument(raw json.RawMessage, walk func(content any, depth int)) (json.RawMessage, error) {
 	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
 		return raw, nil
 	}
@@ -162,7 +176,7 @@ func (s *styleState) document(raw json.RawMessage) (json.RawMessage, error) {
 	if err := dec.Decode(&doc); err != nil {
 		return nil, err
 	}
-	s.children(doc["content"], 0)
+	walk(doc["content"], 0)
 	return json.Marshal(doc)
 }
 
@@ -185,6 +199,7 @@ func (s *styleState) children(content any, depth int) {
 func (s *styleState) node(n map[string]any) {
 	delete(n, "classes")
 	delete(n, "id")
+	delete(n, "media") // written by ResolveMedia only
 	kind, _ := n["type"].(string)
 	if kind == "" || kind == "text" || s.cfg == nil {
 		return

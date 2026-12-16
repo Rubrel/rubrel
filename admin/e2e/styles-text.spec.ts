@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { editor } from "./styles-helpers";
+import { editor, scale, step } from "./styles-helpers";
 
 // Spec: ADR-0042 (docs/specs/Block-styles.md): block styles on paragraphs and headings.
 const inspectorOf = (page: Page, block: string) =>
@@ -11,14 +11,12 @@ async function openStyles(page: Page, text = "Styled words", block = "Paragraph"
   await editor(page).click();
   await page.keyboard.type(type);
   const inspector = inspectorOf(page, block);
-  await inspector.getByRole("tab", { name: "Styles" }).click();
   return inspector;
 }
 
 const padTop = async (page: Page, block: string) => {
-  const slider = inspectorOf(page, block).getByRole("slider", { name: "Padding", exact: true });
-  await slider.focus();
-  await page.keyboard.press("ArrowRight");
+  // The second step of the scale, by keyboard.
+  await scale(inspectorOf(page, block), "Padding").getByRole("radio").first().focus();
   await page.keyboard.press("ArrowRight");
 };
 
@@ -27,7 +25,7 @@ test("a paragraph takes colour, size, padding and margin, and the list view mark
   await padTop(page, "Paragraph");
   await expect(paragraphs(page).first()).toHaveClass(/rubrel-padding-top-space-4/);
   await expect(paragraphs(page).first()).toHaveCSS("padding-top", "16px");
-  await inspector.getByRole("slider", { name: "Size" }).focus();
+  await scale(inspector, "Font size").getByRole("radio").first().focus();
   await page.keyboard.press("End");
   await expect(paragraphs(page).first()).toHaveClass(/rubrel-font-size-xl/);
   await page.getByRole("button", { name: "Document overview" }).click();
@@ -38,9 +36,7 @@ test("a heading's own size wins over the editor's", async ({ page }) => {
   const inspector = await openStyles(page, "Title", "Heading", "## Title");
   const heading = editor(page).locator("h2");
   const before = await heading.evaluate((element) => getComputedStyle(element).fontSize);
-  await inspector.getByRole("slider", { name: "Size" }).focus();
-  await page.keyboard.press("Home");
-  await page.keyboard.press("ArrowRight");
+  await step(inspector, "Font size", "S").click();
   await expect(heading).toHaveClass(/rubrel-font-size-sm/);
   await expect(heading).toHaveCSS("font-size", "14px");
   expect(before).not.toBe("14px");

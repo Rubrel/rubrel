@@ -216,3 +216,40 @@ func TestACacheFailureThatIsNotAnOutageIsAnError(t *testing.T) {
 		t.Errorf("%d %+v", rec.Code, site.Cache.Stats())
 	}
 }
+
+// Spec: ADR-0012, ADR-0039. Reading many stale pages at once must not fill the renderer's queue.
+func TestStalePagesAreRefreshedOneAtATime(t *testing.T) {
+	var block atomic.Bool
+	var rendering, most atomic.Int32
+	release := make(chan struct{})
+	engine := EngineFunc(func(context.Context, View) (Page, error) {
+		if block.Load() {
+			now := rendering.Add(1)
+			most.Store(max(most.Load(), now))
+			<-release
+			rendering.Add(-1)
+		}
+		return Page{Body: []byte("<p>x</p>")}, nil
+	})
+	site, clock := cachedSite(t, engine)
+	site.Deadline = time.Minute
+	paths := []string{"/blog/hello", "/blog/note"}
+	for _, path := range paths {
+		get(site, http.MethodGet, path)
+	}
+	clock.now = clock.now.Add(2 * time.Minute)
+	block.Store(true)
+	for range 20 {
+		for _, path := range paths {
+			if rec := get(site, http.MethodGet, path); rec.Header().Get("X-Rubrel-Cache") != "stale" {
+				t.Fatalf("%s: %v", path, rec.Header())
+			}
+		}
+	}
+	// Give the refreshes that were started the time to reach the engine.
+	time.Sleep(200 * time.Millisecond)
+	close(release)
+	if got := most.Load(); got != 1 {
+		t.Errorf("%d renders at once for stale pages, want 1", got)
+	}
+}

@@ -3,4 +3,4 @@
 export { Blocks } from "./blocks";
 export { documents } from "./kit";
 export { serve } from "./serve";
-export type { BlockProps, Head, Template, ThemeServer, View } from "./types";
+export type { BlockProps, Head, MenuItem, Template, ThemeServer, View } from "./types";

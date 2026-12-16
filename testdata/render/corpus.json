@@ -33,6 +33,129 @@
       }
     },
     {
+      "name": "menus and global text",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "home",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "menus": {
+          "header": [
+            {
+              "label": "Home",
+              "url": "/",
+              "current": true
+            },
+            {
+              "label": "Products & <more>",
+              "children": [
+                {
+                  "label": "One",
+                  "url": "/pages/one",
+                  "children": [
+                    {
+                      "label": "Two",
+                      "url": "https://example.com/?a=1&b=2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "footer": [
+            {
+              "label": "Contact",
+              "url": "mailto:hello@example.com"
+            }
+          ]
+        },
+        "globals": {
+          "site": {
+            "text": "Printed with \"care\" & <ink>"
+          }
+        }
+      }
+    },
+    {
+      "name": "menus on a page not found",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "404",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "menus": {
+          "header": [
+            {
+              "label": "Home",
+              "url": "/",
+              "current": true
+            },
+            {
+              "label": "Products & <more>",
+              "children": [
+                {
+                  "label": "One",
+                  "url": "/pages/one",
+                  "children": [
+                    {
+                      "label": "Two",
+                      "url": "https://example.com/?a=1&b=2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "footer": [
+            {
+              "label": "Contact",
+              "url": "mailto:hello@example.com"
+            }
+          ]
+        },
+        "globals": {
+          "site": {
+            "text": "Printed with \"care\" & <ink>"
+          }
+        }
+      }
+    },
+    {
+      "name": "a global without text",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "404",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "globals": {
+          "site": {
+            "text": 3
+          }
+        }
+      }
+    },
+    {
       "name": "entry without a title",
       "view": {
         "theme": {
@@ -2943,6 +3066,160 @@
       }
     },
     {
+      "name": "styled: lists and quotes take presets, block styles and classes",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "bulletList",
+                  "attrs": {
+                    "style": {
+                      "color": {
+                        "text": "paper",
+                        "background": "ink",
+                        "link": "cinnabar-soft"
+                      },
+                      "spacing": {
+                        "padding": {
+                          "left": "space-7",
+                          "top": {
+                            "base": "space-4",
+                            "lg": "space-8"
+                          }
+                        },
+                        "margin": {
+                          "bottom": "space-6"
+                        }
+                      },
+                      "typography": {
+                        "fontSize": "lg",
+                        "lineHeight": "tight"
+                      },
+                      "border": {
+                        "width": "thin",
+                        "style": "solid",
+                        "color": "cinnabar",
+                        "radius": "md"
+                      }
+                    },
+                    "className": "lead"
+                  },
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "One"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "orderedList",
+                  "attrs": {
+                    "start": 3,
+                    "variant": "tinted"
+                  },
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Three"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "blockquote",
+                  "attrs": {
+                    "variant": "tinted",
+                    "style": {
+                      "typography": {
+                        "fontSize": "sm"
+                      }
+                    }
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Quoted"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "blockquote",
+                  "content": [
+                    {
+                      "type": "bulletList",
+                      "content": [
+                        {
+                          "type": "listItem",
+                          "content": [
+                            {
+                              "type": "paragraph",
+                              "content": [
+                                {
+                                  "type": "text",
+                                  "text": "Plain"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
       "name": "styled: paragraphs and every heading level take colour, typography and spacing",
       "view": {
         "theme": {
@@ -4319,6 +4596,163 @@
           },
           "createdAt": "2026-01-01T00:00:00Z",
           "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "aligned text",
+      "view": {
+        "theme": { "name": "demo", "version": "0.1.0" },
+        "template": "entry",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": { "defaultLocale": "en" },
+        "entry": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "collection": "pages",
+          "slug": "case",
+          "locale": "en",
+          "status": "published",
+          "schemaVersion": 1,
+          "url": "/case",
+          "fields": {
+            "body": {
+              "type": "doc",
+              "content": [
+                { "type": "paragraph", "attrs": { "textAlign": "center" }, "content": [{ "type": "text", "text": "Centred" }] },
+                { "type": "paragraph", "attrs": { "textAlign": "right" }, "content": [{ "type": "text", "text": "Right" }] },
+                { "type": "paragraph", "attrs": { "textAlign": "justify\" onclick=\"x" }, "content": [{ "type": "text", "text": "Unknown alignment" }] },
+                { "type": "heading", "attrs": { "level": 2, "textAlign": "left" }, "content": [{ "type": "text", "text": "Left" }] }
+              ]
+            }
+          },
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {"name": "media blocks", "view": {"theme": {"name": "demo", "version": "0.1.0"}, "template": "entry", "locale": "en", "mode": "public", "nonce": "", "site": {"defaultLocale": "en"}, "entry": {"id": "00000000-0000-0000-0000-000000000001", "collection": "pages", "slug": "case", "locale": "en", "status": "published", "schemaVersion": 1, "url": "/case", "fields": {"title": "Media", "body": {"type": "doc", "content": [{"type": "image", "attrs": {"id": "i1", "asset": "11111111-1111-1111-1111-111111111111", "alt": "A harbour <at> dawn", "caption": "Boats & \"masts\"", "ratio": "wide"}}, {"type": "image", "attrs": {"id": "i2", "asset": "11111111-1111-1111-1111-111111111111", "alt": "ignored", "decorative": true}}, {"type": "image", "attrs": {"id": "i3", "asset": "11111111-1111-1111-1111-111111111111"}}, {"type": "image", "attrs": {"id": "i4", "asset": "33333333-3333-3333-3333-333333333333", "alt": "Gone"}}, {"type": "image", "attrs": {"id": "i5", "asset": "22222222-2222-2222-2222-222222222222", "alt": "A document is no picture"}}, {"type": "image", "attrs": {"id": "i6", "asset": "not-an-id"}, "media": {"image": true, "src": "javascript:alert(1)"}}, {"type": "file", "attrs": {"id": "f1", "asset": "22222222-2222-2222-2222-222222222222", "label": "The <report>"}}, {"type": "file", "attrs": {"id": "f2", "asset": "22222222-2222-2222-2222-222222222222"}}, {"type": "file", "attrs": {"id": "f3", "asset": "11111111-1111-1111-1111-111111111111"}}, {"type": "gallery", "attrs": {"id": "g1"}, "content": [{"type": "image", "attrs": {"id": "i7", "asset": "11111111-1111-1111-1111-111111111111", "alt": "One", "ratio": "square"}}, {"type": "image", "attrs": {"id": "i8", "asset": "11111111-1111-1111-1111-111111111111", "alt": "Two"}}]}]}}, "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"}}},
+    {
+      "name": "home listing entries",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "home",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "My site",
+          "description": "About <things>.",
+          "url": "/",
+          "items": [
+            {
+              "title": "A first <post> & more",
+              "url": "/blog/a-first-post",
+              "description": "Why \"quotes\" stay text.",
+              "updatedAt": "2026-12-14T09:00:00Z"
+            },
+            {
+              "title": "Second",
+              "url": "/blog/second",
+              "updatedAt": "2026-12-13T09:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "home with nothing published",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "home",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "",
+          "url": "/",
+          "items": []
+        }
+      }
+    },
+    {
+      "name": "index page",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "index",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "Articles",
+          "url": "/blog/page/2",
+          "items": [
+            {
+              "title": "A first <post> & more",
+              "url": "/blog/a-first-post",
+              "description": "Why \"quotes\" stay text.",
+              "updatedAt": "2026-12-14T09:00:00Z"
+            },
+            {
+              "title": "Second",
+              "url": "/blog/second",
+              "updatedAt": "2026-12-13T09:00:00Z"
+            }
+          ],
+          "previousUrl": "/blog",
+          "nextUrl": "/blog/page/3"
+        }
+      }
+    },
+    {
+      "name": "index without neighbours",
+      "view": {
+        "theme": {
+          "name": "demo",
+          "version": "0.1.0"
+        },
+        "template": "index",
+        "locale": "en",
+        "mode": "public",
+        "nonce": "",
+        "site": {
+          "defaultLocale": "en"
+        },
+        "list": {
+          "title": "Articles",
+          "url": "/blog",
+          "items": [
+            {
+              "title": "A first <post> & more",
+              "url": "/blog/a-first-post",
+              "description": "Why \"quotes\" stay text.",
+              "updatedAt": "2026-12-14T09:00:00Z"
+            },
+            {
+              "title": "Second",
+              "url": "/blog/second",
+              "updatedAt": "2026-12-13T09:00:00Z"
+            }
+          ]
         }
       }
     }

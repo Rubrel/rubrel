@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import type { MessageKey } from "../i18n";
 import type { BlockActions } from "./block-actions";
 import type { BlockMenuRequest } from "./BlockMenu";
+import { loadInserter } from "./inserter-module";
 import type { StylesRuntime } from "./canvas-styles";
 import type { PreviewMint } from "./preview-session";
 import type { BlockRegistry } from "./registry";
@@ -48,7 +49,7 @@ export const PANELS: readonly PanelDefinition[] = [
     label: "editor.inserter.label",
     closeLabel: "editor.inserter.close",
     shortcut: "Mod-Shift-Enter",
-    load: () => import("./Inserter"),
+    load: loadInserter,
   },
   // Shift+Alt+O on every platform, and Gutenberg's access chord too (Ctrl+Alt+O on macOS; the same
   // chord elsewhere). The key's letter is matched, so macOS typing "Ø" does not get in the way.

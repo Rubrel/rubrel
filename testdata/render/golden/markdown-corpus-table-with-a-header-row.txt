@@ -2,7 +2,7 @@ status: 200
 title: table with a header row
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "table with a header row"
     </h1>

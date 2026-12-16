@@ -53,10 +53,12 @@ type Capability struct {
 	title       string
 	description string
 	permission  Permission
-	input       *schema
-	output      *schema
-	surfaces    []Surface
-	call        func(ctx context.Context, input []byte) (any, error)
+	// others each grant the capability on their own, besides permission (OrAllowedBy).
+	others   []Permission
+	input    *schema
+	output   *schema
+	surfaces []Surface
+	call     func(ctx context.Context, input []byte) (any, error)
 }
 
 // ID returns the stable identifier, e.g. `entries.createDraft`.
@@ -76,6 +78,12 @@ func (c *Capability) DescriptionKey() string { return "capabilities." + c.id + "
 
 // Permission returns the permission the caller must hold.
 func (c *Capability) Permission() Permission { return c.permission }
+
+// Permissions returns every permission that grants the capability: holding any one of them is enough.
+// It has more than one only for a capability declared with OrAllowedBy.
+func (c *Capability) Permissions() []Permission {
+	return append([]Permission{c.permission}, c.others...)
+}
 
 // InputSchema returns the compact JSON Schema of the input.
 func (c *Capability) InputSchema() json.RawMessage { return slices.Clone(c.input.source) }
@@ -98,6 +106,7 @@ type Definition interface {
 type Builder[In, Out any] struct {
 	id, permission, title, description string
 	input, output                      string
+	others                             []string
 	surfaces                           []Surface
 	handler                            Handler[In, Out]
 }
@@ -105,6 +114,14 @@ type Builder[In, Out any] struct {
 // New starts the declaration of a capability. The permission is mandatory (deny by default, ADR 0013).
 func New[In, Out any](id, permission string) *Builder[In, Out] {
 	return &Builder[In, Out]{id: id, permission: permission}
+}
+
+// OrAllowedBy lets each of these permissions grant the capability too. It is only for a capability that
+// answers about several collections, such as listing them: the handler must then return what the caller
+// holds and nothing else. Every permission carries the same action as the first.
+func (b *Builder[In, Out]) OrAllowedBy(permissions ...string) *Builder[In, Out] {
+	b.others = append(b.others, permissions...)
+	return b
 }
 
 // Title sets the English title, shown in the palette and as the MCP tool title.
@@ -157,6 +174,9 @@ func (b *Builder[In, Out]) check() (*Capability, error) {
 	if c.surfaces, err = b.checkSurfaces(c.permission); err != nil {
 		return nil, err
 	}
+	if c.others, err = b.checkOthers(c.permission); err != nil {
+		return nil, err
+	}
 	if c.input, err = compileSchema("mem://capabilities/"+b.id+"/input.json", b.input); err != nil {
 		return nil, fmt.Errorf("input schema: %w", err)
 	}
@@ -178,6 +198,23 @@ func (b *Builder[In, Out]) checkText() error {
 		return fmt.Errorf("missing handler")
 	}
 	return nil
+}
+
+// checkOthers parses the alternative permissions; the same action as the first keeps the read-only hint
+// and the rule on what tokens never hold true for all of them.
+func (b *Builder[In, Out]) checkOthers(first Permission) ([]Permission, error) {
+	out := make([]Permission, 0, len(b.others))
+	for _, raw := range b.others {
+		p, err := ParsePermission(raw)
+		if err != nil {
+			return nil, err
+		}
+		if p.Action != first.Action || p.Resource != first.Resource {
+			return nil, fmt.Errorf("permission %s must be the same resource and action as %s", p, first)
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 func (b *Builder[In, Out]) checkSurfaces(p Permission) ([]Surface, error) {

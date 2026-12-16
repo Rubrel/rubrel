@@ -49,8 +49,9 @@ func TestManifestProblemsNameTheirPath(t *testing.T) {
 			t.Errorf("%s:\n got %s\nwant %s", c.doc, got, c.want)
 		}
 	}
-	if !strings.Contains(manifestProblems(t, `{"name": "x", "version": "1.0.0", "engine": "react", "templates": {"home": {"globals": ["footer"]}}}`), "/templates/home/globals") {
-		t.Error("globals are refused too")
+	// Menus and global content are loaded by handle (F-CONT-07): only their spelling is checked.
+	if _, err := ParseManifest("theme.json", []byte(`{"name": "x", "version": "1.0.0", "engine": "react", "templates": {"home": {"menus": ["header"], "globals": ["site"]}}}`)); err != nil {
+		t.Error(err)
 	}
 }
 

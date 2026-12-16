@@ -2,7 +2,7 @@ status: 200
 title: line starts that would become blocks
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "line starts that would become blocks"
     </h1>

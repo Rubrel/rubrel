@@ -16,6 +16,13 @@ widths, block style defaults and block styles. `go generate ./tools/stylesgen` c
 registered blocks and writes `generated/styles.css`, the preset stylesheet served under a
 content-hashed name. Never edit the generated file by hand.
 
+`theme.json` also declares the files of every page (ADR 0047): `stylesheets`, linked in that order,
+and `fonts`. `fonts.css` names the fonts (SIL Open Font License, texts in `fonts/`), `content.css` is
+how pages and core blocks look (under `.rubrel-content`, which the entry template and the editor's page
+both carry) and `theme.css` styles the theme's own blocks. The editor imports the same files
+(`admin/src/demo-theme/stylesheet.ts` and `content-stylesheet.ts`): add a stylesheet in both places, a
+test checks they match. Write them without `@import`, which the server refuses.
+
 ## Block components
 
 A theme block is rendered by a React component (`admin/src/demo-theme/Hero.tsx`), written once and
@@ -35,7 +42,9 @@ The kit's public part stays under 1 kB brotli and holds no editor code (a lint r
 `admin/src/theme/budget.test.ts` enforce both).
 
 `theme.json` is the theme's manifest (ADR 0038): its engine, its block folder, its style file
-(`styles.json`, ADR 0043) and its templates. To see what a template receives before the React engine
+(`styles.json`, ADR 0043) and its templates. `home` renders `/`, and `index` (or `index/<collection>`)
+renders the list of a collection at its URL pattern without `{slug}`; both receive the page's `list`
+(ADR 0051). To see what a template receives before the React engine
 exists, serve in local development with `RUBREL_THEME_DIR=themes/demo RUBREL_RENDER_ENGINE=debug
 RUBREL_API_UNAUTHENTICATED=allow`: every page then shows its resolved view, drafts included.
 
@@ -51,3 +60,10 @@ Run the demo site with `RUBREL_THEME_DIR=themes/demo`. `RUBREL_NODE`, `RUBREL_RE
 ## templ version
 
 `themes/demo/templ` is the same theme in templ (ADR 0007): the page templates in `templates.templ`, the hero in `hero.templ` (its props are generated from `blocks/hero.schema.json` into `props_gen.go`), compiled with the binary and rendered without Node. `RUBREL_RENDER_ENGINE=templ` renders the theme with it, whatever its manifest says, and a manifest with `"engine": "templ"` does so too. The React goldens in `testdata/render/golden` are the reference: `go test ./themes/demo/templ` renders the whole corpus and compares. After editing a `.templ` file, run `make generate`.
+
+## Menus and global content
+
+`theme.json` names, per template, the menus and global content to load (`menus`, `globals`: collection
+handles, F-CONT-07). The demo templates print the `header` menu above the page, and the `text` field of
+the `site` global with the `footer` menu below it. Whatever does not exist, or is not published, is left
+out.

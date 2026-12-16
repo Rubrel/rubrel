@@ -2,7 +2,7 @@ status: 200
 title: empty code block
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "empty code block"
     </h1>

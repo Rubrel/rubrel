@@ -5,8 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
+	"github.com/rubrel/rubrel/core/audit"
+
+	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/permission"
 )
 
 // Integration tests of the PostgreSQL repository (F-CONT-01, F-CONT-09). They need
@@ -18,7 +23,7 @@ func newCollection(t *testing.T, repo *Repository, handle string) content.Collec
 	t.Helper()
 	c, err := repo.CreateCollection(t.Context(), content.Collection{
 		Handle: handle, Name: "Name of " + handle, URLPattern: "/" + handle + "/{slug}", Icon: "file-text", Sort: content.SortManual,
-	}, emptySchema)
+	}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"})
 	if err != nil {
 		t.Fatalf("CreateCollection(%q) = %v", handle, err)
 	}
@@ -29,11 +34,16 @@ func newEntry(t *testing.T, repo *Repository, collection, slug string) content.E
 	t.Helper()
 	e, err := repo.CreateEntry(t.Context(), content.Entry{
 		Collection: collection, SchemaVersion: 1, Slug: slug, Locale: "en", Data: json.RawMessage(`{"title": "` + slug + `"}`),
-	})
+	}, ev())
 	if err != nil {
 		t.Fatalf("CreateEntry(%q) = %v", slug, err)
 	}
 	return e
+}
+
+// ev is the audit line of a write made by a test.
+func ev() audit.Event {
+	return audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "test"}
 }
 
 func wantErr(t *testing.T, what string, err, want error) {
@@ -62,7 +72,7 @@ func TestCollectionsAreStoredWithTheirSettings(t *testing.T) {
 		t.Fatalf("Collections() = %+v, %v; want articles then pages", all, err)
 	}
 
-	_, err = repo.CreateCollection(ctx, content.Collection{Handle: "pages", Name: "Again", Sort: content.SortByDate}, emptySchema)
+	_, err = repo.CreateCollection(ctx, content.Collection{Handle: "pages", Name: "Again", Sort: content.SortByDate}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"})
 	wantErr(t, "duplicate handle", err, content.ErrConflict)
 	_, err = repo.Collection(ctx, "missing")
 	wantErr(t, "unknown collection", err, content.ErrNotFound)
@@ -74,13 +84,13 @@ func TestSchemaRevisionsAreAppendOnly(t *testing.T) {
 	newCollection(t, repo, "articles")
 	v2 := json.RawMessage(`{"type": "object", "required": ["title"]}`)
 
-	rev, err := repo.AddSchemaRevision(ctx, "articles", 1, v2)
+	rev, err := revise(repo, "articles", 1, v2)
 	if err != nil || rev.Version != 2 {
 		t.Fatalf("AddSchemaRevision() = %+v, %v; want version 2", rev, err)
 	}
-	_, err = repo.AddSchemaRevision(ctx, "articles", 1, v2)
+	_, err = revise(repo, "articles", 1, v2)
 	wantErr(t, "revision based on a stale version", err, content.ErrConflict)
-	_, err = repo.AddSchemaRevision(ctx, "missing", 1, v2)
+	_, err = revise(repo, "missing", 1, v2)
 	wantErr(t, "revision of an unknown collection", err, content.ErrNotFound)
 
 	first, err := repo.SchemaRevision(ctx, "articles", 1)
@@ -133,7 +143,7 @@ func TestEntryWritesAreChecked(t *testing.T) {
 	newEntry(t, repo, "articles", "taken")
 	data := json.RawMessage(`{}`)
 
-	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "taken", Locale: "fr", Data: data}); err != nil {
+	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "taken", Locale: "fr", Data: data}, ev()); err != nil {
 		t.Fatalf("same slug in another locale = %v, want nil", err)
 	}
 	cases := map[string]struct {
@@ -145,7 +155,7 @@ func TestEntryWritesAreChecked(t *testing.T) {
 		"unknown collection": {content.Entry{Collection: "missing", SchemaVersion: 1, Slug: "new", Locale: "en", Data: data}, content.ErrNotFound},
 	}
 	for name, tc := range cases {
-		_, err := repo.CreateEntry(ctx, tc.entry)
+		_, err := repo.CreateEntry(ctx, tc.entry, ev())
 		wantErr(t, name, err, tc.want)
 	}
 }
@@ -155,12 +165,12 @@ func TestEntryUpdatesRecordTheCurrentSchemaVersion(t *testing.T) {
 	ctx := t.Context()
 	newCollection(t, repo, "articles")
 	e := newEntry(t, repo, "articles", "draft-one")
-	if _, err := repo.AddSchemaRevision(ctx, "articles", 1, emptySchema); err != nil {
+	if _, err := revise(repo, "articles", 1, emptySchema); err != nil {
 		t.Fatal(err)
 	}
 
 	e.Slug, e.SchemaVersion, e.Data = "renamed", 2, json.RawMessage(`{"title": "Renamed"}`)
-	updated, err := repo.UpdateEntry(ctx, e)
+	updated, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev())
 	if err != nil || updated.Collection != "articles" || !updated.UpdatedAt.After(updated.CreatedAt) {
 		t.Fatalf("UpdateEntry() = %+v, %v", updated, err)
 	}
@@ -169,10 +179,10 @@ func TestEntryUpdatesRecordTheCurrentSchemaVersion(t *testing.T) {
 	}
 
 	e.SchemaVersion = 1
-	_, err = repo.UpdateEntry(ctx, e)
+	_, err = repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev())
 	wantErr(t, "update on a stale schema", err, content.ErrConflict)
 	for _, id := range []string{"not-a-uuid", "00000000-0000-0000-0000-000000000000"} {
-		_, err = repo.UpdateEntry(ctx, content.Entry{ID: id, SchemaVersion: 2, Slug: "x", Locale: "en", Data: e.Data})
+		_, err = repo.UpdateEntry(ctx, content.Entry{ID: id, SchemaVersion: 2, Slug: "x", Locale: "en", Data: e.Data}, content.RevisionUpdate, content.Expect{}, ev())
 		wantErr(t, "update of "+id, err, content.ErrNotFound)
 	}
 }
@@ -183,10 +193,10 @@ func TestDeletedEntriesDisappearFromReads(t *testing.T) {
 	newCollection(t, repo, "articles")
 	e := newEntry(t, repo, "articles", "gone")
 
-	if err := repo.DeleteEntry(ctx, e.ID); err != nil {
+	if err := repo.DeleteEntry(ctx, e.ID, ev()); err != nil {
 		t.Fatalf("DeleteEntry() = %v", err)
 	}
-	wantErr(t, "second delete", repo.DeleteEntry(ctx, e.ID), content.ErrNotFound)
+	wantErr(t, "second delete", repo.DeleteEntry(ctx, e.ID, ev()), content.ErrNotFound)
 	_, err := repo.Entry(ctx, e.ID)
 	wantErr(t, "read of a deleted entry", err, content.ErrNotFound)
 	if all, err := repo.FindEntries(ctx, newestFirst("articles")); err != nil || len(all) != 0 {
@@ -205,21 +215,44 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 
 	calls := map[string]func() error{
 		"CreateCollection": func() error {
-			_, err := repo.CreateCollection(ctx, content.Collection{Handle: "a"}, emptySchema)
+			_, err := repo.CreateCollection(ctx, content.Collection{Handle: "a"}, emptySchema, nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"})
 			return err
 		},
-		"Collection":        func() error { _, err := repo.Collection(ctx, "a"); return err },
-		"Collections":       func() error { _, err := repo.Collections(ctx); return err },
-		"AddSchemaRevision": func() error { _, err := repo.AddSchemaRevision(ctx, "a", 1, emptySchema); return err },
-		"SchemaRevision":    func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
-		"SchemaRevisions":   func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
-		"CreateEntry":       func() error { _, err := repo.CreateEntry(ctx, e); return err },
-		"UpdateEntry":       func() error { _, err := repo.UpdateEntry(ctx, e); return err },
-		"Entry":             func() error { _, err := repo.Entry(ctx, e.ID); return err },
-		"FindEntries":       func() error { _, err := repo.FindEntries(ctx, newestFirst("a")); return err },
-		"UpdateCollection":  func() error { _, err := repo.UpdateCollection(ctx, content.Collection{Handle: "a"}); return err },
-		"DeleteCollection":  func() error { return repo.DeleteCollection(ctx, "a") },
-		"DeleteEntry":       func() error { return repo.DeleteEntry(ctx, e.ID) },
+		"Collection":       func() error { _, err := repo.Collection(ctx, "a"); return err },
+		"Collections":      func() error { _, err := repo.Collections(ctx); return err },
+		"ApplySchema":      func() error { _, err := revise(repo, "a", 1, emptySchema); return err },
+		"LockSchemas":      func() error { _, err := repo.LockSchemas(ctx); return err },
+		"EntryCollections": func() error { _, err := repo.EntryCollections(ctx, nil); return err },
+		"FieldSets":        func() error { _, err := repo.FieldSets(ctx); return err },
+		"CreateFieldSet":   func() error { return repo.CreateFieldSet(ctx, content.StoredFieldSet{}, audit.Event{}) },
+		"DeleteFieldSet":   func() error { return repo.DeleteFieldSet(ctx, "x", audit.Event{}) },
+		"Referrers":        func() error { _, _, err := repo.Referrers(ctx, nil, "", 1); return err },
+		"SchemaRevision":   func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
+		"SchemaRevisions":  func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
+		"CreateEntry":      func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
+		"UpdateEntry": func() error {
+			_, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev())
+			return err
+		},
+		"Entry":       func() error { _, err := repo.Entry(ctx, e.ID); return err },
+		"FindEntries": func() error { _, err := repo.FindEntries(ctx, newestFirst("a")); return err },
+		"UpdateCollection": func() error {
+			_, err := repo.UpdateCollection(ctx, content.Collection{Handle: "a"}, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.update"})
+			return err
+		},
+		"DeleteCollection": func() error {
+			return repo.DeleteCollection(ctx, "a", audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.delete"})
+		},
+		"DeleteEntry":    func() error { return repo.DeleteEntry(ctx, e.ID, ev()) },
+		"PublishedEntry": func() error { _, err := repo.PublishedEntry(ctx, e.ID); return err },
+		"ChangeEntry": func() error {
+			_, err := repo.ChangeEntry(ctx, e.ID, func(e content.Entry) (content.Entry, audit.Event, error) { return e, ev(), nil })
+			return err
+		},
+		"DueEntries":   func() error { _, err := repo.DueEntries(ctx, time.Now()); return err },
+		"SaveAutosave": func() error { _, err := repo.SaveAutosave(ctx, e.ID, content.Revision{}, ev()); return err },
+		"Revisions":    func() error { _, err := repo.Revisions(ctx, e.ID, 0, 1); return err },
+		"Revision":     func() error { _, err := repo.Revision(ctx, e.ID, 1); return err },
 	}
 	for name, call := range calls {
 		if err := call(); err == nil || errors.Is(err, content.ErrNotFound) || errors.Is(err, content.ErrConflict) {
@@ -240,4 +273,58 @@ func jsonEqual(a, b json.RawMessage) bool {
 	ja, _ := json.Marshal(x)
 	jb, _ := json.Marshal(y)
 	return string(ja) == string(jb)
+}
+
+// revise publishes the next schema of a collection, keeping its entries as they are.
+func revise(repo *Repository, collection string, basedOn int, schema json.RawMessage) (content.SchemaRevision, error) {
+	all, err := repo.ApplySchema(context.Background(), []content.SchemaChange{{
+		Kind: content.CollectionDefinition, Handle: collection, BasedOn: basedOn, Schema: schema,
+		Event: audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "schema.update", Target: collection},
+	}}, func() error { return nil })
+	if err != nil {
+		return content.SchemaRevision{}, err
+	}
+	return all[0], nil
+}
+
+// F-USR-01, F-USR-03: a change of the collections that cannot give its grants or cannot be audited
+// does not happen.
+func TestCollectionChangesAreAllOrNothing(t *testing.T) {
+	db := testDB(t)
+	repo := NewRepository(db)
+	ctx := t.Context()
+	newCollection(t, repo, "kept")
+	grant := []content.RoleGrant{{Role: "editor", Scope: permission.All,
+		Permission: capability.Permission{Resource: "entries", Qualifier: "new", Action: capability.Read}}}
+	line := audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.change"}
+	create := func(grants []content.RoleGrant) error {
+		_, err := repo.CreateCollection(ctx, content.Collection{Handle: "new", Name: "New"}, emptySchema, grants, line)
+		return err
+	}
+	drop := func(table string) {
+		if _, err := db.Exec(ctx, "ALTER TABLE "+table+" RENAME TO "+table+"_away"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	drop("audit_log")
+	if create(grant) == nil {
+		t.Error("created without its audit line")
+	}
+	if _, err := repo.UpdateCollection(ctx, content.Collection{Handle: "kept", Name: "Renamed"}, line); err == nil {
+		t.Error("updated without its audit line")
+	}
+	if repo.DeleteCollection(ctx, "kept", line) == nil {
+		t.Error("deleted without its audit line")
+	}
+	drop("permissions")
+	if create(grant) == nil {
+		t.Error("created without its grants")
+	}
+	if repo.DeleteCollection(ctx, "kept", line) == nil {
+		t.Error("deleted and left its grants")
+	}
+	all, err := repo.Collections(ctx)
+	if err != nil || len(all) != 1 || all[0].Name != "Name of kept" {
+		t.Fatalf("Collections() = %+v, %v; want the one, unchanged", all, err)
+	}
 }

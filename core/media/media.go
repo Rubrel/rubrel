@@ -12,6 +12,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"github.com/rubrel/rubrel/core/audit"
 )
 
 var (
@@ -24,6 +26,10 @@ var (
 	ErrTooLarge = errors.New("file too large")
 	// ErrUnsupportedType reports a file whose sniffed type is not on the allowlist.
 	ErrUnsupportedType = errors.New("unsupported file type")
+	// ErrForbidden reports a caller who does not hold the permission for this (ADR 0013).
+	ErrForbidden = errors.New("forbidden")
+	// ErrInUse reports the deletion of an asset that entries still refer to.
+	ErrInUse = errors.New("the file is in use")
 )
 
 // DefaultLibrary is the media library an asset belongs to until several libraries exist (F-MED-02).
@@ -54,8 +60,12 @@ type Asset struct {
 	FocalPoint FocalPoint
 	// Crops are the named crops editors drew, such as "hero" or "square" (F-MED-03).
 	Crops map[string]Rect
-	// Alt is the alternative text of an image.
+	// Alt is the alternative text of an image, offered when the image is placed in an entry.
 	Alt string
+	// Credit and License are the usage rights of the file (F-MED-06).
+	Credit, License string
+	// ExpiresOn is the day the right to use the file ends, nil when it does not.
+	ExpiresOn *time.Time
 	// Data holds the fields of the library's metadata blueprint (F-MED-02), validated against the
 	// library's JSON Schema once libraries have one. Nil until then.
 	Data json.RawMessage
@@ -95,16 +105,54 @@ type Variant struct {
 	Format string
 }
 
-// Repository stores asset records. It does not validate: the Service does.
+// The kinds of files a list can be narrowed to.
+const (
+	KindImage = "image"
+	KindFile  = "file" // anything that is not an image
+)
+
+// Query narrows and pages a list of assets (F-MED-05).
+type Query struct {
+	// Search matches the file name, the alternative text and the credit, ignoring case.
+	Search string
+	// Kind is KindImage, KindFile or "" for both.
+	Kind string
+	// ExpiringBefore keeps only the assets whose rights end before this day.
+	ExpiringBefore *time.Time
+	// After is the cursor of the previous page's last asset, "" for the first page.
+	After string
+	// Limit is how many assets a page holds.
+	Limit int
+}
+
+// Page is one page of assets, newest first.
+type Page struct {
+	Assets []Asset
+	// Next is the cursor of the following page, "" on the last one.
+	Next string
+}
+
+// Usage is an entry that refers to an asset (F-MED-06).
+type Usage struct {
+	Collection, EntryID, Slug, Title string
+	// AuthorID is who created the entry, for the "own" permission scope (ADR 0013).
+	AuthorID string
+	// Published tells that the public sees the reference now, or will at the scheduled time.
+	Published bool
+}
+
+// Repository stores asset records. It does not validate: the Service does. Every write appends its
+// audit event in the same transaction.
 type Repository interface {
 	// Create stores a new asset and returns it with its ID and timestamps.
-	Create(ctx context.Context, a Asset) (Asset, error)
+	Create(ctx context.Context, a Asset, e audit.Event) (Asset, error)
 	Asset(ctx context.Context, id string) (Asset, error)
-	// Assets lists every asset, newest first. Filtering and pagination come with the query grammar
-	// (ADR 0011).
-	Assets(ctx context.Context) ([]Asset, error)
-	// Update replaces the editable fields (FocalPoint, Crops, Alt, Data) of an existing asset; the file
-	// fields never change after upload.
-	Update(ctx context.Context, a Asset) (Asset, error)
-	Delete(ctx context.Context, id string) error
+	// Assets lists the assets matching q, newest first.
+	Assets(ctx context.Context, q Query) (Page, error)
+	// Update replaces the editable fields (FocalPoint, Crops, Alt, Credit, License, ExpiresOn, Data) of
+	// an existing asset; the file fields never change after upload.
+	Update(ctx context.Context, a Asset, e audit.Event) (Asset, error)
+	Delete(ctx context.Context, id string, e audit.Event) error
+	// Usages lists the entries that refer to the asset, in their working, published or scheduled copy.
+	Usages(ctx context.Context, id string) ([]Usage, error)
 }

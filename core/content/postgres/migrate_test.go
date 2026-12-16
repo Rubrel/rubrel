@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/database"
 )
@@ -13,10 +14,10 @@ func TestMigrationsRoundTripOnAPopulatedDatabase(t *testing.T) {
 	db := testDB(t)
 	ctx := t.Context()
 	repo := NewRepository(db)
-	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "articles", Name: "Articles", Sort: content.SortByDate}, json.RawMessage(`{}`)); err != nil {
+	if _, err := repo.CreateCollection(ctx, content.Collection{Handle: "articles", Name: "Articles", Sort: content.SortByDate}, json.RawMessage(`{}`), nil, audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "test"}, Action: "collection.create"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "a", Locale: "en", Data: json.RawMessage(`{}`)}); err != nil {
+	if _, err := repo.CreateEntry(ctx, content.Entry{Collection: "articles", SchemaVersion: 1, Slug: "a", Locale: "en", Data: json.RawMessage(`{}`)}, ev()); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.Migrate(ctx, db); err != nil {

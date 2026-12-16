@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"github.com/rubrel/rubrel/core/audit"
 )
 
 var (
@@ -38,6 +40,12 @@ type Collection struct {
 	URLPattern string
 	Icon       string
 	Sort       SortMode
+	// Classification marks a collection of terms that others point to (F-CONT-06): it decides what the
+	// default roles receive on it. Set at creation.
+	Classification bool
+	// Kind tells a collection of entries from global content and from a menu (F-CONT-07, ADR 0055).
+	// Set at creation.
+	Kind Kind
 	// SchemaVersion is the current version of the collection's schema, starting at 1.
 	SchemaVersion int
 	CreatedAt     time.Time
@@ -51,6 +59,8 @@ type SchemaRevision struct {
 	Version    int
 	Schema     json.RawMessage
 	CreatedAt  time.Time
+	// AuthorKind and AuthorID name who published the version, as in the audit log.
+	AuthorKind, AuthorID string
 }
 
 // Entry is one piece of content in a collection; its fields live in Data as a JSON object.
@@ -61,40 +71,84 @@ type Entry struct {
 	SchemaVersion int
 	Slug          string
 	Locale        string
-	// Status is "draft" until the publishing workflow (F-EDIT-03) changes it.
+	// Status is where the working copy stands in the publication workflow (F-EDIT-03).
 	Status    string
 	Data      json.RawMessage
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	// AuthorID is the user who created the entry, for the own scope of permissions.
+	AuthorID string
+	// Revision numbers the working copy (F-EDIT-04).
+	Revision    int
+	Publication Publication
+}
+
+// Expect is what a write requires of the entry as it is when it lands: the repository checks it in the
+// statement that writes, so nothing can change in between. Zero fields require nothing.
+type Expect struct {
+	// Status is the workflow status the entry must be in, such as Draft for a write by AI.
+	Status string
+	// Revision is the revision the caller read.
+	Revision int
 }
 
 // Repository stores collections, schema revisions and entries. It does not validate: the Service does.
 type Repository interface {
 	// CreateCollection stores a collection with its first schema revision (version 1).
-	CreateCollection(ctx context.Context, c Collection, schema json.RawMessage) (Collection, error)
+	// The default roles receive their grants and the event is recorded in the same transaction.
+	CreateCollection(ctx context.Context, c Collection, schema json.RawMessage, grants []RoleGrant, ev audit.Event) (Collection, error)
 	Collection(ctx context.Context, handle string) (Collection, error)
 	Collections(ctx context.Context) ([]Collection, error)
 	// UpdateCollection stores the name and settings of an existing collection.
-	UpdateCollection(ctx context.Context, c Collection) (Collection, error)
+	UpdateCollection(ctx context.Context, c Collection, ev audit.Event) (Collection, error)
 	// DeleteCollection deletes a collection with its schema history, or returns ErrConflict while it
 	// still has entries.
-	DeleteCollection(ctx context.Context, handle string) error
+	DeleteCollection(ctx context.Context, handle string, ev audit.Event) error
 
-	// AddSchemaRevision stores schema as version current+1, provided the current version is still
-	// basedOn; otherwise it returns ErrConflict, so concurrent edits never overwrite each other.
-	AddSchemaRevision(ctx context.Context, collection string, basedOn int, schema json.RawMessage) (SchemaRevision, error)
+	// LockSchemas keeps schema changes one at a time until the returned function is called.
+	LockSchemas(ctx context.Context) (func(), error)
+	// ApplySchema stores the next revision of each definition, all or none. It locks them, returns
+	// ErrConflict when one is no longer at its BasedOn version, hands every stored copy of their
+	// entries to Review and then asks decide: an error from it stores nothing and is returned.
+	ApplySchema(ctx context.Context, changes []SchemaChange, decide func() error) ([]SchemaRevision, error)
 	SchemaRevision(ctx context.Context, collection string, version int) (SchemaRevision, error)
 	// SchemaRevisions lists every version of a collection's schema, oldest first.
 	SchemaRevisions(ctx context.Context, collection string) ([]SchemaRevision, error)
 
-	// CreateEntry and UpdateEntry return ErrConflict when e.SchemaVersion is no longer the
-	// collection's current version, so no entry is written against an outdated schema.
-	CreateEntry(ctx context.Context, e Entry) (Entry, error)
-	UpdateEntry(ctx context.Context, e Entry) (Entry, error)
+	// Every write of an entry records its revision and appends its audit event in the same
+	// transaction. CreateEntry and UpdateEntry return ErrConflict when e.SchemaVersion is no longer the
+	// collection's current version, so no entry is written against an outdated schema. They only
+	// write the working copy: the status and the published copy stay. UpdateEntry also returns
+	// ErrConflict when the entry is not as expected.
+	CreateEntry(ctx context.Context, e Entry, ev audit.Event) (Entry, error)
+	UpdateEntry(ctx context.Context, e Entry, reason string, expect Expect, ev audit.Event) (Entry, error)
 	Entry(ctx context.Context, id string) (Entry, error)
+	// PublishedEntry returns the published copy of an entry, or ErrNotFound while it is offline.
+	PublishedEntry(ctx context.Context, id string) (Entry, error)
+	// ChangeEntry locks an entry, hands it to change and stores the status and publication that
+	// change returns, with its audit event. A new PublishedRevision copies that revision online;
+	// ErrConflict reports that another entry is online at its slug.
+	ChangeEntry(ctx context.Context, id string, change func(Entry) (Entry, audit.Event, error)) (Entry, error)
+	// DueEntries lists the entries with a publication or unpublishing planned at or before now.
+	DueEntries(ctx context.Context, now time.Time) ([]string, error)
+	// SaveAutosave stores the author's autosave of an entry, replacing the previous one; only the
+	// first one is audited.
+	SaveAutosave(ctx context.Context, id string, r Revision, ev audit.Event) (Revision, error)
+	// Revisions lists at most limit revisions numbered below before (0 for all), newest first.
+	Revisions(ctx context.Context, id string, before, limit int) ([]Revision, error)
+	Revision(ctx context.Context, id string, number int) (Revision, error)
 	// FindEntries lists at most q.Limit entries of an existing collection matching q, in q.Sort order
 	// with the entry ID breaking ties, starting after q.After.
 	FindEntries(ctx context.Context, q EntryQuery) ([]Entry, error)
+	// FieldSets lists the field sets by handle; CreateFieldSet and DeleteFieldSet record the event.
+	FieldSets(ctx context.Context) ([]StoredFieldSet, error)
+	CreateFieldSet(ctx context.Context, set StoredFieldSet, event audit.Event) error
+	DeleteFieldSet(ctx context.Context, handle string, event audit.Event) error
+	// EntryCollections describes the existing entries among ids, by ID.
+	EntryCollections(ctx context.Context, ids []string) (map[string]Referrer, error)
+	// Referrers lists at most limit entries, id aside, whose working or published copy contains one of
+	// the documents, with their total number.
+	Referrers(ctx context.Context, within []Containment, id string, limit int) ([]Referrer, int, error)
 	// DeleteEntry soft-deletes an entry: it disappears from reads but stays in the table.
-	DeleteEntry(ctx context.Context, id string) error
+	DeleteEntry(ctx context.Context, id string, ev audit.Event) error
 }

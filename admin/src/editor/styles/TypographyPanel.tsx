@@ -4,8 +4,10 @@ import type { Scale } from "./config";
 import { type ControlDef, usePanelState } from "./panel-controls";
 import type { PanelProps } from "./panels";
 import { RULES } from "./rules";
-import { Choice, PanelFrame, TokenSlider } from "./style-controls";
+import { Choice, PanelFrame } from "./style-controls";
+import { TokenControl } from "./TokenControl";
 import type { Feature } from "./supports";
+import { humanize } from "../values";
 
 // The Typography panel (ADR 0042, docs/specs/Block-styles.md section 8): font size and line height
 // on the theme's scales, font family among its families and letter case. Only the font size is
@@ -44,8 +46,8 @@ function FamilySelect(props: {
   const id = useId();
   const known = props.scale.some((token) => token.name === props.value);
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+    <div className="rubrel-control">
+      <label htmlFor={id} className="rubrel-control-header">
         {props.label}
       </label>
       <select
@@ -60,7 +62,7 @@ function FamilySelect(props: {
         )}
         {props.scale.map((token) => (
           <option key={token.name} value={token.name}>
-            {token.title ?? token.name}
+            {token.title ?? humanize(token.name)}
           </option>
         ))}
       </select>
@@ -74,7 +76,7 @@ export function TypographyPanel(props: PanelProps) {
   if (!panel.any) return null;
   const slider = (id: string, feature: Feature, scale: Scale) =>
     panel.shown(id) && (
-      <TokenSlider
+      <TokenControl
         label={panel.label(id)}
         scale={scale}
         value={panel.valueOf(feature)}

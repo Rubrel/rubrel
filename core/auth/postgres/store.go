@@ -39,11 +39,11 @@ type querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-const insertEvent = `INSERT INTO audit_log (actor_kind, actor_id, action, target, request_id, address)
-	VALUES ($1, $2, $3, $4, $5, $6)`
+const insertEvent = `INSERT INTO audit_log (actor_kind, actor_id, action, target, request_id, address, detail)
+	VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::jsonb, '{}'))`
 
 func record(ctx context.Context, q querier, e audit.Event) error {
-	_, err := q.Exec(ctx, insertEvent, e.Actor.Kind, e.Actor.ID, e.Action, e.Target, e.RequestID, address(e.Address))
+	_, err := q.Exec(ctx, insertEvent, e.Actor.Kind, e.Actor.ID, e.Action, e.Target, e.RequestID, address(e.Address), e.Detail)
 	return err
 }
 
@@ -55,17 +55,17 @@ func address(a netip.Addr) *netip.Addr {
 	return &a
 }
 
+// Record appends an event that no other write carries, such as a read by an AI client (ADR 0045). A
+// write that changes a row appends its event in the same transaction instead.
+func (s *Store) Record(ctx context.Context, e audit.Event) error {
+	return record(ctx, s.db, e)
+}
+
 // CreateUser adds a user and returns their ID. Sign-in credentials come with the sign-in work.
 func (s *Store) CreateUser(ctx context.Context, email, name string) (string, error) {
 	var id string
 	err := s.db.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id::text`, email, name).Scan(&id)
 	return id, err
-}
-
-// DisableUser disables a user: their tokens stop working at once.
-func (s *Store) DisableUser(ctx context.Context, id string) error {
-	_, err := s.db.Exec(ctx, `UPDATE users SET disabled_at = now() WHERE id = $1`, id)
-	return err
 }
 
 // RolesOf implements permission.Store.
@@ -177,17 +177,15 @@ func writeRoleContent(ctx context.Context, tx pgx.Tx, r permission.Role, e audit
 
 // SetUserRoles implements permission.Store.
 func (s *Store) SetUserRoles(ctx context.Context, userID string, roleIDs []int64, e audit.Event) error {
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM user_roles WHERE user_id = $1`, userID); err != nil {
+	return s.change(ctx, e, func(tx pgx.Tx) error {
+		return keepingAnAdministrator(ctx, tx, func() error {
+			if _, err := tx.Exec(ctx, `DELETE FROM user_roles WHERE user_id = $1`, userID); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_id) SELECT $1, unnest($2::bigint[])`, userID, roleIDs)
 			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_id) SELECT $1, unnest($2::bigint[])`,
-			userID, roleIDs); err != nil {
-			return err
-		}
-		return record(ctx, tx, e)
+		})
 	})
-	return translate(err, permission.ErrNotFound, permission.ErrConflict)
 }
 
 const selectIssued = `SELECT t.id::text, t.kind, t.owner_id::text, t.name, t.display_prefix, t.restrictions,

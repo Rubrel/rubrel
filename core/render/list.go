@@ -1,0 +1,200 @@
+package render
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/rubrel/rubrel/core/content"
+)
+
+// The home page and the index page of a collection (F-SEO-01, ADR 0051).
+
+const (
+	// homeItems is how many of the latest entries the home page lists.
+	homeItems = 10
+	// indexItems is how many entries one page of an index lists, and maxIndexPage the last page it
+	// serves: the sitemap lists every entry, so older ones stay reachable.
+	indexItems   = 20
+	maxIndexPage = 500
+)
+
+// ListView is what a home or index page lists.
+type ListView struct {
+	Title       string     `json:"title"`
+	Description string     `json:"description,omitempty"`
+	URL         string     `json:"url"`
+	Items       []ListItem `json:"items"`
+	// PreviousURL and NextURL are the neighbouring pages of an index, "" at its ends.
+	PreviousURL string `json:"previousUrl,omitempty"`
+	NextURL     string `json:"nextUrl,omitempty"`
+}
+
+// ListItem is one entry of a list.
+type ListItem struct {
+	Title       string    `json:"title"`
+	URL         string    `json:"url"`
+	Description string    `json:"description,omitempty"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+// SiteInfo is what the site says of itself, shown on its home page.
+type SiteInfo struct{ Title, Description string }
+
+// Serves reports whether the site has pages from a template. A headless theme declares none: its
+// front end renders the HTML, and Rubrel still answers the Markdown.
+func (m *Manifest) Serves(template string) bool {
+	return m.Engine == EngineHeadless || m.HasTemplate(template)
+}
+
+// IndexTemplate is the template of a collection's index page: index/<collection>, then index; false
+// when the site has no index pages for it.
+func (m *Manifest) IndexTemplate(collection string) (string, bool) {
+	for _, name := range []string{"index/" + collection, "index"} {
+		if m.HasTemplate(name) {
+			return name, true
+		}
+	}
+	return "index", m.Engine == EngineHeadless
+}
+
+// home fills the view of "/": the latest entries of every collection that has pages.
+func (b *Builder) home(ctx context.Context, built *Built, mode Mode) error {
+	if !b.Manifest.Serves("home") {
+		return ErrNotFound
+	}
+	built.View.Template = "home"
+	list := &ListView{URL: "/", Items: []ListItem{}}
+	if b.Info != nil {
+		info, err := b.Info(ctx)
+		if err != nil {
+			return err
+		}
+		list.Title, list.Description = info.Title, info.Description
+		built.Tags.Add(TagSite)
+	}
+	collections, err := b.Content.Collections(ctx)
+	if err != nil {
+		return err
+	}
+	built.Tags.Add(TagCollections)
+	for _, c := range collections {
+		pattern, ok := ParsePattern(c.URLPattern)
+		if !ok {
+			continue
+		}
+		built.Tags.Add("collection:" + c.Handle)
+		items, err := b.items(ctx, c.Handle, pattern, content.DefaultLocale, 0, homeItems, mode)
+		if err != nil {
+			return err
+		}
+		list.Items = append(list.Items, items...)
+	}
+	slices.SortStableFunc(list.Items, func(a, b ListItem) int { return b.UpdatedAt.Compare(a.UpdatedAt) })
+	list.Items = list.Items[:min(len(list.Items), homeItems)]
+	built.View.List = list
+	return nil
+}
+
+// Index is the pattern of a collection's index page: the entry pattern without its final {slug}, so
+// that "/blog/{slug}" lists at "/blog". A pattern that does not end with {slug}, or has nothing
+// before it, has no index.
+func (p Pattern) Index() (Pattern, bool) {
+	n := len(p.segments)
+	if n < 2 || p.segments[n-1] != "{slug}" {
+		return Pattern{}, false
+	}
+	return Pattern{segments: p.segments[:n-1]}, true
+}
+
+// pageOf splits "/blog/page/3" into "/blog" and 3; a path without a page number is page 1. Page 1
+// has one address only, so "/blog/page/1" is not a page.
+func pageOf(path string) (string, int) {
+	base, number, found := strings.Cut(path, "/page/")
+	if !found {
+		return path, 1
+	}
+	n, err := strconv.Atoi(number)
+	if err != nil || n < 2 || n > maxIndexPage || strconv.Itoa(n) != number {
+		return path, 1
+	}
+	return base, n
+}
+
+// index fills the view with the page of a collection's index that the path names; false when the
+// path names none.
+func (b *Builder) index(ctx context.Context, built *Built, c content.Collection, pattern Pattern, path string, mode Mode) (bool, error) {
+	at, ok := pattern.Index()
+	template, served := b.Manifest.IndexTemplate(c.Handle)
+	if !ok || !served {
+		return false, nil
+	}
+	base, number := pageOf(path)
+	params, ok := at.Match(base)
+	if !ok {
+		return false, nil
+	}
+	locale := params["locale"]
+	if locale == "" {
+		locale = content.DefaultLocale
+	}
+	built.Tags.Add("collection:" + c.Handle)
+	// One more than a page tells whether there is a next one.
+	items, err := b.items(ctx, c.Handle, pattern, locale, (number-1)*indexItems, indexItems+1, mode)
+	if err != nil {
+		return false, err
+	}
+	if number > 1 && len(items) == 0 {
+		return false, nil
+	}
+	list := &ListView{Title: c.Name, URL: path, Items: items}
+	pageURL := func(n int) string {
+		if n == 1 {
+			return base
+		}
+		return base + "/page/" + strconv.Itoa(n)
+	}
+	if number > 1 {
+		list.PreviousURL = pageURL(number - 1)
+	}
+	if len(items) > indexItems {
+		list.Items = items[:indexItems]
+		if number < maxIndexPage {
+			list.NextURL = pageURL(number + 1)
+		}
+	}
+	built.View.Template, built.View.Locale, built.View.List = template, locale, list
+	return true, nil
+}
+
+// items reads the entries of a list, most recently published first.
+func (b *Builder) items(ctx context.Context, collection string, pattern Pattern, locale string, offset, limit int, mode Mode) ([]ListItem, error) {
+	filter, _ := json.Marshal(map[string]any{"locale": map[string]string{"eq": locale}}) // always encodes
+	page, err := b.Content.Entries(ctx, collection, content.QueryParams{
+		Filter: string(filter), Sort: "-updated_at", PageSize: limit, Offset: offset, Published: mode == Public,
+	})
+	if err != nil {
+		return nil, err
+	}
+	items := make([]ListItem, 0, len(page.Entries))
+	for _, e := range page.Entries {
+		seo := content.SEOOf(e.Data)
+		items = append(items, ListItem{Title: titleOf(e), URL: pattern.Path(e), Description: seo.Description, UpdatedAt: e.UpdatedAt})
+	}
+	return items, nil
+}
+
+// titleOf is the entry's "title" field, or its slug.
+func titleOf(e content.Entry) string {
+	var fields struct {
+		Title string `json:"title"`
+	}
+	_ = json.Unmarshal(e.Data, &fields) // a title that is not a string leaves the slug
+	if fields.Title != "" {
+		return fields.Title
+	}
+	return e.Slug
+}

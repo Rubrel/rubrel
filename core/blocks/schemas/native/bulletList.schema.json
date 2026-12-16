@@ -1,0 +1,13 @@
+{
+  "$id": "urn:rubrel:block:bulletList",
+  "title": "Bulleted list",
+  "x-rubrel": {
+    "name": "bulletList",
+    "supports": {
+      "spacing": { "padding": true, "margin": true },
+      "typography": { "fontSize": true, "lineHeight": true },
+      "color": { "text": true, "background": true, "link": true },
+      "border": true
+    }
+  }
+}

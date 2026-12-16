@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:seo-settings",
+  "title": "Search engines and agents",
+  "description": "What the site says of itself in llms.txt and robots.txt (F-SEO-02, ADR 0051).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Site name",
+      "description": "Heads the home page and llms.txt.",
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "description": {
+      "type": "string",
+      "title": "Site description",
+      "description": "One sentence about the site, for search results and llms.txt.",
+      "maxLength": 500,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "details": {
+      "type": "string",
+      "title": "More for agents",
+      "description": "Markdown added to llms.txt before the list of pages. Headings of level 1 and 2 are refused: they shape the file.",
+      "maxLength": 5000,
+      "not": { "pattern": "(^|\\n)[ \\t]{0,3}#{1,2}([ \\t]|$|\\n)" }
+    },
+    "llms_txt": {
+      "type": "boolean",
+      "title": "Publish llms.txt",
+      "description": "A list of the site's pages for AI agents, at /llms.txt."
+    },
+    "content_signals": {
+      "type": "object",
+      "title": "AI usage preferences",
+      "description": "Declared in robots.txt as Content Signals. They state a preference; they do not block anything.",
+      "additionalProperties": false,
+      "properties": {
+        "search": {
+          "enum": ["", "yes", "no"],
+          "title": "Search",
+          "description": "Building a search index and showing links and short excerpts."
+        },
+        "ai_input": {
+          "enum": ["", "yes", "no"],
+          "title": "AI answers",
+          "description": "Giving the content to an AI model to answer a question."
+        },
+        "ai_train": {
+          "enum": ["", "yes", "no"],
+          "title": "AI training",
+          "description": "Training or fine-tuning AI models."
+        }
+      }
+    }
+  }
+}

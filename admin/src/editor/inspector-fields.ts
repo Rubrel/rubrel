@@ -4,7 +4,7 @@ import { locateBlock } from "./move-block";
 import type { BlockRegistry } from "./registry";
 import type { BlockSchema, PropertySchema } from "./schema";
 
-export type Control = "text" | "textarea" | "url" | "number" | "checkbox" | "select" | "rich";
+export type Control = "text" | "textarea" | "url" | "number" | "checkbox" | "select" | "rich" | "asset";
 
 export type Field = {
   key: string;
@@ -21,7 +21,7 @@ function controlFor(property: PropertySchema): Control {
   if (property.type === "boolean") return "checkbox";
   if (property.type === "number" || property.type === "integer") return "number";
   if (property.format === "uri") return "url";
-  return property["x-rubrel-widget"] === "textarea" ? "textarea" : "text";
+  return property["x-rubrel-widget"] ?? "text";
 }
 
 // The inspector form is derived from the block's schema: no block has a hand-written form.
@@ -36,6 +36,14 @@ export function fieldsFor(schema: BlockSchema): Field[] {
     property,
   }));
 }
+
+// Whether a block has settings of its own to show: a field of its schema (props typed in the canvas
+// apart, while it is rendered there), a number of children to choose, or a table's rows and columns.
+export const hasSettings = (schema: BlockSchema | null, rendered: boolean): boolean =>
+  !!schema &&
+  (schema["x-rubrel"].content === "table" ||
+    childBounds(schema) !== null ||
+    fieldsFor(schema).some((field) => !(rendered && field.property["x-rubrel-inline"])));
 
 // Converts a form value back to the prop's JSON type; an empty number field means "no value".
 export function valueFrom(property: PropertySchema, raw: string | boolean): unknown {

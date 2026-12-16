@@ -2,72 +2,72 @@ status: 200
 title: 
 ---
 <main>
-  <article>
-    <blockquote>
-      <blockquote>
-        <blockquote>
-          <blockquote>
-            <blockquote>
-              <blockquote>
-                <blockquote>
-                  <blockquote>
-                    <blockquote>
-                      <blockquote>
-                        <blockquote>
-                          <blockquote>
-                            <blockquote>
-                              <blockquote>
-                                <blockquote>
-                                  <blockquote>
-                                    <blockquote>
-                                      <blockquote>
-                                        <blockquote>
-                                          <blockquote>
-                                            <blockquote>
-                                              <blockquote>
-                                                <blockquote>
-                                                  <blockquote>
-                                                    <blockquote>
-                                                      <blockquote>
-                                                        <blockquote>
-                                                          <blockquote>
-                                                            <blockquote>
-                                                              <blockquote>
-                                                                <blockquote>
-                                                                  <blockquote>
-                                                                    <blockquote>
-                                                                      <blockquote>
-                                                                        <blockquote>
-                                                                          <blockquote>
-                                                                            <blockquote>
-                                                                              <blockquote>
-                                                                                <blockquote>
-                                                                                  <blockquote>
-                                                                                    <blockquote>
-                                                                                      <blockquote>
-                                                                                        <blockquote>
-                                                                                          <blockquote>
-                                                                                            <blockquote>
-                                                                                              <blockquote>
-                                                                                                <blockquote>
-                                                                                                  <blockquote>
-                                                                                                    <blockquote>
-                                                                                                      <blockquote>
-                                                                                                        <blockquote>
-                                                                                                          <blockquote>
-                                                                                                            <blockquote>
-                                                                                                              <blockquote>
-                                                                                                                <blockquote>
-                                                                                                                  <blockquote>
-                                                                                                                    <blockquote>
-                                                                                                                      <blockquote>
-                                                                                                                        <blockquote>
-                                                                                                                          <blockquote>
-                                                                                                                            <blockquote>
-                                                                                                                              <blockquote>
-                                                                                                                                <blockquote>
-                                                                                                                                  <blockquote>
-                                                                                                                                    <blockquote>
+  <article class="rubrel-content">
+    <blockquote class="rubrel-block-blockquote">
+      <blockquote class="rubrel-block-blockquote">
+        <blockquote class="rubrel-block-blockquote">
+          <blockquote class="rubrel-block-blockquote">
+            <blockquote class="rubrel-block-blockquote">
+              <blockquote class="rubrel-block-blockquote">
+                <blockquote class="rubrel-block-blockquote">
+                  <blockquote class="rubrel-block-blockquote">
+                    <blockquote class="rubrel-block-blockquote">
+                      <blockquote class="rubrel-block-blockquote">
+                        <blockquote class="rubrel-block-blockquote">
+                          <blockquote class="rubrel-block-blockquote">
+                            <blockquote class="rubrel-block-blockquote">
+                              <blockquote class="rubrel-block-blockquote">
+                                <blockquote class="rubrel-block-blockquote">
+                                  <blockquote class="rubrel-block-blockquote">
+                                    <blockquote class="rubrel-block-blockquote">
+                                      <blockquote class="rubrel-block-blockquote">
+                                        <blockquote class="rubrel-block-blockquote">
+                                          <blockquote class="rubrel-block-blockquote">
+                                            <blockquote class="rubrel-block-blockquote">
+                                              <blockquote class="rubrel-block-blockquote">
+                                                <blockquote class="rubrel-block-blockquote">
+                                                  <blockquote class="rubrel-block-blockquote">
+                                                    <blockquote class="rubrel-block-blockquote">
+                                                      <blockquote class="rubrel-block-blockquote">
+                                                        <blockquote class="rubrel-block-blockquote">
+                                                          <blockquote class="rubrel-block-blockquote">
+                                                            <blockquote class="rubrel-block-blockquote">
+                                                              <blockquote class="rubrel-block-blockquote">
+                                                                <blockquote class="rubrel-block-blockquote">
+                                                                  <blockquote class="rubrel-block-blockquote">
+                                                                    <blockquote class="rubrel-block-blockquote">
+                                                                      <blockquote class="rubrel-block-blockquote">
+                                                                        <blockquote class="rubrel-block-blockquote">
+                                                                          <blockquote class="rubrel-block-blockquote">
+                                                                            <blockquote class="rubrel-block-blockquote">
+                                                                              <blockquote class="rubrel-block-blockquote">
+                                                                                <blockquote class="rubrel-block-blockquote">
+                                                                                  <blockquote class="rubrel-block-blockquote">
+                                                                                    <blockquote class="rubrel-block-blockquote">
+                                                                                      <blockquote class="rubrel-block-blockquote">
+                                                                                        <blockquote class="rubrel-block-blockquote">
+                                                                                          <blockquote class="rubrel-block-blockquote">
+                                                                                            <blockquote class="rubrel-block-blockquote">
+                                                                                              <blockquote class="rubrel-block-blockquote">
+                                                                                                <blockquote class="rubrel-block-blockquote">
+                                                                                                  <blockquote class="rubrel-block-blockquote">
+                                                                                                    <blockquote class="rubrel-block-blockquote">
+                                                                                                      <blockquote class="rubrel-block-blockquote">
+                                                                                                        <blockquote class="rubrel-block-blockquote">
+                                                                                                          <blockquote class="rubrel-block-blockquote">
+                                                                                                            <blockquote class="rubrel-block-blockquote">
+                                                                                                              <blockquote class="rubrel-block-blockquote">
+                                                                                                                <blockquote class="rubrel-block-blockquote">
+                                                                                                                  <blockquote class="rubrel-block-blockquote">
+                                                                                                                    <blockquote class="rubrel-block-blockquote">
+                                                                                                                      <blockquote class="rubrel-block-blockquote">
+                                                                                                                        <blockquote class="rubrel-block-blockquote">
+                                                                                                                          <blockquote class="rubrel-block-blockquote">
+                                                                                                                            <blockquote class="rubrel-block-blockquote">
+                                                                                                                              <blockquote class="rubrel-block-blockquote">
+                                                                                                                                <blockquote class="rubrel-block-blockquote">
+                                                                                                                                  <blockquote class="rubrel-block-blockquote">
+                                                                                                                                    <blockquote class="rubrel-block-blockquote">
                                                                                                                                     </blockquote>
                                                                                                                                   </blockquote>
                                                                                                                                 </blockquote>

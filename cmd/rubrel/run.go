@@ -2,14 +2,20 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net"
+	"strings"
 
+	"github.com/rubrel/rubrel/core/adminui"
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/auth/accounts"
+	"github.com/rubrel/rubrel/core/auth/accountshttp"
+	"github.com/rubrel/rubrel/core/auth/passkeys"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
@@ -18,6 +24,7 @@ import (
 	"github.com/rubrel/rubrel/core/preview"
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/pagecache"
+	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -35,21 +42,59 @@ const (
 func run(ctx context.Context, args []string, getenv func(string) string, stdout io.Writer) error {
 	command := "serve"
 	if len(args) > 0 {
-		command = args[0]
+		command, args = args[0], args[1:]
+	}
+	if help, err := flags(command, args); help || err != nil {
+		if help {
+			_, err = fmt.Fprint(stdout, usage)
+		}
+		return err
 	}
 	switch command {
 	case "serve":
+		if len(args) > 0 {
+			return errors.New("usage: rubrel serve")
+		}
 		return serve(ctx, getenv)
 	case "admin":
-		return createAdmin(ctx, args[1:], getenv, stdout)
+		return createAdmin(ctx, args, getenv, stdout)
+	case "recover":
+		return recoverAdmin(ctx, args, getenv, stdout)
 	case "openapi":
+		if len(args) > 0 {
+			return errors.New("usage: rubrel openapi")
+		}
 		doc, err := humaapi.OpenAPI()
 		if err == nil {
 			_, err = stdout.Write(doc)
 		}
 		return err
 	}
-	return fmt.Errorf("unknown command %q: want serve, admin or openapi", command)
+	return fmt.Errorf("unknown command %q: want serve, admin, recover or openapi", command)
+}
+
+const usage = `usage: rubrel [command]
+
+  serve                  serve the site and the API (the default)
+  admin <email> [name]   create the first administrator and print their API token
+  recover <email>        print a new token for a technical administrator
+  openapi                print the OpenAPI document of the API
+
+The configuration comes from the environment, such as RUBREL_DATABASE_URL.
+`
+
+// flags reads the command line for what starts with a dash. No command takes a flag but the one asking
+// for help, and none is ever taken for an argument: an email or a name cannot start with a dash.
+func flags(command string, args []string) (help bool, err error) {
+	for _, arg := range append([]string{command}, args...) {
+		switch {
+		case arg == "-h" || arg == "--help" || arg == "-help":
+			return true, nil
+		case strings.HasPrefix(arg, "-"):
+			err = fmt.Errorf("unknown flag %q: see rubrel --help", arg)
+		}
+	}
+	return command == "help", err
 }
 
 func serve(ctx context.Context, getenv func(string) string) error {
@@ -75,6 +120,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	defer closeSite()
+	defer cfg.Content.StartScheduler(ctx, content.SchedulerInterval)() // scheduled publishing (ADR 0044)
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return err
@@ -93,14 +139,81 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err != nil {
 		return server.Config{}, nil, err
 	}
-	cfg.Site, cfg.Checks = pages.handler, pages.checks
-	attachStyles(&cfg, pages)
-	attachPreview(&cfg, pages, getenv(previewKeyEnv))
-	return cfg, func() {
+	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, pages.checks, pages.theme
+	cfg.Admin = adminui.Handler(adminui.Files())
+	attachSEO(&cfg, db, pages, cache)
+	closeSite := func() {
 		if pages.close != nil {
 			pages.close()
 		}
+	}
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv)); err != nil {
+		closeSite()
+		return server.Config{}, nil, err
+	}
+	attachStyles(&cfg, pages)
+	attachPreview(&cfg, pages, getenv(previewKeyEnv))
+	library, err := readMediaConfig(getenv)
+	closeMedia := func() {}
+	if err == nil {
+		closeMedia, err = attachMedia(ctx, &cfg, library, db, cache)
+	}
+	if err == nil && library != nil {
+		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
+		// Pages and previews share the builder: both show the files, and allow their origins.
+		if pages.previewer != nil {
+			pages.previewer.Builder.Media, pages.previewer.Builder.MediaOrigins = cfg.Media.PageSource(), library.origins
+		}
+	}
+	if err == nil {
+		err = attachMCP(&cfg, getenv, db, pages, open)
+	}
+	if err != nil {
+		closeSite()
+		return server.Config{}, nil, err
+	}
+	return cfg, func() {
+		closeMedia()
+		closeSite()
 	}, nil
+}
+
+// attachSEO adds what search engines and agents read (ADR 0051): the settings and redirect routes
+// of the API, and on a site with a theme its redirects, robots.txt, sitemap and llms.txt.
+func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache *pagecache.Cache) {
+	service := &seo.Service{Store: postgres.NewSEO(db), OnChange: func() { cache.Purge(seo.Tag) }}
+	cfg.SEO = service
+	cfg.HTTPS = strings.HasPrefix(pages.siteURL, "https://")
+	if pages.pages == nil {
+		return
+	}
+	pages.pages.Redirects = service
+	pages.pages.Builder.Info = func(ctx context.Context) (render.SiteInfo, error) {
+		settings, err := service.Settings(ctx)
+		return render.SiteInfo{Title: settings.Title, Description: settings.Description}, err
+	}
+	public := &seo.Public{Service: service, Manifest: pages.manifest, SiteURL: pages.siteURL, Cache: cache}
+	cfg.Site = public.Routes(cfg.Site)
+}
+
+// attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
+// Passkeys (ADR 0052) work at the one origin configured; without it they are off.
+func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string) error {
+	store := authpg.NewStore(db)
+	roles := permission.NewService(store)
+	tokens := auth.NewService(store, roles)
+	cfg.Sessions = auth.NewSessions(tokens, store)
+	var keys *passkeys.Service
+	if passkeyOrigin != "" {
+		var err error
+		if keys, err = passkeys.New(passkeyOrigin, store, cfg.Sessions); err != nil {
+			return fmt.Errorf("%s: %w", webauthnOriginEnv, err)
+		}
+	}
+	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
+		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
+	}), cfg.Sessions, passkeys.Routes(keys))
+	return nil
 }
 
 // attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against
@@ -115,6 +228,10 @@ func attachStyles(cfg *server.Config, pages site) {
 // previewKeyEnv signs preview links. Unset, a random key is used and links stop working at restart,
 // which a link that lives minutes survives.
 const previewKeyEnv = "RUBREL_PREVIEW_KEY"
+
+// webauthnOriginEnv is the public origin of the admin, such as https://cms.example.org, which passkeys
+// are bound to.
+const webauthnOriginEnv = "RUBREL_PASSKEY_ORIGIN"
 
 // attachPreview turns on the device preview (ADR 0041): the token-only /preview/ pages of an engine
 // theme, and the links that open them, or the headless theme's preview URL.
@@ -151,6 +268,7 @@ func serverConfig(db *database.Pool, cursorKey string, open bool, options ...con
 		return cfg
 	}
 	store := authpg.NewStore(db)
+	content.WithRefusalLog(store)(cfg.Content)
 	cfg.Authenticate = server.Authentication(auth.NewService(store, permission.NewService(store)))
 	cfg.Authorizer = server.Authorizer()
 	return cfg

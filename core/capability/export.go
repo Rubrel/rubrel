@@ -12,6 +12,8 @@ type MCPTool struct {
 	OutputSchema json.RawMessage    `json:"outputSchema"`
 	Annotations  MCPToolAnnotations `json:"annotations"`
 	Permission   Permission         `json:"-"`
+	// Permissions lists every permission that grants the tool, Permission first.
+	Permissions []Permission `json:"-"`
 }
 
 // MCPToolAnnotations are the MCP behavior hints. DestructiveHint is always false, and written out because
@@ -47,6 +49,7 @@ func (r *Registry) MCPTools() []MCPTool {
 			OutputSchema: c.OutputSchema(),
 			Annotations:  MCPToolAnnotations{ReadOnlyHint: c.permission.ReadOnly()},
 			Permission:   c.permission,
+			Permissions:  c.Permissions(),
 		})
 	}
 	return tools

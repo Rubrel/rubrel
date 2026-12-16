@@ -2,7 +2,7 @@ status: 200
 title: theme block props
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "theme block props"
     </h1>

@@ -2,7 +2,7 @@ status: 200
 title: Empty
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "Empty"
     </h1>

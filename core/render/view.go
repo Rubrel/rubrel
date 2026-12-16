@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/rubrel/rubrel/core/content"
 )
@@ -46,6 +47,8 @@ func (t *Tags) List() []string {
 type Built struct {
 	View View
 	Tags Tags
+	// Sort is how the entry's collection is ordered: an entry of a dated one is an article.
+	Sort content.SortMode
 }
 
 // Builder resolves the view of a request.
@@ -55,6 +58,19 @@ type Builder struct {
 	// Styles is the theme's block style configuration (ADR 0042); nil for a theme without one, whose
 	// blocks then carry no resolved classes.
 	Styles *Styles
+	// Assets are the theme's declared stylesheets and fonts (ADR 0047), linked by Go in every page's
+	// head, whatever the engine; nil for a theme that declares none.
+	Assets *Assets
+	// Media resolves what image and file blocks show (ADR 0049). Nil, they show nothing.
+	Media MediaSource
+	// MediaOrigins are the origins pages load those files from, besides their own: the content
+	// security policy allows them.
+	MediaOrigins []string
+	// SiteURL is the public address of the site, without a final slash; "" leaves canonical and
+	// other absolute addresses out.
+	SiteURL string
+	// Info, when set, names the site on its home page.
+	Info func(ctx context.Context) (SiteInfo, error)
 }
 
 // Request is what the view builder needs to know about a request.
@@ -64,25 +80,34 @@ type Request struct {
 	Nonce string
 }
 
-// Build resolves the view of a path: "/" is the home template, any other path the entry whose
-// collection's URL pattern matches it. In public mode only published entries are visible.
+// Build resolves the view of a path: "/" is the home page, any other path the entry whose
+// collection's URL pattern matches it, else a page of a collection's index. In public mode only published entries are visible.
 func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 	built := Built{View: View{
 		Theme: b.Manifest.Ref(), Locale: content.DefaultLocale, Mode: r.Mode, Nonce: r.Nonce,
 		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
 	}}
 	if r.Path == "/" {
-		if !b.Manifest.HasTemplate("home") {
-			return built, ErrNotFound
-		}
-		built.View.Template = "home"
-		return built, nil
+		return built, b.home(ctx, &built, r.Mode)
 	}
 	collections, err := b.Content.Collections(ctx)
 	if err != nil {
 		return built, err
 	}
 	built.Tags.Add(TagCollections)
+	found, err := b.entryByPath(ctx, &built, collections, r)
+	// Entries come first: a page whose address is a collection's index replaces it.
+	if err == nil && !found {
+		found, err = b.indexByPath(ctx, &built, collections, r)
+	}
+	if err == nil && !found {
+		err = ErrNotFound
+	}
+	return built, err
+}
+
+// entryByPath fills the view with the entry the path names, in the first collection that has it.
+func (b *Builder) entryByPath(ctx context.Context, built *Built, collections []content.Collection, r Request) (bool, error) {
 	for _, c := range collections {
 		pattern, ok := ParsePattern(c.URLPattern)
 		if !ok {
@@ -96,15 +121,28 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 		// would take the path.
 		built.Tags.Add("collection:" + c.Handle)
 		built.Tags.Add(lookupTag(c.Handle, params))
-		found, err := b.entryPage(ctx, &built, c.Handle, pattern, params, r.Mode)
-		if err != nil {
-			return built, err
-		}
-		if found {
-			return built, nil
+		found, err := b.entryPage(ctx, built, c.Handle, pattern, params, r.Mode)
+		if err != nil || found {
+			built.Sort = c.Sort
+			return found, err
 		}
 	}
-	return built, ErrNotFound
+	return false, nil
+}
+
+// indexByPath fills the view with the index page the path names.
+func (b *Builder) indexByPath(ctx context.Context, built *Built, collections []content.Collection, r Request) (bool, error) {
+	for _, c := range collections {
+		pattern, ok := ParsePattern(c.URLPattern)
+		if !ok {
+			continue
+		}
+		found, err := b.index(ctx, built, c, pattern, r.Path, r.Mode)
+		if err != nil || found {
+			return found, err
+		}
+	}
+	return false, nil
 }
 
 // entryPage fills the view with the entry a path names in one collection. It is false when the
@@ -124,7 +162,7 @@ func (b *Builder) entryPage(ctx context.Context, built *Built, handle string, pa
 	built.Tags.Add("entry:" + entry.ID)
 	built.View.Template = template
 	built.View.Locale = entry.Locale
-	return true, b.showEntry(&built.View, entry, pattern.Path(entry))
+	return true, b.showEntry(ctx, built, entry, pattern.Path(entry))
 }
 
 // ForEntry resolves the view of a known entry, whatever its status: the preview of a draft. The entry
@@ -151,13 +189,17 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
 		}
 		built.View.Template = template
-		if err := b.showEntry(&built.View, e, pattern.Path(e)); err != nil {
+		if err := b.showEntry(ctx, &built, e, pattern.Path(e)); err != nil {
 			return built, err
 		}
 		return built, nil
 	}
 	return built, fmt.Errorf("%w: no collection %s", ErrNotFound, e.Collection)
 }
+
+// TagSite is on every page that shows what the site says of itself: a change of the settings purges
+// them. It is seo.Tag.
+const TagSite = "seo"
 
 // TagCollections is on every page resolved through the list of collections: a collection created
 // or re-routed can change which one owns a path.
@@ -182,13 +224,16 @@ func ChangeTags(c content.Change) []string {
 	if c.Slug != "" {
 		tags = append(tags, lookupTag(c.Collection, map[string]string{"slug": c.Slug, "locale": c.Locale}))
 	}
+	if c.EntryID == "" || c.Listing {
+		tags = append(tags, "collection:"+c.Collection)
+	}
 	if c.EntryID == "" {
-		tags = append(tags, "collection:"+c.Collection, TagCollections)
+		tags = append(tags, TagCollections)
 	}
 	return tags
 }
 
-// entry finds the entry a matched path names. Draft entries are only visible in preview.
+// entry finds the entry a matched path names: its published copy, or in preview the working copy.
 func (b *Builder) entry(ctx context.Context, collection string, params map[string]string, mode Mode) (content.Entry, error) {
 	filter := map[string]map[string]string{"slug": {"eq": params["slug"]}}
 	locale := params["locale"]
@@ -196,11 +241,9 @@ func (b *Builder) entry(ctx context.Context, collection string, params map[strin
 		locale = content.DefaultLocale
 	}
 	filter["locale"] = map[string]string{"eq": locale}
-	if mode == Public {
-		filter["status"] = map[string]string{"eq": "published"}
-	}
 	raw, _ := json.Marshal(filter) // a map of strings always encodes
-	page, err := b.Content.Entries(ctx, collection, content.QueryParams{Filter: string(raw), PageSize: 1})
+	// The public never sees a working copy (ADR 0044).
+	page, err := b.Content.Entries(ctx, collection, content.QueryParams{Filter: string(raw), PageSize: 1, Published: mode == Public})
 	switch {
 	case errors.Is(err, content.ErrInvalidQuery):
 		return content.Entry{}, ErrNotFound // a slug or locale outside the grammar names nothing
@@ -214,17 +257,39 @@ func (b *Builder) entry(ctx context.Context, collection string, params map[strin
 
 // showEntry puts an entry in the view, with the styles of its blocks resolved (ADR 0042): the page's
 // public and preview forms go through here, so they print the same classes.
-func (b *Builder) showEntry(v *View, e content.Entry, url string) error {
+func (b *Builder) showEntry(ctx context.Context, built *Built, e content.Entry, url string) error {
+	v := &built.View
 	v.Entry = entryView(e, url)
-	fields, custom, err := b.Styles.Resolve(v.Entry.Fields)
+	fields, err := b.resolveFields(ctx, built, v.Entry.Fields)
 	if err != nil {
-		return fmt.Errorf("resolve the styles of entry %s: %w", e.ID, err)
+		return fmt.Errorf("entry %s: %w", e.ID, err)
 	}
 	v.Entry.Fields = fields
-	if v.Styles != nil {
-		v.Styles.Custom = custom
-	}
 	return nil
+}
+
+// resolveFields resolves the styles and files of the blocks in some fields for the view.
+func (b *Builder) resolveFields(ctx context.Context, built *Built, raw json.RawMessage) (json.RawMessage, error) {
+	fields, custom, err := b.Styles.Resolve(raw)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the styles: %w", err)
+	}
+	fields, assets, err := ResolveMedia(ctx, b.Media, fields)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the files: %w", err)
+	}
+	for _, id := range assets {
+		built.Tags.Add("asset:" + id)
+	}
+	if built.View.Styles != nil {
+		built.View.Styles.Custom = append(built.View.Styles.Custom, custom...)
+	}
+	return fields, nil
+}
+
+// imageSources is the img-src of a page's content security policy.
+func (b *Builder) imageSources() string {
+	return strings.Join(append([]string{"'self'", "data:"}, b.MediaOrigins...), " ")
 }
 
 // stylesView is what every page of the theme shares: its stylesheet.

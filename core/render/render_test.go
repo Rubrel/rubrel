@@ -49,13 +49,17 @@ func (f *fakeContent) Entries(_ context.Context, collection string, p content.Qu
 	var page content.Page
 	for _, e := range f.entries {
 		system := map[string]string{"slug": e.Slug, "locale": e.Locale, "status": e.Status}
-		match := e.Collection == collection
+		match := e.Collection == collection && (!p.Published || e.Status == content.Published)
 		for field, ops := range filter {
 			match = match && system[field] == ops["eq"]
 		}
 		if match {
 			page.Entries = append(page.Entries, e)
 		}
+	}
+	page.Entries = page.Entries[min(p.Offset, len(page.Entries)):]
+	if p.PageSize > 0 {
+		page.Entries = page.Entries[:min(p.PageSize, len(page.Entries))]
 	}
 	return page, nil
 }

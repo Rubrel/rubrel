@@ -8,12 +8,13 @@ import {
   PanelRight,
   Plus,
   Redo2,
+  TextSearch,
   Undo2,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense, useId, useRef, useState, type ReactNode, type Ref } from "react";
-import { t } from "../i18n";
+import { PALETTE_SHORTCUT, t } from "../i18n";
 import { ariaShortcut, formatShortcut } from "./block-actions";
 import type { PanelDefinition } from "./panels";
 import type { BlockRegistry } from "./registry";
@@ -104,6 +105,9 @@ function BarButton({ ref, ...props }: BarButtonProps) {
 // at the top of the panel. It lives here, with the Lucide icons, to keep them out of the editor chunk.
 export function PanelHeader(props: {
   title: string;
+  // What shows instead of the title, which stays the heading's name (the block card below says
+  // which block the settings are of).
+  short?: string;
   titleId?: string;
   closeLabel: string;
   onClose: () => void;
@@ -111,7 +115,14 @@ export function PanelHeader(props: {
   return (
     <div className="rubrel-panel-header">
       <h2 id={props.titleId} className="rubrel-panel-title">
-        {props.title}
+        {props.short ? (
+          <>
+            <span className="sr-only">{props.title}</span>
+            <span aria-hidden="true">{props.short}</span>
+          </>
+        ) : (
+          props.title
+        )}
       </h2>
       <BarButton label={props.closeLabel} icon={X} align="end" onClick={props.onClose} />
     </div>
@@ -161,7 +172,7 @@ export type TopBarProps = {
   settingsShortcut: string;
   onToggleSettings: () => void;
   onHelp: () => void;
-} & Pick<BlockEditorProps, "title" | "back">;
+} & Pick<BlockEditorProps, "title" | "back" | "actions">;
 
 export default function TopBar(props: TopBarProps) {
   const { editor, panels, open } = props;
@@ -222,6 +233,16 @@ export default function TopBar(props: TopBarProps) {
         <span />
       )}
       <div className="rubrel-top-bar-group rubrel-top-bar-end">
+        {props.actions}
+        {/* The admin's command palette, which its shell holds (F-RECH-01): admin screens only. */}
+        {props.back && (
+          <BarButton
+            label={t("editor.topBar.search")}
+            icon={TextSearch}
+            shortcut={PALETTE_SHORTCUT}
+            onClick={() => window.dispatchEvent(new Event("rubrel:palette"))}
+          />
+        )}
         {panel("preview")}
         <BarButton
           label={t("editor.topBar.settings")}

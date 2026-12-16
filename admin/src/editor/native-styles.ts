@@ -6,13 +6,13 @@ import { styleAttributes } from "./style-attrs";
 import { toStored } from "./styles/style";
 import { supportsOf } from "./styles/supports";
 
-// Block styles on paragraphs and headings (ADR 0042): the style attributes of their nodes, and what
-// happens to them when a text block is split or becomes another one. Neither may produce a document
+// Block styles on paragraphs, headings, lists and quotes (ADR 0042): the style attributes of their
+// nodes, and what happens to them when a block is split or becomes another one. Neither may produce a document
 // the server refuses (core/styles/guard.go).
 
 const NONE = { style: null, variant: null, className: null, anchor: null };
 
-// What a text block keeps when it becomes another kind of block: its alignment, and the styles,
+// What a block keeps when it becomes another kind of block: its alignment, and the styles,
 // classes and anchor the target takes. The block keeps its id, so its values are not new ones and
 // custom values stay whoever transforms it. A block style belongs to its block type.
 export function carriedAttrs(node: PMNode, type: string): Record<string, unknown> {
@@ -27,6 +27,14 @@ export function carriedAttrs(node: PMNode, type: string): Record<string, unknown
     className,
     anchor: supports.has("anchor") ? anchor : null,
   };
+}
+
+// The attributes of a further paragraph made from one styled block (transform): it is a new block, so
+// only what its author may add.
+export function splitAttrs(carried: Record<string, unknown>): Record<string, unknown> {
+  if (styleClipboard.canManage || !NATIVE_STYLED.paragraph) return { ...carried, anchor: null };
+  const { kept } = keepStyle(carried.style, supportsOf(NATIVE_STYLED.paragraph), false);
+  return { ...carried, anchor: null, style: toStored(kept), className: null };
 }
 
 // What the new half of a split block of type `from` must not carry over: its patch.

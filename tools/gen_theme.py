@@ -52,14 +52,14 @@ css = f"""/*
  * rerun the generator after any change to the tokens.
  *
  * Usage: @import "tailwindcss"; @import "./rubrel.css";
- * Dark theme: class="dark" or data-theme="dark" on <html>.
+ * Dark theme: class="dark" or data-theme="dark" on <html>; data-theme="light" keeps a part light.
  * Compact density: data-density="compact" on <html>.
  * Client customization: override ONLY --primary (contrast >= 4.5:1 checked on the server side).
  */
 
 {chr(10).join(fontfaces)}
 
-:root {{
+:root, [data-theme="light"] {{
 {block('light')}
 {spacing}
 {radius}

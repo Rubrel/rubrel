@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { use, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { use, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   actionShortcuts,
   blockActionsExtension,
@@ -24,17 +24,21 @@ import { createThemeViews } from "./theme-views";
 import { useThemeCanvas } from "./use-theme-canvas";
 import { CONTROLS } from "./controls-module";
 import "./editor.css";
+import "./panels.css";
+import { ICONS } from "./icon-module";
 import { currentBlockExtension } from "./current-block";
 import { editingExtensions } from "./extensions";
 import { FormatToolbar } from "./FormatToolbar";
 import { Formatting } from "./formatting";
 import { SETTINGS_SHORTCUT } from "./editor-chords";
 import { keyboardParityExtension } from "./keyboard-parity";
+import { mediaExtension } from "./media";
 import { preloadWhenIdle } from "./lazy-module";
 import { MARKDOWN } from "./markdown-module";
 import { moveBlockExtension } from "./move-block";
 import { INSPECTOR } from "./inspector-module";
 import { PANELS } from "./panels";
+import { lockedWhen } from "./read-only";
 import { SidePanel } from "./SidePanel";
 import { createMenuStore, slashMenu } from "./slash-menu";
 import { SlashMenu } from "./SlashMenu";
@@ -80,9 +84,18 @@ function panelHeader(
   closeLabel: string,
   onClose: () => void,
   titleId?: string,
+  short?: string,
 ) {
   if (!topBar) return null;
-  return <topBar.PanelHeader title={title} titleId={titleId} closeLabel={closeLabel} onClose={onClose} />;
+  return (
+    <topBar.PanelHeader
+      title={title}
+      titleId={titleId}
+      short={short}
+      closeLabel={closeLabel}
+      onClose={onClose}
+    />
+  );
 }
 
 const WIDE = "(min-width: 48rem)";
@@ -108,6 +121,32 @@ function rememberInspector(open: boolean) {
   }
 }
 
+// The attributes of the page's editable element. A theme paints the page its own paper (ADR 0047),
+// whatever the admin's theme: what the editor draws in the page then keeps to the light tokens.
+const pageAttributes = (label: string, themed: boolean): Record<string, string> => ({
+  role: "textbox",
+  "aria-multiline": "true",
+  "aria-label": label,
+  class: "rubrel-editor rubrel-content min-h-48 p-4 focus:outline-none",
+  ...(themed ? { "data-theme": "light" } : {}),
+});
+
+// Text that may only be read offers nothing that would change it.
+const panelsFor = (readOnly?: boolean) => (readOnly ? [] : PANELS);
+
+type ToolsProps = Parameters<typeof BlockToolbar>[0] & { onBrowseAll: () => void };
+
+// What changes the page from within it: the block and text toolbars and the + under the last block.
+function EditingTools({ editor, registry, actions, onBrowseAll }: ToolsProps) {
+  return (
+    <>
+      <Appender editor={editor} registry={registry} onBrowseAll={onBrowseAll} />
+      <BlockToolbar editor={editor} registry={registry} actions={actions} />
+      <FormatToolbar editor={editor} registry={registry} />
+    </>
+  );
+}
+
 // The only component that mounts Tiptap. Loaded lazily (see lazy.tsx) to keep the admin entry small.
 // Layout, like Gutenberg: the editor takes the whole screen its host gives it (a box with a height):
 // top bar; then the open side panel, the canvas with the page, and the inspector, each scrolling on
@@ -123,6 +162,11 @@ export default function BlockEditor({
   loadTheme,
   canManageStyles,
   preview,
+  header,
+  actions: hostActions,
+  onContentError,
+  readOnly,
+  media,
 }: BlockEditorProps) {
   const store = useMemo(() => createMenuStore(), []);
   const actions = useMemo(() => createBlockActions(ACTIONS), []);
@@ -144,6 +188,7 @@ export default function BlockEditor({
   const extensions = useMemo(
     () => [
       ...editingExtensions(registry, themeViews),
+      mediaExtension(registry, media),
       slashMenu(registry, store),
       moveBlockExtension(registry),
       currentBlockExtension(registry),
@@ -157,21 +202,18 @@ export default function BlockEditor({
       canvasStylesExtension(registry, styleSource),
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
+      ...lockedWhen(readOnly),
     ],
-    [registry, store, actions, styleSource, themeViews],
+    [registry, store, actions, styleSource, themeViews, readOnly, media],
   );
   const editor = useEditor(
     {
       extensions,
       content: value as JSONContent,
+      editable: !readOnly,
       immediatelyRender: false,
       editorProps: {
-        attributes: {
-          role: "textbox",
-          "aria-multiline": "true",
-          "aria-label": label,
-          class: "rubrel-editor min-h-48 bg-card p-4 focus:outline-none",
-        },
+        attributes: pageAttributes(label, loadTheme !== undefined),
       },
       onUpdate: ({ editor: current }) => onChange(current.getJSON() as BlockDocument),
     },
@@ -184,7 +226,20 @@ export default function BlockEditor({
 
   // The controls that show after a selection, and Markdown for copy and paste, load while editors
   // read the page.
-  useEffect(() => (editor ? preloadWhenIdle(CONTROLS, MARKDOWN) : undefined), [editor]);
+  useEffect(() => (editor ? preloadWhenIdle(ICONS, CONTROLS, MARKDOWN) : undefined), [editor]);
+
+  // Content the schema refuses is dropped by the editor without a word: tell the host instead. Only
+  // what the editor opened with is checked: later values come from the editor itself.
+  const [opened] = useState(value);
+  const contentError = useEffectEvent(() => onContentError?.());
+  useEffect(() => {
+    if (!editor) return;
+    try {
+      editor.schema.nodeFromJSON(opened).check();
+    } catch {
+      contentError();
+    }
+  }, [editor, opened]);
 
   useThemeCanvas(themeViews, registry, loadTheme);
   const styles = useThemeStyles(editor, loadStyles, styleSource, breakpoint, pageRef, canManageStyles);
@@ -233,7 +288,7 @@ export default function BlockEditor({
         <topBar.default
           editor={editor}
           registry={registry}
-          panels={PANELS}
+          panels={panelsFor(readOnly)}
           open={open}
           panelId={panelId}
           onToggle={toggle}
@@ -244,6 +299,7 @@ export default function BlockEditor({
           onHelp={() => setHelp(true)}
           title={title}
           back={back}
+          actions={hostActions}
         />
       ) : (
         // Holds the bar's place should its chunk fail to load (it normally comes with the editor).
@@ -270,12 +326,16 @@ export default function BlockEditor({
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
         <div className="rubrel-canvas">
           <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint}>
+            {header}
             <EditorContent editor={editor} className="rubrel-editor-frame" />
-            {editor && (
-              <Appender editor={editor} registry={registry} onBrowseAll={() => setOpen("inserter")} />
+            {editor && !readOnly && (
+              <EditingTools
+                editor={editor}
+                registry={registry}
+                actions={actions}
+                onBrowseAll={() => setOpen("inserter")}
+              />
             )}
-            {editor && <BlockToolbar editor={editor} registry={registry} actions={actions} />}
-            {editor && <FormatToolbar editor={editor} registry={registry} />}
           </div>
         </div>
         {editor &&
@@ -288,8 +348,8 @@ export default function BlockEditor({
               styles={styles}
               breakpoint={breakpoint}
               onBreakpoint={setBreakpointState}
-              header={(title, titleId) =>
-                panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId)
+              header={(title, titleId, short) =>
+                panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId, short)
               }
             />
           ) : (

@@ -26,6 +26,8 @@ var resources = map[string]bool{
 	"entries": true, "terms": true,
 	"assets": false, "users": false, "settings": false, "schema": false, "extensions": false, "agents": false,
 	"styles": false,
+	// audit is the audit log (ADR 0052, amending ADR 0013).
+	"audit": false,
 }
 
 var qualifierPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -86,7 +88,7 @@ func (p Permission) ReadOnly() bool {
 // ADR 0016, ADR 0042).
 func (p Permission) ForbiddenToTokens() bool {
 	switch p.Resource {
-	case "users", "settings", "schema", "extensions", "styles":
+	case "users", "settings", "schema", "extensions", "styles", "audit":
 		return true
 	}
 	return p.Action == Publish || p.Action == Delete

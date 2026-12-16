@@ -164,7 +164,6 @@ for (const viewport of VIEWPORTS) {
       const inspector = page.getByRole("complementary", { name: "Paragraph settings" });
       if (!(await inspector.isVisible()))
         await page.getByRole("button", { name: "Settings", exact: true }).click();
-      await inspector.getByRole("tab", { name: "Styles" }).click();
       const trigger = inspector.getByRole("button", { name: "Dimensions options" });
       for (const where of ["end", "start"] as const) {
         await scrollTo(trigger, where);

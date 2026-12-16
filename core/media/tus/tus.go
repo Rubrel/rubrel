@@ -86,6 +86,8 @@ func NewHandler(cfg Config, svc *media.Service) (http.Handler, error) {
 		MaxSize:         svc.Limits().MaxSize,
 		DisableDownload: true,
 		Cors:            &tusd.CorsConfig{Disable: true},
+		// Behind a TLS proxy, the upload's address must keep the scheme the browser used.
+		RespectForwardedHeaders: true,
 		// tusd's request logs carry upload metadata such as filenames (personal data): they are dropped,
 		// and the hooks log what matters through log/slog.
 		Logger:                    xslog.New(xslog.NewTextHandler(io.Discard, nil)),

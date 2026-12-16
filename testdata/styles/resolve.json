@@ -86,6 +86,18 @@
       "block": "group",
       "attrs": { "style": { "glow": "space-4", "spacing": 3 } },
       "classes": []
+    },
+    {
+      "name": "a list takes a block style and presets",
+      "block": "bulletList",
+      "attrs": { "variant": "tinted", "style": { "color": { "text": "ink" }, "spacing": { "margin": { "left": "space-4" } } } },
+      "classes": ["rubrel-style-tinted", "rubrel-margin-left-space-4", "rubrel-color-ink"]
+    },
+    {
+      "name": "a quote takes a border",
+      "block": "blockquote",
+      "attrs": { "style": { "border": { "width": "thin" } } },
+      "classes": ["rubrel-border-width-thin"]
     }
   ]
 }

@@ -1,0 +1,91 @@
+/* The menu and global content screens, on the tokens of theme/rubrel.css. */
+
+.admin-singles {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--card);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.admin-singles > li {
+  padding: var(--space-3) var(--space-4);
+}
+
+.admin-singles > li + li {
+  border-block-start: var(--rule-width) solid var(--border);
+}
+
+.admin-singles a {
+  display: block;
+  color: inherit;
+  font-weight: 600;
+}
+
+.admin-menu,
+.admin-menu-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  inline-size: 100%;
+}
+
+.admin-menu-links,
+.admin-link {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-links .admin-links {
+  margin-block-start: var(--space-3);
+  padding-inline-start: var(--space-5);
+}
+
+.admin-link {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--card);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius);
+}
+
+.admin-link > legend {
+  padding-inline: var(--space-2);
+  font-weight: 600;
+}
+
+.admin-link-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.admin-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+@media (max-width: 30rem) {
+  .admin-links .admin-links {
+    padding-inline-start: var(--space-3);
+  }
+}

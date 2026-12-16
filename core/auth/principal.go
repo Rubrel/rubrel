@@ -30,6 +30,9 @@ type Principal struct {
 	userID string
 	owner  *permission.Set
 	token  *Token
+	// session marks an admin session opened with token (ADR 0046): the token's restrictions still
+	// apply, and the actor is the user.
+	session bool
 }
 
 var (
@@ -61,7 +64,7 @@ func (p *Principal) PublishedOnly() bool { return p.token != nil && p.token.Kind
 // AuditActor implements permission.Actor.
 func (p *Principal) AuditActor() audit.Actor {
 	switch {
-	case p.token == nil:
+	case p.token == nil || p.session:
 		return audit.Actor{Kind: audit.User, ID: p.userID}
 	case p.token.Kind == Agent:
 		return audit.Actor{Kind: audit.Agent, ID: p.userID}
@@ -84,8 +87,21 @@ func (p *Principal) Allows(perm capability.Permission) bool {
 	return ok
 }
 
-// Unrestricted implements permission.Holder. A token is never unrestricted, even its owner's is.
-func (p *Principal) Unrestricted() bool { return p.token == nil && p.owner.Unrestricted() }
+// Unrestricted implements permission.Holder. A token is never unrestricted, even its owner's is; a
+// session with full access is its owner.
+func (p *Principal) Unrestricted() bool {
+	return (p.token == nil || p.FullAccess()) && p.owner.Unrestricted()
+}
+
+// FullAccess reports whether the caller is a signed-in person whom nothing narrows: a passkey session,
+// or a session opened with an unrestricted personal token (ADR 0052). Only such a caller changes
+// accounts, roles and credentials.
+func (p *Principal) FullAccess() bool {
+	if p.token == nil {
+		return true
+	}
+	return p.session && p.token.unrestricted()
+}
 
 // FieldAccess implements permission.Holder.
 func (p *Principal) FieldAccess(collection, field string) permission.FieldAccess {

@@ -53,6 +53,13 @@ func call(t *testing.T, h http.Handler, method, target, body string) response {
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	return serve(t, h, req)
+}
+
+// serve sends a request and reads the response, problem included.
+func serve(t *testing.T, h http.Handler, req *http.Request) response {
+	t.Helper()
+	method, target := req.Method, req.URL.String()
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	r := response{status: rec.Code, header: rec.Header()}

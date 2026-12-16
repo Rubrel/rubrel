@@ -5,8 +5,12 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/media"
+	"github.com/rubrel/rubrel/core/model"
+	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -18,6 +22,9 @@ type Handlers struct {
 	styles   *styles.Config
 	sheet    styles.Stylesheet
 	previews Previewer
+	media    *media.Service
+	delivery *media.Delivery
+	seo      *seo.Service
 }
 
 // HandlerOption configures the handlers.
@@ -58,15 +65,22 @@ type Collection struct {
 	URLPattern    string          `json:"url_pattern,omitempty" doc:"Where entries are published, such as /blog/{slug}."`
 	Icon          string          `json:"icon,omitempty"`
 	Sort          string          `json:"sort" doc:"date, manual or tree."`
+	Kind          string          `json:"kind,omitempty" doc:"global or menu; absent for a collection of entries."`
 	SchemaVersion int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
 	Schema        json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
+	Model         *model.Model    `json:"model,omitempty" doc:"The fields of the current schema, field sets included, without those hidden from you (single collection only)."`
+	Definition    *model.Model    `json:"definition,omitempty" doc:"The model as written, to edit it; for whoever manages the schema (single collection only)."`
+	ReadOnly      []string        `json:"read_only_fields,omitempty" doc:"Fields you may read but not write (single collection only)."`
+	CanPublish    bool            `json:"can_publish,omitempty" doc:"You may publish its entries, your own at least (single collection only)."`
+	CanCreate     bool            `json:"can_create,omitempty" doc:"You may create entries in it (single collection only)."`
+	CanDelete     bool            `json:"can_delete,omitempty" doc:"You may delete its entries, your own at least (single collection only)."`
 	CreatedAt     time.Time       `json:"created_at"`
 	UpdatedAt     time.Time       `json:"updated_at"`
 }
 
 func collectionOf(c content.Collection) Collection {
 	return Collection{
-		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort),
+		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort), Kind: string(c.Kind),
 		SchemaVersion: c.SchemaVersion, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 }
@@ -91,10 +105,13 @@ type ListCollectionsOutput struct {
 	}
 }
 
-// ListCollections lists every collection, by handle.
+// ListCollections lists the collections the caller may know of, by handle.
 func (h *Handlers) ListCollections(ctx context.Context, _ *ListCollectionsInput) (*ListCollectionsOutput, error) {
-	if err := h.authorize(ctx, readSchema); err != nil {
-		return nil, err
+	refused := h.authorize(ctx, readSchema)
+	// A signed-in person or their token gets what they work on, possibly nothing. An anonymous request
+	// and a public token learn nothing, not even what exists.
+	if _, known := auth.PrincipalFrom(ctx); refused != nil && (!known || content.PublishedOnly(ctx)) {
+		return nil, refused
 	}
 	all, err := h.content.Collections(ctx)
 	if err != nil {
@@ -103,17 +120,25 @@ func (h *Handlers) ListCollections(ctx context.Context, _ *ListCollectionsInput)
 	out := &ListCollectionsOutput{}
 	out.Body.Collections = make([]Collection, 0, len(all))
 	for _, c := range all {
-		out.Body.Collections = append(out.Body.Collections, collectionOf(c))
+		if refused == nil || h.worksOn(ctx, c.Handle) {
+			out.Body.Collections = append(out.Body.Collections, collectionOf(c))
+		}
 	}
 	return out, nil
 }
 
 // GetCollection returns a collection with its current schema.
 func (h *Handlers) GetCollection(ctx context.Context, in *CollectionPath) (*CollectionOutput, error) {
-	if err := h.authorize(ctx, readSchema); err != nil {
+	if err := h.authorize(ctx, readSchema); err != nil && !h.worksOn(ctx, in.Collection) {
 		return nil, err
 	}
 	return h.collectionWithSchema(ctx, in.Collection)
+}
+
+// worksOn reports whether the caller reads the entries of a collection. Whoever does needs its name and
+// the fields they may see to edit them, without reading the schema at large (ADR 0013).
+func (h *Handlers) worksOn(ctx context.Context, handle string) bool {
+	return !content.PublishedOnly(ctx) && h.authz.Authorize(ctx, entriesPermission(handle, capability.Read)) == nil
 }
 
 func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*CollectionOutput, error) {
@@ -126,19 +151,40 @@ func (h *Handlers) collectionWithSchema(ctx context.Context, handle string) (*Co
 		return nil, Problem(ctx, err)
 	}
 	out := &CollectionOutput{Body: collectionOf(c)}
+	// Hidden fields do not exist for the caller (ADR 0013). Whoever manages the schema gets all of it:
+	// a redacted one, sent back, would drop them.
+	definition, err := h.content.Definition(ctx, handle)
+	if err != nil {
+		return nil, Problem(ctx, err)
+	}
 	out.Body.Schema = rev.Schema
+	if h.authz.Authorize(ctx, manageSchema) != nil {
+		out.Body.Schema = content.VisibleSchema(ctx, handle, rev.Schema)
+		definition.Fields = definition.Fields.Without(content.HiddenFields(ctx, handle))
+	} else {
+		out.Body.Definition = &definition.Source
+	}
+	out.Body.Model = &definition.Fields
+	out.Body.ReadOnly = content.ReadOnlyFields(ctx, handle)
+	may := func(action capability.Action) bool {
+		return h.authz.Authorize(ctx, entriesPermission(handle, action)) == nil
+	}
+	out.Body.CanPublish, out.Body.CanCreate, out.Body.CanDelete = may(capability.Publish), may(capability.Create), may(capability.Delete)
 	return out, nil
 }
 
 // CreateCollectionInput creates a collection.
 type CreateCollectionInput struct {
 	Body struct {
-		Handle     string          `json:"handle" doc:"Unique lowercase slug, used in URLs."`
-		Name       string          `json:"name"`
-		URLPattern string          `json:"url_pattern,omitempty"`
-		Icon       string          `json:"icon,omitempty"`
-		Sort       string          `json:"sort,omitempty" doc:"date (default), manual or tree."`
-		Schema     json.RawMessage `json:"schema" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1."`
+		Handle         string          `json:"handle" doc:"Unique lowercase slug, used in URLs."`
+		Name           string          `json:"name"`
+		URLPattern     string          `json:"url_pattern,omitempty"`
+		Icon           string          `json:"icon,omitempty"`
+		Sort           string          `json:"sort,omitempty" doc:"date (default), manual or tree."`
+		Classification bool            `json:"classification,omitempty" doc:"A collection of terms others point to; default roles read all of it."`
+		Kind           string          `json:"kind,omitempty" enum:"global,menu" doc:"Global content or a menu: one entry per locale. A menu takes no schema."`
+		Schema         json.RawMessage `json:"schema,omitempty" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model."`
+		Model          *model.Model    `json:"model,omitempty" doc:"The fields as a content model, compiled into the schema."`
 	}
 }
 
@@ -148,8 +194,16 @@ func (h *Handlers) CreateCollection(ctx context.Context, in *CreateCollectionInp
 		return nil, err
 	}
 	b := in.Body
-	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort)}
-	if _, err := h.content.CreateCollection(ctx, c, b.Schema); err != nil {
+	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort), Classification: b.Classification, Kind: content.Kind(b.Kind)}
+	schema := b.Schema
+	if b.Model != nil {
+		compiled, err := h.content.CompileModel(ctx, *b.Model)
+		if err != nil {
+			return nil, Problem(ctx, err)
+		}
+		schema = compiled
+	}
+	if _, err := h.content.CreateCollection(ctx, c, schema); err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return h.collectionWithSchema(ctx, b.Handle)
@@ -193,10 +247,15 @@ func orKeep(v *string, stored string) string {
 
 // DeleteCollection deletes an empty collection; a collection with entries is a 409.
 func (h *Handlers) DeleteCollection(ctx context.Context, in *CollectionPath) (*struct{}, error) {
+	return h.deleteSchema(ctx, in.Collection, h.content.DeleteCollection)
+}
+
+// deleteSchema removes a definition on behalf of a schema manager.
+func (h *Handlers) deleteSchema(ctx context.Context, handle string, del func(context.Context, string) error) (*struct{}, error) {
 	if err := h.authorize(ctx, manageSchema); err != nil {
 		return nil, err
 	}
-	if err := h.content.DeleteCollection(ctx, in.Collection); err != nil {
+	if err := del(ctx, handle); err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return nil, nil
@@ -206,18 +265,27 @@ func (h *Handlers) DeleteCollection(ctx context.Context, in *CollectionPath) (*s
 type ReviseSchemaInput struct {
 	CollectionPath
 	Body struct {
-		BasedOn int             `json:"based_on" doc:"Schema version the change was made from; a stale version is a 409."`
-		Schema  json.RawMessage `json:"schema" doc:"The new JSON Schema 2020-12."`
+		BasedOn    int                 `json:"based_on" doc:"Schema version the change was made from; a stale version is a 409."`
+		Schema     json.RawMessage     `json:"schema" doc:"The new JSON Schema 2020-12."`
+		Migrations []content.Migration `json:"migrations,omitempty" doc:"What becomes of the stored data the change would lose."`
 	}
 }
 
-// ReviseSchema publishes a new schema version (F-CONT-09). Existing entries keep their version.
+// ReviseSchema publishes a new schema version (F-CONT-09). Entries no migration rewrites keep their
+// version; a change that would lose stored data is a 409.
 func (h *Handlers) ReviseSchema(ctx context.Context, in *ReviseSchemaInput) (*CollectionOutput, error) {
+	return h.changeSchema(ctx, in.Collection, func() (content.SchemaRevision, error) {
+		return h.content.ReviseSchema(ctx, in.Collection, in.Body.BasedOn, in.Body.Schema, in.Body.Migrations...)
+	})
+}
+
+// changeSchema authorizes a change of schema, makes it and returns the collection after it.
+func (h *Handlers) changeSchema(ctx context.Context, collection string, change func() (content.SchemaRevision, error)) (*CollectionOutput, error) {
 	if err := h.authorize(ctx, manageSchema); err != nil {
 		return nil, err
 	}
-	if _, err := h.content.ReviseSchema(ctx, in.Collection, in.Body.BasedOn, in.Body.Schema); err != nil {
+	if _, err := change(); err != nil {
 		return nil, Problem(ctx, err)
 	}
-	return h.collectionWithSchema(ctx, in.Collection)
+	return h.collectionWithSchema(ctx, collection)
 }

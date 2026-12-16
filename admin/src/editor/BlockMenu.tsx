@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import type { Editor } from "@tiptap/core";
 import { lazy, Suspense, useId, useRef, useState } from "react";
 import { t } from "../i18n";
@@ -35,7 +36,7 @@ export function BlockMenu(props: { editor: Editor; registry: BlockRegistry; acti
         // The arrow keys stay the block toolbar's: the menu opens with Enter, Space or a click.
         onClick={() => (open ? close(true) : setOpen(true))}
       >
-        <span aria-hidden="true">⋮</span>
+        <Icon name="ellipsis-vertical" size={18} />
       </button>
       {open && (
         <Suspense fallback={null}>

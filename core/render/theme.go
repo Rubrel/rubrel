@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/rubrel/rubrel/core/validation"
@@ -20,7 +21,7 @@ const (
 	EngineHeadless = "headless"
 )
 
-var templateName = regexp.MustCompile(`^(home|404|entry|entry/[a-z0-9]+(-[a-z0-9]+)*)$`)
+var templateName = regexp.MustCompile(`^(home|404|(entry|index)(/[a-z0-9]+(-[a-z0-9]+)*)?)$`)
 
 //go:embed theme.schema.json
 var manifestSchemaJSON []byte
@@ -55,6 +56,10 @@ type Manifest struct {
 	// Styles is the theme's style file (ADR 0043). Only its shape is checked here; core/styles loads
 	// it once the two branch lines meet.
 	Styles string `json:"styles,omitempty"`
+	// Stylesheets are the theme's CSS files, linked by every page in this order, and Fonts the files
+	// they name (ADR 0047). Nothing else of the theme folder is served.
+	Stylesheets []string `json:"stylesheets,omitempty"`
+	Fonts       []string `json:"fonts,omitempty"`
 	// Server is the React theme's server bundle (ADR 0039); empty means DefaultServer.
 	Server string `json:"server,omitempty"`
 	// Preview is the preview URL of a headless front end, with {token} and {path}.
@@ -62,8 +67,9 @@ type Manifest struct {
 	Templates map[string]Template `json:"templates,omitempty"`
 }
 
-// Template states what a template needs. Includes, menus and globals do not exist yet in the content
-// model, so a manifest that asks for them is refused rather than silently given nothing.
+// Template states what a template needs: the menus and global content to load, by collection handle
+// (F-CONT-07). Includes do not exist yet, so a manifest that asks for them is refused rather than
+// silently given nothing.
 type Template struct {
 	Include []string `json:"include,omitempty"`
 	Menus   []string `json:"menus,omitempty"`
@@ -134,6 +140,7 @@ func (m *Manifest) checkFiles(add adder) {
 			add(p.at, "path", "must stay inside the theme folder")
 		}
 	}
+	m.checkAssets(add)
 	if m.Server != "" && m.Engine != EngineReact {
 		add("/server", "server", "only a react theme has a server bundle")
 	}
@@ -145,21 +152,29 @@ func (m *Manifest) checkFiles(add adder) {
 	}
 }
 
+func (m *Manifest) checkAssets(add adder) {
+	for _, list := range []struct {
+		at    string
+		files []string
+	}{{"/stylesheets/", m.Stylesheets}, {"/fonts/", m.Fonts}} {
+		for i, file := range list.files {
+			if !insideTheme(file) {
+				add(list.at+strconv.Itoa(i), "path", "must stay inside the theme folder")
+			}
+		}
+	}
+}
+
 func (m *Manifest) checkTemplates(add adder) {
 	for _, name := range sortedKeys(m.Templates) {
 		t := m.Templates[name]
 		if !templateName.MatchString(name) {
 			// Checked here rather than with propertyNames, whose errors do not point at the name.
-			add("/templates/"+escapePointer(name), "template", "unknown template "+name+": home, 404, entry or entry/<collection>")
+			add("/templates/"+escapePointer(name), "template", "unknown template "+name+": home, 404, entry, index, entry/<collection> or index/<collection>")
 		}
-		for _, need := range []struct {
-			key   string
-			names []string
-		}{{"include", t.Include}, {"menus", t.Menus}, {"globals", t.Globals}} {
-			if len(need.names) > 0 {
-				add("/templates/"+escapePointer(name)+"/"+need.key, "unavailable",
-					need.key+" are not available yet: the content model has no "+need.key+" to load")
-			}
+		if len(t.Include) > 0 {
+			add("/templates/"+escapePointer(name)+"/include", "unavailable",
+				"include are not available yet: the content model has no include to load")
 		}
 	}
 }

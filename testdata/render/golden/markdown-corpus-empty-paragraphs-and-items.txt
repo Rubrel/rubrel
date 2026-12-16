@@ -2,7 +2,7 @@ status: 200
 title: empty paragraphs and items
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "empty paragraphs and items"
     </h1>
@@ -10,7 +10,7 @@ title: empty paragraphs and items
     </p>
     <p>
     </p>
-    <ul>
+    <ul class="rubrel-block-bulletList">
       <li>
         <p>
         </p>

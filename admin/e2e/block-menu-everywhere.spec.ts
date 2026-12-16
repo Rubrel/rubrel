@@ -8,7 +8,7 @@ const editor = (page: Page) => page.getByRole("textbox", { name: "Content" });
 const paragraphs = (page: Page) => editor(page).locator("p");
 const menu = (page: Page) => page.getByRole("menu", { name: "Options" });
 const item = (page: Page, name: string) => menu(page).getByRole("menuitem", { name, exact: true });
-const status = (page: Page) => page.getByRole("status");
+const status = (page: Page) => page.locator(".rubrel-status");
 const rangeToolbar = (page: Page, count: number) =>
   page.getByRole("toolbar", { name: `Tools for ${count} blocks`, exact: true });
 

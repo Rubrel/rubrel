@@ -38,10 +38,14 @@ type CreateEntryPreviewInput struct {
 }
 
 // CreateEntryPreview signs a preview link for an entry as it is now. Whoever may read the entry may
-// preview it: the link shows what a read already shows, drafts included, and nothing else.
+// preview it: the link shows what a read already shows, drafts included, and nothing else. A caller
+// limited to published content gets no link, which would show the working copy.
 func (h *Handlers) CreateEntryPreview(ctx context.Context, in *CreateEntryPreviewInput) (*EntryPreviewOutput, error) {
 	if err := h.authorize(ctx, entriesPermission(in.Collection, capability.Read)); err != nil {
 		return nil, err
+	}
+	if content.PublishedOnly(ctx) {
+		return nil, Problem(ctx, content.ErrNotFound)
 	}
 	if h.previews == nil {
 		return nil, Problem(ctx, problem.New(problem.NotFound, "this site has no theme to preview with"))

@@ -1,0 +1,290 @@
+/* How the demo theme shows a page and the core blocks. `.rubrel-content` is where a document is shown:
+   the article of an entry page, and the page in the editor's canvas, which takes this same file, scoped
+   under the canvas (ADR 0041). `body` stands for the canvas there. Colours and sizes come from the
+   theme's tokens (styles.json). */
+
+body {
+  margin: 0;
+  background: var(--rubrel-color-paper, #fbf8f1);
+  color: var(--rubrel-color-ink, #1c1a17);
+  font-family: var(--rubrel-font-family-text, sans-serif);
+  line-height: var(--rubrel-line-height-normal, 1.5);
+}
+
+main {
+  box-sizing: border-box;
+  max-inline-size: var(--rubrel-content-size, 42rem);
+  margin-inline: auto;
+  padding: var(--rubrel-spacing-space-8, 3rem) var(--rubrel-spacing-space-4, 1rem);
+}
+
+.rubrel-content,
+.rubrel-content * {
+  box-sizing: border-box;
+}
+
+/* Text. */
+:where(.rubrel-content) :where(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, figure) {
+  margin: 0;
+}
+
+:where(
+    .rubrel-content,
+    .rubrel-block-section,
+    .rubrel-block-group,
+    .rubrel-block-column,
+    .rubrel-content blockquote,
+    .rubrel-content details
+  )
+  > :where(* + *) {
+  margin-block-start: var(--rubrel-spacing-space-2, 0.5rem);
+}
+
+:where(.rubrel-content) :where(h1, h2) {
+  font-family: var(--rubrel-font-family-display, serif);
+  font-weight: 500;
+}
+
+:where(.rubrel-content) h1 {
+  font-size: 2.25rem;
+  line-height: var(--rubrel-line-height-tight, 1.2);
+}
+
+:where(.rubrel-content) h2 {
+  font-size: 1.625rem;
+  line-height: var(--rubrel-line-height-tight, 1.2);
+}
+
+:where(.rubrel-content) h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+:where(.rubrel-content) :where(h4, h5, h6, strong, summary) {
+  font-weight: 600;
+}
+
+:where(.rubrel-content) :where(ul, ol) {
+  padding-inline-start: var(--rubrel-spacing-space-6, 1.5rem);
+}
+
+:where(.rubrel-content) ul {
+  list-style: disc;
+}
+
+:where(.rubrel-content) ol {
+  list-style: decimal;
+}
+
+:where(.rubrel-content) blockquote {
+  border-inline-start: 2px solid color-mix(in srgb, currentcolor 20%, transparent);
+  padding-inline-start: var(--rubrel-spacing-space-4, 1rem);
+  font-style: italic;
+}
+
+:where(.rubrel-content) a {
+  color: var(--rubrel-color-cinnabar, #b8361a);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:where(.rubrel-content) :where(code, pre) {
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.8125rem;
+}
+
+:where(.rubrel-content) code {
+  border-radius: var(--rubrel-radius-sm, 2px);
+  padding-inline: 0.25rem;
+}
+
+:where(.rubrel-content) pre {
+  overflow-x: auto;
+  padding: 0.75rem;
+}
+
+:where(.rubrel-content) pre code {
+  background: none;
+  padding: 0;
+}
+
+:where(.rubrel-content) hr {
+  margin-block: var(--rubrel-spacing-space-4, 1rem);
+  border: 0;
+  border-block-start: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+}
+
+:where(.rubrel-content) [data-align="left"] {
+  text-align: left;
+}
+
+:where(.rubrel-content) [data-align="center"] {
+  text-align: center;
+}
+
+:where(.rubrel-content) [data-align="right"] {
+  text-align: right;
+}
+
+/* Columns: a column with a width takes that share of the row, gaps included; auto columns split what
+   is left. They stack on a narrow screen. */
+.rubrel-block-columns {
+  --columns-gap: var(--rubrel-block-gap, var(--rubrel-spacing-space-4, 1rem));
+  display: flex;
+  gap: var(--columns-gap);
+}
+
+.rubrel-block-column {
+  --share: 0;
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.rubrel-block-column:not([data-width="auto"]) {
+  flex: 0 1 calc(var(--share) * 100% - var(--columns-gap) * (1 - var(--share)));
+}
+
+.rubrel-block-column[data-width="1/4"] {
+  --share: 0.25;
+}
+
+.rubrel-block-column[data-width="1/3"] {
+  --share: 0.3333;
+}
+
+.rubrel-block-column[data-width="1/2"] {
+  --share: 0.5;
+}
+
+.rubrel-block-column[data-width="2/3"] {
+  --share: 0.6667;
+}
+
+.rubrel-block-column[data-width="3/4"] {
+  --share: 0.75;
+}
+
+@media (width < 40rem) {
+  .rubrel-block-columns {
+    flex-direction: column;
+  }
+
+  .rubrel-block-columns > .rubrel-block-column {
+    flex: none;
+  }
+}
+
+/* Buttons. The look sits on the block, so that its block styles and presets change it. */
+.rubrel-block-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rubrel-spacing-space-2, 0.5rem);
+}
+
+.rubrel-block-buttons[data-justification="center"] {
+  justify-content: center;
+}
+
+.rubrel-block-buttons[data-justification="end"] {
+  justify-content: flex-end;
+}
+
+.rubrel-block-buttons[data-justification="space-between"] {
+  justify-content: space-between;
+}
+
+.rubrel-block-buttons[data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.rubrel-block-button {
+  min-inline-size: var(--rubrel-spacing-space-9, 4rem);
+  border: var(--rubrel-border-width-thin, 1px) solid var(--rubrel-color-cinnabar, #b8361a);
+  border-radius: var(--rubrel-radius-sm, 2px);
+  padding: var(--rubrel-spacing-space-2, 0.5rem) var(--rubrel-spacing-space-4, 1rem);
+  background: var(--rubrel-color-cinnabar, #b8361a);
+  color: var(--rubrel-color-paper, #fbf8f1);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* The link covers the whole button. */
+.rubrel-block-button > a {
+  display: block;
+  margin: calc(-1 * var(--rubrel-spacing-space-2, 0.5rem)) calc(-1 * var(--rubrel-spacing-space-4, 1rem));
+  padding: var(--rubrel-spacing-space-2, 0.5rem) var(--rubrel-spacing-space-4, 1rem);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Table. */
+.rubrel-content table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.rubrel-content :where(th, td) {
+  border: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+  padding: 0.25rem 0.5rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.rubrel-content th {
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+  font-weight: 600;
+}
+
+.rubrel-content caption {
+  caption-side: bottom;
+  padding-block-start: 0.25rem;
+  font-size: var(--rubrel-font-size-sm, 0.875rem);
+}
+
+/* Spacer. */
+.rubrel-block-spacer {
+  block-size: var(--rubrel-spacing-space-8, 3rem);
+}
+
+.rubrel-block-spacer[data-height="space-4"] {
+  block-size: var(--rubrel-spacing-space-4, 1rem);
+}
+
+.rubrel-block-spacer[data-height="space-6"] {
+  block-size: var(--rubrel-spacing-space-6, 1.5rem);
+}
+
+.rubrel-block-spacer[data-height="space-7"] {
+  block-size: var(--rubrel-spacing-space-7, 2rem);
+}
+
+.rubrel-block-spacer[data-height="space-9"] {
+  block-size: var(--rubrel-spacing-space-9, 4rem);
+}
+
+/* Media (ADR 0049). */
+:where(.rubrel-content) :where(img) {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+:where(.rubrel-content) figcaption {
+  margin-block-start: var(--rubrel-spacing-space-1, 0.25rem);
+  font-size: 0.875rem;
+}
+
+.rubrel-block-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: var(--rubrel-spacing-space-2, 0.5rem);
+  align-items: start;
+}
+
+.rubrel-block-file > span {
+  margin-inline-start: var(--rubrel-spacing-space-2, 0.5rem);
+  font-size: 0.875rem;
+}

@@ -5,21 +5,14 @@ import { applyLayout, childBounds, currentLayout, setChildren } from "./containe
 import type { BlockRegistry } from "./registry";
 import type { BlockLayout, BlockSchema } from "./schema";
 
-const choiceClass =
-  "flex min-h-8 items-center justify-center gap-1 rounded-sm border border-input px-2 py-1 text-sm hover:bg-accent aria-pressed:border-ring aria-pressed:bg-accent aria-pressed:font-medium";
-
 const SHARES: Record<string, number> = { "1/4": 1, "1/3": 4 / 3, "1/2": 2, "2/3": 8 / 3, "3/4": 3 };
 
 // A small drawing of the layout: one bar per child, as wide as its share.
 function Preview({ layout }: { layout: BlockLayout }) {
   return (
-    <span aria-hidden="true" className="flex h-3 w-12 gap-0.5">
+    <span aria-hidden="true" className="rubrel-layout">
       {layout.children.map((props, index) => (
-        <span
-          key={index}
-          className="rounded-[1px] bg-muted-foreground"
-          style={{ flexGrow: SHARES[String(props.width)] ?? 1, flexBasis: 0 }}
-        />
+        <span key={index} style={{ flexGrow: SHARES[String(props.width)] ?? 1, flexBasis: 0 }} />
       ))}
     </span>
   );
@@ -46,13 +39,13 @@ export function LayoutControls(props: {
   return (
     <>
       <fieldset>
-        <legend className="font-medium">{t("editor.inspector.count", { block: child })}</legend>
-        <div className="mt-1 flex gap-1">
+        <legend className="rubrel-control-header">{t("editor.inspector.count", { block: child })}</legend>
+        <div className="rubrel-picks rubrel-picks-row">
           {counts.map((count) => (
             <button
               key={count}
               type="button"
-              className={`${choiceClass} flex-1`}
+              className="rubrel-pick"
               aria-pressed={container.childCount === count}
               onClick={() =>
                 dispatch(
@@ -72,13 +65,13 @@ export function LayoutControls(props: {
       </fieldset>
       {schema["x-rubrel"].layouts && (
         <fieldset>
-          <legend className="font-medium">{t("editor.inspector.layout")}</legend>
-          <div className="mt-1 grid grid-cols-2 gap-1">
+          <legend className="rubrel-control-header">{t("editor.inspector.layout")}</legend>
+          <div className="rubrel-picks">
             {schema["x-rubrel"].layouts.map((layout) => (
               <button
                 key={layout.title}
                 type="button"
-                className={`${choiceClass} flex-col`}
+                className="rubrel-pick"
                 aria-pressed={active === layout}
                 onClick={() => dispatch(applyLayout(editor.state, registry, pos, layout))}
               >

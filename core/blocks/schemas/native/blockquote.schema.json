@@ -1,0 +1,13 @@
+{
+  "$id": "urn:rubrel:block:blockquote",
+  "title": "Quote",
+  "x-rubrel": {
+    "name": "blockquote",
+    "supports": {
+      "spacing": { "padding": true, "margin": true },
+      "typography": { "fontSize": true, "lineHeight": true },
+      "color": { "text": true, "background": true, "link": true },
+      "border": true
+    }
+  }
+}

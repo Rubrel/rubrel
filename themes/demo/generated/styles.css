@@ -7,8 +7,11 @@
 }
 }
 @layer rubrel.variants {
+.rubrel-block-blockquote.rubrel-style-tinted{padding-block-start:var(--rubrel-spacing-space-6);padding-inline-end:var(--rubrel-spacing-space-6);padding-block-end:var(--rubrel-spacing-space-6);padding-inline-start:var(--rubrel-spacing-space-6);color:var(--rubrel-color-ink);background-color:var(--rubrel-color-cinnabar-soft)}
+.rubrel-block-bulletList.rubrel-style-tinted{padding-block-start:var(--rubrel-spacing-space-6);padding-inline-end:var(--rubrel-spacing-space-6);padding-block-end:var(--rubrel-spacing-space-6);padding-inline-start:var(--rubrel-spacing-space-6);color:var(--rubrel-color-ink);background-color:var(--rubrel-color-cinnabar-soft)}
 .rubrel-block-button.rubrel-style-outline{color:var(--rubrel-color-ink);background-color:var(--rubrel-color-paper);border-width:var(--rubrel-border-width-thin);border-style:solid;border-color:var(--rubrel-color-ink)}
 .rubrel-block-hero.rubrel-style-ink{color:var(--rubrel-color-paper);background-color:var(--rubrel-color-ink)}
+.rubrel-block-orderedList.rubrel-style-tinted{padding-block-start:var(--rubrel-spacing-space-6);padding-inline-end:var(--rubrel-spacing-space-6);padding-block-end:var(--rubrel-spacing-space-6);padding-inline-start:var(--rubrel-spacing-space-6);color:var(--rubrel-color-ink);background-color:var(--rubrel-color-cinnabar-soft)}
 }
 @layer rubrel.presets {
 .rubrel-padding-top-space-2{padding-block-start:var(--rubrel-spacing-space-2)}

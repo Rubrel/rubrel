@@ -2,7 +2,7 @@ status: 200
 title: table without a header row, ragged
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "table without a header row, ragged"
     </h1>

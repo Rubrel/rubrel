@@ -16,6 +16,16 @@
     "engine": { "enum": ["react", "templ", "headless"] },
     "blocks": { "$ref": "#/$defs/path" },
     "styles": { "$ref": "#/$defs/path", "pattern": "\\.json$" },
+    "stylesheets": {
+      "description": "CSS files linked by every page of the theme, in this order.",
+      "$ref": "#/$defs/files",
+      "items": { "$ref": "#/$defs/path", "pattern": "\\.css$" }
+    },
+    "fonts": {
+      "description": "Font files the stylesheets name, by a path relative to them.",
+      "$ref": "#/$defs/files",
+      "items": { "$ref": "#/$defs/path", "pattern": "\\.woff2$" }
+    },
     "server": {
       "description": "React themes: the server bundle, built by the theme's toolchain (default server/renderer.cjs).",
       "$ref": "#/$defs/path",
@@ -42,6 +52,7 @@
   },
   "$defs": {
     "path": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_./-]{0,199}$" },
+    "files": { "type": "array", "uniqueItems": true, "maxItems": 32 },
     "names": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_.-]{0,59}$" } }
   }
 }

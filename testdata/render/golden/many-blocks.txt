@@ -2,7 +2,7 @@ status: 200
 title: Many
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "Many"
     </h1>

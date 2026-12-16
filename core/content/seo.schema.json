@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:entry-seo",
+  "title": "Search and sharing",
+  "description": "What search engines, agents and shared links show of an entry (F-SEO-01). Stored under data.seo, so it is published with the content.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Title for search engines",
+      "description": "Replaces the entry's title in the browser tab, search results and shared links.",
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "One or two sentences shown under the title in search results.",
+      "maxLength": 500
+    },
+    "canonical": {
+      "type": "string",
+      "title": "Canonical address",
+      "description": "Only when this content is first published somewhere else: a path such as /blog/post, or an https address.",
+      "maxLength": 2000,
+      "pattern": "^$|^https://[^\\x00-\\x20\\x7f\\\\<>\"]+$|^/$|^/[^/\\x00-\\x20\\x7f\\\\<>\"][^\\x00-\\x20\\x7f\\\\<>\"]*$"
+    },
+    "noindex": {
+      "type": "boolean",
+      "title": "Hide from search engines",
+      "description": "The page stays reachable; search engines, the sitemap and llms.txt leave it out."
+    }
+  }
+}

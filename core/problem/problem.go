@@ -134,6 +134,9 @@ func From(err error) *Problem {
 	var p *Problem
 	var query *content.QueryError
 	var invalid *validation.Error
+	var fields *content.ForbiddenFieldsError
+	var loss *content.DataLossError
+	var referenced *content.ReferencedError
 	switch {
 	case errors.As(err, &p):
 		return p
@@ -153,12 +156,36 @@ func From(err error) *Problem {
 		return New(ValidationFailed, "The JSON Schema is invalid.").With(InvalidField{Pointer: "/schema", Code: "invalid_schema", Detail: err.Error()})
 	case errors.Is(err, content.ErrInvalid):
 		return New(ValidationFailed, after(err, content.ErrInvalid))
+	case errors.As(err, &fields):
+		p = New(Forbidden, "You may not write these fields.")
+		for _, field := range fields.Fields {
+			p.Errors = append(p.Errors, InvalidField{Pointer: "/data/" + field, Code: "forbidden", Detail: "this field is not writable"})
+		}
+		return p
+	case errors.As(err, &referenced):
+		return New(Conflict, "Other entries point to this one ("+strconv.Itoa(referenced.Count)+"): confirm the deletion.")
+	case errors.As(err, &loss):
+		return dataLoss(loss.Impact)
+	case errors.Is(err, content.ErrForbidden):
+		return New(Forbidden, "")
 	case errors.Is(err, content.ErrNotFound):
 		return New(NotFound, "")
 	case errors.Is(err, content.ErrConflict):
 		return New(Conflict, after(err, content.ErrConflict))
 	}
 	return New(Internal, "")
+}
+
+// dataLoss names the stored values a schema change would lose (F-CONT-09).
+func dataLoss(impact content.Impact) *Problem {
+	p := New(Conflict, "The change would lose data: "+plural(impact.Refused, "stored value does", "stored values do")+" not fit it.")
+	for _, r := range impact.Problems {
+		p.Errors = append(p.Errors, InvalidField{
+			Pointer: "/entries/" + r.EntryID + "/data/" + r.Field, Code: r.Reason,
+			Detail: r.Collection + "/" + r.Slug + " (" + r.Copy + "): " + r.Field + " " + r.Reason,
+		})
+	}
+	return p
 }
 
 func plural(n int, one, many string) string {

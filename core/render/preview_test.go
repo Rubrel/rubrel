@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -206,5 +207,22 @@ func TestPreviewURLEscapes(t *testing.T) {
 	m := &Manifest{Preview: "https://x.test/p?token={token}&path={path}"}
 	if got := m.PreviewURL("a.b-c", "/a b/é?x=1&y"); got != "https://x.test/p?token=a.b-c&path=%2Fa+b%2F%C3%A9%3Fx%3D1%26y" {
 		t.Error(got)
+	}
+}
+
+// ADR 0013: the preview of someone who may not read a field is built without it.
+func TestAPreviewLeavesOutTheFieldsHiddenFromItsAuthor(t *testing.T) {
+	f := newPreview(t)
+	f.handler.Site.Engine = EngineFunc(func(_ context.Context, v View) (Page, error) {
+		return Page{Body: v.Entry.Fields}, nil
+	})
+	entry := f.content.entries[0] // a1 has a title
+	token, _ := f.signer.Sign(entry.Collection, entry.ID, entry.UpdatedAt, "title")
+	claims, err := f.signer.Verify(token)
+	if err != nil || !f.signer.Hides(claims, "title") || f.signer.Hides(claims, "body") || slices.Contains(claims.Hidden, "title") {
+		t.Fatalf("Verify() = %+v, %v", claims, err)
+	}
+	if rec := f.get(http.MethodGet, token, nil); rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "Hello") {
+		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 }

@@ -2,7 +2,7 @@ status: 200
 title: theme block rich text
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "theme block rich text"
     </h1>

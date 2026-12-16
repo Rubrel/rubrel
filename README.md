@@ -74,6 +74,73 @@ docker run -d --name rubrel-test-pg -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGR
 export RUBREL_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:55432/rubrel_test?sslmode=disable"
 ```
 
+### Trying the admin
+
+```bash
+docker run -d --name rubrel-dev-admin -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=rubrel \
+  -p 127.0.0.1:55470:5432 pgvector/pgvector:pg18
+export RUBREL_DATABASE_URL="postgres://postgres@127.0.0.1:55470/rubrel?sslmode=disable"
+make build                                  # the binary, with the admin inside
+./bin/rubrel admin you@example.com          # prints your API token, once
+# the theme gives entries their pages, their preview and its blocks in the editor (needs Node 26 on PATH);
+# RUBREL_MCP=on serves MCP at /mcp (docs/MCP.md)
+RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 ./bin/rubrel
+```
+
+Open <http://127.0.0.1:8094/admin/> in a Chromium-based browser (the one tested) and sign in with the
+token. Safari refuses the `Secure` session cookie over plain HTTP (ADR 0046). The demo editor still runs
+with no server: `cd admin && npm run build && npx vite preview`.
+
+To try everything, give the server a media directory, the site's public address and the origin passkeys
+are bound to. Passkeys need a host name: open the admin at `localhost`, not `127.0.0.1`.
+
+```bash
+RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 \
+  RUBREL_MEDIA_DIR=$PWD/var/media \
+  RUBREL_SITE_URL=http://localhost:8094 \
+  RUBREL_PASSKEY_ORIGIN=http://localhost:8094 \
+  ./bin/rubrel
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `RUBREL_MEDIA_DIR` | Turns the media library on: where uploads and renditions are kept (details below). |
+| `RUBREL_SITE_URL` | Public origin of the site, used in canonical addresses, the sitemap and `llms.txt` (details below). |
+| `RUBREL_PASSKEY_ORIGIN` | Turns passkeys on (F-USR-02, ADR 0052): the public origin of the admin, `https://host`, or `http://localhost:port` in development. A passkey only works at the origin it was made at. |
+
+Create the first passkey from "Your profile" after signing in with the token; its recovery codes are
+shown once. `./bin/rubrel recover <email>` gives an account a new sign-in code.
+
+### Media library
+
+The media library (F-MED-01, [ADR 0049](docs/adr/0049-media-library-uploads-renditions-and-serving.md)) is on when
+`RUBREL_MEDIA_DIR` names a directory the server may write to. Nothing else is needed in development: images are
+resized by the server itself (JPEG or PNG, no WebP or AVIF, GIF animations show their first frame).
+
+```bash
+RUBREL_MEDIA_DIR=$PWD/var/media RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 ./bin/rubrel
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `RUBREL_MEDIA_DIR` | Where uploads and renditions are kept. Unset, there is no media library. Back it up with the database. |
+| `RUBREL_MEDIA_MAX_SIZE` | Largest upload in bytes (default 2147483648). |
+| `RUBREL_MEDIA_URL` | Separate origin for public media, pointing at this server or a CDN in front of it (recommended in production). |
+| `RUBREL_IMGPROXY_URL`, `_KEY`, `_SALT`, `_SOURCE` | imgproxy, for WebP and AVIF. `_SOURCE=local:///` with `IMGPROXY_LOCAL_FILESYSTEM_ROOT` set to `RUBREL_MEDIA_DIR`; `_KEY` and `_SALT` are imgproxy's own hex values. |
+
+Media addresses are public to whoever holds them: they cannot be guessed, but do not upload confidential files.
+
+### Public site
+
+Set `RUBREL_SITE_URL` to the public origin of the site, such as `https://example.com`: canonical
+addresses, `/sitemap.xml`, `llms.txt` and structured data are written with it, never with the request's
+`Host`. Without it there is no sitemap and no canonical address. On an https site every response asks
+browsers to stay on https (HSTS).
+
+The site's name and description, `llms.txt`, the Content Signals of `robots.txt` and the redirects are
+set in the admin, under "Search and agents" (ADR 0051). Each entry has its own title, description,
+canonical address and "hide from search engines" switch.
+
 | Location | Role |
 | --- | --- |
 | `harness/` | Harness thresholds and allowlists (protected zone: tighten yes, loosen never without Olivier) |

@@ -1,0 +1,425 @@
+/* Admin screens, on the design tokens of theme/rubrel.css. A chunk of its own: the demo and the entry
+   stylesheet do not carry it. */
+
+.admin-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-block-size: 100dvh;
+}
+
+.admin-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-3);
+  background: var(--sidebar);
+  border-inline-end: var(--rule-width) solid var(--sidebar-border);
+}
+
+.admin-brand {
+  padding-inline: var(--space-3);
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.admin-nav-link {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  color: inherit;
+  font-weight: 500;
+}
+
+.admin-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-start: auto;
+  padding: var(--space-3) var(--space-3) 0;
+  border-block-start: var(--rule-width) solid var(--sidebar-border);
+  overflow-wrap: anywhere;
+}
+
+.admin-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  inline-size: 100%;
+  max-inline-size: var(--content-max);
+  padding: var(--space-7);
+}
+
+.admin-main > * {
+  max-inline-size: 100%;
+}
+
+.admin-skip {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  inset-block-start: -10rem;
+  z-index: 20;
+  padding: var(--space-2) var(--space-3);
+  background: var(--card);
+  border: var(--rule-width) solid var(--input);
+}
+
+.admin-skip:focus {
+  inset-block-start: var(--space-2);
+}
+
+.admin-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-1);
+  line-height: var(--text-title-1--line-height);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  inline-size: 100%;
+}
+
+.admin-sign-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-inline-size: 26rem;
+  margin-inline: auto;
+  padding: var(--space-9) var(--space-4);
+}
+
+/* The drop cap, one per screen (design system). */
+.admin-lettrine {
+  margin: 0;
+  color: var(--lettrine);
+  font-family: var(--font-display);
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 84px;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: 30rem;
+}
+
+.admin-new-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.admin-new-entry > .admin-field {
+  flex: 1 1 14rem;
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-field > label {
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.admin-field > input[type="checkbox"] {
+  align-self: flex-start;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.admin-help {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.admin-input {
+  inline-size: 100%;
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-4);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.admin-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.admin-button:disabled {
+  opacity: 0.6;
+}
+
+.admin-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin-problem {
+  margin: 0;
+  color: var(--destructive);
+}
+
+.admin-problem > p {
+  margin: 0;
+}
+
+.admin-empty {
+  color: var(--muted-foreground);
+}
+
+.admin-table-scroll {
+  inline-size: 100%;
+  overflow-x: auto;
+  background: var(--card);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius);
+}
+
+.admin-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.admin-table th,
+.admin-table td {
+  block-size: var(--row-height);
+  padding: var(--space-2) var(--space-4);
+  border-block-end: var(--rule-width) solid var(--border);
+  text-align: start;
+}
+
+.admin-table thead th {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.admin-table tbody th {
+  font-weight: 600;
+}
+
+.admin-table a {
+  display: block;
+  color: inherit;
+}
+
+.admin-data {
+  display: block;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-data);
+  font-weight: 400;
+}
+
+.admin-status {
+  padding: var(--space-1) var(--space-2);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-status[data-status="published"] {
+  background: var(--vert-imprimerie-soft);
+  color: var(--success);
+}
+
+.admin-dialog {
+  max-inline-size: min(26rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-6);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-overlay, var(--elevation-overlay));
+}
+
+.admin-dialog > .admin-button {
+  margin-block-start: var(--space-3);
+}
+
+.admin-dialog::backdrop {
+  background: color-mix(in srgb, var(--surface-200) 80%, transparent);
+}
+
+.admin-editor {
+  block-size: 100dvh;
+}
+
+.admin-plain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  max-inline-size: var(--reading-max);
+  margin-inline: auto;
+  padding: var(--space-7) var(--space-4);
+}
+
+.admin-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* In line with the text of the document. */
+.admin-entry-head {
+  padding-inline: var(--space-4);
+}
+
+.admin-title-input {
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  border-block-end: var(--rule-width) solid var(--input);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: var(--text-title-1);
+  line-height: var(--text-title-1--line-height);
+}
+
+.admin-fields {
+  margin-block-start: var(--space-3);
+  font-size: var(--text-body);
+}
+
+.admin-fields summary {
+  min-block-size: 24px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.admin-fields > .admin-field {
+  margin-block-start: var(--space-3);
+}
+
+.admin-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-end: var(--space-2);
+}
+
+.admin-save {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.admin-save[data-state="failed"] {
+  color: var(--destructive);
+  font-weight: 600;
+}
+
+@media (max-width: 48rem) {
+  .admin-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .admin-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    border-inline-end: 0;
+    border-block-end: var(--rule-width) solid var(--sidebar-border);
+  }
+
+  .admin-user {
+    margin-block-start: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-main {
+    padding: var(--space-4);
+  }
+
+  /* Eight buttons of the editor's top bar, back to the list included, down to 320 px (WCAG 1.4.10). */
+  .admin-editor .rubrel-top-bar {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .admin-editor .rubrel-top-bar-group {
+    gap: 0;
+  }
+
+  /* A hidden tooltip still widens the page: at this end of the bar they open inwards, whatever the
+     length of their shortcut ("Ctrl+Shift+," is longer than its Mac symbols). */
+  .admin-editor .rubrel-top-bar-end .rubrel-tip {
+    inset-inline: auto 0;
+    translate: none;
+  }
+
+  /* The top bar has no room left: the save state and the status sit just under it. */
+  .admin-entry-actions {
+    position: fixed;
+    inset-block-start: calc(var(--topbar-height) + var(--space-1));
+    inset-inline-end: var(--space-2);
+    z-index: 20;
+    margin: 0;
+    padding-inline: var(--space-2);
+    background: var(--card);
+  }
+
+  .admin-entry-head {
+    padding-block-start: var(--space-7);
+  }
+}
+
+/* The narrowest phones have no room for the palette's button in the editor: the way back leads to
+   the shell, which has it. */
+@media (width < 24rem) {
+  .rubrel-tip-host:has(.lucide-text-search) {
+    display: none;
+  }
+}

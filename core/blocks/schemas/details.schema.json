@@ -17,7 +17,7 @@
   },
   "additionalProperties": false,
   "x-rubrel": {
-    "name": "details", "category": "text", "content": "blocks",
+    "name": "details", "icon": "list-collapse", "category": "text", "content": "blocks",
     "supports": { "spacing": { "margin": true, "padding": true }, "typography": { "fontSize": true }, "color": { "text": true, "background": true }, "border": true, "align": ["wide"], "anchor": true }
   }
 }

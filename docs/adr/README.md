@@ -49,6 +49,19 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0041 | [Theme blocks in the canvas, device preview in a sandboxed iframe](0041-theme-blocks-in-the-canvas-device-preview-in-a-sandboxed-iframe.md) | Proposed |
 | 0042 | [Block styles: supports, theme presets, guarded custom values, responsive values](0042-block-styles-presets-custom-values-responsive.md) | Proposed |
 | 0043 | [Theme style configuration file and breakpoints](0043-theme-style-configuration-and-breakpoints.md) | Proposed |
+| 0044 | [Publication workflow: a working copy, a published copy and revisions](0044-publication-workflow-working-and-published-copies.md) | Proposed |
+| 0045 | [MCP server: surface, permissions and limits](0045-mcp-server-surface.md) | Proposed |
+| 0046 | [Admin sign-in with a token-backed session, and how the admin is built](0046-admin-sessions-and-admin-app.md) | Proposed |
+| 0047 | [A theme declares the stylesheets and fonts of its pages](0047-theme-stylesheets-and-fonts.md) | Proposed |
+| 0048 | [Editor panels: block icons from the schema, shared list, controls of the inspector](0048-editor-panels-icons-and-controls.md) | Proposed |
+| 0049 | [Media library: uploads, renditions and serving](0049-media-library-uploads-renditions-and-serving.md) | Proposed |
+| 0050 | [Content model compiled into the schema, and guarded schema changes](0050-content-model-compiled-into-the-schema.md) | Proposed |
+| 0051 | [The public site for search engines and agents](0051-public-site-for-search-engines-and-agents.md) | Proposed |
+| 0052 | [Administration of accounts, re-authentication and the audit log viewer](0052-accounts-audit-and-reauthentication.md) | Proposed |
+| 0053 | [Default grants, media fields and who sees a collection](0053-default-grants-media-fields-and-who-sees-a-collection.md) | Proposed |
+| 0054 | [Uploaded images are decoded before they are accepted](0054-uploads-are-decoded-before-they-are-accepted.md) | Proposed |
+| 0055 | [Global content and menus are collections holding one entry per locale](0055-global-content-and-menus-as-collections.md) | Proposed |
+| 0056 | [Command palette, global keys and screen help](0056-command-palette-global-keys-and-screen-help.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -85,5 +98,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Brand | [0030](0030-rubrel-brand-paper-and-ink.md) |
 | Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
+| Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
+| Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

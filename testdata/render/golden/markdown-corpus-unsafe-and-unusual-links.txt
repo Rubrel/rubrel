@@ -2,7 +2,7 @@ status: 200
 title: unsafe and unusual links
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "unsafe and unusual links"
     </h1>

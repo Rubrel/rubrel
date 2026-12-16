@@ -259,7 +259,8 @@ test("the block toolbar and the block path are one tab stop each", async ({ page
   // The block path is in the footer (K7), after the inspector: Tab reaches it once.
   const path = page.getByRole("toolbar", { name: "Block path" });
   await expect(path.locator('button[tabindex="0"]')).toHaveCount(1);
-  for (let step = 0; step < 10; step++) {
+  // A paragraph's style panels are all in the sidebar, before the footer.
+  for (let step = 0; step < 60; step++) {
     if (await path.evaluate((bar) => bar.contains(document.activeElement))) break;
     await page.keyboard.press("Tab");
   }

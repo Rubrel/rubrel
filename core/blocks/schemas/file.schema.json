@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:file",
+  "title": "File",
+  "description": "A link to download a document or a video from the media library.",
+  "type": "object",
+  "properties": {
+    "asset": { "type": "string", "title": "File", "default": "", "x-rubrel-widget": "asset" },
+    "label": {
+      "type": "string",
+      "title": "Link text",
+      "description": "Without one, the link shows the file name.",
+      "maxLength": 200,
+      "default": "",
+      "x-rubrel-markdown": "paragraph"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "file", "icon": "file-text", "category": "media",
+    "supports": { "spacing": { "margin": true }, "anchor": true }
+  }
+}

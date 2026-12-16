@@ -73,9 +73,9 @@ func (l Limits) check() error {
 	return nil
 }
 
-// headLength is how much of a file is read up front: enough for http.DetectContentType (512 bytes)
+// HeadLength is how much of a file is read up front: enough for http.DetectContentType (512 bytes)
 // and for the EXIF segment phones write at the start of a JPEG (64 KiB at most).
-const headLength = 64 << 10
+const HeadLength = 64 << 10
 
 // probe is what the service learns from a file's first bytes.
 type probe struct {
@@ -86,7 +86,7 @@ type probe struct {
 // sniff reads the type and, for images, the dimensions of the content r yields. It reads only the
 // head of the file.
 func (l Limits) sniff(r io.Reader) (probe, error) {
-	head := make([]byte, headLength)
+	head := make([]byte, HeadLength)
 	n, err := io.ReadFull(r, head)
 	if err != nil && err != io.ErrUnexpectedEOF {
 		return probe{}, fmt.Errorf("%w: cannot read the file: %w", ErrInvalid, err)
@@ -99,6 +99,9 @@ func (l Limits) sniff(r io.Reader) (probe, error) {
 	if !strings.HasPrefix(p.mimeType, "image/") {
 		return p, nil
 	}
+	if animatedWebP(head) {
+		return probe{}, fmt.Errorf("%w: animated WebP", ErrUnsupportedType)
+	}
 	cfg, _, err := image.DecodeConfig(io.MultiReader(bytes.NewReader(head), r))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
 		return probe{}, fmt.Errorf("%w: unreadable %s header", ErrInvalid, p.mimeType)
@@ -109,15 +112,21 @@ func (l Limits) sniff(r io.Reader) (probe, error) {
 	p.width, p.height = cfg.Width, cfg.Height
 	// Orientations 5 to 8 turn the image a quarter: browsers, the editor and imgproxy (auto-rotation)
 	// all show it turned, so crops are drawn in the turned space and the dimensions must match it.
-	if p.mimeType == "image/jpeg" && jpegOrientation(head) >= 5 {
+	if p.mimeType == "image/jpeg" && Orientation(head) >= 5 {
 		p.width, p.height = p.height, p.width
 	}
 	return p, nil
 }
 
+// animatedWebP reports whether the head announces an animation (the flag of the VP8X chunk), which
+// the built-in renderer cannot decode.
+func animatedWebP(head []byte) bool {
+	return len(head) > 20 && string(head[8:16]) == "WEBPVP8X" && head[20]&0x02 != 0
+}
+
 // jpegOrientation returns the EXIF orientation (1 to 8) of a JPEG from its first bytes, 1 when it
 // has none or the data is malformed.
-func jpegOrientation(b []byte) int {
+func Orientation(b []byte) int {
 	if len(b) < 2 || b[0] != 0xFF || b[1] != 0xD8 {
 		return 1
 	}

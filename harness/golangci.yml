@@ -47,6 +47,7 @@ linters:
             - "!**/core/database/databasetest/*.go"
             - "!**/core/content/postgres/*.go"
             - "!**/core/auth/postgres/*.go"
+            - "!**/core/media/postgres/*.go"
           deny:
             - pkg: github.com/jackc/pgx
               desc: only the PostgreSQL adapters talk to the driver; go through the services (ADR 0002)

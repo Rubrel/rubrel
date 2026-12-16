@@ -1,0 +1,91 @@
+/* The publication dialog, the history and the conflict notice: a chunk of their own. */
+
+.admin-workflow {
+  inline-size: min(40rem, calc(100vw - 2 * var(--space-4)));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 2 * var(--space-4));
+  overflow-wrap: anywhere;
+}
+
+/* The reset drops the centring of a modal dialog and the space between blocks. */
+.admin-workflow[open],
+.admin-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-workflow[open] {
+  margin: auto;
+}
+
+.admin-workflow h2,
+.admin-conflict h2 {
+  margin: 0;
+  font-size: var(--text-heading);
+}
+
+.admin-workflow > * {
+  flex: none;
+}
+
+.admin-workflow-head,
+.admin-workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.admin-workflow-head {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-alt-warning {
+  margin: 0;
+  color: var(--warning);
+}
+
+.admin-alt-warning:empty {
+  position: absolute;
+}
+
+.admin-history {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.admin-history li {
+  padding-block: var(--space-2);
+  border-block-start: var(--rule-width) solid var(--border);
+}
+
+.admin-history p > * {
+  margin-inline-end: var(--space-2);
+}
+
+.admin-conflict {
+  padding: var(--space-4);
+  border: var(--rule-width) solid var(--destructive);
+  border-radius: var(--radius);
+}
+
+.admin-comparison {
+  max-block-size: 20rem;
+  overflow: auto;
+}
+
+.admin-comparison table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.admin-comparison th,
+.admin-comparison td {
+  padding: var(--space-2);
+  border-block-end: var(--rule-width) solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-wrap;
+}

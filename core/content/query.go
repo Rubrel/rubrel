@@ -90,10 +90,15 @@ type QueryParams struct {
 	Locale string
 	// Resolve is a comma-separated list of what to compute beyond the stored data: "styles".
 	Resolve string
+	// Published asks for published copies only, whoever calls. No surface takes it from a client.
+	Published bool
 	// PageSize is the number of entries per page, 0 for the default.
 	PageSize int
 	// After is the opaque cursor of the previous page.
 	After string
+	// Offset skips that many entries: the numbered pages of the public index. No surface takes it
+	// from a client.
+	Offset int
 }
 
 // Operator is a filter operator of ADR 0011.
@@ -157,12 +162,18 @@ type EntryQuery struct {
 	// Sort always has at least one key; the entry ID breaks ties, in ascending order.
 	Sort   []SortKey
 	Locale string
+	// Published reads the published copies, and only those.
+	Published bool
+	// AuthorID, when not empty, keeps that author's entries only.
+	AuthorID string
 	// Resolve is what the response computes beyond the stored data.
 	Resolve Resolve
 	// Limit is the number of entries to return.
 	Limit int
 	// After is the position of the last entry of the previous page, nil on the first page.
 	After *Cursor
+	// Offset is the number of matching entries to skip.
+	Offset int
 }
 
 var defaultSort = []SortKey{{Field: "created_at", Descending: true}}

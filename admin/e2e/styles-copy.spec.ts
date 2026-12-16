@@ -8,10 +8,7 @@ test("copy styles, paste them on another block, reset them, and see the mark in 
   page,
 }) => {
   const inspector = await openGroupStyles(page);
-  await inspector
-    .getByRole("region", { name: "Border" })
-    .getByRole("slider", { name: "Border width" })
-    .fill("1");
+  await inspector.getByRole("region", { name: "Border" }).getByRole("radio", { name: "Thin, 1px" }).click();
   await expect(group(page).first()).toHaveClass(/rubrel-border-width-thin/);
 
   const options = page.getByRole("button", { name: "Options", exact: true });

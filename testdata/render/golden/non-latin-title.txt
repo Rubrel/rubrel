@@ -2,7 +2,7 @@ status: 200
 title: 日本語のタイトル — Привет, мир
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "日本語のタイトル — Привет, мир"
     </h1>

@@ -1,6 +1,10 @@
 package templengine
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/rubrel/rubrel/core/render"
+)
 
 // The core blocks of the stored tree (ADR 0037) as templ components. They print the same elements as
 // the React engine's walker (admin/src/theme/blocks.tsx); the cross-rendering goldens check it.
@@ -11,8 +15,11 @@ templ list(kids []templ.Component) {
 	}
 }
 
-templ paragraph(s Style, kids []templ.Component) {
+templ paragraph(s Style, align string, kids []templ.Component) {
 	<p
+		if align != "" {
+			data-align={ align }
+		}
 		if s.Class() != "" {
 			class={ s.Class() }
 		}
@@ -70,10 +77,13 @@ templ orderedList(s Style, start int, kids []templ.Component) {
 	}
 }
 
-templ heading(s Style, level int, kids []templ.Component) {
+templ heading(s Style, level int, align string, kids []templ.Component) {
 	switch level {
 		case 1:
 			<h1
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -83,6 +93,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h1>
 		case 2:
 			<h2
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -92,6 +105,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h2>
 		case 3:
 			<h3
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -101,6 +117,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h3>
 		case 4:
 			<h4
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -110,6 +129,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h4>
 		case 5:
 			<h5
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -119,6 +141,9 @@ templ heading(s Style, level int, kids []templ.Component) {
 	>@list(kids)</h5>
 		default:
 			<h6
+				if align != "" {
+					data-align={ align }
+				}
 				if s.Class() != "" {
 					class={ s.Class() }
 				}
@@ -265,4 +290,81 @@ templ spacerBlock(n *Node, s Style, height string) {
 		data-height={ height }
 		aria-hidden="true"
 	></div>
+}
+
+templ imageBlock(n *Node, s Style, m *render.Media, alt, caption string) {
+	<figure
+		data-block="image"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-image") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>
+		if len(m.Sources) > 0 {
+			<picture>
+				for _, source := range m.Sources {
+					<source type={ source.Type } srcset={ source.Srcset } sizes={ m.Sizes }/>
+				}
+				@imageElement(m, alt)
+			</picture>
+		} else {
+			@imageElement(m, alt)
+		}
+		if caption != "" {
+			<figcaption>{ caption }</figcaption>
+		}
+	</figure>
+}
+
+templ imageElement(m *render.Media, alt string) {
+	<img
+		src={ m.Src }
+		if m.Srcset != "" {
+			srcset={ m.Srcset }
+			sizes={ m.Sizes }
+		}
+		if width := dimension(m.Width); width != "" {
+			width={ width }
+		}
+		if height := dimension(m.Height); height != "" {
+			height={ height }
+		}
+		alt={ alt }
+		loading="lazy"
+		decoding="async"
+	/>
+}
+
+templ fileBlock(n *Node, s Style, m *render.Media, label string) {
+	<div
+		data-block="file"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-file") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>
+		<a href={ templ.SafeURL(m.Src) } download?={ true }>{ label }</a>
+		if m.Detail != "" {
+			<span>{ m.Detail }</span>
+		}
+	</div>
+}
+
+templ galleryBlock(n *Node, s Style, kids templ.Component) {
+	<div
+		data-block="gallery"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-gallery") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>@kids</div>
 }

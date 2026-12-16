@@ -108,7 +108,7 @@ test("on a block taller than the screen, the toolbar sticks to the top of the ca
 
 test("a column is selected by clicking its frame, the path or the parent button", async ({ page }) => {
   await insertColumns(page);
-  await expect(settings(page, "Paragraph")).toContainText("no settings");
+  await expect(settings(page, "Paragraph")).toContainText("Running text, the body of the page.");
 
   const column = editor(page).locator('[data-block="column"]').first();
   const frame = await boxOf(column);
@@ -122,7 +122,7 @@ test("a column is selected by clicking its frame, the path or the parent button"
   await columns.getByRole("tab", { name: "Styles" }).click();
   await columns.getByRole("button", { name: "Dimensions options" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Block gap" }).click();
-  await columns.getByRole("slider", { name: "Block gap" }).fill("5");
+  await columns.getByRole("radiogroup", { name: "Block gap" }).getByRole("radio", { name: /^XL, / }).click();
   await expect(editor(page).locator('[data-block="columns"]')).toHaveClass(/rubrel-gap-space-/);
 
   await editor(page).locator("p", { hasText: "In a column" }).click();
@@ -214,4 +214,20 @@ test("on first load no block is current until the text takes focus", async ({ pa
   await content.locator("h1, h2").first().click();
   await expect(content.locator(".rubrel-current-block")).toHaveCount(1);
   await expect(page.getByRole("toolbar", { name: /block tools$/ })).toBeVisible();
+});
+
+test("on a phone the block's tools hold in one row", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/?demo=empty");
+  const content = page.getByRole("textbox", { name: "Content" });
+  await content.click();
+  await page.keyboard.type("/group");
+  await page.keyboard.press("Enter");
+  await content.locator("p").first().click();
+  const bar = page.locator(".rubrel-block-toolbar");
+  await expect(bar).toBeVisible();
+  // The most tools a text block has: inside a container, with the button to its parent.
+  expect((await bar.boundingBox())?.height).toBeLessThan(48);
+  for (const tool of await bar.getByRole("button").all())
+    expect((await tool.boundingBox())?.width).toBeGreaterThanOrEqual(24);
 });

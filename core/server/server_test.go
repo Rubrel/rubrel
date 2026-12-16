@@ -180,3 +180,29 @@ func TestPreviewPagesAreReachedByTheirTokenAlone(t *testing.T) {
 		t.Errorf("the API stays authenticated: %d", authenticated)
 	}
 }
+
+// ADR 0046: the admin is served at /admin, ahead of the site; the API keeps its own routes.
+func TestAdminIsServedAheadOfTheSite(t *testing.T) {
+	name := func(s string) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(s)) })
+	}
+	h := Handler(Config{Site: name("site"), Admin: name("admin")})
+	for path, want := range map[string]string{"/admin": "admin", "/admin/assets/a.js": "admin", "/administration": "site", "/": "site"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+		if rec.Body.String() != want {
+			t.Errorf("%s = %q, want %q", path, rec.Body, want)
+		}
+	}
+}
+
+// F-SEO-01, ADR-0051: every response carries the security headers; HSTS only on an https site.
+func TestSecurityHeaders(t *testing.T) {
+	for https, want := range map[bool]string{true: "max-age=31536000", false: ""} {
+		h := serve(Handler(Config{HTTPS: https, Site: http.NotFoundHandler()}), http.MethodGet, "/x").Header()
+		if h.Get("Strict-Transport-Security") != want || h.Get("X-Frame-Options") != "SAMEORIGIN" || h.Get("X-Content-Type-Options") != "nosniff" ||
+			h.Get("Cross-Origin-Opener-Policy") != "same-origin" || !strings.Contains(h.Get("Permissions-Policy"), "camera=()") {
+			t.Errorf("https %v: %v", https, h)
+		}
+	}
+}

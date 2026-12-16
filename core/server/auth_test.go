@@ -79,7 +79,7 @@ func TestAuthorizerWithoutAPrincipal(t *testing.T) {
 }
 
 // userToken creates a user with one role and returns a personal token of theirs.
-func userToken(t *testing.T, store *authpg.Store, perms *permission.Service, tokens *auth.Service, email, role string) string {
+func userToken(t *testing.T, store *authpg.Store, perms *permission.Service, tokens *auth.Service, email, role string, kind ...auth.Kind) string {
 	t.Helper()
 	ctx := t.Context()
 	id, err := store.CreateUser(ctx, email, email)
@@ -99,10 +99,23 @@ func userToken(t *testing.T, store *authpg.Store, perms *permission.Service, tok
 		t.Fatal(err)
 	}
 	_, secret, err := tokens.CreateToken(ctx, auth.UserPrincipal(id, set), auth.NewToken{
-		Kind: auth.Personal, Name: "test", ExpiresAt: time.Now().Add(time.Hour),
+		Kind: append(kind, auth.Personal)[0], Name: "test", ExpiresAt: time.Now().Add(time.Hour),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return secret.Reveal()
+}
+
+// F-IA-03, ADR-0045: /mcp has its own handler, ahead of authentication and of the site.
+func TestMCPRoute(t *testing.T) {
+	teapot := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	h := server.Handler(server.Config{MCP: teapot, Site: http.NotFoundHandler(), Authenticate: server.Authentication(nil)})
+	for path, want := range map[string]int{"/mcp": http.StatusTeapot, "/mcpx": http.StatusNotFound} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, nil))
+		if rec.Code != want {
+			t.Errorf("%s: %d, want %d", path, rec.Code, want)
+		}
+	}
 }

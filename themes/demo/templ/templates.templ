@@ -1,6 +1,8 @@
 package demotempl
 
 import (
+	"encoding/json"
+
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/templengine"
 )
@@ -8,9 +10,65 @@ import (
 // The demo theme's page templates, in templ. They print what admin/src/demo-theme/templates.tsx
 // prints: the cross-rendering goldens say so.
 
+// siteText is the "text" field of the "site" global, "" without one.
+func siteText(v render.View) string {
+	var fields struct {
+		Text string `json:"text"`
+	}
+	_ = json.Unmarshal(v.Globals["site"], &fields) // a text that is not a string shows nothing
+	return fields.Text
+}
+
+templ links(items []render.MenuItem) {
+	<ul>
+		for _, item := range items {
+			<li>
+				if item.URL != "" {
+					<a
+						href={ templ.URL(item.URL) }
+						if item.Current {
+							aria-current="page"
+						}
+					>{ item.Label }</a>
+				} else {
+					<span>{ item.Label }</span>
+				}
+				if len(item.Children) > 0 {
+					@links(item.Children)
+				}
+			</li>
+		}
+	</ul>
+}
+
+// The "header" menu above the page; the "site" global and the "footer" menu below it (F-CONT-07).
+templ page(v render.View) {
+	if len(v.Menus["header"]) > 0 {
+		<header class="site-header">
+			<nav aria-label="Main">
+				@links(v.Menus["header"])
+			</nav>
+		</header>
+	}
+	{ children... }
+	if text := siteText(v); text != "" || len(v.Menus["footer"]) > 0 {
+		<footer class="site-footer">
+			if len(v.Menus["footer"]) > 0 {
+				<nav aria-label="Footer">
+					@links(v.Menus["footer"])
+				</nav>
+			}
+			if text != "" {
+				<p>{ text }</p>
+			}
+		</footer>
+	}
+}
+
 templ Entry(w *templengine.Walker, v render.View) {
+	@page(v) {
 	<main>
-		<article>
+		<article class="rubrel-content">
 			if title := templengine.Title(v); title != "" {
 				<h1>{ title }</h1>
 			}
@@ -19,16 +77,72 @@ templ Entry(w *templengine.Walker, v render.View) {
 			}
 		</article>
 	</main>
+	}
 }
 
-templ Home(_ *templengine.Walker, _ render.View) {
+templ list(v render.View) {
+	if v.List == nil || len(v.List.Items) == 0 {
+		<p>Nothing is published here yet.</p>
+	} else {
+		<ul class="page-list">
+			for _, item := range v.List.Items {
+				<li>
+					<a href={ templ.URL(item.URL) }>{ item.Title }</a>
+					if item.Description != "" {
+						<p>{ item.Description }</p>
+					}
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ Home(_ *templengine.Walker, v render.View) {
+	@page(v) {
 	<main>
-		<h1>Rubrel</h1>
+		<div class="rubrel-content">
+			if v.List != nil && v.List.Title != "" {
+				<h1>{ v.List.Title }</h1>
+			} else {
+				<h1>Rubrel</h1>
+			}
+			if v.List != nil && v.List.Description != "" {
+				<p>{ v.List.Description }</p>
+			}
+			@list(v)
+		</div>
 	</main>
+	}
 }
 
-templ NotFound(_ *templengine.Walker, _ render.View) {
+templ Index(_ *templengine.Walker, v render.View) {
+	@page(v) {
+	<main>
+		<div class="rubrel-content">
+			if v.List != nil {
+				<h1>{ v.List.Title }</h1>
+			}
+			@list(v)
+			if v.List != nil && (v.List.PreviousURL != "" || v.List.NextURL != "") {
+				<nav aria-label="Pagination">
+					if v.List.PreviousURL != "" {
+						<a href={ templ.URL(v.List.PreviousURL) }>Newer entries</a>
+					}
+					{ " " }
+					if v.List.NextURL != "" {
+						<a href={ templ.URL(v.List.NextURL) }>Older entries</a>
+					}
+				</nav>
+			}
+		</div>
+	</main>
+	}
+}
+
+templ NotFound(_ *templengine.Walker, v render.View) {
+	@page(v) {
 	<main>
 		<h1>Page not found</h1>
 	</main>
+	}
 }

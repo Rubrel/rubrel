@@ -1,0 +1,57 @@
+status: 200
+title: Rubrel
+---
+<header class="site-header">
+  <nav aria-label="Main">
+    <ul>
+      <li>
+        <a aria-current="page" href="/">
+          "Home"
+        </a>
+      </li>
+      <li>
+        <span>
+          "Products &amp; &lt;more&gt;"
+        </span>
+        <ul>
+          <li>
+            <a href="/pages/one">
+              "One"
+            </a>
+            <ul>
+              <li>
+                <a href="https://example.com/?a=1&amp;b=2">
+                  "Two"
+                </a>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Rubrel"
+    </h1>
+    <p>
+      "Nothing is published here yet."
+    </p>
+  </div>
+</main>
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <ul>
+      <li>
+        <a href="mailto:hello@example.com">
+          "Contact"
+        </a>
+      </li>
+    </ul>
+  </nav>
+  <p>
+    "Printed with \"care\" &amp; &lt;ink&gt;"
+  </p>
+</footer>

@@ -16,9 +16,19 @@ const PLAIN = (() => {
   return probe.contentEditable === "plaintext-only";
 })();
 
+// Select all takes the region's text: the browser's own takes the whole page, whose editing host the
+// region shares.
+function selectedOwnText(event: KeyboardEvent<HTMLElement>): boolean {
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "a") return false;
+  getSelection()?.selectAllChildren(event.currentTarget);
+  event.preventDefault();
+  return true;
+}
+
 // The keys the browser would handle for itself in a text field, but that belong to the editor here.
 function onKeyDown(host: RegionHost, event: KeyboardEvent<HTMLElement>) {
   if (event.nativeEvent.isComposing) return;
+  if (selectedOwnText(event)) return;
   const mod = event.metaKey || event.ctrlKey;
   const key = event.key.toLowerCase();
   if (event.key === "Enter") next(host, event.currentTarget);
@@ -86,7 +96,8 @@ export default function TextRegion({ prop, as, className, host }: RegionProps & 
       ref={element}
       className={className}
       role="textbox"
-      contentEditable={PLAIN ? "plaintext-only" : true}
+      contentEditable={host.view.editable && (PLAIN ? "plaintext-only" : true)}
+      aria-readonly={!host.view.editable || undefined}
       suppressContentEditableWarning
       // A drag from the text selects it: the block's own drag starts from its toolbar.
       draggable={false}

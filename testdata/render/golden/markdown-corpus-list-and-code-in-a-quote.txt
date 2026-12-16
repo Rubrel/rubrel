@@ -2,12 +2,12 @@ status: 200
 title: list and code in a quote
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "list and code in a quote"
     </h1>
-    <blockquote>
-      <ul>
+    <blockquote class="rubrel-block-blockquote">
+      <ul class="rubrel-block-bulletList">
         <li>
           <p>
             "a"

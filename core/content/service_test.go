@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/audit"
+
 	"github.com/rubrel/rubrel/core/validation"
 )
 
@@ -89,7 +91,7 @@ func TestSchemaChangesAreVersionedAndCanBeUndone(t *testing.T) {
 	s, _ := newService(t)
 	ctx := t.Context()
 	old, _ := s.CreateEntry(ctx, Entry{Collection: "articles", Slug: "old", Data: json.RawMessage(`{"title": "Old"}`)})
-	v2 := `{"type": "object", "required": ["title", "summary"]}`
+	v2 := `{"type": "object", "required": ["title", "summary"], "properties": {"title": {"type": "string"}}}`
 
 	if rev, err := s.ReviseSchema(ctx, "articles", 1, json.RawMessage(v2)); err != nil || rev.Version != 2 {
 		t.Fatalf("ReviseSchema() = %+v, %v; want version 2", rev, err)
@@ -161,6 +163,7 @@ func TestBrokenStoredSchemaBlocksWrites(t *testing.T) {
 
 // memoryRepo is a minimal in-memory Repository with the same conflict rules as PostgreSQL.
 type memoryRepo struct {
+	Repository  // the publication workflow is tested on PostgreSQL (workflow_test.go)
 	collections map[string]Collection
 	revisions   map[string][]SchemaRevision
 	entries     map[string]Entry
@@ -168,7 +171,7 @@ type memoryRepo struct {
 	lastQuery   EntryQuery
 }
 
-func (m *memoryRepo) CreateCollection(_ context.Context, c Collection, schema json.RawMessage) (Collection, error) {
+func (m *memoryRepo) CreateCollection(_ context.Context, c Collection, schema json.RawMessage, _ []RoleGrant, _ audit.Event) (Collection, error) {
 	c.SchemaVersion = 1
 	m.collections[c.Handle] = c
 	m.revisions[c.Handle] = []SchemaRevision{{Collection: c.Handle, Version: 1, Schema: schema}}
@@ -191,16 +194,59 @@ func (m *memoryRepo) Collections(context.Context) ([]Collection, error) {
 	return all, nil
 }
 
-func (m *memoryRepo) AddSchemaRevision(ctx context.Context, collection string, basedOn int, schema json.RawMessage) (SchemaRevision, error) {
-	c, err := m.Collection(ctx, collection)
-	if err != nil || c.SchemaVersion != basedOn {
-		return SchemaRevision{}, errors.Join(err, ErrConflict)
+// review hands the entries of a changed collection to its review and keeps what it rewrites.
+func (m *memoryRepo) review(change SchemaChange) map[string]json.RawMessage {
+	rewritten := map[string]json.RawMessage{}
+	for id, e := range m.entries {
+		if e.Collection != change.Handle || change.Review == nil {
+			continue
+		}
+		if data := change.Review(StoredCopy{EntryID: id, Slug: e.Slug, Copy: WorkingCopy, Data: e.Data}); data != nil {
+			rewritten[id] = data
+		}
 	}
-	c.SchemaVersion++
-	m.collections[collection] = c
-	rev := SchemaRevision{Collection: collection, Version: c.SchemaVersion, Schema: schema}
-	m.revisions[collection] = append(m.revisions[collection], rev)
-	return rev, nil
+	return rewritten
+}
+
+func (m *memoryRepo) FieldSets(context.Context) ([]StoredFieldSet, error) { return nil, nil }
+
+func (m *memoryRepo) CreateFieldSet(context.Context, StoredFieldSet, audit.Event) error { return nil }
+
+func (m *memoryRepo) DeleteFieldSet(context.Context, string, audit.Event) error { return nil }
+
+func (m *memoryRepo) EntryCollections(context.Context, []string) (map[string]Referrer, error) {
+	return nil, nil
+}
+
+func (m *memoryRepo) Referrers(context.Context, []Containment, string, int) ([]Referrer, int, error) {
+	return nil, 0, nil
+}
+
+func (m *memoryRepo) LockSchemas(context.Context) (func(), error) { return func() {}, nil }
+
+func (m *memoryRepo) ApplySchema(ctx context.Context, changes []SchemaChange, decide func() error) ([]SchemaRevision, error) {
+	var out []SchemaRevision
+	for _, change := range changes {
+		c, err := m.Collection(ctx, change.Handle)
+		if err != nil || c.SchemaVersion != change.BasedOn {
+			return nil, errors.Join(err, ErrConflict)
+		}
+		rewritten := m.review(change)
+		if err := decide(); err != nil {
+			return nil, err
+		}
+		for id, data := range rewritten {
+			e := m.entries[id]
+			e.Data = data
+			m.entries[id] = e
+		}
+		c.SchemaVersion++
+		m.collections[c.Handle] = c
+		rev := SchemaRevision{Collection: c.Handle, Version: c.SchemaVersion, Schema: change.Schema}
+		m.revisions[c.Handle] = append(m.revisions[c.Handle], rev)
+		out = append(out, rev)
+	}
+	return out, nil
 }
 
 func (m *memoryRepo) SchemaRevision(_ context.Context, collection string, version int) (SchemaRevision, error) {
@@ -215,14 +261,14 @@ func (m *memoryRepo) SchemaRevisions(_ context.Context, collection string) ([]Sc
 	return m.revisions[collection], nil
 }
 
-func (m *memoryRepo) CreateEntry(_ context.Context, e Entry) (Entry, error) {
+func (m *memoryRepo) CreateEntry(_ context.Context, e Entry, _ audit.Event) (Entry, error) {
 	m.nextID++
 	e.ID = fmt.Sprintf("%03d", m.nextID)
 	m.entries[e.ID] = e
 	return e, nil
 }
 
-func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry) (Entry, error) {
+func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry, _ string, _ Expect, _ audit.Event) (Entry, error) {
 	stored := m.entries[e.ID]
 	stored.Slug, stored.Locale, stored.Data, stored.SchemaVersion = e.Slug, e.Locale, e.Data, e.SchemaVersion
 	m.entries[e.ID] = stored
@@ -251,13 +297,13 @@ func (m *memoryRepo) FindEntries(_ context.Context, q EntryQuery) ([]Entry, erro
 	return all[:min(len(all), q.Limit)], nil
 }
 
-func (m *memoryRepo) UpdateCollection(_ context.Context, c Collection) (Collection, error) {
+func (m *memoryRepo) UpdateCollection(_ context.Context, c Collection, _ audit.Event) (Collection, error) {
 	c.SchemaVersion = m.collections[c.Handle].SchemaVersion // the schema changes through revisions only
 	m.collections[c.Handle] = c
 	return c, nil
 }
 
-func (m *memoryRepo) DeleteCollection(_ context.Context, handle string) error {
+func (m *memoryRepo) DeleteCollection(_ context.Context, handle string, _ audit.Event) error {
 	if _, ok := m.collections[handle]; !ok {
 		return ErrNotFound
 	}
@@ -270,7 +316,7 @@ func (m *memoryRepo) DeleteCollection(_ context.Context, handle string) error {
 	return nil
 }
 
-func (m *memoryRepo) DeleteEntry(_ context.Context, id string) error {
+func (m *memoryRepo) DeleteEntry(_ context.Context, id string, _ audit.Event) error {
 	if _, ok := m.entries[id]; !ok {
 		return ErrNotFound
 	}
@@ -311,7 +357,7 @@ func TestWritesReportWhatChanged(t *testing.T) {
 	}
 	entry := Change{Collection: "articles", EntryID: e.ID, Slug: "a", Locale: e.Locale}
 	collection := Change{Collection: "articles"}
-	want := []Change{collection, entry, entry, collection, collection, collection, {Collection: "articles", EntryID: e.ID}, collection}
+	want := []Change{collection, entry, entry, collection, collection, collection, {Collection: "articles", EntryID: e.ID, Listing: true}, collection}
 	if !slices.Equal(changes, want) {
 		t.Errorf("changes %v, want %v", changes, want)
 	}

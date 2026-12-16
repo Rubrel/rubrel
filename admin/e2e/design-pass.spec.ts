@@ -98,8 +98,12 @@ test("fields use the control height, the tokens and a visible focus ring", async
     .click({ position: { x: 4, y: 40 } });
   const width = inspector(page).getByLabel("Width");
   await expect(width).toHaveCSS("height", "36px");
-  await width.focus();
-  await expect(width).toHaveCSS("outline-width", "2px");
+  const chosen = width.getByRole("radio", { checked: true });
+  await chosen.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toHaveCSS("outline-width", "2px");
   await toggle(page, "Block inserter").click();
   const search = page.getByRole("combobox", { name: "Search" });
   await expect(search).toHaveAttribute("placeholder", "Search");

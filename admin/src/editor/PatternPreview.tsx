@@ -23,7 +23,8 @@ function framed(theme: ThemeCanvas): Record<string, BlockComponent> {
     Object.entries(theme.components).map(([name, Block]) => [
       name,
       (props) => (
-        <div className="rubrel-block-render">
+        // What preview-classes.ts reads to give the component its block's style classes.
+        <div className="rubrel-block-render" data-render={name} data-attrs={JSON.stringify(props.attrs)}>
           <Block {...props} />
         </div>
       ),
@@ -50,7 +51,7 @@ export default function PatternPreview(props: {
 }) {
   return (
     <div className="rubrel-canvas rubrel-preview" aria-hidden="true" inert>
-      <div className="rubrel-editor rubrel-preview-page">
+      <div className="rubrel-editor rubrel-content rubrel-preview-page" data-theme="light">
         <Boundary>
           <Rendering {...props} />
         </Boundary>

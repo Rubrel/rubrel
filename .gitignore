@@ -17,5 +17,12 @@ admin/blob-report/
 admin/.vite/
 admin/report/
 
+# The built admin, copied in by `make build` to be embedded in the binary (ADR 0046)
+core/adminui/dist/*
+!core/adminui/dist/.gitkeep
+
 # Theme server bundles, built by `npm run build:server` (ADR 0039)
 themes/*/server/
+
+# Uploads of a local try-out (README, "Trying the admin").
+/var/

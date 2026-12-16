@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { BlockProps } from "../theme";
 import type { PreviewMint } from "./preview-session";
 import type { BlockRegistry } from "./registry";
@@ -20,15 +20,40 @@ export type ThemeCanvas = {
   css?: string;
 };
 
+// A file of the host's media library, as the editor shows it (ADR 0049).
+export type MediaFile = { id: string; name: string; alt?: string; preview?: string };
+
+export type MediaKind = "image" | "file";
+
+// What a host with a media library gives the editor, which knows no API: without it, image and file
+// blocks keep what they hold and offer no file.
+export type MediaHost = {
+  // Opens the library; null when the person closes it without choosing.
+  pick(kind: MediaKind): Promise<MediaFile | null>;
+  get(id: string): Promise<MediaFile>;
+  upload(file: File): Promise<MediaFile>;
+};
+
 export type BlockEditorProps = {
+  // The host's media library, for image and file blocks.
+  media?: MediaHost;
   value: BlockDocument;
   onChange: (value: BlockDocument) => void;
+  // The text may be read and not changed, such as a field the actor's role may not write.
+  readOnly?: boolean;
   // Accessible name of the editing area.
   label: string;
   // Blocks available in this editor, core layout blocks and theme blocks included.
   registry: BlockRegistry;
   // The entry's title, shown in the middle of the top bar.
   title?: string;
+  // What the host shows at the head of the page, above the content (an entry's title and fields).
+  header?: ReactNode;
+  // The host's controls at the end of the top bar (save state, publish actions).
+  actions?: ReactNode;
+  // Called when `value` holds content this editor cannot show (an unknown block): it would be lost on
+  // the next save, so the host must not offer to edit it.
+  onContentError?: () => void;
   // Where "back" goes (the list of entries) and its accessible name; no back button without it.
   back?: { href: string; label: string };
   // The theme's styles.json (ADR 0043), loaded on demand: the editor fetches it with its style code

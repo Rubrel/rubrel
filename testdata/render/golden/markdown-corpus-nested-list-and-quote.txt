@@ -2,21 +2,21 @@ status: 200
 title: nested list and quote
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "nested list and quote"
     </h1>
-    <ul>
+    <ul class="rubrel-block-bulletList">
       <li>
         <p>
           "a"
         </p>
-        <ol>
+        <ol class="rubrel-block-orderedList">
           <li>
             <p>
               "b"
             </p>
-            <blockquote>
+            <blockquote class="rubrel-block-blockquote">
               <p>
                 "q"
               </p>

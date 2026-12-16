@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:gallery",
+  "title": "Gallery",
+  "description": "Several pictures side by side.",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "gallery", "icon": "image", "category": "media", "content": { "only": ["image"], "min": 1 },
+    "supports": { "spacing": { "margin": true }, "anchor": true }
+  }
+}

@@ -1,0 +1,33 @@
+status: 200
+title: Articles
+---
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Articles"
+    </h1>
+    <ul class="page-list">
+      <li>
+        <a href="/blog/a-first-post">
+          "A first &lt;post&gt; &amp; more"
+        </a>
+        <p>
+          "Why \"quotes\" stay text."
+        </p>
+      </li>
+      <li>
+        <a href="/blog/second">
+          "Second"
+        </a>
+      </li>
+    </ul>
+    <nav aria-label="Pagination">
+      <a href="/blog">
+        "Newer entries"
+      </a>
+      <a href="/blog/page/3">
+        "Older entries"
+      </a>
+    </nav>
+  </div>
+</main>

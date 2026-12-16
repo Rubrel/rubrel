@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"regexp"
 	"sync"
+	"time"
 
+	"github.com/rubrel/rubrel/core/capability"
+	"github.com/rubrel/rubrel/core/model"
 	"github.com/rubrel/rubrel/core/validation"
 )
 
@@ -27,10 +30,17 @@ var (
 // Service is the single entry point to content: it validates every write against the collection's
 // JSON Schema before handing it to the repository.
 type Service struct {
+	// files is the media library of the media fields; nil without one (SetFiles).
+	files   Files
 	repo    Repository
 	cursors cursorSigner
 
 	onChange func(Change)
+	refusals Recorder
+	now      func() time.Time
+
+	// trees serializes the writes that move an entry under another one.
+	trees sync.Mutex
 
 	mu      sync.RWMutex
 	schemas map[schemaKey]compiledSchema // revisions are immutable, so compiled schemas never go stale
@@ -39,6 +49,7 @@ type Service struct {
 type compiledSchema struct {
 	validator *validation.Schema
 	fields    schemaFields
+	model     model.Model
 }
 
 type schemaKey struct {
@@ -55,6 +66,11 @@ func WithCursorKey(key []byte) Option {
 	return func(s *Service) { s.cursors = newCursorSigner(key) }
 }
 
+// WithClock sets the clock of the publication workflow, for tests.
+func WithClock(now func() time.Time) Option {
+	return func(s *Service) { s.now = now }
+}
+
 // Change says what a write changed, for the caches that must forget it (ADR 0012).
 type Change struct {
 	Collection string
@@ -64,6 +80,9 @@ type Change struct {
 	// Slug and Locale are the entry's, after the write (empty for a delete): a page that looked for
 	// them and found nothing is now wrong.
 	Slug, Locale string
+	// Listing is set when the entry went online or offline, or its published copy changed: the lists
+	// of the collection are then wrong too.
+	Listing bool
 }
 
 // WithOnChange registers a function called after each successful write, once the repository has
@@ -82,7 +101,7 @@ func (s *Service) changed(err error, c Change) error {
 
 // NewService returns a Service storing content in repo.
 func NewService(repo Repository, options ...Option) *Service {
-	s := &Service{repo: repo, cursors: newCursorSigner(nil), schemas: map[schemaKey]compiledSchema{}}
+	s := &Service{repo: repo, cursors: newCursorSigner(nil), now: time.Now, schemas: map[schemaKey]compiledSchema{}}
 	for _, option := range options {
 		option(s)
 	}
@@ -95,13 +114,20 @@ func (s *Service) CreateCollection(ctx context.Context, c Collection, schema jso
 	if c.Sort == "" {
 		c.Sort = SortByDate
 	}
+	if c.Kind == KindMenu {
+		if len(schema) > 0 {
+			return Collection{}, fmt.Errorf("%w: a menu has fixed fields: give no schema", ErrInvalid)
+		}
+		schema = menuSchema
+	}
 	if err := checkCollection(c); err != nil {
 		return Collection{}, err
 	}
 	if _, err := compile(schema); err != nil {
 		return Collection{}, err
 	}
-	created, err := s.repo.CreateCollection(ctx, c, schema)
+	grants := defaultGrants(ctx, c)
+	created, err := s.repo.CreateCollection(ctx, c, schema, grants, collectionEvent(ctx, "collection.create", c.Handle, grants))
 	return created, s.changed(err, Change{Collection: c.Handle})
 }
 
@@ -113,6 +139,10 @@ func checkCollection(c Collection) error {
 		return fmt.Errorf("%w: a collection needs a name", ErrInvalid)
 	case c.Sort != SortByDate && c.Sort != SortManual && c.Sort != SortAsTree:
 		return fmt.Errorf("%w: unknown sort mode %q", ErrInvalid, c.Sort)
+	case c.Kind != KindEntries && c.Kind != KindGlobal && c.Kind != KindMenu:
+		return fmt.Errorf("%w: unknown kind %q", ErrInvalid, c.Kind)
+	case c.Kind.Single() && (c.URLPattern != "" || c.Classification):
+		return fmt.Errorf("%w: a %s has no page of its own and holds no terms", ErrInvalid, c.Kind)
 	}
 	return nil
 }
@@ -125,77 +155,108 @@ func (s *Service) UpdateCollection(ctx context.Context, c Collection) (Collectio
 		return Collection{}, err
 	}
 	c.Sort = cmp.Or(c.Sort, stored.Sort)
+	c.Kind = stored.Kind // set when the collection is made
 	if err := checkCollection(c); err != nil {
 		return Collection{}, err
 	}
-	updated, err := s.repo.UpdateCollection(ctx, c)
+	c.Classification = stored.Classification // set when the collection is made
+	updated, err := s.repo.UpdateCollection(ctx, c, collectionEvent(ctx, "collection.update", c.Handle, nil))
 	return updated, s.changed(err, Change{Collection: c.Handle})
 }
 
 // DeleteCollection deletes a collection and its schema history. It returns ErrConflict while the
 // collection still has entries, so that deleting a collection never deletes content by surprise.
 func (s *Service) DeleteCollection(ctx context.Context, handle string) error {
-	return s.changed(s.repo.DeleteCollection(ctx, handle), Change{Collection: handle})
-}
-
-// ReviseSchema publishes a new version of a collection's schema. basedOn is the version the change
-// was made from: if the schema changed since, it returns ErrConflict (F-CONT-09). Existing entries
-// keep the version they were written with.
-func (s *Service) ReviseSchema(ctx context.Context, collection string, basedOn int, schema json.RawMessage) (SchemaRevision, error) {
-	if _, err := compile(schema); err != nil {
-		return SchemaRevision{}, err
-	}
-	revision, err := s.repo.AddSchemaRevision(ctx, collection, basedOn, schema)
-	return revision, s.changed(err, Change{Collection: collection})
-}
-
-// RevertSchema undoes schema changes by publishing version `to` again as a new version, so the
-// history keeps every step (F-CONT-09).
-func (s *Service) RevertSchema(ctx context.Context, collection string, basedOn, to int) (SchemaRevision, error) {
-	old, err := s.repo.SchemaRevision(ctx, collection, to)
-	if err != nil {
-		return SchemaRevision{}, err
-	}
-	revision, err := s.repo.AddSchemaRevision(ctx, collection, basedOn, old.Schema)
-	return revision, s.changed(err, Change{Collection: collection})
+	err := s.repo.DeleteCollection(ctx, handle, collectionEvent(ctx, "collection.delete", handle, nil))
+	return s.changed(err, Change{Collection: handle})
 }
 
 // CreateEntry validates e.Data against the collection's current schema and stores it as a draft.
 func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
+	e.AuthorID = authorOf(ctx)
+	if err := permit(ctx, e.Collection, capability.Create, e.AuthorID); err != nil {
+		return Entry{}, err
+	}
 	if e.Locale == "" {
 		e.Locale = DefaultLocale
+	}
+	if err := s.nameSingle(ctx, &e); err != nil {
+		return Entry{}, err
 	}
 	if err := checkEntry(e); err != nil {
 		return Entry{}, err
 	}
-	version, err := s.validate(ctx, e.Collection, e.Data)
-	if err != nil {
+	rules := rulesOf(ctx, e.Collection)
+	var err error
+	if e.Data, err = rules.merge(nil, e.Data); err != nil {
 		return Entry{}, err
 	}
+	if e.Data, err = s.withDefaults(ctx, e.Collection, e.Data); err != nil {
+		return Entry{}, err
+	}
+	version, err := s.validate(ctx, e.Collection, e.Data)
+	if err == nil {
+		err = s.checkReferences(ctx, e.Collection, nil, e.Data)
+	}
+	if err != nil {
+		return Entry{}, rules.conceal(err)
+	}
 	e.SchemaVersion = version
-	e.Status = "draft"
-	created, err := s.repo.CreateEntry(ctx, e)
-	return created, s.changed(err, Change{Collection: e.Collection, EntryID: created.ID, Slug: created.Slug, Locale: created.Locale})
+	e.Status, e.Publication = Draft, Publication{}
+	created, err := s.repo.CreateEntry(ctx, e, event(ctx, "entries.create", e.Collection, "", nil))
+	return rules.entry(created), s.changed(err, Change{Collection: e.Collection, EntryID: created.ID, Slug: created.Slug, Locale: created.Locale})
 }
 
 // UpdateEntry replaces an entry's data, validated against the collection's current schema; the entry
 // then records that version. An empty slug or locale keeps the stored one. The entry must belong to
-// e.Collection: an ID never reaches an entry of another collection.
+// e.Collection: an ID never reaches an entry of another collection. Only the working copy changes:
+// what is online stays until the entry is published again.
 func (s *Service) UpdateEntry(ctx context.Context, e Entry) (Entry, error) {
-	stored, err := s.Entry(ctx, e.Collection, e.ID)
+	return s.update(ctx, e, RevisionUpdate, "entries.update", Expect{})
+}
+
+// UpdateEntryIf is UpdateEntry made conditional, in the statement that writes: it answers
+// ErrConflict, and writes nothing, when the entry is not as expected.
+func (s *Service) UpdateEntryIf(ctx context.Context, e Entry, expect Expect) (Entry, error) {
+	return s.update(ctx, e, RevisionUpdate, "entries.update", expect)
+}
+
+func (s *Service) update(ctx context.Context, e Entry, reason, action string, expect Expect) (Entry, error) {
+	stored, err := s.writable(ctx, e.Collection, e.ID)
 	if err != nil {
 		return Entry{}, err
 	}
 	e.Slug = cmp.Or(e.Slug, stored.Slug)
 	e.Locale = cmp.Or(e.Locale, stored.Locale)
+	if err := s.nameSingle(ctx, &e); err != nil {
+		return Entry{}, err
+	}
 	if err := checkEntry(e); err != nil {
 		return Entry{}, err
 	}
-	if e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data); err != nil {
-		return Entry{}, err
+	rules := rulesOf(ctx, e.Collection)
+	if len(rules) > 0 {
+		if e.Data, err = rules.merge(stored.Data, e.Data); err != nil {
+			return Entry{}, err
+		}
+		// The values kept are those just read: a write in between must not be overwritten with them.
+		expect.Revision = cmp.Or(expect.Revision, stored.Revision)
 	}
-	updated, err := s.repo.UpdateEntry(ctx, e)
-	return updated, s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale})
+	e.SchemaVersion, err = s.validate(ctx, e.Collection, e.Data)
+	// A restored revision brings back the references it had, to entries deleted since included.
+	if err == nil && reason != RevisionRestore {
+		err = s.checkReferences(ctx, e.Collection, stored.Data, e.Data)
+	}
+	if err != nil {
+		return Entry{}, rules.conceal(err)
+	}
+	unlock, err := s.guardTree(ctx, e, stored.Data)
+	if err != nil {
+		return Entry{}, rules.conceal(err)
+	}
+	defer unlock()
+	updated, err := s.repo.UpdateEntry(ctx, e, reason, expect, event(ctx, action, e.Collection, e.ID, nil))
+	return rules.entry(updated), s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale})
 }
 
 func checkEntry(e Entry) error {
@@ -218,7 +279,12 @@ func (s *Service) validate(ctx context.Context, collection string, data json.Raw
 	if err != nil {
 		return 0, err
 	}
-	if err := schema.validator.Validate(data); err != nil {
+	// A menu and global content have no page, so no SEO field beside their own schema (ADR 0055).
+	check := validateData
+	if c.Kind.Single() {
+		check = func(schema compiledSchema, data json.RawMessage) error { return schema.validator.Validate(data) }
+	}
+	if err := check(schema, data); err != nil {
 		return 0, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	return c.SchemaVersion, nil
@@ -236,11 +302,9 @@ func (s *Service) schema(ctx context.Context, collection string, version int) (c
 	if err != nil {
 		return compiledSchema{}, err
 	}
-	validator, err := compile(revision.Schema)
-	if err != nil {
+	if schema, err = newCompiled(revision.Schema); err != nil {
 		return compiledSchema{}, err
 	}
-	schema = compiledSchema{validator: validator, fields: newSchemaFields(revision.Schema)}
 	s.mu.Lock()
 	s.schemas[key] = schema
 	s.mu.Unlock()
@@ -255,6 +319,17 @@ func (s *Service) currentFields(ctx context.Context, collection string) (schemaF
 	}
 	schema, err := s.schema(ctx, c.Handle, c.SchemaVersion)
 	return schema.fields, err
+}
+
+// newCompiled prepares everything the service reads of a schema. The model of a recorded schema is
+// already expanded by nothing: its field sets are inlined in the properties, so it is expanded here
+// from the fields the schema was compiled with.
+func newCompiled(raw json.RawMessage) (compiledSchema, error) {
+	validator, err := compile(raw)
+	if err != nil {
+		return compiledSchema{}, err
+	}
+	return compiledSchema{validator: validator, fields: newSchemaFields(raw), model: model.Expanded(raw)}, nil
 }
 
 func compile(schema json.RawMessage) (*validation.Schema, error) {
@@ -275,28 +350,27 @@ func (s *Service) Collections(ctx context.Context) ([]Collection, error) {
 	return s.repo.Collections(ctx)
 }
 
-// SchemaRevisions lists every version of a collection's schema, oldest first.
-func (s *Service) SchemaRevisions(ctx context.Context, collection string) ([]SchemaRevision, error) {
-	return s.repo.SchemaRevisions(ctx, collection)
-}
-
-// CurrentSchema returns the current revision of a collection's schema.
-func (s *Service) CurrentSchema(ctx context.Context, collection string) (SchemaRevision, error) {
-	c, err := s.repo.Collection(ctx, collection)
-	if err != nil {
-		return SchemaRevision{}, err
-	}
-	return s.repo.SchemaRevision(ctx, c.Handle, c.SchemaVersion)
-}
-
 // Entry returns an entry of a collection. An entry of another collection is ErrNotFound, so that a
-// caller allowed to read one collection cannot read another one's entries by ID.
+// caller allowed to read one collection cannot read another one's entries by ID; so is another
+// author's entry for a caller who reads its own only. A caller limited to published content gets the
+// published copy. Fields hidden from the caller are left out.
 func (s *Service) Entry(ctx context.Context, collection, id string) (Entry, error) {
-	e, err := s.repo.Entry(ctx, id)
+	e, err := s.entry(ctx, collection, id)
+	return rulesOf(ctx, collection).entry(e), err
+}
+
+// entry is Entry with every field, for the writes that keep what the caller may not see. It never
+// leaves the service.
+func (s *Service) entry(ctx context.Context, collection, id string) (Entry, error) {
+	read := s.repo.Entry
+	if PublishedOnly(ctx) {
+		read = s.repo.PublishedEntry
+	}
+	e, err := read(ctx, id)
 	if err != nil {
 		return Entry{}, err
 	}
-	if e.Collection != collection {
+	if author := ownReads(ctx, collection); e.Collection != collection || (author != "" && e.AuthorID != author) {
 		return Entry{}, ErrNotFound
 	}
 	return e, nil
@@ -314,16 +388,30 @@ type Page struct {
 }
 
 // Entries lists the entries of a collection matching the ADR 0011 query parameters. A malformed query
-// returns a *QueryError (ErrInvalidQuery) listing every problem.
+// returns a *QueryError (ErrInvalidQuery) listing every problem. A caller limited to published content
+// gets published copies only.
 func (s *Service) Entries(ctx context.Context, collection string, p QueryParams) (Page, error) {
+	return s.entries(ctx, collection, p, p.Published || PublishedOnly(ctx))
+}
+
+// PublishedEntries lists the published copies of a collection's entries: what the public sees.
+func (s *Service) PublishedEntries(ctx context.Context, collection string, p QueryParams) (Page, error) {
+	return s.entries(ctx, collection, p, true)
+}
+
+func (s *Service) entries(ctx context.Context, collection string, p QueryParams, published bool) (Page, error) {
 	fields, err := s.currentFields(ctx, collection)
 	if err != nil {
 		return Page{}, err
 	}
+	rules := rulesOf(ctx, collection)
+	fields = fields.without(rules.hidden())
 	q, projection, err := parseQuery(collection, fields, p, s.cursors)
 	if err != nil {
 		return Page{}, err
 	}
+	q.Published, q.AuthorID = published, ownReads(ctx, collection)
+	q.Offset = max(p.Offset, 0)
 	size := q.Limit
 	q.Limit++ // one more entry tells whether there is a next page
 	entries, err := s.repo.FindEntries(ctx, q)
@@ -336,7 +424,7 @@ func (s *Service) Entries(ctx context.Context, collection string, p QueryParams)
 		page.Next = s.cursors.encode(q.Sort, entries[size-1])
 	}
 	for _, e := range entries {
-		page.Entries = append(page.Entries, projection.Project(e))
+		page.Entries = append(page.Entries, projection.Project(rules.entry(e)))
 	}
 	return page, nil
 }
@@ -348,14 +436,23 @@ func (s *Service) Fields(ctx context.Context, collection, raw string) (Fields, e
 		return Fields{}, err
 	}
 	problems := &QueryError{}
-	projection := parseFields(raw, fields, problems)
+	projection := parseFields(raw, fields.without(rulesOf(ctx, collection).hidden()), problems)
 	return projection, problems.orNil()
 }
 
-// DeleteEntry soft-deletes an entry of a collection.
-func (s *Service) DeleteEntry(ctx context.Context, collection, id string) error {
-	if _, err := s.Entry(ctx, collection, id); err != nil {
+// DeleteEntry soft-deletes an entry of a collection, which also takes it offline. An entry others
+// point to is ErrReferenced until the deletion is Confirmed (F-CONT-08).
+func (s *Service) DeleteEntry(ctx context.Context, collection, id string, options ...DeleteOption) error {
+	e, err := s.workingCopy(ctx, collection, id)
+	if err != nil {
 		return err
 	}
-	return s.changed(s.repo.DeleteEntry(ctx, id), Change{Collection: collection, EntryID: id})
+	if err := permit(ctx, collection, capability.Delete, e.AuthorID); err != nil {
+		return err
+	}
+	if err := s.checkReferenced(ctx, collection, id, options); err != nil {
+		return err
+	}
+	err = s.repo.DeleteEntry(ctx, id, event(ctx, "entries.delete", collection, id, nil))
+	return s.changed(err, Change{Collection: collection, EntryID: id, Listing: true})
 }

@@ -24,6 +24,18 @@ type Entry struct {
 	CreatedAt     *time.Time      `json:"created_at,omitempty"`
 	UpdatedAt     *time.Time      `json:"updated_at,omitempty"`
 	Resolved      *ResolvedStyles `json:"resolved,omitempty" doc:"Present with resolve=styles: the classes, ids and CSS values the theme resolves from the data's style attributes. The data itself is always as stored."`
+	Publication
+}
+
+// Publication is where an entry stands in the publication workflow (ADR 0044). With a sparse fieldset,
+// only when it names status.
+type Publication struct {
+	Revision           int        `json:"revision,omitempty" doc:"Revision of the data returned."`
+	PublishedRevision  int        `json:"published_revision,omitempty" doc:"Revision the public sees; absent while the entry is offline."`
+	PublishedAt        *time.Time `json:"published_at,omitempty"`
+	PublishAt          *time.Time `json:"publish_at,omitempty" doc:"When the scheduled revision goes online."`
+	UnpublishAt        *time.Time `json:"unpublish_at,omitempty" doc:"When the entry goes offline."`
+	UnpublishedChanges bool       `json:"has_unpublished_changes,omitempty" doc:"The entry is online with an older revision than this one."`
 }
 
 // ResolvedStyles is what resolve=styles adds to an entry (ADR 0042, docs/specs/Block-styles.md section 5).
@@ -37,6 +49,12 @@ func entryOf(e content.Entry, fields content.Fields) Entry {
 	out := Entry{ID: e.ID, Data: e.Data}
 	if fields.Includes("collection") { // only without a sparse fieldset
 		out.Collection, out.SchemaVersion = e.Collection, e.SchemaVersion
+	}
+	if fields.Includes("status") {
+		out.Publication = Publication{
+			Revision: e.Revision, PublishedRevision: e.Publication.PublishedRevision, PublishedAt: e.Publication.PublishedAt,
+			PublishAt: e.Publication.PublishAt, UnpublishAt: e.Publication.UnpublishAt, UnpublishedChanges: e.HasUnpublishedChanges(),
+		}
 	}
 	out.Slug = when(fields.Includes("slug"), e.Slug)
 	out.Locale = when(fields.Includes("locale"), e.Locale)
@@ -206,7 +224,10 @@ func (h *Handlers) CreateEntry(ctx context.Context, in *CreateEntryInput) (*Entr
 // UpdateEntryInput replaces an entry's data.
 type UpdateEntryInput struct {
 	EntryPath
-	Body EntryBody
+	Body struct {
+		EntryBody
+		Revision int `json:"revision,omitempty" minimum:"1" doc:"The revision the data was edited from: the update answers 409, and writes nothing, if the entry changed since. Absent replaces whatever is stored."`
+	}
 }
 
 // UpdateEntry replaces an entry's data, validated against the collection's current schema.
@@ -224,19 +245,30 @@ func (h *Handlers) UpdateEntry(ctx context.Context, in *UpdateEntryInput) (*Entr
 	if err := h.checkStyles(ctx, stored.Data, in.Body.Data); err != nil {
 		return nil, err
 	}
-	e, err := h.content.UpdateEntry(ctx, content.Entry{Collection: in.Collection, ID: in.ID, Slug: in.Body.Slug, Locale: in.Body.Locale, Data: in.Body.Data})
+	e, err := h.content.UpdateEntryIf(ctx, content.Entry{Collection: in.Collection, ID: in.ID, Slug: in.Body.Slug, Locale: in.Body.Locale, Data: in.Body.Data},
+		content.Expect{Revision: in.Body.Revision})
 	if err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return &EntryOutput{Body: entryOf(e, content.Fields{})}, nil
 }
 
-// DeleteEntry moves an entry to the trash.
-func (h *Handlers) DeleteEntry(ctx context.Context, in *EntryPath) (*struct{}, error) {
+// DeleteEntryInput names the entry to move to the trash.
+type DeleteEntryInput struct {
+	EntryPath
+	Confirm string `query:"confirm" enum:"references" doc:"references: delete even though other entries point to this one."`
+}
+
+// DeleteEntry moves an entry to the trash. A referenced entry is a 409 until the deletion is confirmed.
+func (h *Handlers) DeleteEntry(ctx context.Context, in *DeleteEntryInput) (*struct{}, error) {
 	if err := h.authorize(ctx, entriesPermission(in.Collection, capability.Delete)); err != nil {
 		return nil, err
 	}
-	if err := h.content.DeleteEntry(ctx, in.Collection, in.ID); err != nil {
+	var options []content.DeleteOption
+	if in.Confirm != "" {
+		options = append(options, content.Confirmed())
+	}
+	if err := h.content.DeleteEntry(ctx, in.Collection, in.ID, options...); err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return nil, nil

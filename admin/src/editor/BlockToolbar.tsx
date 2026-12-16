@@ -3,7 +3,8 @@ import { useEditorState } from "@tiptap/react";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { plural, t } from "../i18n";
-import { blockLabel } from "./block-label";
+import { blockIcon, blockLabel } from "./block-label";
+import { Icon } from "./Icon";
 import {
   actionContext,
   actionLabel,
@@ -66,6 +67,10 @@ function toolbarLabel(block: Current | null, registry: BlockRegistry): string {
   if (block?.count) return plural("editor.range.count", block.count);
   return block ? blockLabel(block.type, registry) : t("editor.toolbar.none");
 }
+
+// The switcher's icon: the block's, a heading's with its level (not for several blocks).
+const switcherIcon = (block: Current, registry: BlockRegistry) =>
+  blockIcon(block.type, registry, block.count ? null : block.level);
 
 function useCurrentBlock(editor: Editor, registry: BlockRegistry): Current | null {
   return useEditorState({
@@ -338,7 +343,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         onClick={() => runBlockAction(action, editor, registry)}
         disabled={!enabled.includes(action.id)}
       >
-        <span aria-hidden="true">{action.icon}</span>
+        <Icon name={action.icon} size={18} />
       </ToolButton>
     );
   };
@@ -373,6 +378,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
             editor={editor}
             registry={registry}
             actions={actions}
+            icon={switcherIcon(block, registry)}
             // The visible name starts the accessible name (WCAG 2.5.3, label in name).
             name={block.type === "heading" && !range ? headingLabel(block.level) : label}
           />
@@ -428,6 +434,8 @@ function AddBelow(props: {
       ref={setButton}
       type="button"
       tabIndex={-1}
+      // Outside the page's element but drawn over it: it takes the page's tokens (light on a theme's paper).
+      data-theme={editor.view.dom.getAttribute("data-theme") ?? undefined}
       className="rubrel-add-below"
       aria-label={label}
       title={label}
@@ -471,7 +479,7 @@ function DragHandle(props: { editor: Editor; registry: BlockRegistry; enabled: b
         startBlocksDrag(editor, located.start, to, event.dataTransfer, plural("editor.range.count", count));
       }}
     >
-      <span aria-hidden="true">⠿</span>
+      <Icon name="grip-vertical" size={18} />
     </button>
   );
 }
@@ -487,6 +495,7 @@ function BlockSwitcher(props: {
   registry: BlockRegistry;
   actions: BlockActions;
   name: string;
+  icon: string;
 }) {
   const { editor, registry, actions } = props;
   const transforms = () => {
@@ -520,7 +529,12 @@ function BlockSwitcher(props: {
       });
   };
   const { name } = props;
-  const text = <span className="max-w-32 truncate px-1 text-sm font-medium">{name}</span>;
+  const text = (
+    <>
+      <Icon name={props.icon} size={18} />
+      <span className="rubrel-switcher-name max-w-32 truncate px-1 text-sm font-medium">{name}</span>
+    </>
+  );
   // Every block has the switcher, as in Gutenberg: a section offers Ungroup, a column nothing yet.
   return (
     <ToolbarMenu
@@ -564,6 +578,7 @@ export function BlockPath({ editor, registry }: { editor: Editor; registry: Bloc
         aria-current={steps.length === 0 ? "true" : undefined}
         onClick={() => clearCurrentBlock(editor)}
       >
+        <Icon name="file-text" size={14} />
         {t("editor.path.document")}
       </button>
       {steps.map((step, index) => (
@@ -579,6 +594,7 @@ export function BlockPath({ editor, registry }: { editor: Editor; registry: Bloc
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => editor.chain().focus().setNodeSelection(step.pos).run()}
           >
+            <Icon name={blockIcon(step.type, registry)} size={14} />
             {blockLabel(step.type, registry)}
           </button>
         </span>

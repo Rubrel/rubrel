@@ -1,0 +1,290 @@
+import type { Page, Route } from "@playwright/test";
+import { media, photoOf, PIXEL, type FakeAsset } from "./media-api";
+
+// The server of the admin tests: the API routes the screens call, kept in memory, so the end-to-end
+// gate runs with no server. The Go tests cover the real ones.
+
+type Data = Record<string, unknown>;
+
+export type FakeEntry = {
+  id: string;
+  slug: string;
+  status: string;
+  data: Data;
+  updated_at: string;
+  revision?: number;
+  published_revision?: number;
+  has_unpublished_changes?: boolean;
+};
+
+type FakeCollection = {
+  handle: string;
+  name: string;
+  url_pattern?: string;
+  sort: string;
+  schema?: unknown;
+  model?: unknown;
+  can_publish?: boolean;
+  can_create?: boolean;
+  can_delete?: boolean;
+  read_only_fields?: string[];
+};
+
+export const SESSION = {
+  user: { id: "u1", email: "ada@example.com", name: "Ada" },
+  csrf_token: "csrf-value",
+  permissions: {
+    manage_schema: true,
+    manage_styles: true,
+    manage_settings: true,
+    read_users: true,
+    read_audit: true,
+    read_media: true,
+    delete_media: true,
+  },
+};
+
+export const ARTICLES: FakeCollection = {
+  handle: "articles",
+  name: "Articles",
+  url_pattern: "/articles/{slug}",
+  can_publish: true,
+  can_create: true,
+  can_delete: true,
+  sort: "date",
+  model: {
+    blueprints: [
+      {
+        key: "default",
+        fields: [
+          { key: "title", type: "text", label: "Title", required: true },
+          { key: "summary", type: "text", label: "Summary" },
+          { key: "body", type: "blocks" },
+        ],
+      },
+    ],
+  },
+  schema: {
+    type: "object",
+    required: ["title"],
+    properties: {
+      title: { type: "string", title: "Title", minLength: 1 },
+      summary: { type: "string", title: "Summary" },
+      body: { type: "object", properties: { type: { const: "doc" } } },
+    },
+  },
+};
+
+export const doc = (text: string) => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+});
+
+export const entryOf = (title: string, body: unknown = doc("First words")): FakeEntry => ({
+  id: "e1",
+  slug: "first",
+  status: "draft",
+  revision: 1,
+  updated_at: "2026-12-14T09:00:00Z",
+  data: { title, body },
+});
+
+export type FakeApi = {
+  signedIn: boolean;
+  collections: FakeCollection[];
+  entries: FakeEntry[];
+  // Every write received, as "METHOD path".
+  writes: string[];
+  // The status the next saves answer instead of saving.
+  failSaves: number;
+  // The theme the session names.
+  theme?: string;
+  // The data of each revision, by number, kept as it was saved.
+  revisions: Map<number, Data>;
+  assets: FakeAsset[];
+  settings: Data;
+  redirects: FakeRedirect[];
+};
+
+type FakeRedirect = { id: string; from: string; to: string; status: number; automatic: boolean };
+
+const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, json: body });
+
+const refuse = (route: Route, status: number, detail: string) => json(route, { detail }, status);
+
+function session(api: FakeApi, route: Route) {
+  const request = route.request();
+  if (request.method() === "POST") {
+    if (request.postDataJSON().token !== "good-token") return refuse(route, 401, "refused");
+    api.signedIn = true;
+    return json(route, { ...SESSION, theme: api.theme });
+  }
+  if (!api.signedIn) return refuse(route, 401, "no session");
+  if (request.method() === "DELETE") {
+    api.signedIn = false;
+    return route.fulfill({ status: 204 });
+  }
+  return json(route, { ...SESSION, theme: api.theme });
+}
+
+function collections(api: FakeApi, route: Route, handle: string | undefined) {
+  if (route.request().method() === "POST") {
+    const created = route.request().postDataJSON() as FakeCollection;
+    api.collections.push({ ...created, can_create: true, can_delete: true });
+    return json(route, created, 201);
+  }
+  if (!handle) return json(route, { collections: api.collections });
+  const found = api.collections.find((c) => c.handle === handle);
+  return found ? json(route, found) : refuse(route, 404, "Not found");
+}
+
+// Someone else saves the entry, as another person or an AI client would.
+export function saveElsewhere(api: FakeApi, data: Data) {
+  const found = api.entries[0] as FakeEntry;
+  keep(api, found, { data: { ...found.data, ...data } });
+}
+
+// A save makes the next revision.
+function keep(api: FakeApi, entry: FakeEntry, change: Partial<FakeEntry>) {
+  api.revisions.set(entry.revision ?? 1, entry.data);
+  Object.assign(entry, change, { revision: (entry.revision ?? 1) + 1 });
+  entry.has_unpublished_changes = !!entry.published_revision;
+  api.revisions.set(entry.revision as number, entry.data);
+}
+
+function save(api: FakeApi, route: Route, entry: FakeEntry) {
+  if (api.failSaves) return refuse(route, api.failSaves, "The server refused the draft.");
+  const { revision, data, slug } = route.request().postDataJSON();
+  if (revision && revision !== entry.revision) return refuse(route, 409, "The entry changed.");
+  keep(api, entry, { data: { ...entry.data, ...data }, slug });
+  return json(route, entry);
+}
+
+// The workflow and the history of one entry, under its path.
+function workflow(api: FakeApi, route: Route, entry: FakeEntry, [action, number, sub]: string[]) {
+  const revisionData = () => api.revisions.get(Number(number)) ?? {};
+  if (action === "publish") {
+    if (route.request().postDataJSON().revision !== entry.revision) {
+      return refuse(route, 409, "The entry changed.");
+    }
+    Object.assign(entry, { status: "published", published_revision: entry.revision });
+    entry.has_unpublished_changes = false;
+    return json(route, entry);
+  }
+  if (action === "autosave") {
+    api.revisions.set(99, route.request().postDataJSON().data);
+    return json(route, { number: 99 });
+  }
+  if (sub === "restore") {
+    keep(api, entry, { data: revisionData() });
+    return json(route, entry);
+  }
+  if (sub === "diff") {
+    const before = revisionData().title;
+    return json(route, { changes: [{ pointer: "/data/title", from: before, to: entry.data.title }] });
+  }
+  const list = [...api.revisions.keys()].sort((a, b) => b - a);
+  return json(route, {
+    revisions: list.map((n) => ({
+      number: n,
+      reason: "update",
+      author_kind: "user",
+      created_at: "2026-12-14T09:00:00Z",
+    })),
+    page: {},
+  });
+}
+
+// The one filter the admin sends: {"<field>": {"contains": "<text>"}}, without regard to case.
+function filtered(entries: FakeEntry[], url: string) {
+  const filter = new URL(url).searchParams.get("filter");
+  if (!filter) return entries;
+  const [field, { contains }] = Object.entries(JSON.parse(filter))[0] as [string, { contains: string }];
+  return entries.filter((e) =>
+    String(field === "slug" ? e.slug : e.data[field])
+      .toLowerCase()
+      .includes(contains.toLowerCase()),
+  );
+}
+
+function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
+  const request = route.request();
+  const method = request.method();
+  if (rest[0] === "preview") return json(route, { url: "/preview/abc", expires_at: "2030-01-01T00:00:00Z" });
+  if (!id && method === "GET")
+    return json(route, { entries: filtered(api.entries, request.url()), page: {} });
+  if (!id) {
+    const created = { ...entryOf(""), ...request.postDataJSON(), id: `e${api.entries.length + 1}` };
+    api.entries.push(created);
+    return json(route, created, 201);
+  }
+  const found = api.entries.find((e) => e.id === id);
+  if (!found) return refuse(route, 404, "Not found");
+  if (rest.length) return workflow(api, route, found, rest);
+  return method === "PUT" ? save(api, route, found) : json(route, found);
+}
+
+function redirects(api: FakeApi, route: Route, id: string | undefined) {
+  const request = route.request();
+  if (request.method() === "DELETE") {
+    api.redirects = api.redirects.filter((r) => r.id !== id);
+    return route.fulfill({ status: 204 });
+  }
+  if (request.method() === "GET") return json(route, { redirects: api.redirects });
+  const given = request.postDataJSON() as FakeRedirect;
+  if (!given.to.startsWith("/") || given.to.startsWith("//")) {
+    return refuse(route, 422, "Both addresses must be paths of this site.");
+  }
+  const added = { ...given, id: `manual-${api.redirects.length + 1}`, automatic: false };
+  api.redirects.push(added);
+  return json(route, added, 201);
+}
+
+function settings(api: FakeApi, route: Route) {
+  if (route.request().method() === "PUT") api.settings = route.request().postDataJSON();
+  return json(route, api.settings);
+}
+
+function answer(api: FakeApi, route: Route) {
+  const request = route.request();
+  const method = request.method();
+  const [root, handle, sub, ...rest] = new URL(request.url()).pathname.split("/").slice(3);
+  if (method !== "GET") api.writes.push(`${method} ${new URL(request.url()).pathname.slice(7)}`);
+  if (root === "session") return session(api, route);
+  if (!api.signedIn) return refuse(route, 401, "no session");
+  if (method !== "GET" && request.headers()["x-csrf-token"] !== SESSION.csrf_token) {
+    return refuse(route, 403, "no CSRF value");
+  }
+  if (root === "assets" || root === "uploads") return media(api.assets, route, [root, handle, sub]);
+  if (root === "seo") return settings(api, route);
+  if (root === "redirects") return redirects(api, route, handle);
+  if (sub === "entries") return entries(api, route, rest);
+  return collections(api, route, handle);
+}
+
+export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promise<FakeApi> {
+  const api: FakeApi = {
+    signedIn: true,
+    collections: [ARTICLES],
+    entries: [],
+    writes: [],
+    failSaves: 0,
+    revisions: new Map(),
+    assets: [photoOf("a1", "harbour.png")],
+    settings: {
+      title: "",
+      description: "",
+      details: "",
+      llms_txt: true,
+      content_signals: { search: "yes", ai_input: "", ai_train: "no" },
+    },
+    redirects: [{ id: "moved-1", from: "/old", to: "/articles/first", status: 301, automatic: true }],
+    ...initial,
+  };
+  await page.route("**/api/v1/**", (route) => answer(api, route));
+  await page.route("**/media/**", (route) => route.fulfill({ contentType: "image/png", body: PIXEL }));
+  await page.route("**/preview/abc", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>p</title><main>page</main>" }),
+  );
+  return api;
+}

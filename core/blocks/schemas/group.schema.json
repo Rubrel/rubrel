@@ -7,7 +7,7 @@
   "properties": {},
   "additionalProperties": false,
   "x-rubrel": {
-    "name": "group", "category": "layout", "content": "blocks",
+    "name": "group", "icon": "group", "category": "layout", "content": "blocks",
     "supports": { "spacing": true, "dimensions": { "minHeight": true }, "typography": { "fontSize": true }, "color": true, "border": true, "shadow": true, "align": ["wide", "full"], "anchor": true }
   }
 }

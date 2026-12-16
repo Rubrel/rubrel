@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { t } from "../../i18n";
 import { isResponsive } from "./config";
+import { Section } from "../Section";
 import { customProblem, type CustomProblem } from "./custom";
 import type { PanelProps } from "./panels";
 import { CUSTOM } from "./rules";
@@ -56,10 +57,7 @@ export function CustomPanel({ config, supports, values, breakpoint, canManage, o
     setDraft("");
   };
   return (
-    <section aria-labelledby={`${id}-title`} className="rubrel-style-panel">
-      <h3 id={`${id}-title`} className="font-semibold">
-        {t("editor.styles.custom")}
-      </h3>
+    <Section title={t("editor.styles.custom")}>
       {held.length > 0 && (
         <ul className="flex flex-col gap-1">
           {held.map((held) => (
@@ -127,6 +125,6 @@ export function CustomPanel({ config, supports, values, breakpoint, canManage, o
         ) : (
           <p className="text-sm text-muted-foreground">{t("editor.styles.custom.denied")}</p>
         ))}
-    </section>
+    </Section>
   );
 }

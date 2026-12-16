@@ -69,7 +69,8 @@ var (
 )
 
 // CreateToken creates a token and returns its secret, which is never available again. Only a signed-in
-// user creates tokens: a token cannot mint another one. Agent tokens need agents.manage and public read
+// user with full access creates tokens: a token cannot mint another one, and a token created from a
+// session never outlives the token that opened it (ADR 0052). Agent tokens need agents.manage and public read
 // tokens settings.manage; MCP and agent tokens never hold publish, delete, users, settings, schema or
 // extensions, whatever their owner holds.
 func (s *Service) CreateToken(ctx context.Context, by *Principal, req NewToken) (Token, Secret, error) {
@@ -92,9 +93,20 @@ func (s *Service) CreateToken(ctx context.Context, by *Principal, req NewToken) 
 }
 
 func (s *Service) mayCreate(ctx context.Context, by *Principal, req *NewToken) error {
-	if by == nil || by.token != nil {
+	if by == nil || !by.FullAccess() {
 		return fmt.Errorf("only a signed-in user creates tokens: %w", ErrForbidden)
 	}
+	if err := s.mayCreateKind(ctx, by, req); err != nil {
+		return err
+	}
+	if by.token != nil && !by.token.ExpiresAt.IsZero() && (req.ExpiresAt.IsZero() || req.ExpiresAt.After(by.token.ExpiresAt)) {
+		return fmt.Errorf("%w: it cannot expire later than the token you signed in with, on %s",
+			ErrInvalid, by.token.ExpiresAt.UTC().Format(time.DateOnly))
+	}
+	return nil
+}
+
+func (s *Service) mayCreateKind(ctx context.Context, by *Principal, req *NewToken) error {
 	switch req.Kind {
 	case Agent:
 		if !by.Allows(manageAgents) {

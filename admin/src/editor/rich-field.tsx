@@ -24,6 +24,8 @@ export type RichFieldProps = {
   className?: string;
   required?: boolean;
   maxLength?: number;
+  // The view of the document the text is part of: what may not be written there may not here either.
+  owner?: { editable: boolean };
   // Set on the regions of the canvas only.
   region?: string;
   labelledBy?: string;
@@ -70,6 +72,7 @@ function attributes(props: RichFieldProps, state: EditorState): Record<string, s
     "aria-multiline": "false",
     ...(props.labelledBy ? { "aria-labelledby": props.labelledBy } : { "aria-label": props.label }),
     ...(props.required && { "aria-required": "true" }),
+    ...(props.owner?.editable === false && { "aria-readonly": "true" }),
     ...(props.region && { "data-rubrel-region": props.region }),
     ...(state.doc.content.size === 0 && { "data-empty": "" }),
     "data-placeholder": props.label,
@@ -86,6 +89,7 @@ function mountView(element: HTMLElement, latest: () => Latest, changed: () => vo
     {
       state: richState(latest().value, [keymap(keys(latest)), keymap(baseKeymap)]),
       attributes: (state) => attributes(latest(), state),
+      editable: () => latest().owner?.editable !== false,
       dispatchTransaction(tr) {
         const next = view.state.apply(tr);
         const max = latest().maxLength;

@@ -15,9 +15,13 @@ import (
 
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
+	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/mcpserver"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
 )
 
@@ -28,6 +32,12 @@ type Config struct {
 	Authenticate func(http.Handler) http.Handler
 	// Authorizer checks the actor's permissions; nil denies every request (ADR 0013).
 	Authorizer capability.Authorizer
+	// Sessions signs admin users in with a cookie (ADR 0046); nil has no sign-in.
+	Sessions *auth.Sessions
+	// Accounts serves the account administration (ADR 0052), for sessions only; nil serves none.
+	Accounts http.Handler
+	// Theme is the name of the active theme, "" without one; the admin's session names it.
+	Theme string
 	// Styles is the theme's style configuration; when set, writes are checked against it (ADR 0042).
 	Styles *styles.Config
 	// Site serves the theme's pages on every path outside the API; nil serves no pages (no theme, or
@@ -38,6 +48,16 @@ type Config struct {
 	// links.
 	Preview  http.Handler
 	Previews api.Previewer
+	// Admin serves the admin app at /admin and under it (ADR 0046); nil serves none.
+	Admin http.Handler
+	// Media is the media library, its uploads and files; nil has none.
+	Media *Library
+	// MCP serves /mcp (ADR 0045); nil serves none. It authenticates its own requests.
+	MCP http.Handler
+	// SEO serves the settings and redirect routes of the API (ADR 0051); nil leaves them out.
+	SEO *seo.Service
+	// HTTPS says the site is served over https: responses then ask browsers to keep to it.
+	HTTPS bool
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
 	// each returns "ok", "degraded" (still serving, with less) or "down".
 	Checks map[string]func(context.Context) string
@@ -51,10 +71,26 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Previews != nil {
 		options = append(options, api.WithPreviews(cfg.Previews))
 	}
+	if cfg.Media != nil {
+		options = append(options, api.WithMedia(cfg.Media.Service, cfg.Media.Delivery))
+		mux.Handle(UploadPath, cfg.Media.Uploads)
+	}
+	if cfg.SEO != nil {
+		options = append(options, api.WithSEO(cfg.SEO))
+	}
 	humaapi.Mount(mux, api.NewHandlers(cfg.Content, cfg.Authorizer, options...))
 	routes := problemsForUnknownRoutes(mux)
+	if cfg.Accounts != nil {
+		routes = withPrefix(routes, accountshttp.AdminPrefix, cfg.Accounts)
+	}
 	if cfg.Authenticate != nil {
 		routes = cfg.Authenticate(routes)
+	}
+	if cfg.Sessions != nil {
+		routes = withSessions(routes, cfg.Sessions, cfg.Theme, cfg.Media != nil) // ahead of the token middleware
+	}
+	if cfg.Accounts != nil {
+		routes = withPrefix(routes, accountshttp.PublicPrefix, cfg.Accounts) // signing in: ahead of the sessions
 	}
 	if cfg.Site != nil {
 		routes = withSite(routes, cfg.Site)
@@ -62,7 +98,16 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Preview != nil {
 		routes = withPreview(routes, cfg.Preview) // ahead of the site, whose catch-all would take it
 	}
-	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)))))
+	if cfg.Admin != nil {
+		routes = withAdmin(routes, cfg.Admin) // ahead of the site too
+	}
+	if cfg.Media != nil {
+		routes = withFiles(routes, cfg.Media.Files) // ahead of the site too
+	}
+	if cfg.MCP != nil {
+		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it
+	}
+	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)), cfg.HTTPS)))
 }
 
 // withPreview sends /preview/<token> to the preview handler, before authentication: a preview page is
@@ -71,6 +116,29 @@ func withPreview(next, preview http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/preview/") {
 			preview.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// withAdmin sends /admin and /admin/… to the admin app: its files are public, its data is not.
+func withAdmin(next, admin http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/admin" || strings.HasPrefix(r.URL.Path, "/admin/") {
+			admin.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// withMCP sends /mcp to the MCP server, before authentication: it accepts tokens only, never the open
+// mode of local development.
+func withMCP(next, mcp http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == mcpserver.Path {
+			mcp.ServeHTTP(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -125,14 +193,24 @@ func ready(checks map[string]func(context.Context) string) http.Handler {
 	})
 }
 
+// hsts keeps browsers on https for a year once they have seen the site over it.
+const hsts = "max-age=31536000"
+
 // withHeaders sets the headers every response carries. Nothing is cached in a shared layer until the
 // cache lot (ADR 0012) can tell public responses from private ones.
-func withHeaders(next http.Handler) http.Handler {
+func withHeaders(next http.Handler, https bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "private, no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
+		// The admin frames its own preview, so framing is the site's own, never none.
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=(), payment=(), usb=()")
+		if https {
+			h.Set("Strict-Transport-Security", hsts)
+		}
 		next.ServeHTTP(w, r)
 	})
 }

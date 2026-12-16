@@ -19,6 +19,8 @@ import (
 type Item struct {
 	Status      int
 	ContentType string
+	// Location is where a redirect sends.
+	Location string
 	// Body is the whole document. It may carry the site's nonce placeholder; the caller substitutes it.
 	Body []byte
 	// Uncacheable marks a page built for this request only (an error page, a 404): Build returns it

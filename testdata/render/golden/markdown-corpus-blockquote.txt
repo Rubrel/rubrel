@@ -2,11 +2,11 @@ status: 200
 title: blockquote
 ---
 <main>
-  <article>
+  <article class="rubrel-content">
     <h1>
       "blockquote"
     </h1>
-    <blockquote>
+    <blockquote class="rubrel-block-blockquote">
       <p>
         "q1"
       </p>

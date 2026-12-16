@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -204,7 +205,7 @@ func TestTemplThemesRenderWithoutNode(t *testing.T) {
 		}
 		rec := httptest.NewRecorder()
 		s.handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<main><h1>Rubrel</h1></main>") || !strings.Contains(rec.Body.String(), "<title>Rubrel</title>") {
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<h1>Rubrel</h1>") || !strings.Contains(rec.Body.String(), "<title>Rubrel</title>") {
 			t.Errorf("%s: %d %s", name, rec.Code, rec.Body)
 		}
 	}
@@ -309,3 +310,56 @@ func TestServeRefusesAThemeWithAnInvalidStyleFile(t *testing.T) {
 		t.Errorf("serve refuses the theme before it listens: %v", err)
 	}
 }
+
+// The theme's declared files are read at startup, from the theme folder only (ADR 0047).
+func TestSiteHandlerServesTheThemeFiles(t *testing.T) {
+	manifest := `{"name": "front", "version": "1.0.0", "engine": "headless", "stylesheets": ["theme.css"]}`
+	dir := themeDir(t, manifest)
+	start := func() error {
+		_, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: dir}), false, noContent{}, nil)
+		return err
+	}
+	if err := start(); err == nil || !strings.Contains(err.Error(), "theme front: theme.css") {
+		t.Fatalf("missing: %v", err)
+	}
+	outside := filepath.Join(t.TempDir(), "outside.css")
+	if err := os.WriteFile(outside, []byte("a{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "theme.css")); err != nil {
+		t.Fatal(err)
+	}
+	if err := start(); err == nil || !strings.Contains(err.Error(), "escapes") {
+		t.Fatalf("link out of the theme: %v", err)
+	}
+	if _, err := themeAssets(filepath.Join(dir, "nowhere"), &render.Manifest{}); err == nil {
+		t.Fatal("a missing theme folder was accepted")
+	}
+}
+
+// Go writes the head, so both engines' pages link the demo theme's stylesheets, and the files they
+// link are served (ADR 0047).
+func TestBothEnginesLinkTheThemeStylesheets(t *testing.T) {
+	for _, engine := range []string{"", "templ"} {
+		s, err := siteHandler(t.Context(), env(map[string]string{themeDirEnv: "../../themes/demo", engineEnv: engine}), false, noContent{}, nil)
+		if err != nil {
+			t.Fatalf("%q: %v", engine, err)
+		}
+		t.Cleanup(s.close)
+		page := httptest.NewRecorder()
+		s.handler.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/", nil))
+		links := stylesheetLink.FindAllStringSubmatch(page.Body.String(), -1)
+		if page.Code != http.StatusOK || len(links) != 4 {
+			t.Fatalf("%q: %d %s", engine, page.Code, page.Body)
+		}
+		for i, name := range []string{"/styles.", "/fonts.css", "/content.css", "/theme.css"} {
+			file := httptest.NewRecorder()
+			s.handler.ServeHTTP(file, httptest.NewRequest(http.MethodGet, links[i][1], nil))
+			if !strings.Contains(links[i][1], name) || file.Code != http.StatusOK || file.Header().Get("Content-Type") != "text/css; charset=utf-8" {
+				t.Errorf("%q: %s: %d %v", engine, links[i][1], file.Code, file.Header())
+			}
+		}
+	}
+}
+
+var stylesheetLink = regexp.MustCompile(`<link rel="stylesheet" href="([^"]+)">`)

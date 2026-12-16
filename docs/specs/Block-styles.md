@@ -55,7 +55,9 @@ Core blocks:
 | table, details | margin, padding | — | size | text, background | border | wide | yes |
 | separator, spacer | margin top and bottom | — | — | `separator`: text | — | wide, full | — |
 
-Paragraphs and headings are the editor's own nodes, with no block schema. They declare their supports in `core/blocks/schemas/native/`, which Go and the editor both read. A split with Enter keeps the styles on both halves (never the anchor); a heading's Enter at its end starts a bare paragraph. A transform between paragraph and heading keeps what the target supports; turning a text block into a list or a quote drops its styles, as those take none yet.
+Paragraphs, headings, lists and quotes are the editor's own nodes, with no block schema. They declare their supports in `core/blocks/schemas/native/`, which Go and the editor both read. A split with Enter keeps the styles on both halves (never the anchor); a heading's Enter at its end starts a bare paragraph. A list or a quote split in two keeps its look on both halves. A transform between paragraph, heading, list and quote keeps what the target supports; a block style belongs to its block type and is dropped.
+
+The demo theme's block styles for lists and quotes (Plain, Tinted) are written with token values only, so the canvas, the published page and the thumbnails of the Styles section draw them the same way.
 
 The ad hoc style props move to the new model. They are not in production, so no data migration is needed:
 
@@ -247,7 +249,7 @@ Nothing renders as a `style` attribute: a nonce CSP blocks them (ADR 0042).
 
 The inspector keeps its place and its block header (title, description). For a block with supports, two tabs follow:
 
-1. **Settings.** The schema form, as today. Then layout and table controls. Last, a collapsed **Advanced** section with the HTML anchor and the additional CSS classes, each with its rule shown as help text.
+1. **Settings.** Layout and table controls, then the schema form. Only for a block with settings of its own.
 2. **Styles.** From top to bottom:
    - the breakpoint switcher (sticky);
    - Styles (variants);
@@ -257,7 +259,9 @@ The inspector keeps its place and its block header (title, description). For a b
    - Border and radius;
    - Shadow.
 
-A block with no supports shows the Settings content without tabs. Each panel is a titled group with an options button ("⋮") in its header. The menu lists the panel's optional controls as checkable items, and ends with "Reset all". The controls listed in `panels` are always shown. The others appear when checked, or when the block already has a value for them. Spacing controls offer linked or per-side editing, and a token slider with the token's name and value. The "Custom" input appears only when allowed. All controls are shadcn/ui components (ToggleGroup, DropdownMenu, Slider, Popover), keyboard operable, with labels.
+The tabs appear only when there is a choice to make (ADR 0048). A block with no settings of its own (a paragraph, a heading, a list, a group, a section) shows the style panels directly; a block with no styles shows its settings directly. In every case the sidebar ends, whatever the tab, with the button to the parent block and then a collapsed **Advanced** section with the HTML anchor and the additional CSS classes, each with its rule shown as help text.
+
+Each panel is a titled group with an options button ("⋮") in its header. The menu lists the panel's optional controls as checkable items, and ends with "Reset all". The controls listed in `panels` are always shown. The others appear when checked, or when the block already has a value for them. Spacing controls offer linked or per-side editing, and the scale's steps as joined buttons (a slider past seven steps), with the chosen step's name and value (ADR 0048). The "Custom" input appears only when allowed. All controls are shadcn/ui components (ToggleGroup, DropdownMenu, Slider, Popover) or small controls of the same patterns (ADR 0048), keyboard operable, with labels.
 
 ## 9. Bundle
 

@@ -2,8 +2,10 @@ package postgres
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"net/netip"
 	"testing"
@@ -162,6 +164,25 @@ func newTokenFixture(t *testing.T) tokenFixture {
 	return f
 }
 
+// secondAdministrator adds another technical administrator able to sign in.
+func (f tokenFixture) secondAdministrator(t *testing.T) string {
+	t.Helper()
+	ctx := t.Context()
+	id := newUser(t, f.store, "second@example.test")
+	admin, err := f.store.RoleByHandle(ctx, "technical_admin")
+	if err == nil {
+		err = f.store.SetUserRoles(ctx, id, []int64{admin.ID}, audit.New(ctx, by, "roles.assign", id))
+	}
+	if err == nil {
+		_, err = f.store.CreateToken(ctx, auth.Token{Kind: auth.Personal, OwnerID: id, Name: "t", DisplayPrefix: "x",
+			ExpiresAt: time.Now().Add(time.Hour)}, sessionKey("second"), audit.New(ctx, by, "tokens.create", ""))
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
 var office = netip.MustParseAddr("192.0.2.5")
 
 // ADR 0013: only the SHA-256 of a token is stored; a hash is never stored twice.
@@ -233,7 +254,12 @@ func TestTokensAreRevocable(t *testing.T) {
 	}
 
 	other := newTokenFixture(t)
-	if err := other.store.DisableUser(ctx, other.owner); err != nil {
+	off := audit.New(ctx, by, "accounts.disable", other.owner)
+	if err := other.store.SetDisabled(ctx, other.owner, true, off); !errors.Is(err, permission.ErrLastAdmin) {
+		t.Fatalf("disabling the last technical administrator = %v, want ErrLastAdmin", err)
+	}
+	other.secondAdministrator(t)
+	if err := other.store.SetDisabled(ctx, other.owner, true, off); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := other.tokens.Authenticate(ctx, other.secret.Reveal(), office); !errors.Is(err, auth.ErrInvalidToken) {
@@ -263,7 +289,6 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 	e := audit.Event{Actor: by}
 	calls := map[string]func() error{
 		"CreateUser":       func() error { _, err := s.CreateUser(ctx, "a", "b"); return err },
-		"DisableUser":      func() error { return s.DisableUser(ctx, "a") },
 		"RolesOf":          func() error { _, err := s.RolesOf(ctx, "a"); return err },
 		"Role":             func() error { _, err := s.Role(ctx, 1); return err },
 		"CreateRole":       func() error { _, err := s.CreateRole(ctx, permission.Role{}, e); return err },
@@ -315,5 +340,26 @@ func TestAgentTokensOnPostgres(t *testing.T) {
 	_, _, err = f.tokens.CreateToken(ctx, f.user, auth.NewToken{Kind: auth.Agent, Name: "Borrow", OwnerID: f.owner, ExpiresAt: day})
 	if !errors.Is(err, auth.ErrForbidden) {
 		t.Fatalf("agent token for a technical administrator = %v, want ErrForbidden", err)
+	}
+}
+
+// ADR 0045: an event no write carries is appended on its own, with its detail.
+func TestRecordAppendsAnEvent(t *testing.T) {
+	db, s := testStore(t)
+	for action, detail := range map[string]string{"articles.get": `{"ai": true}`, "articles.list": ""} {
+		e := audit.Event{Actor: by, Action: action, Detail: json.RawMessage(detail)}
+		if detail == "" {
+			e.Detail = nil
+		}
+		if err := s.Record(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+		var stored string
+		if err := db.QueryRow(t.Context(), `SELECT detail::text FROM audit_log WHERE action = $1`, action).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+		if want := cmp.Or(detail, "{}"); stored != want {
+			t.Errorf("%s: detail = %s, want %s", action, stored, want)
+		}
 	}
 }

@@ -20,7 +20,7 @@ NPM := npm --prefix $(ADMIN)
 LICENSES := $(shell grep -vE '^\s*(\#|$$)' harness/licenses-allowlist.txt | paste -sd, -)
 PLAYWRIGHT_INSTALL_FLAGS ?=
 
-.PHONY: check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
+.PHONY: build check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
         sec-secrets sec-deps sec-sast \
         go-build go-test go-lint go-vuln go-licenses \
         front-node front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y \
@@ -126,6 +126,14 @@ front-a11y: front-build
 	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium
 	$(NPM) run a11y
 
+# The server binary with the admin inside (ADR 0046): the built app is copied where Go embeds it.
+build: $(ADMIN)/node_modules/.package-lock.json
+	$(NPM) run build
+	$(NPM) run build:server
+	find core/adminui/dist -mindepth 1 ! -name .gitkeep -delete
+	cp -R $(ADMIN)/dist/. core/adminui/dist/
+	go build -o $(BIN)/rubrel ./cmd/rubrel
+
 # --- Security ---
 
 sec-check: sec-secrets sec-deps sec-sast
@@ -162,4 +170,5 @@ pr-check: ## Usage: PR_BODY="$$(cat corps.md)" make pr-check
 	tools/check-pr-spec-ref.sh
 
 clean:
+	find core/adminui/dist -mindepth 1 ! -name .gitkeep -delete
 	rm -rf $(BIN) coverage.out $(ADMIN)/dist $(ADMIN)/test-results $(ADMIN)/playwright-report

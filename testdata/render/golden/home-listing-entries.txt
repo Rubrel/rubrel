@@ -1,0 +1,28 @@
+status: 200
+title: Rubrel
+---
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "My site"
+    </h1>
+    <p>
+      "About &lt;things&gt;."
+    </p>
+    <ul class="page-list">
+      <li>
+        <a href="/blog/a-first-post">
+          "A first &lt;post&gt; &amp; more"
+        </a>
+        <p>
+          "Why \"quotes\" stay text."
+        </p>
+      </li>
+      <li>
+        <a href="/blog/second">
+          "Second"
+        </a>
+      </li>
+    </ul>
+  </div>
+</main>

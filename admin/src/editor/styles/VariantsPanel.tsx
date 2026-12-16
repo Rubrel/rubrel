@@ -1,5 +1,6 @@
 import { t } from "../../i18n";
 import type { PanelProps } from "./panels";
+import { Section } from "../Section";
 
 // The Styles panel (ADR 0042, docs/specs/Block-styles.md section 2): the theme's block styles for the
 // block, one chosen at a time, each shown as a thumbnail. A thumbnail is a sample element that
@@ -16,10 +17,7 @@ export function VariantsPanel({ config, block, variant, onChange }: PanelProps) 
   const current = variant ?? fallback;
   const stale = variant !== null && !styles.some((style) => style.name === variant);
   return (
-    <section aria-labelledby="rubrel-variants-title" className="rubrel-style-panel">
-      <h3 id="rubrel-variants-title" className="font-semibold">
-        {t("editor.styles.variants")}
-      </h3>
+    <Section title={t("editor.styles.variants")}>
       <div role="radiogroup" aria-label={t("editor.styles.variants.group")} className="rubrel-variants">
         {styles.map((style) => (
           <button
@@ -52,6 +50,6 @@ export function VariantsPanel({ config, block, variant, onChange }: PanelProps) 
           </button>
         </p>
       )}
-    </section>
+    </Section>
   );
 }

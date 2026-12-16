@@ -1,9 +1,217 @@
-/* The cascade layers of the theme's stylesheets, declared first so their order holds whichever
-   stylesheet the page loads first. `rubrel.blocks` is the theme's component styles, scoped under the
-   canvas (ADR 0041, theme-css.ts); the rest are the block styles (ADR 0042). The frame's own margin and
+/* The cascade layers, declared first so their order holds whichever stylesheet the page loads first.
+   `rubrel.basics` is how the canvas looks without a theme, `rubrel.blocks` the theme's own
+   stylesheets, scoped under the canvas (ADR 0041, theme-css.ts), which the site serves too (ADR 0047);
+   the rest are the block styles (ADR 0042). The frame's own margin and
    padding sit in the lowest of those, so a block's spacing presets win; unlayered rules would beat every
    layer. */
-@layer rubrel.blocks, rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+@layer rubrel.basics, rubrel.blocks, rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;
+
+/* How the canvas shows content without a theme. All in the lowest layer: a theme's stylesheet, which
+   the site serves too, replaces any of it, and block styles beat both. */
+@layer rubrel.basics {
+  /* The page's paper: a theme's `body` colours replace it (ADR 0047). */
+  .rubrel-canvas {
+    background: var(--card);
+  }
+
+  .rubrel-page,
+  .rubrel-editor-frame,
+  .rubrel-editor {
+    background-color: inherit;
+  }
+
+  /* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. In
+     the lowest layer, so a paragraph's or a heading's own styles (presets) win. They stop at a theme
+     block's rendering (`.rubrel-block-render`): the admin's styles never reach the theme's elements
+     (ADR 0041), so its own stylesheet decides how they look. */
+  .rubrel-editor h1:not(.rubrel-block-render *) {
+    font-size: var(--text-title-1);
+    line-height: var(--text-title-1--line-height);
+    font-family: var(--font-display);
+  }
+
+  .rubrel-editor h2:not(.rubrel-block-render *) {
+    font-size: var(--text-title-2);
+    line-height: var(--text-title-2--line-height);
+    font-family: var(--font-display);
+  }
+
+  .rubrel-editor h3:not(.rubrel-block-render *) {
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: 600;
+  }
+
+  .rubrel-editor
+    :is(p, h1, h2, h3, ul, ol, blockquote, pre)
+    + :is(p, h1, h2, h3, ul, ol, blockquote, pre):not(.rubrel-block-render *) {
+    margin-block-start: var(--space-2);
+  }
+
+  .rubrel-editor ul:not(.rubrel-block-render *) {
+    list-style: disc;
+    padding-inline-start: var(--space-6);
+  }
+
+  .rubrel-editor ol:not(.rubrel-block-render *) {
+    list-style: decimal;
+    padding-inline-start: var(--space-6);
+  }
+
+  .rubrel-editor blockquote:not(.rubrel-block-render *) {
+    border-inline-start: 2px solid var(--border);
+    padding-inline-start: var(--space-4);
+    font-style: italic;
+  }
+
+  .rubrel-editor pre:not(.rubrel-block-render *) {
+    background: var(--muted);
+    padding: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+  }
+
+  /* Columns: a column with a width takes that share of the row (gaps included, so the shares of a
+     full layout add up exactly); auto columns split what is left. */
+  .rubrel-editor .rubrel-block-columns {
+    /* The gap is the block gap preset (--rubrel-block-gap, set with its class) or this default. */
+    --columns-gap: var(--rubrel-block-gap, var(--space-4));
+    display: flex;
+    gap: var(--columns-gap);
+  }
+
+  .rubrel-editor .rubrel-block-column {
+    --share: 0;
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .rubrel-editor .rubrel-block-column:not([data-width="auto"]) {
+    flex: 0 1 calc(var(--share) * 100% - var(--columns-gap) * (1 - var(--share)));
+  }
+
+  .rubrel-editor .rubrel-block-column[data-width="1/4"] {
+    --share: 0.25;
+  }
+
+  .rubrel-editor .rubrel-block-column[data-width="1/3"] {
+    --share: 0.3333;
+  }
+
+  .rubrel-editor .rubrel-block-column[data-width="1/2"] {
+    --share: 0.5;
+  }
+
+  .rubrel-editor .rubrel-block-column[data-width="2/3"] {
+    --share: 0.6667;
+  }
+
+  .rubrel-editor .rubrel-block-column[data-width="3/4"] {
+    --share: 0.75;
+  }
+
+  .rubrel-editor .rubrel-block-table table {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+
+  .rubrel-editor .rubrel-block-table td {
+    border: 1px solid var(--border);
+    padding: var(--space-1) var(--space-2);
+    vertical-align: top;
+    min-inline-size: var(--space-8);
+  }
+
+  .rubrel-editor .rubrel-block-table[data-header-row="true"] tr:first-child td {
+    background: var(--muted);
+    font-weight: 600;
+  }
+
+  .rubrel-editor .rubrel-block-table:not([data-caption=""])::after {
+    content: attr(data-caption);
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-overline);
+    text-align: center;
+  }
+
+  .rubrel-editor .rubrel-block-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .rubrel-editor .rubrel-block-buttons[data-justification="center"] {
+    justify-content: center;
+  }
+
+  .rubrel-editor .rubrel-block-buttons[data-justification="end"] {
+    justify-content: flex-end;
+  }
+
+  .rubrel-editor .rubrel-block-buttons[data-justification="space-between"] {
+    justify-content: space-between;
+  }
+
+  .rubrel-editor .rubrel-block-buttons[data-orientation="vertical"] {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* A button looks like a button; its label is typed in it. */
+  .rubrel-editor .rubrel-block-button {
+    margin: 0;
+    min-inline-size: var(--space-9);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 500;
+  }
+
+  .rubrel-editor .rubrel-block-button::before {
+    content: none;
+  }
+
+  /* Inline formatting (lot B): links stay visible after the preflight reset, alignment is data-align. */
+  .rubrel-editor a:not(.rubrel-block-render *) {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .rubrel-editor .rubrel-link-target {
+    background: var(--accent);
+  }
+
+  .rubrel-editor code:not(.rubrel-block-render *) {
+    border-radius: var(--radius-xs);
+    background: var(--muted);
+    padding-inline: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+  }
+
+  .rubrel-editor pre code:not(.rubrel-block-render *) {
+    background: none;
+    padding: 0;
+  }
+
+  .rubrel-editor [data-align="left"] {
+    text-align: left;
+  }
+
+  .rubrel-editor [data-align="center"] {
+    text-align: center;
+  }
+
+  .rubrel-editor [data-align="right"] {
+    text-align: right;
+  }
+}
 
 /* Editing frame of the layout blocks. Plain CSS on the derived nodes (no React node views), so
    large documents stay fast (ADR 0037). Theme tokens only. */
@@ -12,7 +220,7 @@
 }
 
 @layer rubrel.theme {
-  .rubrel-editor .rubrel-block {
+  .rubrel-editor .rubrel-block:not(.rubrel-block-button) {
     margin-block: var(--space-2);
     border: 1px dashed var(--border);
     border-radius: var(--radius-sm);
@@ -73,45 +281,6 @@
 /* Containers are selected by clicking their frame or their label. */
 .rubrel-editor .rubrel-block:not(.rubrel-block-hero)::before {
   cursor: pointer;
-}
-
-/* Columns: a column with a width takes that share of the row (gaps included, so the shares of a
-   full layout add up exactly); auto columns split what is left. */
-.rubrel-editor .rubrel-block-columns {
-  /* The gap is the block gap preset (--rubrel-block-gap, set with its class) or this default. */
-  --columns-gap: var(--rubrel-block-gap, var(--space-4));
-  display: flex;
-  gap: var(--columns-gap);
-}
-
-.rubrel-editor .rubrel-block-column {
-  --share: 0;
-  flex: 1 1 0;
-  min-inline-size: 0;
-}
-
-.rubrel-editor .rubrel-block-column:not([data-width="auto"]) {
-  flex: 0 1 calc(var(--share) * 100% - var(--columns-gap) * (1 - var(--share)));
-}
-
-.rubrel-editor .rubrel-block-column[data-width="1/4"] {
-  --share: 0.25;
-}
-
-.rubrel-editor .rubrel-block-column[data-width="1/3"] {
-  --share: 0.3333;
-}
-
-.rubrel-editor .rubrel-block-column[data-width="1/2"] {
-  --share: 0.5;
-}
-
-.rubrel-editor .rubrel-block-column[data-width="2/3"] {
-  --share: 0.6667;
-}
-
-.rubrel-editor .rubrel-block-column[data-width="3/4"] {
-  --share: 0.75;
 }
 
 .rubrel-editor .rubrel-block-hero {
@@ -363,8 +532,15 @@ textarea.rubrel-input {
   flex: 1;
   min-inline-size: 0;
   overflow-y: auto;
-  background: var(--card);
   padding: var(--space-6) var(--space-4) 0;
+}
+
+/* What floats over the page inside the canvas is the admin's: a theme's type and colours, which the
+   canvas takes, stop at the page. */
+.rubrel-editor-frame > :not(.rubrel-editor) {
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.5;
 }
 
 .rubrel-page {
@@ -402,6 +578,19 @@ textarea.rubrel-input {
   /* On a phone the tools take a second row rather than leave the screen. */
   flex-wrap: wrap;
   max-inline-size: calc(100vw - var(--space-8));
+}
+
+/* On a phone the tools first get narrower (targets stay over 24 px) to fit one row. */
+@media (width < 30rem) {
+  .rubrel-block-toolbar {
+    gap: 0;
+  }
+
+  .rubrel-block-toolbar button:not([role^="menuitem"]) {
+    inline-size: auto;
+    min-inline-size: 1.75rem;
+    padding-inline: 0;
+  }
 }
 
 .rubrel-add-below {
@@ -495,59 +684,6 @@ textarea.rubrel-input {
   outline: 2px solid var(--ring);
 }
 
-/* Text blocks: the preflight reset removes all element styles, the editor puts the basics back. In
-   the lowest layer, so a paragraph's or a heading's own styles (presets) win. They stop at a theme
-   block's rendering (`.rubrel-block-render`): the admin's styles never reach the theme's elements
-   (ADR 0041), so its own stylesheet decides how they look. */
-@layer rubrel.theme {
-  .rubrel-editor h1:not(.rubrel-block-render *) {
-    font-size: var(--text-title-1);
-    line-height: var(--text-title-1--line-height);
-    font-family: var(--font-display);
-  }
-
-  .rubrel-editor h2:not(.rubrel-block-render *) {
-    font-size: var(--text-title-2);
-    line-height: var(--text-title-2--line-height);
-    font-family: var(--font-display);
-  }
-
-  .rubrel-editor h3:not(.rubrel-block-render *) {
-    font-size: var(--text-heading);
-    line-height: var(--text-heading--line-height);
-    font-weight: 600;
-  }
-
-  .rubrel-editor
-    :is(p, h1, h2, h3, ul, ol, blockquote, pre)
-    + :is(p, h1, h2, h3, ul, ol, blockquote, pre):not(.rubrel-block-render *) {
-    margin-block-start: var(--space-2);
-  }
-}
-
-.rubrel-editor ul:not(.rubrel-block-render *) {
-  list-style: disc;
-  padding-inline-start: var(--space-6);
-}
-
-.rubrel-editor ol:not(.rubrel-block-render *) {
-  list-style: decimal;
-  padding-inline-start: var(--space-6);
-}
-
-.rubrel-editor blockquote:not(.rubrel-block-render *) {
-  border-inline-start: 2px solid var(--border);
-  padding-inline-start: var(--space-4);
-  font-style: italic;
-}
-
-.rubrel-editor pre:not(.rubrel-block-render *) {
-  background: var(--muted);
-  padding: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-code);
-}
-
 /* Document overview (lot D): blocks of a multi-block selection, list view rows and drop marks. */
 .rubrel-editor .rubrel-range-block {
   background: color-mix(in srgb, var(--accent) 60%, transparent);
@@ -571,75 +707,6 @@ textarea.rubrel-input {
 }
 
 /* Content blocks (lot E): table, buttons, details, spacer. */
-.rubrel-editor .rubrel-block-table table {
-  inline-size: 100%;
-  border-collapse: collapse;
-}
-
-.rubrel-editor .rubrel-block-table td {
-  border: 1px solid var(--border);
-  padding: var(--space-1) var(--space-2);
-  vertical-align: top;
-  min-inline-size: var(--space-8);
-}
-
-.rubrel-editor .rubrel-block-table[data-header-row="true"] tr:first-child td {
-  background: var(--muted);
-  font-weight: 600;
-}
-
-.rubrel-editor .rubrel-block-table:not([data-caption=""])::after {
-  content: attr(data-caption);
-  display: block;
-  margin-block-start: var(--space-1);
-  color: var(--muted-foreground);
-  font-size: var(--text-overline);
-  text-align: center;
-}
-
-.rubrel-editor .rubrel-block-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.rubrel-editor .rubrel-block-buttons[data-justification="center"] {
-  justify-content: center;
-}
-
-.rubrel-editor .rubrel-block-buttons[data-justification="end"] {
-  justify-content: flex-end;
-}
-
-.rubrel-editor .rubrel-block-buttons[data-justification="space-between"] {
-  justify-content: space-between;
-}
-
-.rubrel-editor .rubrel-block-buttons[data-orientation="vertical"] {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-/* A button looks like a button; its label is typed in it. */
-/* The button's own look sits in the lowest layer, so its block styles and presets win. */
-@layer rubrel.theme {
-  .rubrel-editor .rubrel-block-button {
-    margin: 0;
-    min-inline-size: var(--space-9);
-    border: 1px solid var(--primary);
-    border-radius: var(--radius-sm);
-    padding: var(--space-2) var(--space-4);
-    background: var(--primary);
-    color: var(--primary-foreground);
-    font-weight: 500;
-  }
-}
-
-.rubrel-editor .rubrel-block-button::before {
-  content: none;
-}
-
 /* Details: always open while editing; the summary is shown above the content. */
 .rubrel-editor .rubrel-block-details {
   display: flex;
@@ -701,42 +768,6 @@ textarea.rubrel-input {
 
 .rubrel-editor .rubrel-appender:hover {
   background: var(--accent);
-}
-
-/* Inline formatting (lot B): links stay visible after the preflight reset, alignment is data-align. */
-.rubrel-editor a:not(.rubrel-block-render *) {
-  color: var(--primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.rubrel-editor .rubrel-link-target {
-  background: var(--accent);
-}
-
-.rubrel-editor code:not(.rubrel-block-render *) {
-  border-radius: var(--radius-xs);
-  background: var(--muted);
-  padding-inline: var(--space-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-code);
-}
-
-.rubrel-editor pre code:not(.rubrel-block-render *) {
-  background: none;
-  padding: 0;
-}
-
-.rubrel-editor [data-align="left"] {
-  text-align: left;
-}
-
-.rubrel-editor [data-align="center"] {
-  text-align: center;
-}
-
-.rubrel-editor [data-align="right"] {
-  text-align: right;
 }
 
 /* An open menu of the block toolbar goes over the block path stuck to the bottom of the editor. */

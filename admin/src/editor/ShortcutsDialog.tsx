@@ -1,10 +1,9 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from "react";
-import { t, type MessageKey } from "../i18n";
+import { HELP_SHORTCUTS, PALETTE_SHORTCUT, t, type MessageKey } from "../i18n";
 import { actionLabel, actionShortcuts, formatShortcut, type BlockActions } from "./block-actions";
+import { Kbd, KeyList, Sheet } from "./Modal";
 import { PANELS } from "./panels";
 import { COLLAPSE_OTHERS, SETTINGS_SHORTCUT } from "./editor-chords";
 import { SELECT_ALL, TEXT_CHORDS } from "./keyboard-parity";
-import { HELP_SHORTCUTS } from "./shortcuts-help";
 
 // Lot A: the keyboard shortcuts help (lazy chunk). Block actions and panels come from their
 // registries, so a new action appears here by itself. Text shortcuts are those of Tiptap's
@@ -62,6 +61,8 @@ const MARKDOWN: [MessageKey, string][] = [
 function sections(actions: BlockActions): { title: MessageKey; rows: Row[] }[] {
   const editor: Row[] = [
     { label: t("editor.shortcuts.title"), keys: HELP_SHORTCUTS },
+    { label: t("editor.shortcuts.link"), keys: [PALETTE_SHORTCUT] },
+    { label: t("editor.shortcuts.palette"), keys: [PALETTE_SHORTCUT] },
     { label: t("editor.shortcuts.rail"), keys: ["Alt-F10"] },
     { label: t("editor.topBar.undo"), keys: ["Mod-z"] },
     { label: t("editor.topBar.redo"), keys: ["Mod-Shift-z"] },
@@ -87,7 +88,8 @@ function sections(actions: BlockActions): { title: MessageKey; rows: Row[] }[] {
   ];
 }
 
-const kbdClass = "rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-xs";
+const formatted = (rows: Row[]): Row[] =>
+  rows.map((row) => ({ label: row.label, keys: row.keys.map((key) => formatShortcut(key)) }));
 
 export default function ShortcutsDialog({
   actions,
@@ -96,86 +98,24 @@ export default function ShortcutsDialog({
   actions: BlockActions;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  // Modal: the rest of the page is inert; closing gives the focus back to where it was.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
-    return () => previous?.focus();
-  }, []);
-
-  // Tab and Shift+Tab cycle inside the dialog instead of leaving for the browser's own controls.
-  const trapTab = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (event.key !== "Tab") return;
-    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>("button, [tabindex='0']")];
-    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
-    if (document.activeElement === edge) {
-      event.preventDefault();
-      (event.shiftKey ? stops[stops.length - 1] : stops[0])?.focus();
-    }
-  };
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={titleId}
-      className="m-auto max-h-[80vh] w-[min(40rem,90vw)] rounded-sm border border-border bg-card p-0 text-foreground backdrop:bg-foreground/40"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onKeyDown={trapTab}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
-    >
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <h2 id={titleId} className="font-display text-heading">
-          {t("editor.shortcuts.title")}
-        </h2>
-        <button type="button" className="rounded-sm px-2 py-1 text-sm hover:bg-accent" onClick={onClose}>
-          {t("editor.shortcuts.close")}
-        </button>
-      </div>
-      <div
-        tabIndex={0}
-        aria-labelledby={titleId}
-        role="region"
-        className="max-h-[65vh] overflow-y-auto px-4 py-3"
-      >
-        {sections(actions).map((section) => (
-          <section key={section.title} className="mb-4">
-            <h3 className="mb-1 font-medium">{t(section.title)}</h3>
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-              {section.rows.map((row) => (
-                <div key={row.label} className="contents">
-                  <dt>{row.label}</dt>
-                  <dd className="flex gap-1">
-                    {row.keys.map((key) => (
-                      <kbd key={key} className={kbdClass}>
-                        {formatShortcut(key)}
-                      </kbd>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-        <section>
-          <h3 className="mb-1 font-medium">{t("editor.shortcuts.markdown")}</h3>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-            {MARKDOWN.map(([label, typed]) => (
-              <div key={typed} className="contents">
-                <dt>{t(label)}</dt>
-                <dd>
-                  <kbd className={kbdClass}>{typed}</kbd>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </div>
-    </dialog>
+    <Sheet title={t("editor.shortcuts.title")} close={t("editor.shortcuts.close")} onClose={onClose}>
+      {sections(actions).map((section) => (
+        <KeyList key={section.title} title={t(section.title)} rows={formatted(section.rows)} />
+      ))}
+      <section>
+        <h3 className="mb-1 font-medium">{t("editor.shortcuts.markdown")}</h3>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+          {MARKDOWN.map(([label, typed]) => (
+            <div key={typed} className="contents">
+              <dt>{t(label)}</dt>
+              <dd>
+                <Kbd>{typed}</Kbd>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </Sheet>
   );
 }

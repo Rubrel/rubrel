@@ -28,7 +28,9 @@ const (
 	// NodeMajor is the Node version the renderer is tested on; it must match .nvmrc (a test checks).
 	NodeMajor        = 26
 	DefaultProcesses = 2
-	DefaultQueue     = 16
+	// DefaultQueue bounds the renders waiting for a process (ADR 0039): a few hundred still finish well
+	// inside the deadline, and past it a request is refused at once.
+	DefaultQueue = 256
 	// DefaultMaxRenders recycles a process after this many renders, to bound leaks.
 	DefaultMaxRenders = 10_000
 	defaultPingEvery  = 10 * time.Second
@@ -299,14 +301,20 @@ func (e *Engine) register(p *process) {
 }
 
 // release returns a live process to the pool, dropping the dead ones that piled up while no request
-// picked them.
+// picked them. Renders take from the pool without the lock, so what is in it now may be gone by the
+// time it is read: nothing here may wait for it.
 func (e *Engine) release(p *process) {
 	e.idleMu.Lock()
 	defer e.idleMu.Unlock()
 	live := []*process{p}
-	for len(e.idle) > 0 {
-		if q := <-e.idle; !q.dead() {
-			live = append(live, q)
+	for drained := false; !drained; {
+		select {
+		case q := <-e.idle:
+			if !q.dead() {
+				live = append(live, q)
+			}
+		default:
+			drained = true
 		}
 	}
 	for _, q := range live {
