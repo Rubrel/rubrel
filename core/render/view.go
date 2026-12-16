@@ -49,6 +49,8 @@ type Built struct {
 	Tags Tags
 	// Sort is how the entry's collection is ordered: an entry of a dated one is an article.
 	Sort content.SortMode
+	// Alternates are the page in each language, for search engines; none on a one-language site.
+	Alternates []Alternate
 }
 
 // Builder resolves the view of a request.
@@ -83,22 +85,27 @@ type Request struct {
 // Build resolves the view of a path: "/" is the home page, any other path the entry whose
 // collection's URL pattern matches it, else a page of a collection's index. In public mode only published entries are visible.
 func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
+	languages, err := languagesOf(ctx, b.Content)
+	if err != nil {
+		return Built{}, err
+	}
+	locale, rest := SplitLocale(languages, r.Path)
 	built := Built{View: View{
-		Theme: b.Manifest.Ref(), Locale: content.DefaultLocale, Mode: r.Mode, Nonce: r.Nonce,
-		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
+		Theme: b.Manifest.Ref(), Locale: locale, Mode: r.Mode, Nonce: r.Nonce,
+		Site: SiteView{DefaultLocale: languages.Default}, Styles: b.stylesView(),
 	}}
-	if r.Path == "/" {
-		return built, b.home(ctx, &built, r.Mode)
+	if rest == "/" {
+		return built, b.home(ctx, &built, languages, r.Mode)
 	}
 	collections, err := b.Content.Collections(ctx)
 	if err != nil {
 		return built, err
 	}
 	built.Tags.Add(TagCollections)
-	found, err := b.entryByPath(ctx, &built, collections, r)
+	found, err := b.entryByPath(ctx, &built, languages, collections, r)
 	// Entries come first: a page whose address is a collection's index replaces it.
 	if err == nil && !found {
-		found, err = b.indexByPath(ctx, &built, collections, r)
+		found, err = b.indexByPath(ctx, &built, languages, collections, r)
 	}
 	if err == nil && !found {
 		err = ErrNotFound
@@ -107,13 +114,13 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 }
 
 // entryByPath fills the view with the entry the path names, in the first collection that has it.
-func (b *Builder) entryByPath(ctx context.Context, built *Built, collections []content.Collection, r Request) (bool, error) {
+func (b *Builder) entryByPath(ctx context.Context, built *Built, languages content.Locales, collections []content.Collection, r Request) (bool, error) {
 	for _, c := range collections {
 		pattern, ok := ParsePattern(c.URLPattern)
 		if !ok {
 			continue
 		}
-		params, ok := pattern.Match(r.Path)
+		params, ok := pattern.Route(languages, r.Path)
 		if !ok {
 			continue
 		}
@@ -121,12 +128,15 @@ func (b *Builder) entryByPath(ctx context.Context, built *Built, collections []c
 		// would take the path.
 		built.Tags.Add("collection:" + c.Handle)
 		built.Tags.Add(lookupTag(c.Handle, params))
-		found, err := b.entryPage(ctx, built, c.Handle, pattern, params, r.Mode)
+		entry, found, err := b.entryPage(ctx, built, languages, c.Handle, pattern, params, r.Mode)
+		if err == nil && found {
+			built.Alternates, err = b.entryAlternates(ctx, built, languages, pattern, entry)
+			if err == nil && c.Classification {
+				err = b.termList(ctx, built, languages, c, entry, r.Mode)
+			}
+		}
 		if err != nil || found {
 			built.Sort = c.Sort
-			if found && c.Classification {
-				err = b.termList(ctx, built, c, r.Mode)
-			}
 			return found, err
 		}
 	}
@@ -134,13 +144,13 @@ func (b *Builder) entryByPath(ctx context.Context, built *Built, collections []c
 }
 
 // indexByPath fills the view with the index page the path names.
-func (b *Builder) indexByPath(ctx context.Context, built *Built, collections []content.Collection, r Request) (bool, error) {
+func (b *Builder) indexByPath(ctx context.Context, built *Built, languages content.Locales, collections []content.Collection, r Request) (bool, error) {
 	for _, c := range collections {
 		pattern, ok := ParsePattern(c.URLPattern)
 		if !ok {
 			continue
 		}
-		found, err := b.index(ctx, built, c, pattern, r.Path, r.Mode)
+		found, err := b.index(ctx, built, languages, c, pattern, r.Path, r.Mode)
 		if err != nil || found {
 			return found, err
 		}
@@ -150,30 +160,34 @@ func (b *Builder) indexByPath(ctx context.Context, built *Built, collections []c
 
 // entryPage fills the view with the entry a path names in one collection. It is false when the
 // collection has no such entry, as another collection may own a path of the same shape.
-func (b *Builder) entryPage(ctx context.Context, built *Built, handle string, pattern Pattern, params map[string]string, mode Mode) (bool, error) {
+func (b *Builder) entryPage(ctx context.Context, built *Built, languages content.Locales, handle string, pattern Pattern, params map[string]string, mode Mode) (content.Entry, bool, error) {
 	entry, err := b.entry(ctx, handle, params, mode)
 	if errors.Is(err, ErrNotFound) {
-		return false, nil
+		return entry, false, nil
 	}
 	if err != nil {
-		return false, err
+		return entry, false, err
 	}
 	template, ok := b.Manifest.EntryTemplate(handle)
 	if !ok {
-		return false, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, handle)
+		return entry, false, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, handle)
 	}
 	built.Tags.Add("entry:" + entry.ID)
 	built.View.Template = template
 	built.View.Locale = entry.Locale
-	return true, b.showEntry(ctx, built, entry, pattern.Path(entry))
+	return entry, true, b.showEntry(ctx, built, entry, pattern.PathIn(languages, entry))
 }
 
 // ForEntry resolves the view of a known entry, whatever its status: the preview of a draft. The entry
 // must belong to a collection with a URL pattern and an entry template, as a published one would.
 func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (Built, error) {
+	languages, err := languagesOf(ctx, b.Content)
+	if err != nil {
+		return Built{}, err
+	}
 	built := Built{View: View{
 		Theme: b.Manifest.Ref(), Locale: e.Locale, Mode: Preview, Nonce: nonce,
-		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
+		Site: SiteView{DefaultLocale: languages.Default}, Styles: b.stylesView(),
 	}}
 	collections, err := b.Content.Collections(ctx)
 	if err != nil {
@@ -192,7 +206,7 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
 		}
 		built.View.Template = template
-		if err := b.showEntry(ctx, &built, e, pattern.Path(e)); err != nil {
+		if err := b.showEntry(ctx, &built, e, pattern.PathIn(languages, e)); err != nil {
 			return built, err
 		}
 		return built, nil
@@ -223,6 +237,9 @@ func ChangeTags(c content.Change) []string {
 	var tags []string
 	if c.EntryID != "" {
 		tags = append(tags, "entry:"+c.EntryID)
+	}
+	if c.Group != "" && c.Group != c.EntryID {
+		tags = append(tags, translationsTag(c.Group))
 	}
 	if c.Slug != "" {
 		tags = append(tags, lookupTag(c.Collection, map[string]string{"slug": c.Slug, "locale": c.Locale}))

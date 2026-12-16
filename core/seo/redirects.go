@@ -53,13 +53,13 @@ type Move struct {
 
 // redirect computes the two paths of a move from the collection's URL pattern as it is now; false
 // when the collection has no pages, or both ends are the same address.
-func (m Move) redirect() (Redirect, bool) {
+func (m Move) redirect(languages content.Locales) (Redirect, bool) {
 	pattern, ok := render.ParsePattern(m.URLPattern)
 	if !ok {
 		return Redirect{}, false
 	}
-	from := pattern.Path(content.Entry{Locale: m.FromLocale, Slug: m.FromSlug})
-	to := pattern.Path(content.Entry{Locale: m.ToLocale, Slug: m.ToSlug})
+	from := pattern.PathIn(languages, content.Entry{Locale: m.FromLocale, Slug: m.FromSlug})
+	to := pattern.PathIn(languages, content.Entry{Locale: m.ToLocale, Slug: m.ToSlug})
 	if from == to {
 		return Redirect{}, false
 	}
@@ -101,8 +101,12 @@ func (s *Service) Redirects(ctx context.Context) ([]Redirect, error) {
 	if err != nil {
 		return nil, err
 	}
+	languages, err := s.languages(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, m := range moves {
-		if r, ok := m.redirect(); ok {
+		if r, ok := m.redirect(languages); ok {
 			out = append(out, r)
 		}
 	}
@@ -151,8 +155,12 @@ func (s *Service) Redirect(ctx context.Context, path string) (string, int, error
 	if err != nil {
 		return "", 0, err
 	}
+	languages, err := s.languages(ctx)
+	if err != nil {
+		return "", 0, err
+	}
 	for _, c := range collections {
-		to, status, err := s.moved(ctx, c, path)
+		to, status, err := s.moved(ctx, languages, c, path)
 		if err != nil || to != "" {
 			return to, status, err
 		}
@@ -161,24 +169,20 @@ func (s *Service) Redirect(ctx context.Context, path string) (string, int, error
 }
 
 // moved returns where the entry that had the path in a collection is now, "" when none did.
-func (s *Service) moved(ctx context.Context, c content.Collection, path string) (string, int, error) {
+func (s *Service) moved(ctx context.Context, languages content.Locales, c content.Collection, path string) (string, int, error) {
 	pattern, ok := render.ParsePattern(c.URLPattern)
 	if !ok {
 		return "", 0, nil
 	}
-	params, ok := pattern.Match(path)
+	params, ok := pattern.Route(languages, path)
 	if !ok {
 		return "", 0, nil
 	}
-	locale := params["locale"]
-	if locale == "" {
-		locale = content.DefaultLocale
-	}
-	move, found, err := s.Store.MoveFrom(ctx, c.Handle, locale, params["slug"])
+	move, found, err := s.Store.MoveFrom(ctx, c.Handle, params["locale"], params["slug"])
 	if err != nil || !found {
 		return "", 0, err
 	}
-	if r, ok := move.redirect(); ok && LocalPath(r.To) {
+	if r, ok := move.redirect(languages); ok && LocalPath(r.To) {
 		return r.To, r.Status, nil
 	}
 	return "", 0, nil

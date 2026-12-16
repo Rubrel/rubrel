@@ -11,6 +11,8 @@ import (
 
 // Page is a published entry as the sitemap and llms.txt list it.
 type Page struct {
+	// Group is the translation group of the entry, "" for one never translated.
+	Group string
 	Collection, Locale, Slug string
 	// Title is the entry's "title" field, "" without one.
 	Title      string
@@ -44,6 +46,10 @@ type Store interface {
 	DeleteMove(ctx context.Context, id int64, ev audit.Event) error
 
 	Collections(ctx context.Context) ([]content.Collection, error)
+	// Locales reads the languages of the site, the zero value when none were chosen (ADR 0091).
+	Locales(ctx context.Context) (content.Locales, error)
+	// Alternates lists what Pages would, of the translation groups only.
+	Alternates(ctx context.Context, collections, groups []string) ([]Page, error)
 	// Pages lists the published entries of the collections that search engines may list (no noindex,
 	// no canonical address elsewhere), by collection then most recently published first.
 	Pages(ctx context.Context, collections []string, offset, limit int) ([]Page, error)

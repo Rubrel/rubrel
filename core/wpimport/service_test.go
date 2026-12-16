@@ -173,7 +173,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{t: t, db: db, store: store, content: entries, library: library, old: oldSite(t), redirect: &redirects{}, admin: administrator()}
 	e.imports = &Service{
 		Store: store, Entries: entries, Library: library, Redirects: e.redirect, Fetch: e.old,
-		Uploads: &Uploads{Dir: t.TempDir(), Max: 1 << 20}, Sessions: fresh(true), Limits: DefaultLimits(), PathOf: render.PathOf,
+		Uploads: &Uploads{Dir: t.TempDir(), Max: 1 << 20}, Sessions: fresh(true), Limits: DefaultLimits(), PathOf: pathOf,
 	}
 	t.Cleanup(e.imports.Close)
 	return e
@@ -980,4 +980,8 @@ func newRequest(t *testing.T, method, target, id, contentType string, body []byt
 
 func auditLine() audit.Event {
 	return audit.Event{Actor: audit.Actor{Kind: audit.User, ID: "u"}, Action: "imports.start"}
+}
+
+func pathOf(pattern, slug, locale string) (string, bool) {
+	return render.PathOf(content.SingleLocale(), pattern, slug, locale)
 }

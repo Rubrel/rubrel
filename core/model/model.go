@@ -77,6 +77,8 @@ type Field struct {
 	Default  json.RawMessage `json:"default,omitempty"`
 	// Indexed marks a field meant for sorting and filtering.
 	Indexed bool `json:"indexed,omitempty"`
+	// Shared marks a top-level field that every translation of an entry holds alike (ADR 0091).
+	Shared bool `json:"shared,omitempty"`
 	// When shows the field, and requires it, only while a sibling holds a value.
 	When *Condition `json:"when,omitempty"`
 

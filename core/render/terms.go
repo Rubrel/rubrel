@@ -1,6 +1,7 @@
 package render
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
@@ -30,7 +31,7 @@ type TermSource interface {
 // termList lists the entries tagged with the term the view shows, or with a term below it: a page of
 // "News" shows what is tagged "Local news". It adds the tag of every collection it read, so that
 // publishing an entry there renews the page.
-func (b *Builder) termList(ctx context.Context, built *Built, term content.Collection, mode Mode) error {
+func (b *Builder) termList(ctx context.Context, built *Built, languages content.Locales, term content.Collection, shown content.Entry, mode Mode) error {
 	source, ok := b.Content.(TermSource)
 	if !ok {
 		return nil
@@ -40,7 +41,11 @@ func (b *Builder) termList(ctx context.Context, built *Built, term content.Colle
 		return err
 	}
 	e := built.View.Entry
-	family, err := b.termFamily(ctx, term.Handle, e.ID, fields, mode, &built.Tags)
+	roots, err := b.termTranslations(ctx, languages, shown, &built.Tags)
+	if err != nil {
+		return err
+	}
+	family, err := b.termFamily(ctx, term.Handle, roots, fields, mode, &built.Tags)
 	if err != nil {
 		return err
 	}
@@ -56,7 +61,7 @@ func (b *Builder) termList(ctx context.Context, built *Built, term content.Colle
 			continue
 		}
 		built.Tags.Add("collection:" + c.Handle)
-		items, err := b.taggedItems(ctx, c.Handle, pattern, conditions, mode)
+		items, err := b.taggedItems(ctx, c.Handle, pattern, languages, built.View.Locale, conditions, mode)
 		if err != nil {
 			return err
 		}
@@ -92,8 +97,8 @@ func termFilter(f content.ReferenceField, terms []string) map[string]any {
 	return map[string]any{"or": either}
 }
 
-func (b *Builder) taggedItems(ctx context.Context, collection string, pattern Pattern, conditions []map[string]any, mode Mode) ([]ListItem, error) {
-	filter, _ := json.Marshal(map[string]any{"or": conditions, "locale": map[string]string{"eq": content.DefaultLocale}}) // always encodes
+func (b *Builder) taggedItems(ctx context.Context, collection string, pattern Pattern, languages content.Locales, locale string, conditions []map[string]any, mode Mode) ([]ListItem, error) {
+	filter, _ := json.Marshal(map[string]any{"or": conditions, "locale": map[string]string{"eq": locale}}) // always encodes
 	page, err := b.Content.Entries(ctx, collection, content.QueryParams{
 		Filter: string(filter), Sort: "-updated_at", PageSize: termItems, Published: mode == Public,
 	})
@@ -102,23 +107,42 @@ func (b *Builder) taggedItems(ctx context.Context, collection string, pattern Pa
 	}
 	items := make([]ListItem, 0, len(page.Entries))
 	for _, e := range page.Entries {
-		items = append(items, ListItem{Title: titleOf(e), URL: pattern.Path(e), Description: content.SEOOf(e.Data).Description, UpdatedAt: e.UpdatedAt})
+		items = append(items, ListItem{Title: titleOf(e), URL: pattern.PathIn(languages, e), Description: content.SEOOf(e.Data).Description, UpdatedAt: e.UpdatedAt})
 	}
 	return items, nil
 }
 
+// termTranslations is the term and the other languages of it: a shared reference field points to the
+// term in one of them, and the page lists the entries of its own language.
+func (b *Builder) termTranslations(ctx context.Context, languages content.Locales, term content.Entry, tags *Tags) ([]string, error) {
+	ids := []string{term.ID}
+	source, ok := b.Content.(Languages)
+	if !ok || !languages.Multiple() {
+		return ids, nil
+	}
+	group := cmp.Or(term.Group, term.ID)
+	tags.Add(translationsTag(group))
+	found, err := source.PublishedTranslations(ctx, []string{group})
+	for _, t := range found {
+		if t.ID != term.ID {
+			ids = append(ids, t.ID)
+		}
+	}
+	return ids, err
+}
+
 // termFamily is the term and, in a tree, its descendants, the term first, at most maxTermFamily. The
 // classification is read once, breadth first from the term.
-func (b *Builder) termFamily(ctx context.Context, collection, id string, fields []content.ReferenceField, mode Mode, tags *Tags) ([]string, error) {
+func (b *Builder) termFamily(ctx context.Context, collection string, roots []string, fields []content.ReferenceField, mode Mode, tags *Tags) ([]string, error) {
 	if !slices.Contains(fields, content.ReferenceField{Collection: collection, Key: content.ParentField}) {
-		return []string{id}, nil
+		return roots[:min(len(roots), maxTermFamily)], nil
 	}
 	tags.Add("collection:" + collection)
 	parents, order, err := b.parentsOf(ctx, collection, mode)
 	if err != nil {
 		return nil, err
 	}
-	family := []string{id}
+	family := roots[:min(len(roots), maxTermFamily)]
 	for i := 0; i < len(family) && len(family) < maxTermFamily; i++ {
 		for _, child := range order {
 			if parents[child] == family[i] && !slices.Contains(family, child) && len(family) < maxTermFamily {

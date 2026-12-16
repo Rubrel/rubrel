@@ -16,7 +16,8 @@ const entryColumns = `SELECT e.id::text, d.handle, e.schema_version, e.slug, e.l
 		e.created_at, e.updated_at, e.author_id, e.revision, coalesce(e.published_revision, 0), e.published_at,
 		coalesce(e.scheduled_revision, 0), e.publish_at, e.unpublish_at,
 		coalesce(e.scheduled_by_kind, ''), coalesce(e.scheduled_by_id, ''),
-		coalesce(e.published_slug, ''), coalesce(e.published_locale, ''), e.sort_position`
+		coalesce(e.published_slug, ''), coalesce(e.published_locale, ''), e.sort_position,
+		coalesce(e.translation_group::text, '')`
 
 // entriesFrom and publishedFrom are the relation a listing reads, without its WHERE: a tree order joins
 // its own rows between the two.
@@ -32,7 +33,7 @@ const publishedFrom = entryColumns + `
 			published_at AS updated_at, author_id, published_revision AS revision, published_revision,
 			published_at, NULL::integer AS scheduled_revision, NULL::timestamptz AS publish_at,
 			NULL::timestamptz AS unpublish_at, NULL::text AS scheduled_by_kind, NULL::text AS scheduled_by_id,
-			published_slug, published_locale, deleted_at, sort_position
+			published_slug, published_locale, deleted_at, sort_position, translation_group
 		FROM entries
 		WHERE published_revision IS NOT NULL AND (unpublish_at IS NULL OR unpublish_at > now())) e
 	JOIN schema_definitions d ON d.id = e.collection_id`
@@ -59,7 +60,7 @@ func scanEntry(row pgx.CollectableRow) (content.Entry, error) {
 	err := row.Scan(&e.ID, &e.Collection, &e.SchemaVersion, &e.Slug, &e.Locale, &e.Status, &e.Data,
 		&e.CreatedAt, &e.UpdatedAt, &e.AuthorID, &e.Revision, &p.PublishedRevision, &p.PublishedAt,
 		&p.ScheduledRevision, &p.PublishAt, &p.UnpublishAt, &p.ScheduledBy.Kind, &p.ScheduledBy.ID,
-		&p.PublishedSlug, &p.PublishedLocale, &e.Position)
+		&p.PublishedSlug, &p.PublishedLocale, &e.Position, &e.Group)
 	return e, err
 }
 
@@ -95,12 +96,18 @@ func (r *Repository) FindEntries(ctx context.Context, q content.EntryQuery) ([]c
 func (r *Repository) CreateEntry(ctx context.Context, e content.Entry, ev audit.Event) (content.Entry, error) {
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
 		var id string
-		err := tx.QueryRow(ctx, `INSERT INTO entries (collection_id, schema_version, slug, locale, data, author_id)
-			SELECT id, current_version, $3, $4, $5, $6 FROM schema_definitions
+		if e.Group != "" {
+			// The entry the group is named after joins it with its first translation.
+			if _, err := tx.Exec(ctx, `UPDATE entries SET translation_group = id WHERE id = $1 AND translation_group IS NULL`, e.Group); err != nil {
+				return err
+			}
+		}
+		err := tx.QueryRow(ctx, `INSERT INTO entries (collection_id, schema_version, slug, locale, data, author_id, translation_group)
+			SELECT id, current_version, $3, $4, $5, $6, nullif($7, '')::uuid FROM schema_definitions
 			WHERE kind = 'collection' AND handle = $1 AND current_version = $2
 			FOR SHARE
 			RETURNING id::text`,
-			e.Collection, e.SchemaVersion, e.Slug, e.Locale, e.Data, e.AuthorID).Scan(&id)
+			e.Collection, e.SchemaVersion, e.Slug, e.Locale, e.Data, e.AuthorID, e.Group).Scan(&id)
 		if err != nil {
 			return err
 		}
@@ -114,7 +121,7 @@ func (r *Repository) CreateEntry(ctx context.Context, e content.Entry, ev audit.
 }
 
 // UpdateEntry implements content.Repository.
-func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason string, expect content.Expect, ev audit.Event) (content.Entry, error) {
+func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason string, expect content.Expect, ev audit.Event, translations ...content.Rewrite) (content.Entry, error) {
 	id := e.ID
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
 		// The schema cannot change under the write (ApplySchema locks it for update).
@@ -122,25 +129,32 @@ func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason st
 			WHERE e.id = $1 FOR SHARE OF d`, e.ID); err != nil {
 			return err
 		}
-		// Lock the entry too: concurrent writers then number their revisions one after the other,
-		// each in a statement that sees the previous one.
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM entries WHERE id = $1 FOR UPDATE`, e.ID); err != nil {
+		ids := []string{e.ID}
+		for _, t := range translations {
+			ids = append(ids, t.Entry.ID)
+		}
+		// Lock the entries too: concurrent writers then number their revisions one after the other,
+		// each in a statement that sees the previous one. In the order of the IDs, so that two writers
+		// of one translation group never wait for each other.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM entries WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`, ids); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE entries e
-			SET slug = $3, locale = $4, data = $5, schema_version = d.current_version, updated_at = now(),
-				revision = (SELECT max(number) + 1 FROM entry_revisions WHERE entry_id = e.id)
-			FROM schema_definitions d
-			WHERE e.id = $1 AND e.deleted_at IS NULL AND d.id = e.collection_id AND d.current_version = $2
-				AND ($6 = '' OR e.status = $6) AND ($7 = 0 OR e.revision = $7)`,
-			e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data, expect.Status, clampInt4(expect.Revision))
-		if err != nil {
+		if err := writeWorkingCopy(ctx, tx, e, expect); err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return pgx.ErrNoRows
+		if err := saved(ctx, tx, id, reason, ev, &e); err != nil {
+			return err
 		}
-		return saved(ctx, tx, id, reason, ev, &e)
+		for _, t := range translations {
+			if err := writeWorkingCopy(ctx, tx, t.Entry, content.Expect{Revision: t.Entry.Revision}); err != nil {
+				return err
+			}
+			var written content.Entry
+			if err := saved(ctx, tx, t.Entry.ID, content.RevisionUpdate, t.Event, &written); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if errors.Is(err, content.ErrNotFound) {
 		if _, err := r.Entry(ctx, id); err != nil {
@@ -149,6 +163,21 @@ func (r *Repository) UpdateEntry(ctx context.Context, e content.Entry, reason st
 		return e, content.ErrConflict
 	}
 	return e, err
+}
+
+// writeWorkingCopy writes an entry as expected, or nothing: pgx.ErrNoRows.
+func writeWorkingCopy(ctx context.Context, tx pgx.Tx, e content.Entry, expect content.Expect) error {
+	tag, err := tx.Exec(ctx, `UPDATE entries e
+		SET slug = $3, locale = $4, data = $5, schema_version = d.current_version, updated_at = now(),
+			revision = (SELECT max(number) + 1 FROM entry_revisions WHERE entry_id = e.id)
+		FROM schema_definitions d
+		WHERE e.id = $1 AND e.deleted_at IS NULL AND d.id = e.collection_id AND d.current_version = $2
+			AND ($6 = '' OR e.status = $6) AND ($7 = 0 OR e.revision = $7)`,
+		e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data, expect.Status, clampInt4(expect.Revision))
+	if err == nil && tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return err
 }
 
 // saved records the revision and the audit line of a write, and reads the entry back into e.

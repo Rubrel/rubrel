@@ -1,6 +1,7 @@
 package render
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -58,7 +59,11 @@ func Menu(ctx context.Context, reader Content, q MenuQuery, tags *Tags) ([]MenuI
 	if err := json.Unmarshal(data.Data, &stored); err != nil {
 		return nil, false, fmt.Errorf("menu %s: %w", q.Menu, err)
 	}
-	pages, err := linkedPages(ctx, reader, collections, linkedIDs(stored.Items), q.MayLink, tags)
+	languages, err := languagesOf(ctx, reader)
+	if err != nil {
+		return nil, false, err
+	}
+	pages, err := linkedPages(ctx, reader, collections, languages, q.Locale, linkedIDs(stored.Items), q.MayLink, tags)
 	if err != nil {
 		return nil, false, err
 	}
@@ -73,7 +78,11 @@ func single(ctx context.Context, reader Content, collections []content.Collectio
 	if !slices.ContainsFunc(collections, func(c content.Collection) bool { return c.Handle == handle && c.Kind == kind }) {
 		return content.Entry{}, false, nil
 	}
-	for _, in := range slices.Compact([]string{locale, content.DefaultLocale}) {
+	languages, err := languagesOf(ctx, reader)
+	if err != nil {
+		return content.Entry{}, false, err
+	}
+	for _, in := range slices.Compact([]string{locale, languages.Default}) {
 		tags.Add(lookupTag(handle, map[string]string{"locale": in, "slug": handle}))
 		filter, _ := json.Marshal(map[string]any{"locale": map[string]string{"eq": in}}) // always encodes
 		page, err := reader.Entries(ctx, handle, content.QueryParams{Filter: string(filter), PageSize: 1, Published: true})
@@ -101,8 +110,9 @@ func linkedIDs(items []storedItem) []string {
 
 type linkedPage struct{ title, url string }
 
-// linkedPages finds the pages of the linked entries, collection by collection.
-func linkedPages(ctx context.Context, reader Content, collections []content.Collection, ids []string, mayLink func(string) bool, tags *Tags) (map[string]linkedPage, error) {
+// linkedPages finds the pages of the linked entries, collection by collection: each in the language
+// asked for when the entry has a published translation in it.
+func linkedPages(ctx context.Context, reader Content, collections []content.Collection, languages content.Locales, locale string, ids []string, mayLink func(string) bool, tags *Tags) (map[string]linkedPage, error) {
 	found := map[string]linkedPage{}
 	for _, id := range ids {
 		tags.Add("entry:" + id)
@@ -114,29 +124,65 @@ func linkedPages(ctx context.Context, reader Content, collections []content.Coll
 		if !ok || (mayLink != nil && !mayLink(c.Handle)) {
 			continue
 		}
-		if err := publishedPages(ctx, reader, c.Handle, pattern, ids, found); err != nil {
+		linked, err := publishedByID(ctx, reader, c.Handle, ids)
+		if err != nil {
 			return nil, err
+		}
+		translated, err := translationsIn(ctx, reader, languages, locale, linked, tags)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range linked {
+			shown := e
+			if t, ok := translated[cmp.Or(e.Group, e.ID)]; ok {
+				shown = t
+			}
+			if pattern.Serves(languages, shown.Locale) {
+				found[e.ID] = linkedPage{title: titleOf(shown), url: pattern.PathIn(languages, shown)}
+			}
 		}
 	}
 	return found, nil
 }
 
-// publishedPages adds to found the pages of those ids that are published entries of one collection.
-func publishedPages(ctx context.Context, reader Content, collection string, pattern Pattern, ids []string, found map[string]linkedPage) error {
+// publishedByID reads those of the ids that are published entries of one collection.
+func publishedByID(ctx context.Context, reader Content, collection string, ids []string) ([]content.Entry, error) {
+	var out []content.Entry
 	for chunk := range slices.Chunk(ids, content.MaxPageSize) {
 		filter, _ := json.Marshal(map[string]any{"id": map[string]any{"in": chunk}}) // always encodes
 		page, err := reader.Entries(ctx, collection, content.QueryParams{Filter: string(filter), PageSize: len(chunk), Published: true})
 		if err != nil {
-			return err
+			return nil, err
 		}
-		for _, e := range page.Entries {
-			// Without {locale} in the pattern, only the default locale has a page.
-			if pattern.Localized() || e.Locale == content.DefaultLocale {
-				found[e.ID] = linkedPage{title: titleOf(e), url: pattern.Path(e)}
-			}
+		out = append(out, page.Entries...)
+	}
+	return out, nil
+}
+
+// translationsIn finds, by group, the published translations in a language of the entries that are in
+// another one.
+func translationsIn(ctx context.Context, reader Content, languages content.Locales, locale string, entries []content.Entry, tags *Tags) (map[string]content.Entry, error) {
+	source, ok := reader.(Languages)
+	if !ok || !languages.Multiple() {
+		return nil, nil
+	}
+	var groups []string
+	for _, e := range entries {
+		if e.Locale != locale {
+			group := cmp.Or(e.Group, e.ID)
+			groups = append(groups, group)
+			tags.Add(translationsTag(group))
 		}
 	}
-	return nil
+	found, err := source.PublishedTranslations(ctx, groups)
+	out := map[string]content.Entry{}
+	for _, t := range found {
+		if t.Locale == locale {
+			out[t.Group] = t
+			tags.Add("entry:" + t.ID)
+		}
+	}
+	return out, err
 }
 
 // menuItems turns stored items into links. An item that leads nowhere stays as a heading when it

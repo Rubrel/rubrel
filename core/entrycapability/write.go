@@ -54,6 +54,31 @@ func (c *Catalog) create(ctx context.Context, collection string, in createArgume
 	return summaryOf(e, r), nil
 }
 
+type translateArguments struct {
+	ID     string `json:"id"`
+	Locale string `json:"locale"`
+	Slug   string `json:"slug"`
+}
+
+// translateTool is declared on a multilingual site only (ADR 0091). It copies, it does not translate.
+var translateTool = tool{
+	verb: "createTranslation", action: capability.Create, input: translateInput, output: summaryOutput,
+	title:       "Create a translation in %s",
+	description: "Copy an entry of the %s collection into a draft in another language of the site, to be translated. Nothing is published.",
+}
+
+func (c *Catalog) translate(ctx context.Context, collection string, in translateArguments) (summary, error) {
+	r, err := rulesFor(ctx, collection, capability.Read, capability.Create)
+	if err != nil {
+		return summary{}, err
+	}
+	e, err := c.Content.CreateTranslation(ctx, collection, in.ID, in.Locale, in.Slug)
+	if err != nil {
+		return summary{}, r.redact(err)
+	}
+	return summaryOf(e, r), nil
+}
+
 type updateArguments struct {
 	ID        string          `json:"id"`
 	UpdatedAt string          `json:"updatedAt"`

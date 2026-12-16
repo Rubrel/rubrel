@@ -293,6 +293,9 @@ func checkFields(fields []Field, depth int) error {
 			return invalid("field %q: unknown type %q", f.Key, f.Type)
 		}
 		keys[f.Key] = true
+		if f.Shared && depth > 0 {
+			return invalid("field %q: only a top-level field is the same in every language", f.Key)
+		}
 		if err := checkSettings(f); err != nil {
 			return err
 		}

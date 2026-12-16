@@ -179,14 +179,14 @@ func TestPathOfAnEntry(t *testing.T) {
 		{"", "en", "", false},
 		{"blog/{slug}", "en", "", false},
 	} {
-		if got, ok := PathOf(c.pattern, "x", c.locale); got != c.want || ok != c.ok {
+		if got, ok := PathOf(content.SingleLocale(), c.pattern, "x", c.locale); got != c.want || ok != c.ok {
 			t.Errorf("PathOf(%q, %q) = %q, %v; want %q, %v", c.pattern, c.locale, got, ok, c.want, c.ok)
 		}
 	}
-	if got := pageURL("a b&c", "", 0); got != "" {
+	if got := pageURL(SearchPath, "a b&c", "", 0); got != "" {
 		t.Errorf("page 0 = %q", got)
 	}
-	if got := pageURL("a b&c", "", 1); got != "/search?q=a+b%26c" {
+	if got := pageURL(SearchPath, "a b&c", "", 1); got != "/search?q=a+b%26c" {
 		t.Errorf("page 1 = %q", got)
 	}
 }

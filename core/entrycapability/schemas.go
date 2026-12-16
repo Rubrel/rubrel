@@ -17,8 +17,13 @@ const (
 
 	createInput = `{"type":"object","additionalProperties":false,"required":["slug","data"],"properties":{
 		"slug":{"type":"string","minLength":1,"maxLength":200,"description":"Lowercase slug, unique per collection and locale."},
-		"locale":{"type":"string","maxLength":35,"description":"BCP 47 tag. Default: en."},
+		"locale":{"type":"string","maxLength":35,"description":"BCP 47 tag. Default: the default language of the site."},
 		"data":{"type":"object","description":"The fields of the entry, matching the collection's JSON Schema. Its seo property holds what search engines and shared links show."}}}`
+
+	translateInput = `{"type":"object","additionalProperties":false,"required":["id","locale"],"properties":{
+		"id":{"type":"string","minLength":1,"maxLength":64,"description":"ID of the entry to copy."},
+		"locale":{"type":"string","minLength":2,"maxLength":35,"description":"Another language of the site."},
+		"slug":{"type":"string","maxLength":200,"description":"Absent takes the slug of the entry."}}}`
 
 	updateInput = `{"type":"object","additionalProperties":false,"required":["id","updatedAt","data"],"properties":{
 		"id":{"type":"string","minLength":1,"maxLength":64,"description":"Entry ID."},
