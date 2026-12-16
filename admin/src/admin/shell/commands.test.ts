@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import shipped from "../../../../core/help/catalog/en.json";
+import { screenName } from "../help/catalog";
 import { routeOf } from "../router";
 import { actionCommands, matching, screenCommands } from "./commands";
-import { en, helpKey } from "./messages";
 import type { ToolsProps } from "./Tools";
 
 const collection = { handle: "articles", name: "Articles", sort: "date" };
@@ -21,6 +22,8 @@ const props = (may: boolean, canCreate: boolean) => {
         read_users: may,
         read_audit: may,
         manage_webhooks: may,
+        manage_help: may,
+        manage_templates: may,
       },
     },
     screens: [["#/collections", "nav.collections", true]],
@@ -85,7 +88,7 @@ describe("F-RECH-01: the palette offers what the session may do", () => {
   });
 });
 
-describe("F-AIDE-01: every screen has a help text", () => {
+describe("F-AIDE-01: every screen has a help text, which the server ships", () => {
   it.each([
     "#/collections",
     "#/new-collection",
@@ -104,8 +107,10 @@ describe("F-AIDE-01: every screen has a help text", () => {
     "#/roles",
     "#/audit",
     "#/webhooks",
+    "#/help",
     "#/profile",
   ])("%s", (hash) => {
-    expect(en[helpKey(routeOf(hash))]).toBeTruthy();
+    const key = `screen.${screenName(routeOf(hash))}`;
+    expect((shipped as Record<string, { panel?: string }>)[key]?.panel).toBeTruthy();
   });
 });

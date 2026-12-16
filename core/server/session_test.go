@@ -85,6 +85,20 @@ func (s *adminSite) signIn(token string) (*http.Cookie, server.SessionView) {
 	return rec.Result().Cookies()[0], view
 }
 
+// ADR 0077, ADR 0079: the screens of webhooks and of the help texts are offered to the administrator only.
+func checkTheScreensOfThePeopleWhoManage(t *testing.T, admin, editor server.SessionView) {
+	t.Helper()
+	if !admin.Permissions.ManageWebhooks || editor.Permissions.ManageWebhooks {
+		t.Fatalf("webhooks: admin %v, editor %v", admin.Permissions.ManageWebhooks, editor.Permissions.ManageWebhooks)
+	}
+	if !admin.Permissions.ManageHelp || editor.Permissions.ManageHelp {
+		t.Fatalf("help: admin %v, editor %v", admin.Permissions.ManageHelp, editor.Permissions.ManageHelp)
+	}
+	if !admin.Permissions.ManageTemplates || editor.Permissions.ManageTemplates {
+		t.Fatalf("templates: admin %v, editor %v", admin.Permissions.ManageTemplates, editor.Permissions.ManageTemplates)
+	}
+}
+
 const newCollection = `{"handle":"articles","name":"Articles","schema":{"type":"object"}}`
 
 // F-CONT-01, F-USR-01, ADR 0046: the session cookie is HttpOnly, Secure and SameSite=Strict; a write
@@ -100,9 +114,7 @@ func TestSessionsOnTheServer(t *testing.T) {
 		t.Fatalf("view = %+v", view)
 	}
 	editorCookie, editorView := s.signIn(s.editor)
-	if !view.Permissions.ManageWebhooks || editorView.Permissions.ManageWebhooks {
-		t.Fatalf("webhooks: admin %v, editor %v", view.Permissions.ManageWebhooks, editorView.Permissions.ManageWebhooks)
-	}
+	checkTheScreensOfThePeopleWhoManage(t, view, editorView)
 	if editorView.Permissions.ManageSchema {
 		t.Fatal("an editor manages the schema")
 	}

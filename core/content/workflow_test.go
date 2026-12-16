@@ -760,3 +760,26 @@ func TestAnImageWithoutAlternativeCannotBePublished(t *testing.T) {
 	}
 	f.must(f.service.Publish(ctx, "news", e.ID, content.Transition{}))
 }
+
+// ADR 0078, ADR 0082: the order of a site is an editorial choice, so an agent never places entries,
+// even granted everything, and the admin is not offered the controls for it.
+func TestAnAgentNeverPlacesEntries(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	if _, err := f.service.UpdateCollection(ctx, content.Collection{Handle: "news", Name: "News", Sort: content.SortManual}); err != nil {
+		t.Fatal(err)
+	}
+	editor := user(ctx, "editor", grants(permission.All, everything...))
+	agent := token(t, ctx, auth.Agent, "bot", grants(permission.All, everything...))
+	e := f.create(editor, "a", "One")
+	c, err := f.service.Collection(ctx, "news")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.Reorder(editor, "news", []string{e.ID}); err != nil || !f.service.CanReorder(editor, c) {
+		t.Fatalf("an editor places entries: %v, %v", err, f.service.CanReorder(editor, c))
+	}
+	if err := f.service.Reorder(agent, "news", []string{e.ID}); !errors.Is(err, content.ErrForbidden) || f.service.CanReorder(agent, c) {
+		t.Errorf("an agent places entries: %v, %v", err, f.service.CanReorder(agent, c))
+	}
+}

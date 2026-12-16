@@ -22,9 +22,9 @@ gives the admin that registry, and nothing is exposed to it yet except the publi
   that act (new entry, new collection, fields, upload), sign out, help, and content: entry titles, one
   query per collection with the `contains` filter of ADR 0011, and media files. Everything shown is
   derived from the session's permissions and the server's answers; the server checks each request.
-- **No write from the palette.** It only opens screens. An action that changes content must come from
-  the capability registry (ADR 0014); exposing it needs a route that lists and runs the capabilities of
-  the `palette` surface. That route touches permissions and is left to its own change.
+- **No write from the palette, except through the registry.** The palette's own commands only open screens.
+  An action that changes content comes from the capability registry (ADR 0014), as described in "Running
+  capabilities" below.
 - **Help.** Each screen has a short text under the key `help.<screen>`, shown with the keyboard
   shortcuts (`Mod-/` or `Shift-Alt-h`), the keys named for the platform. In the editor's text the same
   chords open the editor's own sheet.
@@ -32,6 +32,35 @@ gives the admin that registry, and nothing is exposed to it yet except the publi
   Radix Dialog, which brings `tslib`, under 0BSD: not on the licence allowlist, a protected file. The
   palette is a small WAI-ARIA combobox in a native dialog instead. Adding 0BSD to the allowlist (it is
   as permissive as ISC) would let cmdk replace it.
+
+## Running capabilities (amendment, F-RECH-01, F-IA-06)
+
+Two routes serve the `palette` surface of the registry. They are for people: a site agent is refused.
+
+- `GET /api/v1/palette/capabilities[?collection=handle]` lists the capabilities the caller may run: those of
+  the registry exposed to the palette for which `Authorizer` grants one of the capability's permissions. Each
+  carries its title and description keys, the collection, the input properties it requires, `read_only` and
+  `destructive`. A capability the caller may not use is not listed, as a refused read answers 404 (ADR 0011).
+- `POST /api/v1/palette/run` with `{capability, input, confirm}` runs one. It is the registry's `Invoke` with
+  the same `Authorizer` as every route of the API, into the same `content.Service` methods, so own scope, field
+  rules, the publication workflow (the approved `revision`), the block-styles guard and the audit log apply
+  unchanged: the palette can never do what the caller could not do through the API. The permission is checked
+  before anything else, so that a refusal does not depend on what was sent with it; a refused attempt to
+  publish is written to the audit log, as through the API. A capability declared `Destructive()` (unpublish,
+  archive, restore a revision, move to the trash) answers 422 without `confirm: true`: the server enforces the
+  confirmation, the palette only asks for it.
+- The registry gained two capabilities for the API and the palette, never for MCP or agents: `duplicate`
+  (create a draft copy; it needs `create`, reads the entry as the caller may, and passes the styles guard as a
+  new write) and `trash` (`delete`, with its scope; an entry others point to is still a 409, to be confirmed on
+  the entry's screen).
+- In the admin, on the screen of an entry, the palette adds the capabilities that need no more than the entry
+  (`id`, `revision`) and fit its status. A command that acts shows its result, or the server's refusal, in a
+  live region (`role="status"`); a destructive one first asks "are you sure?" with the safe button focused. What
+  is typed in the editor is saved before the revision is read, and the screen is read again when the palette is
+  closed.
+- Re-authentication (ADR 0052) is not asked: nothing the registry exposes to the palette is sensitive in that
+  sense, and the API does not ask it for these actions either. A capability that should ask for it needs a
+  declaration for it in the registry first.
 
 ## Consequences
 

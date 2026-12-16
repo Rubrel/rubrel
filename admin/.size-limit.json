@@ -20,9 +20,24 @@
     "limit": "0.7 kB"
   },
   {
-    "name": "Admin new entry form (lazy, fetched with a list one may add to, brotli)",
+    "name": "Admin new entry button (lazy, fetched with a list one may add to, brotli)",
     "path": "dist/assets/NewEntry-*.js",
-    "limit": "0.8 kB"
+    "limit": "0.5 kB"
+  },
+  {
+    "name": "Admin new entry dialog: title, address, templates to start from (lazy, fetched when the button is pressed, brotli)",
+    "path": "dist/assets/NewEntryDialog-*.js",
+    "limit": "1.3 kB"
+  },
+  {
+    "name": "Admin entry tools: the warning that someone else has the entry open, save as template (lazy, fetched with an entry, brotli)",
+    "path": "dist/assets/EntryTools-*.js",
+    "limit": "1.4 kB"
+  },
+  {
+    "name": "Admin entry tools stylesheet (lazy, brotli)",
+    "path": "dist/assets/EntryTools-*.css",
+    "limit": "200 B"
   },
   {
     "name": "Admin media field of an entry, with the library behind it (lazy, fetched with such a field, brotli)",
@@ -440,6 +455,11 @@
     "limit": "0.8 kB"
   },
   {
+    "name": "Admin accounts, roles and log: the router of the screens that need only a name (lazy, brotli)",
+    "path": "dist/assets/Single-*.js",
+    "limit": "0.6 kB"
+  },
+  {
     "name": "Admin accounts, roles and log: their words (lazy, brotli)",
     "path": "dist/assets/messages-*.js",
     "limit": "2.2 kB"
@@ -555,6 +575,11 @@
     "limit": "2.5 kB"
   },
   {
+    "name": "Admin palette commands of the open entry, with their confirmation and result (lazy, fetched on an entry screen, brotli)",
+    "path": "dist/assets/entryCommands-*.js",
+    "limit": "1.1 kB"
+  },
+  {
     "name": "Admin contextual help of a screen (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Help-*.js",
     "limit": "0.6 kB"
@@ -585,6 +610,41 @@
     "limit": "0.8 kB"
   },
   {
+    "name": "Admin help: the served catalog, shared by the panel, the field hints and the tour (lazy, brotli)",
+    "path": "dist/assets/catalog-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin help: the words of the tooltip, the tour and the help texts screen (lazy, brotli)",
+    "path": "dist/assets/guide-words-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin field tooltip (lazy, fetched with a field that has one, brotli)",
+    "path": "dist/assets/HelpTip-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin field tooltip stylesheet (lazy, brotli)",
+    "path": "dist/assets/HelpTip-*.css",
+    "limit": "0.32 kB"
+  },
+  {
+    "name": "Admin guided tour (lazy, fetched when a tour starts, brotli)",
+    "path": "dist/assets/Tour-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin guided tour stylesheet (lazy, brotli)",
+    "path": "dist/assets/Tour-*.css",
+    "limit": "0.34 kB"
+  },
+  {
+    "name": "Admin help texts screen: override the help per key and language (lazy, fetched at #/help, brotli)",
+    "path": "dist/assets/HelpScreen-*.js",
+    "limit": "1.8 kB"
+  },
+  {
     "name": "Admin CSS (brotli)",
     "path": "dist/assets/index-*.css",
     "limit": "5 kB"
@@ -604,6 +664,21 @@
     "name": "Admin entries list: filters, row menu, trash (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Entries-*.js",
     "limit": "2.3 kB"
+  },
+  {
+    "name": "Admin ordering of a collection sorted by hand or as a tree: buttons and keys (lazy, fetched with the Order button, brotli)",
+    "path": "dist/assets/Order-*.js",
+    "limit": "2.4 kB"
+  },
+  {
+    "name": "Admin ordering stylesheet (lazy, brotli)",
+    "path": "dist/assets/Order-*.css",
+    "limit": "0.25 kB"
+  },
+  {
+    "name": "Admin entries list filter by term (lazy, fetched with a collection that has reference fields, brotli)",
+    "path": "dist/assets/TermFilter-*.js",
+    "limit": "0.95 kB"
   },
   {
     "name": "Admin home screen (lazy, fetched when opened, brotli)",

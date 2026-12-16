@@ -7,6 +7,8 @@ import { RichText } from "./RichText";
 
 // The library is fetched with the first field that holds files.
 const MediaField = lazy(() => import("./MediaField"));
+// The tooltip of a field, when the help has one (F-AIDE-01).
+const HelpTip = lazy(() => import("../help/HelpTip"));
 
 // Spec: F-CONT-04, F-CONT-05, ADR-0050: the fields of an entry, drawn from the content model. Each
 // control holds no state of its own: it shows a value and reports the next one, undefined to remove it.
@@ -118,7 +120,7 @@ function Choice({ field, value, onValue, control }: ControlProps) {
 // Several values of a list: one checkbox each, kept in the order of the list.
 export function Choices(props: {
   legend: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; depth?: number }[];
   value: unknown;
   onValue: (value: unknown) => void;
 }) {
@@ -131,7 +133,11 @@ export function Choices(props: {
     <fieldset className="admin-group">
       <legend>{props.legend}</legend>
       {props.options.map((o) => (
-        <label key={o.value} className="admin-check">
+        <label
+          key={o.value}
+          className="admin-check"
+          style={o.depth ? { paddingInlineStart: `calc(${o.depth} * var(--space-5))` } : undefined}
+        >
           <input
             type="checkbox"
             checked={chosen.includes(o.value)}
@@ -370,10 +376,19 @@ function One({ field, value, onValue }: OneProps) {
   const label = field.label || field.key || "";
   if (!control || KEPT.has(field.type))
     return <p className="admin-help">{m("field.kept", { field: label })}</p>;
-  return (
+  const labelled = (
     <Labelled label={field.required ? m("field.required", { field: label }) : label} help={field.help}>
-      {(labelled) => control({ field, value, onValue, control: labelled })}
+      {(id) => control({ field, value, onValue, control: id })}
     </Labelled>
+  );
+  if (!field.tip) return labelled;
+  return (
+    <div className="help-host">
+      {labelled}
+      <Suspense fallback={null}>
+        <HelpTip field={label} text={field.tip} />
+      </Suspense>
+    </div>
   );
 }
 

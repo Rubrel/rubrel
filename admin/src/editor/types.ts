@@ -65,6 +65,9 @@ export type BlockEditorProps = {
   // Whether the actor holds `styles.manage` (ADR 0042): custom style values and additional CSS classes
   // are added or changed only then. Defaults to false; resetting them is always possible.
   canManageStyles?: boolean;
+  // Whether the actor holds `templates.manage` (ADR 0080): only then may blocks that a template locks be
+  // changed, and blocks be locked or unlocked. Defaults to false.
+  canLock?: boolean;
   // Saves the draft and mints a device preview link (ADR 0041). Without it, as before an entry has a
   // site to render it, the preview panel says so.
   preview?: PreviewMint;

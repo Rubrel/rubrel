@@ -145,3 +145,25 @@ func TestUsedInKeepsWhatTheCallerMayNotRead(t *testing.T) {
 		t.Error("an entry the caller may not read has no usage to show")
 	}
 }
+
+// Spec: F-CONT-06, ADR-0082: a term page finds the fields that attach terms to content: the top-level
+// reference fields that may point to the classification, in collections of entries.
+func TestTheFieldsThatPointToAClassification(t *testing.T) {
+	f, _, _ := library(t)
+	got, err := f.service.ReferenceFields(t.Context(), "people")
+	want := []content.ReferenceField{{Collection: "books", Key: "author"}, {Collection: "books", Key: "editors", Multiple: true}}
+	if err != nil || len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("ReferenceFields(people) = %v, %v; want %v (nothing in a group or a repeater)", got, err, want)
+	}
+	// Global content points to entries without being tagged with terms.
+	schema, err := f.service.CompileModel(t.Context(), shape(model.Field{Key: "author", Type: model.Reference, To: []string{"people"}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.CreateCollection(t.Context(), content.Collection{Handle: "banner", Name: "Banner", Kind: content.KindGlobal}, schema); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.service.ReferenceFields(t.Context(), "people"); err != nil || len(got) != 2 {
+		t.Errorf("ReferenceFields(people) with a global = %v, %v", got, err)
+	}
+}

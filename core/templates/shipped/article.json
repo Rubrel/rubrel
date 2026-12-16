@@ -1,0 +1,99 @@
+{
+  "key": "article",
+  "name": "Article",
+  "description": "A headline, a standfirst and three headed sections to write under.",
+  "data": {
+    "$document": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Write a standfirst: one or two sentences that tell readers why to go on."
+            }
+          ],
+          "attrs": {
+            "id": "tpl-article-standfirst"
+          }
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 2,
+            "id": "tpl-article-h1"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "First heading"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Start writing here."
+            }
+          ],
+          "attrs": {
+            "id": "tpl-article-p1"
+          }
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 2,
+            "id": "tpl-article-h2"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Second heading"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Continue here."
+            }
+          ],
+          "attrs": {
+            "id": "tpl-article-p2"
+          }
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 2,
+            "id": "tpl-article-h3"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Conclusion"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "End with what readers should remember or do next."
+            }
+          ],
+          "attrs": {
+            "id": "tpl-article-p3"
+          }
+        }
+      ]
+    }
+  }
+}

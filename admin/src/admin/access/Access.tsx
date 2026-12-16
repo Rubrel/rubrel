@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import type { Session } from "../api";
-import { m as common } from "../messages";
+import { Loading } from "../ui";
 import "./access.css";
 import "../lists/table.css";
 
@@ -9,9 +9,7 @@ const Users = lazy(() => import("./UsersScreen"));
 const User = lazy(() => import("./UserScreen"));
 const Roles = lazy(() => import("./RolesScreen"));
 const Role = lazy(() => import("./RoleScreen"));
-const Audit = lazy(() => import("./AuditScreen"));
-const Profile = lazy(() => import("./ProfileScreen"));
-const Webhooks = lazy(() => import("../webhooks/WebhooksScreen"));
+const Single = lazy(() => import("./Single"));
 const Ungranted = lazy(() => import("./Ungranted"));
 
 type Props = { page: string; id?: string; session: Session };
@@ -27,14 +25,12 @@ function Page({ page, id, session }: Props) {
         <Ungranted />
       </>
     );
-  if (page === "audit") return <Audit />;
-  if (page === "webhooks") return <Webhooks />;
-  return <Profile />;
+  return <Single page={page} />;
 }
 
 export default function Access(props: Props) {
   return (
-    <Suspense fallback={<p role="status">{common("session.loading")}</p>}>
+    <Suspense fallback={<Loading />}>
       <Page {...props} />
     </Suspense>
   );

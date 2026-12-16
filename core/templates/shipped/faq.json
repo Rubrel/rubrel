@@ -1,0 +1,119 @@
+{
+  "key": "faq",
+  "name": "FAQ",
+  "description": "A short introduction and five questions that open to their answers.",
+  "data": {
+    "$document": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Introduce the questions people ask most."
+            }
+          ],
+          "attrs": {
+            "id": "tpl-faq-intro"
+          }
+        },
+        {
+          "type": "details",
+          "attrs": {
+            "summary": "Question 1",
+            "open": false,
+            "id": "tpl-faq-q1"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer here."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "details",
+          "attrs": {
+            "summary": "Question 2",
+            "open": false,
+            "id": "tpl-faq-q2"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer here."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "details",
+          "attrs": {
+            "summary": "Question 3",
+            "open": false,
+            "id": "tpl-faq-q3"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer here."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "details",
+          "attrs": {
+            "summary": "Question 4",
+            "open": false,
+            "id": "tpl-faq-q4"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer here."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "details",
+          "attrs": {
+            "summary": "Question 5",
+            "open": false,
+            "id": "tpl-faq-q5"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer here."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

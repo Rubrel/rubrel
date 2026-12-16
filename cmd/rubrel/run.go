@@ -21,6 +21,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/help"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/preview"
 	"github.com/rubrel/rubrel/core/render"
@@ -165,7 +166,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), webhooks.Routes(hooks.service)); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
@@ -188,7 +189,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		}
 	}
 	if err == nil {
-		err = attachMCP(&cfg, getenv, db, pages, open)
+		err = attachCapabilities(&cfg, getenv, db, pages, open)
 	}
 	if err != nil {
 		closeSite()

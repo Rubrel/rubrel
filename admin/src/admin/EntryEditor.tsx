@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { LazyBlockEditor, type BlockDocument, type PreviewLink } from "../editor";
-import { collectionPath, entryPath, request, type Collection, type Entry } from "./api";
+import { collectionPath, entryPath, may, request, type Collection, type Entry } from "./api";
 import type { Autosave } from "./autosave";
 import type { createEntrySession, Draft, EntrySession } from "./entry-session";
 import { useLoad, messagesOf } from "./load";
@@ -88,8 +88,15 @@ function EntryActions({ session, onPublish }: { session: EntrySession; onPublish
           {words("save.retry")}
         </button>
       )}
-      <StatusBadge status={entry.status} />
-      <button type="button" className="admin-button admin-primary" onClick={onPublish}>
+      <span data-help-target="entry.status">
+        <StatusBadge status={entry.status} />
+      </span>
+      <button
+        type="button"
+        className="admin-button admin-primary"
+        data-help-target="entry.publish"
+        onClick={onPublish}
+      >
         {words("editor.publish")}
       </button>
     </div>
@@ -149,6 +156,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
       {titleKey && (
         <input
           className="admin-title-input"
+          data-help-target="entry.title"
           aria-label={shape.title?.label}
           placeholder={shape.title?.label}
           value={title}
@@ -232,6 +240,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         header={header}
         actions={actions}
         canManageStyles={canManageStyles}
+        canLock={may.templates}
         preview={async () => {
           if (!(await autosave.flush())) throw new Error("the draft is not saved");
           return request<PreviewLink>("POST", `${session.path}/preview`);

@@ -27,7 +27,7 @@ import "./editor.css";
 import "./panels.css";
 import { ICONS } from "./icon-module";
 import { currentBlockExtension } from "./current-block";
-import { editingExtensions } from "./extensions";
+import { blockTypes, editingExtensions } from "./extensions";
 import { FormatToolbar } from "./FormatToolbar";
 import { Formatting } from "./formatting";
 import { SETTINGS_SHORTCUT } from "./editor-chords";
@@ -48,6 +48,7 @@ import type { BlockDocument, BlockEditorProps } from "./types";
 import { t } from "../i18n";
 import { EDIT_BLOCK_ACTIONS } from "./block-edit";
 import { GROUP_BLOCK_ACTIONS } from "./block-group";
+import { lockedBlocks, LOCK_BLOCK_ACTIONS } from "./locked-blocks";
 import { STYLE_BLOCK_ACTIONS } from "./style-actions";
 import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
 import { shortcutsHelpExtension } from "./shortcuts-help";
@@ -61,6 +62,7 @@ const ACTIONS = [
   ...EDIT_BLOCK_ACTIONS,
   ...STYLE_BLOCK_ACTIONS,
   ...GROUP_BLOCK_ACTIONS,
+  ...LOCK_BLOCK_ACTIONS,
   ...TRANSFORM_BLOCK_ACTIONS,
 ];
 
@@ -161,6 +163,7 @@ export default function BlockEditor({
   loadStyles,
   loadTheme,
   canManageStyles,
+  canLock,
   preview,
   header,
   actions: hostActions,
@@ -202,9 +205,10 @@ export default function BlockEditor({
       canvasStylesExtension(registry, styleSource),
       Formatting.configure({ registry }),
       shortcutsHelpExtension(() => setHelp(true)), // Lot A
+      lockedBlocks(blockTypes(registry), canLock === true),
       ...lockedWhen(readOnly),
     ],
-    [registry, store, actions, styleSource, themeViews, readOnly, media],
+    [registry, store, actions, styleSource, themeViews, readOnly, media, canLock],
   );
   const editor = useEditor(
     {

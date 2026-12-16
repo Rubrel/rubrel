@@ -17,6 +17,8 @@ export type Session = {
     read_users: boolean;
     read_audit: boolean;
     manage_webhooks: boolean;
+    manage_help: boolean;
+    manage_templates: boolean;
   };
 };
 
@@ -30,6 +32,8 @@ export type Collection = {
   sort: string;
   // Global content or a menu: one entry per locale (F-CONT-07).
   kind?: "global" | "menu";
+  // A collection of terms others point to (F-CONT-06).
+  classification?: boolean;
   schema?: unknown;
   schema_version?: number;
   // The fields of the schema; the definition is what whoever manages the schema edits.
@@ -39,6 +43,8 @@ export type Collection = {
   can_publish?: boolean;
   can_create?: boolean;
   can_delete?: boolean;
+  // Sorted by hand or as a tree, and you may place every entry (ADR 0078).
+  can_reorder?: boolean;
 };
 
 export type Entry = {
@@ -72,6 +78,9 @@ export class ApiError extends Error {
 
 let csrf = "";
 let ended: () => void = () => undefined;
+
+// What the signed-in person may do that a screen needs to know before it asks the server.
+export const may = { templates: false };
 
 export function setCsrf(value: string) {
   csrf = value;

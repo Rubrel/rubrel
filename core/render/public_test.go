@@ -92,10 +92,11 @@ func TestHomeAndIndexPages(t *testing.T) {
 			t.Errorf("%s: %d", path, rec.Code)
 		}
 	}
-	// A localized index lists its locale's entries, and is a page even when empty.
+	// A localized index lists its locale's entries, and is a page even when empty. "news" is sorted by
+	// hand, so it asks for its own order (the empty sort) instead of the newest change.
 	c.queries = nil
 	wants(t, getAccept(site, "/fr/news", "text/markdown"), http.StatusOK, "# News\n")
-	if len(c.queries) != 1 || !strings.Contains(c.queries[0].Filter, `"fr"`) || !c.queries[0].Published || c.queries[0].Sort != "-updated_at" {
+	if len(c.queries) != 1 || !strings.Contains(c.queries[0].Filter, `"fr"`) || !c.queries[0].Published || c.queries[0].Sort != "" {
 		t.Errorf("queries %+v", c.queries)
 	}
 	// Without a name, the home page keeps the engine's title and says nothing of itself.

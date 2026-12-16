@@ -8,6 +8,8 @@ export type Field = {
   type: string;
   label?: string;
   help?: string;
+  // The served tooltip of the field (F-AIDE-01): not part of the model, added when an entry is shown.
+  tip?: string;
   required?: boolean;
   default?: unknown;
   indexed?: boolean;

@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { ApiError, onSessionEnd, request, setCsrf, type Session } from "./api";
+import { ApiError, may, onSessionEnd, request, setCsrf, type Session } from "./api";
 import { m } from "./messages";
 import { go, href, mayLeave, useRoute, type Route } from "./router";
 import { SignInForm } from "./SignIn";
@@ -29,6 +29,7 @@ function useSession() {
   const [unreachable, setUnreachable] = useState(false);
   const signedIn = (next: Session) => {
     setCsrf(next.csrf_token);
+    may.templates = next.permissions.manage_templates;
     setSession(next);
     setExpired(false);
     window.dispatchEvent(new Event("rubrel:signed-in"));
@@ -108,6 +109,7 @@ const sections = (may: Session["permissions"]) =>
       [href.globals, "nav.globals", may.manage_settings, "nav.content"],
       [href.media, "nav.media", may.read_media, "nav.content"],
       [href.seo, "nav.seo", may.manage_settings, "nav.site"],
+      [href.access("help"), "nav.help", may.manage_help, "nav.site"],
       [href.access("users"), "nav.users", may.read_users, "nav.access"],
       [href.access("audit"), "nav.audit", may.read_audit, "nav.access"],
       [href.access("webhooks"), "nav.webhooks", may.manage_webhooks, "nav.access"],

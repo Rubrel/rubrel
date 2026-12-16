@@ -12,6 +12,7 @@ func TestParsePermission(t *testing.T) {
 		"settings.manage":         {Resource: "settings", Action: Manage},
 		"styles.manage":           {Resource: "styles", Action: Manage},
 		"webhooks.manage":         {Resource: "webhooks", Action: Manage},
+		"templates.manage":        {Resource: "templates", Action: Manage},
 	}
 	for s, want := range valid {
 		got, err := ParsePermission(s)
@@ -24,7 +25,7 @@ func TestParsePermission(t *testing.T) {
 	}
 	invalid := []string{
 		"", "entries", "entries.read", "terms.update", "entries:articles.write", "pages.read", "assets:logos.read",
-		"entries:.read", "entries:Bad.read", "entries:a.b.read", "webhooks:hooks.manage",
+		"entries:.read", "entries:Bad.read", "entries:a.b.read", "webhooks:hooks.manage", "templates:news.manage",
 	}
 	for _, s := range invalid {
 		if _, err := ParsePermission(s); err == nil {
@@ -40,7 +41,7 @@ func TestForbiddenToTokens(t *testing.T) {
 		"entries:pages.read": false, "entries:articles.update": false, "assets.create": false, "agents.read": false,
 		"entries:articles.publish": true, "assets.delete": true, "users.read": true, "settings.read": true,
 		"schema.read": true, "extensions.manage": true, "styles.manage": true,
-		"webhooks.manage": true,
+		"webhooks.manage": true, "templates.manage": true,
 	}
 	for s, want := range cases {
 		p, err := ParsePermission(s)

@@ -7,32 +7,27 @@ import { StatusBadge } from "../StatusBadge";
 import { Pending, Problems } from "../ui";
 import { l } from "./words";
 import { nameOf } from "./name";
+import { pageOf } from "./entries-page";
 import { PageHead } from "./PageHead";
 import "./table.css";
 
 const NewEntry = lazy(() => import("../NewEntry"));
 const TrashDialog = lazy(() => import("../entry/TrashDialog"));
+const Order = lazy(() => import("./Order"));
+const TermFilter = lazy(() => import("./TermFilter"));
 
-const PAGE_SIZE = 20;
-
-export type Listing = { collection: Collection; shape: EntryShape; entries: Entry[]; next?: string };
-type Page = { entries: Entry[]; page: { next?: string } };
-
-function pageOf(handle: string, shape: EntryShape, after?: string): Promise<Page> {
-  const fields = ["slug", "status", "updated_at", ...(shape.title ? ["title"] : [])];
-  const query = new URLSearchParams({
-    fields: fields.join(","),
-    sort: "-updated_at",
-    "page[size]": String(PAGE_SIZE),
-    ...(after ? { "page[after]": after } : {}),
-  });
-  return request<Page>("GET", `${collectionPath(handle)}/entries?${query}`);
-}
-
+export type Listing = {
+  collection: Collection;
+  shape: EntryShape;
+  entries: Entry[];
+  next?: string;
+  // The terms the list is narrowed to, as the server's filter (F-CONT-06).
+  filter?: string;
+};
 async function listingOf(handle: string): Promise<Listing> {
   const collection = await request<Collection>("GET", collectionPath(handle));
   const shape = shapeOf(collection.model as Model);
-  const { entries, page } = await pageOf(handle, shape);
+  const { entries, page } = await pageOf(collection, shape);
   return { collection, shape, entries, next: page.next };
 }
 
@@ -189,9 +184,13 @@ function More({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
   if (!listing.next) return null;
   const more = () => {
     setError(null);
-    pageOf(listing.collection.handle, listing.shape, listing.next).then(
+    pageOf(listing.collection, listing.shape, listing.next, listing.filter).then(
       ({ entries, page }) =>
-        load.set({ ...listing, entries: [...listing.entries, ...entries], next: page.next }),
+        load.set({
+          ...listing,
+          entries: [...listing.entries, ...entries],
+          next: page.next,
+        }),
       setError,
     );
   };
@@ -221,7 +220,10 @@ function Body({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
   const [status, setStatus] = useState("");
   const closed = (done: boolean) => {
     if (done) {
-      load.set({ ...listing, entries: listing.entries.filter((e) => e.id !== doomed?.id) });
+      load.set({
+        ...listing,
+        entries: listing.entries.filter((e) => e.id !== doomed?.id),
+      });
       setDeleted(l("entries.deleted", { entry: doomed?.name ?? "" }));
     }
     setDoomed(null);
@@ -232,7 +234,13 @@ function Body({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
       <p role="status" className="admin-help">
         {deleted}
       </p>
-      {listing.entries.length === 0 ? (
+      {listing.shape.fields.some((f) => f.type === "reference") &&
+        (listing.entries.length > 0 || listing.filter) && (
+          <Suspense fallback={null}>
+            <TermFilter listing={listing} onPage={load.set} />
+          </Suspense>
+        )}
+      {listing.entries.length === 0 && !listing.filter ? (
         <p className="admin-empty">{l(collection.can_create ? "entries.empty" : "entries.emptyRead")}</p>
       ) : (
         <>
@@ -258,16 +266,29 @@ function Body({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
 
 export default function Entries({ collection, canModel }: { collection: string; canModel: boolean }) {
   const load = useLoad(collection, () => listingOf(collection));
+  const [ordering, setOrdering] = useState(false);
   const listing = load.data;
+  const closeOrder = (changed: boolean) => {
+    setOrdering(false);
+    if (changed) load.reload();
+  };
   return (
     <>
       <PageHead
         title={listing?.collection.name ?? collection}
         hint={listing?.collection.url_pattern}
         count={
-          listing && l("entries.count", { count: `${listing.entries.length}${listing.next ? "+" : ""}` })
+          listing &&
+          l("entries.count", {
+            count: `${listing.entries.length}${listing.next ? "+" : ""}`,
+          })
         }
       >
+        {listing?.collection.can_reorder && !ordering && (
+          <button type="button" className="admin-button" onClick={() => setOrdering(true)}>
+            {l("entries.order")}
+          </button>
+        )}
         {canModel && (
           <a href={href.fields(collection)} className="admin-button">
             {l("entries.fields")}
@@ -279,7 +300,15 @@ export default function Entries({ collection, canModel }: { collection: string; 
           </Suspense>
         )}
       </PageHead>
-      {listing ? <Body key={collection} listing={listing} load={load} /> : <Pending load={load} />}
+      {!listing ? (
+        <Pending load={load} />
+      ) : ordering ? (
+        <Suspense fallback={null}>
+          <Order collection={listing.collection} shape={listing.shape} onClose={closeOrder} />
+        </Suspense>
+      ) : (
+        <Body key={collection} listing={listing} load={load} />
+      )}
     </>
   );
 }

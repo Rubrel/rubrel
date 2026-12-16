@@ -7,13 +7,14 @@ import { m } from "./entry-messages";
 
 // Spec: F-CONT-08: picking the entries a reference points to, among the collections it names.
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; depth?: number };
 
 async function optionsOf(handle: string, several: boolean): Promise<Option[]> {
   const { collection, entries } = await entryChoices(handle);
-  return entries.map(({ entry, name }) => ({
+  return entries.map(({ entry, name, depth }) => ({
     value: entry.id,
     label: several ? `${name} (${collection.name})` : name,
+    depth,
   }));
 }
 
@@ -28,7 +29,7 @@ export function Reference(props: { field: Field; value: unknown; onValue: (value
   // A stored reference stays on screen even when the list does not hold it.
   const chosen = ([] as unknown[]).concat(value ?? []).map(String);
   const known = new Set(load.data.map((o) => o.value));
-  const options = [
+  const options: Option[] = [
     ...load.data,
     ...chosen.filter((id) => !known.has(id)).map((id) => ({ value: id, label: id })),
   ];
@@ -46,7 +47,7 @@ export function Reference(props: { field: Field; value: unknown; onValue: (value
           <option value="">{m("choice.none")}</option>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {"– ".repeat(o.depth ?? 0) + o.label}
             </option>
           ))}
         </select>

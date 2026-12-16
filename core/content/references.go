@@ -305,6 +305,41 @@ func containments(f model.Field, target, id string) []map[string]any {
 	return out
 }
 
+// ReferenceField is a field of a collection that points to the entries of another: the way a term is
+// attached to content (F-CONT-06).
+type ReferenceField struct {
+	Collection, Key string
+	Multiple        bool
+}
+
+// ReferenceFields lists the top-level reference fields, over every collection of entries, that may
+// point to an entry of target. A field inside a group or a repeater is not listed: a term page lists what
+// is tagged at the top of an entry. It reads the schemas only, so it is the renderer's to call, not a
+// way to learn what a caller may read.
+func (s *Service) ReferenceFields(ctx context.Context, target string) ([]ReferenceField, error) {
+	collections, err := s.repo.Collections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []ReferenceField
+	for _, c := range collections {
+		if c.Kind.Single() {
+			continue
+		}
+		compiled, err := s.schema(ctx, c.Handle, c.SchemaVersion)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range allFields(compiled.model) {
+			found := ReferenceField{Collection: c.Handle, Key: f.Key, Multiple: f.Multiple}
+			if f.Type == model.Reference && slices.Contains(f.To, target) && !slices.Contains(out, found) {
+				out = append(out, found)
+			}
+		}
+	}
+	return out, nil
+}
+
 // maxReferrers bounds the list of where an entry is used; the rest is counted with the others.
 const maxReferrers = 100
 

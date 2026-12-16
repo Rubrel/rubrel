@@ -14,13 +14,13 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 
 | Area | Done | Partial | Not started |
 | --- | --- | --- | --- |
-| Content (F-CONT, 9) | 5 | 4 | 0 |
+| Content (F-CONT, 9) | 7 | 2 | 0 |
 | Editing (F-EDIT, 6) | 3 | 2 | 1 |
 | Media (F-MED, 6) | 1 | 4 | 1 |
 | Search (F-RECH, 3) | 0 | 1 | 2 |
 | AI (F-IA, 9) | 0 | 5 | 4 |
 | Agents (F-AGENT, 6) | 0 | 1 | 5 |
-| Help (F-AIDE, 3) | 0 | 1 | 2 |
+| Help (F-AIDE, 3) | 2 | 0 | 1 |
 | Users (F-USR, 3) | 2 | 1 | 0 |
 | I18N, SEO (F-I18N 1, F-SEO 3) | 2 | 1 | 1 |
 | Extensions, import (F-EXT 3, F-IMP 2) | 0 | 0 | 5 |
@@ -41,12 +41,12 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-CONT-01 | Partial | Collections with name, handle, URL pattern, icon, sort: `core/content/service.go`, `core/api/collections.go`, `admin/src/admin/NewCollection.tsx`, `e2e/modelling.spec.ts` | `manual` and `tree` sort modes are stored but only change the JSON-LD type (`core/render/head.go`); there is no manual ordering and no tree display order. Tree parentage works (`core/content/tree.go`) |
+| F-CONT-01 | Done | Collections with name, handle, URL pattern, icon, sort: `core/content/service.go`, `core/api/collections.go`, `admin/src/admin/NewCollection.tsx`, `e2e/modelling.spec.ts`. `manual` and `tree` order: `core/content/order.go`, `POST /collections/{collection}/reorder`, the ordering screen `admin/src/admin/lists/Order.tsx` (buttons and Alt+arrows), `admin/e2e/admin-terms.spec.ts`, ADR 0078 and 0082 | Changing a parent from the ordering screen edits the working copy: it reaches the site when the entry is published. At most 1,000 entries are ordered from the screen. Agents never place entries |
 | F-CONT-02 | Done | Blueprints: `core/model/model.go`, `core/content/schema_test.go`; the editor chooses one in `admin/src/admin/NewEntry.tsx` | |
 | F-CONT-03 | Done | Field sets, edits flow to every blueprint: `core/content/fieldsets.go`, `fieldsets_test.go`, `e2e/modelling.spec.ts` | |
 | F-CONT-04 | Done | All 16 types in `core/model/model.go`, one control each in `admin/src/admin/entry/FieldList.tsx`; schema derivation tested in `core/model/model_test.go` | Block-document fields reach the editor only through the rich/blocks field, tested by `e2e/editor.spec.ts` |
 | F-CONT-05 | Partial | Required, default, validation, help, conditional display (`Field.When`), per-role visibility through field rules (`core/content/fieldrules.go`) | **`Indexed` is a stored flag with no effect**: no index or generated column is created (migrations 0001 to 0009 have none), and sorting on a data field is always refused (`core/content/query.go`, `CodeNotSortable`). No localizable or shared setting |
-| F-CONT-06 | Partial | A classification is a collection with `Classification` set (flat, or a tree through `parent`): `core/content/grants.go`, default grants for terms; optional public page is the URL pattern | No `terms` table, no dedicated term screens or attach UI, no term page template. The model works but nothing in the admin presents it as taxonomy |
+| F-CONT-06 | Done | A classification is a collection with `Classification` set (flat, or a tree through `parent`): `core/content/grants.go`. Terms are entries, so no `terms` table (ADR 0082). Collections report `classification` and `can_reorder`; terms are ordered on the ordering screen; the term picker is the reference field, indented for a tree (`admin/src/admin/entry/Reference.tsx`); the entries list filters by term (`TermFilter.tsx`, the ADR 0011 filter, tested in `core/api/terms_test.go`); a term page lists the entries tagged with it or with a term below it (`core/render/terms.go`, the demo theme, goldens "term page …") | The term page reuses the `entry` template (no `term/<handle>` template), lists 50 entries at most with no pagination, and looks at top-level reference fields only. Terms cannot yet be created from the picker |
 | F-CONT-07 | Done | Global content and menus as collections of a `kind`: `core/content/single.go`, `core/api/menus.go`, `admin/src/admin/site/`, `e2e/admin-site.spec.ts`, ADR 0055 | Menus are only read through `GET /api/v1/menus/{menu}`; writes go through entries |
 | F-CONT-08 | Partial | References, polymorphic `To`, "used in", confirmation before deleting: `core/content/references.go`, `references_test.go`, `admin/src/admin/entry/UsedIn.tsx`, `TrashDialog.tsx` | `include` of related entries is still refused for every path (`checkInclude`): the query grammar of ADR 0011 is half there. References live in `data`, not in an `entry_relations` table, so reverse links are a JSONB containment scan |
 | F-CONT-09 | Done | Schema revisions, revert, refusal of lossy changes with an explicit migration: `core/content/migration.go`, `schema_test.go`, `e2e/modelling.spec.ts`; migrations reversible, `core/database/migrate_test.go` | Export and import of the schema as files (v1.0 scope) is not started |
@@ -56,10 +56,10 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
 | F-EDIT-01 | Partial | Fluid editor: `/` menu, drag and drop, quote, media (image, gallery, file), buttons, table, details, columns: `admin/src/editor/`, `e2e/slash-menu.spec.ts`, `core-blocks.spec.ts`, `media-blocks.spec.ts` | No callout block, no embed (provider allowlist and CSP decision pending), no video or audio block |
-| F-EDIT-02 | Partial | Page mode through theme blocks, patterns, section and columns, inspector, block styles: `themes/demo`, `core/styles`, `e2e/theme-blocks.spec.ts`, `styles-*.spec.ts`; ADRs 0040 to 0043 | **No content-type templates** (MVP scope, "Remains" in GETTING-STARTED), no section locking (block locking is *Later* in the parity matrix) |
+| F-EDIT-02 | Partial | Page mode through theme blocks, patterns, section and columns, inspector, block styles: `themes/demo`, `core/styles`, `e2e/theme-blocks.spec.ts`, `styles-*.spec.ts`; ADRs 0040 to 0043. **Templates** (article, landing page, FAQ shipped, others saved from an entry) and **locked blocks** enforced in the editor and in Go: `core/templates`, `core/content/blocklocks.go`, `admin/src/editor/locked-blocks.ts`, `admin/src/admin/NewEntryDialog.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | A collection cannot start from a template (the model editor has no budget), locks are not read inside repeaters, no per-region editable parts inside a locked block |
 | F-EDIT-03 | Done | Five statuses, schedule and unschedule, publish and unpublish, archive, own and all scopes, conflict on a moved revision, alt text warning: `core/content/workflow.go`, `scheduler.go`, `core/publishing`, `e2e/admin-workflow.spec.ts`, ADR 0044 | The scheduler is a polling loop of one instance (see "Production wiring") |
 | F-EDIT-04 | Done | Autosave, revisions, side-by-side comparison, restore: `core/content/revisions.go`, `admin/src/admin/autosave.ts`, `Comparison.tsx`, `History.tsx`, `e2e/admin-workflow.spec.ts` | |
-| F-EDIT-05 | Not started | Only an ADR remark ("there is no lock", ADR 0046, line 96). A stale save is caught by the revision conflict, which is not soft locking | Presence or lock record, the warning in the editor |
+| F-EDIT-05 | Done | Soft lock per entry in the database, claimed and refreshed by one call, expiring after 45 s, taken over on purpose, never read by a save: `core/entrylock`, `core/entrylock/postgres` (concurrent claims), `admin/src/admin/entry/EntryTools.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | Presence is per entry, not per block; no list of who has what open |
 | F-EDIT-06 | Done | Device preview at one width per breakpoint, in a sandboxed iframe, token link: `core/preview`, `core/render/preview.go`, `admin/src/editor/PreviewPanel.tsx`, `e2e/device-preview.spec.ts`, ADR 0041 | The "side-by-side live preview" row of the v1.0 scope (preview next to the editor) is not built |
 
 Editor parity (`Editor-Gutenberg-parity.md`): the feature matrix is sound except the chrome table above. Batches K0,
@@ -96,7 +96,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per-permission, global keys, screen help: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `e2e/palette.spec.ts`, ADR 0056 | It runs no capability: the route that lists and runs `palette`-surface capabilities does not exist (`core/capability/export.go` has the export, nothing serves it). Content search is one request per collection, titles only. Built without cmdk (licence allowlist) |
+| F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per-permission, global keys, screen help, and the capabilities of the open entry: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `entryCommands.ts`, `e2e/palette.spec.ts`, `e2e/palette-run.spec.ts`, ADR 0056 | Content search is one request per collection, titles only. Built without cmdk (licence allowlist). The palette runs the registry's capabilities on the open entry (`core/api/palette.go`, ADR 0056); commands that need other input than the entry (a date to schedule) are not offered |
 | F-RECH-02 | Not started | No `tsvector`, no pgvector, no search route or page (`grep` finds none outside ADR 0027) | All of it; it is an MVP row ("search on the site") |
 | F-RECH-03 | Not started | | All of it (needs search and embeddings; v1.0) |
 
@@ -109,9 +109,9 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | F-IA-03 | Partial | MCP at `/mcp`, stateless, token permissions, field rules, rate limits, audit: `core/mcpserver`, `docs/MCP.md`, `cmd/rubrel/mcp_test.go` | Entries and schema only: **no media tools, no classification tools**, no resources or prompts. OAuth-only clients cannot connect |
 | F-IA-04 | Partial | Every MCP call is audited (token, tool, entry, field names): `core/audit`, `docs/MCP.md`; revisions carry `author_kind` `agent` | No budget, no `ai_jobs`, no "AI-generated" mark per entry |
 | F-IA-05 | Not started | The MCP doc warns that enabling it exposes content to the client's provider | No provider configuration or consent exists to enforce |
-| F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | Only the API, MCP and Agents surfaces are served. The palette export is not served, WebMCP is declared but nothing reads it, no module can register capabilities |
+| F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | The API, MCP, Agents and Palette surfaces are served (the palette through `/api/v1/palette/*`). WebMCP is declared but nothing reads it, no module can register capabilities |
 | F-IA-07 | Not started | | Site skills (storage, admin, MCP resources) |
-| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository | No `.agents/skills`, no project template, so nothing is "shipped with the project templates" |
+| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | The module and WordPress skills say that `core/extension` and the importer do not exist yet and must be revised when they do; no skill for a field type, an AI task or an ADR |
 | F-IA-09 | Not started | Asset `provenance` column and `author_kind` only | Per-block marks, notice, C2PA handling, tests of the Harness gate |
 
 ## Site agents (F-AGENT)
@@ -126,8 +126,8 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-AIDE-01 | Partial | Hints (`Field.Help`), panel per screen (`admin/src/admin/shell/Help.tsx`, `help.<screen>` keys), shortcut sheet, `e2e/palette.spec.ts`, ADR 0056 | Help keys are in the admin bundle, not served; no per-collection, per-field or per-action keys; no guided tour (driver.js absent) |
-| F-AIDE-02 | Not started | `help_entries` table and API do not exist | Server help API, module declarations, site overrides |
+| F-AIDE-01 | Done | Keys per screen, collection, field and action served by `core/help` (`GET /admin/help`), hints and tooltips in the entry form, panel (`admin/src/admin/shell/Help.tsx`), first-article tour without a library (`admin/src/admin/help/Tour.tsx`), remembered per person (`help_tours_seen`); `core/help/*_test.go`, `cmd/rubrel/help_test.go`, `e2e/admin-help.spec.ts`, ADR 0079 | Tours for other journeys; translations (the catalog is one file per locale) |
+| F-AIDE-02 | Done | Modules declare through `help.Registry.Declare`; site overrides per key and locale (`help_entries`, permission `help.manage`, audited), "Help texts" screen | Lane F's registry still has to call `Declare` for its modules |
 | F-AIDE-03 | Not started | | Needs the AI layer and F-AIDE-02 |
 
 ## Users and security (F-USR)
@@ -158,7 +158,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | REST, OpenAPI 3.1, `v1` | Done | `api/openapi.json` generated and checked by `make generate-check` |
 | Signed webhooks, TypeScript SDK, MCP client | Not started | MVP scope row "REST + OpenAPI, webhooks" is half met |
 | JSONB entries, revisions, audit, tokens, assets, redirects | Done | migrations 0001 to 0009 |
-| `entry_relations`, `terms`, `embeddings`, `ai_jobs`, `help_entries`, `extensions`, `agents`, `agent_runs` tables | Not started | None exists |
+| `entry_relations`, `embeddings`, `ai_jobs`, `help_entries`, `extensions`, `agents`, `agent_runs` tables | Not started | None exists |
 | Full-page cache in Valkey | Partial | In-memory page cache with stale and hard TTL (`core/render/pagecache`); Valkey is named in the code as "later". ADR 0018 is not implemented |
 | Rate limiting per token and IP | Partial | In memory, one instance (`core/auth/ratelimit.go`, `core/mcpserver/limit.go`) |
 | Security headers, CSP with nonces, SSRF, Argon2id | Partial | Headers and nonces done (`core/server/server.go`, `core/render/site.go`); no outgoing-request guard exists (no outgoing request yet); no password hashing (no passwords) |
@@ -230,11 +230,11 @@ ADR changes are protected zones too.
 | D Help API and tours | MVP | M | 0012 | 0063 | No | none |
 | E Authentication: password, 2FA, OIDC | MVP | L | 0013 | 0064 | Yes (auth) | owner decision |
 | F Compiled modules and extension points | MVP | L | none | 0065 | Yes (extension execution) | none |
-| G Content-type templates and locks | MVP | M | none | 0066 | Yes if locks use permissions | none |
+| G Content-type templates and locks | MVP | M | none | 0080 | Yes (permissions) | none |
 | H Palette runs capabilities | MVP | S | none | amend 0056 | Yes (permissions) | none |
 | I Developer skills and project template | MVP | S | none | none | No | none |
 | J Content model gaps | MVP | M | 0014 | 0067 | Yes (migration) | none |
-| K Soft locking | MVP | S | none | none | No | production wiring for several instances |
+| K Soft locking | MVP | S | none | 0080 | No | none (built on the database) |
 | L Editor parity K4 to K9 | MVP | L | none | none | No | none |
 | M Production wiring | MVP | L | none | 0068 | Yes (rate limit, storage) | none |
 | N Laravel Go adoption | MVP | L | none | amend 0001 | Yes | Laravel Go stable, lanes land first |
@@ -292,6 +292,7 @@ can declare through it. Review: yes.
 document with locked regions), `NewEntry.tsx` applies it, section locking enforced in the editor and validated in Go.
 Lazy chunks only (editor chunk is full). Locks follow permissions: a locked block is editable by roles with
 `entries.template` (new action, ADR 0013 grammar). `core/model`, `core/validation`, `core/blocks/schemas`.
+*Built (ADR 0080, migration 0013, PR for lane G+K):* templates are shipped files and saved rows rather than a model key, the permission is the site-wide `templates.manage`, and the lock rule is in `core/content/blocklocks.go`. A collection starting from a template is open.
 
 **H. Palette runs capabilities (S).** Route listing and running the `palette` surface (`core/capability/export.go` has
 the export), executed with the session's permissions, audited, re-authentication for sensitive ones. Amends ADR 0056.
@@ -301,7 +302,8 @@ Admin: `Palette.tsx` budget 2.5 kB. Review: yes.
 API route with tests, a theme), a project template folder carrying `AGENTS.md`. Documentation only. Owner action: accept
 that this repository's own `.agents` doubles as the template.
 
-**J. Content model gaps, F-CONT-01, 05, 06, 08 (M).** Migration 0014: indexes for `Indexed` fields (generated column
+**J. Content model gaps, F-CONT-01, 05, 06, 08 (M).** *The term screens, the term picker, the entries filter, the
+order screen and term pages of F-CONT-01 and 06 are done (ADR 0082); a `terms` table is not needed, terms are entries.* Migration 0014: indexes for `Indexed` fields (generated column
 and B-tree, created in the background), so sorting and filtering on them work; `include` of references up to depth 3
 (`core/content/query.go`); manual ordering (a `position` for `manual` sort) and tree order; term screens and a
 term picker in the entry form; optionally an `entry_relations` table if the JSONB scan is too slow at 100,000 entries.
@@ -309,6 +311,7 @@ Review: yes (migration). Conflicts with lane B on `core/content`: sequence B fir
 
 **K. Soft locking, F-EDIT-05 (S).** A heartbeat record per entry and user, the warning in `EntryEditor.tsx` through
 `entry-session.ts`. With one instance an in-memory record suffices; several instances need lane M.
+*Built (ADR 0080):* the record is a database row with the database's own clock, so several instances agree without lane M; the notice is in `entry/EntryTools.tsx`.
 
 **L. Editor parity, K4, K5, K6, K8, K9, then the *Later* rows (L, one PR per batch).** `admin/src/editor/` only, each
 batch in a lazy chunk, with the editor chunk kept at or under 150 kB. Also update the parity matrix rows that are stale.

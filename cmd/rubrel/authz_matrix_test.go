@@ -320,10 +320,16 @@ func (m *matrix) operationRows() []row {
 	for _, op := range operations(m.t) {
 		r := row{kind: op.method, name: op.path}
 		for _, caller := range m.callers {
-			target := pathOf(op.path, m.fixtures())
+			fixtures := m.fixtures()
+			target := pathOf(op.path, fixtures)
 			var body any
 			if op.hasBody {
 				body = orEmpty(op.body)
+			}
+			if op.path == "/api/v1/palette/run" {
+				// Publishing, to compare the palette with the row of the publish route above: it must be
+				// refused to exactly the same callers.
+				body = map[string]any{"capability": "articles.publish", "input": map[string]any{"id": fixtures["{id}"], "revision": 1}}
 			}
 			status, _ := m.send(caller.token, op.method, target, body)
 			r.statuses = append(r.statuses, status)
@@ -532,7 +538,7 @@ func agentMayNot(r row) bool {
 		return false
 	}
 	write := r.kind != http.MethodGet
-	for _, suffix := range []string{"/publish", "/unpublish", "/schedule", "/model"} {
+	for _, suffix := range []string{"/publish", "/unpublish", "/schedule", "/model", "/palette/run"} {
 		if strings.HasSuffix(r.name, suffix) {
 			return true
 		}

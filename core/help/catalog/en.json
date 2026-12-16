@@ -1,0 +1,86 @@
+{
+  "screen.home": {
+    "panel": "Your starting point: what needs attention, and the quickest ways in. Search with the keyboard from anywhere."
+  },
+  "screen.collections": {
+    "panel": "A collection is one kind of content, such as articles or pages. Open one to see and write its entries."
+  },
+  "screen.newCollection": {
+    "panel": "Name the kind of content. It starts with a title and a body; you can change its fields later."
+  },
+  "screen.entries": {
+    "panel": "The entries of this collection, last modified first. A draft is visible here only; publishing it puts it online."
+  },
+  "screen.entry": {
+    "panel": "What you write is saved as you type, as a draft. Publish puts it online. In the text, type / to add a block."
+  },
+  "screen.fields": {
+    "panel": "The fields every entry of this collection has. A change that would lose stored content is refused until you say what becomes of it."
+  },
+  "screen.menus": {
+    "panel": "The menus of the site. A theme shows each by its handle; open one to arrange its links and publish it."
+  },
+  "screen.globals": {
+    "panel": "What every page shares, such as a footer text. Publishing it changes every page that shows it."
+  },
+  "screen.fieldSets": {
+    "panel": "A field set is a group of fields that several collections share."
+  },
+  "screen.media": {
+    "panel": "The files of the site. Drop files to upload them, and open one to set its alternative text, rights and focal point."
+  },
+  "screen.seo": {
+    "panel": "What the site tells search engines and AI agents, and the addresses that redirect."
+  },
+  "screen.users": {
+    "panel": "The people who can sign in, their roles and their access tokens."
+  },
+  "screen.roles": {
+    "panel": "A role says what its people may read, write and publish, collection by collection."
+  },
+  "screen.audit": {
+    "panel": "Who signed in, published or changed what, and when."
+  },
+  "screen.webhooks": {
+    "panel": "The systems told with a signed request when content changes, and the log of what was sent."
+  },
+  "screen.profile": {
+    "panel": "Your sign-in methods, tokens and sessions."
+  },
+  "screen.help": {
+    "panel": "The help texts of the admin. Each key has a hint under a control, a tooltip, a panel and, for tours, steps. Write over the text the product ships for your site; reset it to get the shipped text back.\n\nA level you leave empty keeps the shipped text. Help is plain text."
+  },
+  "action.entry.publish": {
+    "tooltip": "Puts the saved draft online. You choose whether it goes out now or at a set time."
+  },
+  "action.entry.new": {
+    "tooltip": "Starts a draft. It is saved as you type and stays private until you publish it."
+  },
+  "action.media.upload": {
+    "tooltip": "Adds files to the library. Give each image an alternative text before you publish."
+  },
+  "tour.first-article": {
+    "steps": [
+      {
+        "target": "entry.title",
+        "title": "Give it a title",
+        "body": "Start with the title. Everything you type is saved as a draft: there is no save button to look for."
+      },
+      {
+        "target": "entry.body",
+        "title": "Write in blocks",
+        "body": "Write in the body. Type / on an empty line to add a heading, an image or any other block."
+      },
+      {
+        "target": "entry.status",
+        "title": "Draft or online",
+        "body": "A draft is visible to you only. This shows where the entry stands."
+      },
+      {
+        "target": "entry.publish",
+        "title": "Publish when it is ready",
+        "body": "Publish puts the entry online. You can come back to this tour from the Help button."
+      }
+    ]
+  }
+}

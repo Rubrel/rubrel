@@ -30,6 +30,10 @@ var resources = map[string]bool{
 	"audit": false,
 	// webhooks send data to other systems (ADR 0077, amending ADR 0013).
 	"webhooks": false,
+	// help is the override of the contextual help (ADR 0079, amending ADR 0013).
+	"help": false,
+	// templates are saved from entries, and a person who holds the permission changes the blocks they lock (ADR 0080, amending ADR 0013).
+	"templates": false,
 }
 
 var qualifierPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -86,11 +90,11 @@ func (p Permission) ReadOnly() bool {
 }
 
 // ForbiddenToTokens reports whether MCP and agent tokens can never hold the permission: they can neither
-// publish, nor delete, nor touch users, settings, schema, extensions or custom styles or webhooks
-// (ADR 0013, ADR 0016, ADR 0042, ADR 0077).
+// publish, nor delete, nor touch users, settings, schema, extensions or custom styles, webhooks or templates
+// (ADR 0013, ADR 0016, ADR 0042, ADR 0077, ADR 0080).
 func (p Permission) ForbiddenToTokens() bool {
 	switch p.Resource {
-	case "users", "settings", "schema", "extensions", "styles", "audit", "webhooks":
+	case "users", "settings", "schema", "extensions", "styles", "audit", "webhooks", "templates":
 		return true
 	}
 	return p.Action == Publish || p.Action == Delete

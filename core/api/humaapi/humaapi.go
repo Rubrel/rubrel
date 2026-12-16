@@ -129,10 +129,13 @@ func register(a huma.API, h *api.Handlers) {
 	huma.Register(a, op("updateEntry", http.MethodPut, entry, "Replace an entry's data", "Entries", read, 403, 404, 409, 413, 422), h.UpdateEntry)
 	huma.Register(a, op("createEntryPreview", http.MethodPost, entry+"/preview", "Create a short-lived link that shows the entry's draft in the theme", "Entries", read, 404), h.CreateEntryPreview)
 	huma.Register(a, op("deleteEntry", http.MethodDelete, entry, "Move an entry to the trash", "Entries", http.StatusNoContent, 403, 404, 409), h.DeleteEntry)
+	huma.Register(a, op("reorderEntries", http.MethodPost, collection+"/reorder", "Place entries of a manual or tree collection in a given order", "Entries", http.StatusNoContent, 403, 404, 413, 422), h.ReorderEntries)
 	registerWorkflow(a, h, entry)
 	huma.Register(a, op("getMenu", http.MethodGet, "/menus/{menu}", "Get a published menu with its links resolved", "Menus", read, 404), h.GetMenu)
 	registerModelling(a, h, collection)
 	registerMedia(a, h)
 	registerSEO(a, h)
+	huma.Register(a, op("listPalette", http.MethodGet, "/palette/capabilities", "List what the command palette may run for the caller", "Palette", read, 404), h.ListPalette)
+	huma.Register(a, op("runPalette", http.MethodPost, "/palette/run", "Run a capability from the command palette, with the caller's permissions", "Palette", read, 403, 404, 409, 413, 422), h.RunPalette)
 	huma.Register(a, op("search", http.MethodGet, "/search", "Search the published entries", "Search", read, http.StatusTooManyRequests), h.Search)
 }

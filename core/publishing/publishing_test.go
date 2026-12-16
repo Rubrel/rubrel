@@ -71,12 +71,7 @@ func TestPublishingIsNeverExposedToAgents(t *testing.T) {
 
 func TestInvokingTheWorkflow(t *testing.T) {
 	registry, service, e := setup(t)
-	invoke := func(ctx context.Context, name, input string) (map[string]any, error) {
-		out, err := registry.Invoke(ctx, capability.API, auth.Authorizer(), "pressReleases."+name, json.RawMessage(input))
-		var m map[string]any
-		_ = json.Unmarshal(out, &m)
-		return m, err
-	}
+	invoke := invokeVia(registry, capability.API)
 	role := permission.Role{Handle: "r", Name: "R"}
 	for _, a := range []capability.Action{capability.Read, capability.Update, capability.Publish} {
 		role.Grants = append(role.Grants, permission.Grant{Permission: capability.Permission{Resource: "entries", Qualifier: collection, Action: a}, Scope: permission.All})
@@ -116,6 +111,16 @@ func TestInvokingTheWorkflow(t *testing.T) {
 }
 
 type invoker func(ctx context.Context, name, input string) (map[string]any, error)
+
+// invokeVia runs a capability of the collection through a surface, and decodes what it answers.
+func invokeVia(registry *capability.Registry, surface capability.Surface) invoker {
+	return func(ctx context.Context, name, input string) (map[string]any, error) {
+		out, err := registry.Invoke(ctx, surface, auth.Authorizer(), "pressReleases."+name, json.RawMessage(input))
+		var m map[string]any
+		_ = json.Unmarshal(out, &m)
+		return m, err
+	}
+}
 
 func checkRevisionCapabilities(t *testing.T, ctx context.Context, invoke invoker, id string) {
 	t.Helper()
@@ -172,5 +177,122 @@ func TestReorderingEntries(t *testing.T) {
 				t.Errorf("reorder is exposed to %s", surface)
 			}
 		}
+	}
+}
+
+// principalWith is a signed-in user holding the actions on the collection, each with the scope.
+func principalWith(t *testing.T, id string, scope permission.Scope, actions ...capability.Action) context.Context {
+	t.Helper()
+	role := permission.Role{Handle: "r", Name: "R"}
+	for _, a := range actions {
+		role.Grants = append(role.Grants, permission.Grant{Permission: capability.Permission{Resource: "entries", Qualifier: collection, Action: a}, Scope: scope})
+	}
+	return auth.WithPrincipal(t.Context(), auth.UserPrincipal(id, permission.Compile(role)))
+}
+
+// F-RECH-01: the capabilities that confirm are the ones that take content offline or overwrite work.
+func TestDestructiveCapabilitiesConfirm(t *testing.T) {
+	registry, _, _ := setup(t)
+	var got []string
+	for _, c := range registry.All() {
+		if c.Destructive() {
+			got = append(got, c.ID())
+		}
+	}
+	want := []string{"pressReleases.archive", "pressReleases.restoreRevision", "pressReleases.trash", "pressReleases.unpublish"}
+	if !slices.Equal(got, want) {
+		t.Errorf("destructive = %v, want %v", got, want)
+	}
+}
+
+// F-RECH-01, F-CONT-08: the trash and the duplicate follow the same permissions as the API.
+func TestTrashAndDuplicate(t *testing.T) {
+	registry, service, e := setup(t)
+	invoke := invokeVia(registry, capability.Palette)
+	id := `{"id": "` + e.ID + `"}`
+	editor := principalWith(t, "editor", permission.All, capability.Read, capability.Create, capability.Update)
+	if _, err := invoke(editor, "trash", id); !errors.Is(err, capability.ErrForbidden) {
+		t.Fatalf("trash without the delete permission = %v", err)
+	}
+	first, err := invoke(editor, "duplicate", id)
+	if err != nil || first["status"] != content.Draft || first["id"] == e.ID {
+		t.Fatalf("duplicate = %v, %v", first, err)
+	}
+	second, err := invoke(editor, "duplicate", id)
+	if err != nil {
+		t.Fatalf("second duplicate = %v", err)
+	}
+	copied, _ := service.Entry(t.Context(), collection, second["id"].(string))
+	if copied.Slug != "a-copy-2" || string(copied.Data) != `{"title": "One"}` {
+		t.Errorf("second copy = %q %s, want a-copy-2 with the same data", copied.Slug, copied.Data)
+	}
+	if _, err := invoke(editor, "duplicate", `{"id": "nope"}`); !errors.Is(err, content.ErrNotFound) {
+		t.Fatalf("duplicate of an unknown entry = %v", err)
+	}
+	if _, err := invoke(principalWith(t, "reader", permission.All, capability.Read), "duplicate", id); !errors.Is(err, capability.ErrForbidden) {
+		t.Fatalf("duplicate without the create permission = %v", err)
+	}
+
+	deleter := principalWith(t, "deleter", permission.All, capability.Read, capability.Delete)
+	out, err := invoke(deleter, "trash", id)
+	if err != nil || out["trashed"] != true {
+		t.Fatalf("trash = %v, %v", out, err)
+	}
+	if _, err := service.Entry(t.Context(), collection, e.ID); !errors.Is(err, content.ErrNotFound) {
+		t.Fatalf("the trashed entry is still there: %v", err)
+	}
+	if _, err := invoke(deleter, "trash", id); !errors.Is(err, content.ErrNotFound) {
+		t.Fatalf("trash of a trashed entry = %v", err)
+	}
+}
+
+// ADR 0013: an own scope reaches the caller's entries only, from the palette as from the API.
+func TestOwnScopeInThePalette(t *testing.T) {
+	registry, service, _ := setup(t)
+	own := principalWith(t, "u1", permission.Own, capability.Read, capability.Create, capability.Update, capability.Delete)
+	mine, err := service.CreateEntry(own, content.Entry{Collection: collection, Slug: "mine", Data: json.RawMessage(`{}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	invoke := func(ctx context.Context, name, id string) error {
+		_, err := registry.Invoke(ctx, capability.Palette, auth.Authorizer(), "pressReleases."+name, json.RawMessage(`{"id": "`+id+`"}`))
+		return err
+	}
+	stranger := principalWith(t, "u2", permission.Own, capability.Read, capability.Create, capability.Update, capability.Delete)
+	for _, name := range []string{"duplicate", "trash", "submit", "archive"} {
+		if err := invoke(stranger, name, mine.ID); err == nil {
+			t.Errorf("%s of another author's entry by someone with an own scope was let through", name)
+		}
+	}
+	for _, name := range []string{"duplicate", "submit", "trash"} {
+		if err := invoke(own, name, mine.ID); err != nil {
+			t.Errorf("%s of their own entry = %v", name, err)
+		}
+	}
+}
+
+// A copy writes what the original holds as a new entry, so the guard of the theme's styles applies to it,
+// and a slug that stays taken is a conflict instead of a loop.
+func TestDuplicateKeepsTheGuardAndGivesUp(t *testing.T) {
+	registry, service, e := setup(t)
+	editor := principalWith(t, "editor", permission.All, capability.Read, capability.Create)
+	duplicate := func(id string) error {
+		_, err := registry.Invoke(editor, capability.Palette, auth.Authorizer(), "pressReleases.duplicate", json.RawMessage(`{"id": "`+id+`"}`))
+		return err
+	}
+	flagged, err := service.CreateEntry(t.Context(), content.Entry{Collection: collection, Slug: "flagged", Data: json.RawMessage(`{"forbidden": true}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := duplicate(flagged.ID); !errors.Is(err, errGuard) {
+		t.Fatalf("duplicate of data the guard refuses = %v", err)
+	}
+	for n := 1; n <= 20; n++ {
+		if err := duplicate(e.ID); err != nil {
+			t.Fatalf("copy %d = %v", n, err)
+		}
+	}
+	if err := duplicate(e.ID); !errors.Is(err, content.ErrConflict) {
+		t.Fatalf("the 21st copy = %v, want a conflict", err)
 	}
 }

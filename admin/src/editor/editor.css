@@ -1151,3 +1151,10 @@ textarea.rubrel-input {
     color: inherit;
   }
 }
+
+/* A block a template locks (ADR 0080): a rule beside it, which does not rely on colour alone since the
+   block also says so to a screen reader (aria-description). */
+.rubrel-editor .rubrel-locked {
+  outline: 1px dotted var(--muted-foreground);
+  outline-offset: 2px;
+}

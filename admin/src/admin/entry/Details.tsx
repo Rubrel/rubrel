@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import type { Draft } from "../entry-session";
 import { m } from "../messages";
 import type { EntryShape } from "../model";
-import { TextField } from "../ui";
+import { Loading, TextField } from "../ui";
 
 // The slug and the fields that are neither the title nor the document, fetched with the entry.
 
@@ -11,6 +11,7 @@ import { TextField } from "../ui";
 const EntryFields = lazy(() => import("./EntryFields"));
 const UsedIn = lazy(() => import("./UsedIn"));
 const SeoPanel = lazy(() => import("../SeoPanel"));
+const EntryTools = lazy(() => import("./EntryTools"));
 
 type Props = {
   shape: EntryShape;
@@ -37,29 +38,29 @@ export default function Details({ shape, entry, initial, readOnly, change }: Pro
             }}
           />
         )}
-        {shape.fields.length > 0 && (
-          <Suspense fallback={<p role="status">{m("session.loading")}</p>}>
+        <Suspense fallback={<Loading />}>
+          {shape.fields.length > 0 && (
             <EntryFields
+              collection={entry.collection}
               fields={shape.fields}
               initial={initial.data}
               readOnly={readOnly}
               onValue={(key, value) => change({ [key]: value })}
             />
-          </Suspense>
-        )}
-        <Suspense fallback={null}>
+          )}
           <UsedIn {...entry} />
         </Suspense>
       </details>
-      {shape.seo && (
-        <Suspense>
+      <Suspense>
+        <EntryTools {...entry} templates={!shape.single} />
+        {shape.seo && (
           <SeoPanel
             initial={initial.data.seo}
             disabled={readOnly.includes("seo")}
             onChange={(seo) => change({ seo })}
           />
-        </Suspense>
-      )}
+        )}
+      </Suspense>
     </>
   );
 }

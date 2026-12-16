@@ -1,20 +1,53 @@
 import { KeyList, Sheet } from "../../editor/Modal";
 import { formatShortcut, HELP_SHORTCUTS, PALETTE_SHORTCUT } from "../../i18n";
+import { screenName, useHelp, type HelpCatalog } from "../help/catalog";
 import type { Route } from "../router";
-import { helpKey, s } from "./messages";
+import { s } from "./messages";
 
-// Spec: F-AIDE-01: the short help of the screen one is on, and the sheet of keyboard shortcuts with
-// the names of this platform's keys.
+// Spec: F-AIDE-01, ADR 0079: the panel of the screen one is on, as the server serves it (the product's
+// text or the site's), and the sheet of keyboard shortcuts with the names of this platform's keys.
 
 const keys = (...chords: string[]) => chords.map((chord) => formatShortcut(chord));
 
+function Panel({ title, text }: { title: string; text?: string }) {
+  return (
+    <section className="mb-4">
+      <h3 className="mb-1 font-medium">{title}</h3>
+      {text?.split("\n\n").map((paragraph) => (
+        <p key={paragraph} className="text-sm">
+          {paragraph}
+        </p>
+      ))}
+    </section>
+  );
+}
+
+function Panels({ route, catalog }: { route: Route; catalog?: HelpCatalog }) {
+  const screen = catalog?.entries[`screen.${screenName(route)}`]?.panel;
+  const collection = "collection" in route ? route.collection : undefined;
+  const about = collection && catalog?.entries[`collection.${collection}`]?.panel;
+  return (
+    <>
+      <Panel title={s("help.screen")} text={screen ?? (catalog ? undefined : s("help.unavailable"))} />
+      {about && <Panel title={s("help.collection")} text={about} />}
+      {route.screen === "entry" && catalog?.entries["tour.first-article"] && (
+        <button
+          type="button"
+          className="admin-button mb-4"
+          onClick={() => window.dispatchEvent(new Event("rubrel:tour"))}
+        >
+          {s("help.tour")}
+        </button>
+      )}
+    </>
+  );
+}
+
 export default function Help({ route, onClose }: { route: Route; onClose: () => void }) {
+  const catalog = useHelp();
   return (
     <Sheet title={s("help.title")} close={s("help.close")} onClose={onClose}>
-      <section className="mb-4">
-        <h3 className="mb-1 font-medium">{s("help.screen")}</h3>
-        <p className="text-sm">{s(helpKey(route))}</p>
-      </section>
+      <Panels route={route} catalog={catalog} />
       <KeyList
         title={s("help.anywhere")}
         rows={[

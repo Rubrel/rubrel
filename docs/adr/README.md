@@ -69,6 +69,9 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
 | 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
 | 0078 | [Indexed fields, manual and tree order, include and duplicate files](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) | Proposed |
+| 0079 | [Contextual help served by the server, overridden by the site, with a guided tour](0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md) | Proposed |
+| 0080 | [Entry templates, block locks and soft locking](0080-entry-templates-block-locks-and-soft-locking.md) | Proposed |
+| 0082 | [Terms, term pages and the ordering screen](0082-terms-term-pages-and-the-ordering-screen.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -102,12 +105,15 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Editing and rendering › Search | [0027](0027-search-postgresql-and-pgvector-bleve-or-meilisearch-ce.md) |
 | Admin interface › Foundation | [0028](0028-admin-react-inertia-shadcn-ui-lucide-icons.md) |
 | Admin interface › Guided tours | [0029](0029-guided-tours-driver-js.md) |
+| Admin interface › Contextual help | [0079](0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md) |
 | Admin interface › Brand | [0030](0030-rubrel-brand-paper-and-ink.md) |
 | Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Admin interface › Design language | [0060](0060-admin-design-language.md) |
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
+| Editing › Templates, block locks, soft locking | [0080](0080-entry-templates-block-locks-and-soft-locking.md) |
+| Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |
