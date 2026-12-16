@@ -16,7 +16,7 @@ export type ToolsProps = {
   route: Route;
   session: Session;
   // The sections of the main navigation this session is offered.
-  screens: readonly (readonly [string, AdminKey, boolean])[];
+  screens: readonly (readonly [string, AdminKey, boolean, AdminKey?])[];
   onSignOut: () => void;
   // The editor's screen has no sidebar: only the keys, and the events of its own button.
   bare?: boolean;

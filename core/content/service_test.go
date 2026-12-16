@@ -355,9 +355,12 @@ func TestWritesReportWhatChanged(t *testing.T) {
 	if err := s.DeleteCollection(ctx, "articles"); err != nil {
 		t.Fatal(err)
 	}
-	entry := Change{Collection: "articles", EntryID: e.ID, Slug: "a", Locale: e.Locale}
+	created := Change{Collection: "articles", EntryID: e.ID, Slug: "a", Locale: e.Locale, Action: "entries.create"}
+	updated := created
+	updated.Action = "entries.update"
 	collection := Change{Collection: "articles"}
-	want := []Change{collection, entry, entry, collection, collection, collection, {Collection: "articles", EntryID: e.ID, Listing: true}, collection}
+	want := []Change{collection, created, updated, collection, collection, collection,
+		{Collection: "articles", EntryID: e.ID, Listing: true, Action: "entries.delete"}, collection}
 	if !slices.Equal(changes, want) {
 		t.Errorf("changes %v, want %v", changes, want)
 	}

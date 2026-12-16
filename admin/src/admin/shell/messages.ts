@@ -55,6 +55,8 @@ export const en = {
   "help.users": "The people who can sign in, their roles and their access tokens.",
   "help.roles": "A role says what its people may read, write and publish, collection by collection.",
   "help.audit": "Who signed in, published or changed what, and when.",
+  "help.webhooks":
+    "The systems told with a signed request when content changes, and the log of what was sent.",
   "help.profile": "Your sign-in methods, tokens and sessions.",
 };
 

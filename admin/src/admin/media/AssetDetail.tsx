@@ -17,7 +17,7 @@ import {
 } from "./api";
 import { automaticCrop, fitCrop, RATIOS } from "./geometry";
 import { mm } from "./messages";
-import { rightsLabel } from "./rights";
+import { isDuplicate, rightsLabel } from "./rights";
 import { Thumbnail } from "./Thumbnail";
 
 type Saved = (asset: Asset) => void;
@@ -57,6 +57,11 @@ function Details({ asset, onSaved }: { asset: Asset; onSaved: Saved }) {
   };
   return (
     <form onSubmit={submit} className="admin-form" aria-label={mm("media.details")}>
+      {isDuplicate(asset) && (
+        <p className="admin-help" role="status">
+          {mm("media.duplicate.of", { count: asset.duplicates?.length ?? 0 })}
+        </p>
+      )}
       {asset.thumbnail_url && (
         <Labelled label={mm("media.alt")} help={mm("media.alt.help")}>
           {(control) => (

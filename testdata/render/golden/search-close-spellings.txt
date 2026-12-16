@@ -1,0 +1,44 @@
+status: 200
+title: Search: gardning
+---
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Search"
+    </h1>
+    <form action="/search" class="search-form" method="get" role="search">
+      <label for="search-q">
+        "Search this site"
+      </label>
+      <input id="search-q" name="q" type="search" value="gardning">
+      <button type="submit">
+        "Search"
+      </button>
+    </form>
+    <section aria-labelledby="search-results">
+      <h2 id="search-results">
+        "1 result"
+      </h2>
+      <p>
+        "No page has “gardning”. These are close matches."
+      </p>
+      <ol class="search-results">
+        <li>
+          <h3>
+            <a href="/blog/gardening">
+              "Gardening"
+            </a>
+          </h3>
+          <p>
+            <span>
+              "Soil first."
+            </span>
+          </p>
+          <small>
+            "Articles"
+          </small>
+        </li>
+      </ol>
+    </section>
+  </div>
+</main>

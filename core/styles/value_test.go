@@ -138,3 +138,15 @@ func FuzzParseValue(f *testing.F) {
 		}
 	})
 }
+
+// BenchmarkParseValue is compared with the base branch by `make bench-check`.
+func BenchmarkParseValue(b *testing.B) {
+	corpus := readCorpus(b)
+	for b.Loop() {
+		for _, c := range corpus.Valid {
+			if _, err := ParseValue(c.In); err != nil {
+				b.Fatal(err)
+			}
+		}
+	}
+}

@@ -43,6 +43,7 @@ type Asset struct {
 	Thumbnail  string          `json:"thumbnail_url,omitempty" doc:"Smallest rendition of an image."`
 	Preview    string          `json:"preview_url,omitempty" doc:"Large rendition of a whole image."`
 	Download   string          `json:"url,omitempty" doc:"Address of a file that is not an image."`
+	Duplicates []string        `json:"duplicates,omitempty" doc:"IDs of other files of the library with exactly the same bytes, at most 10. The upload is never refused for it: choosing between them is an editor's call."`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
 }
@@ -65,6 +66,7 @@ func (h *Handlers) assetOf(a media.Asset) Asset {
 	out := Asset{
 		ID: a.ID, Filename: a.Filename, MIMEType: a.MIMEType, Size: a.Size, Width: a.Width, Height: a.Height,
 		Alt: a.Alt, Credit: a.Credit, License: a.License, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
+		Duplicates: a.Duplicates,
 	}
 	if a.ExpiresOn != nil {
 		out.ExpiresOn = a.ExpiresOn.Format(time.DateOnly)
@@ -154,11 +156,12 @@ func (h *Handlers) change(ctx context.Context, modify func() (media.Asset, error
 
 // ListAssetsInput searches and pages the library.
 type ListAssetsInput struct {
-	Search   string `query:"q" doc:"Matches the file name, the alternative text and the credit."`
-	Kind     string `query:"kind" enum:"image,file" doc:"Images, or everything else."`
-	Expiring bool   `query:"expiring" doc:"Only files whose rights end within 30 days or have ended."`
-	PageSize int    `query:"page[size]" minimum:"1" maximum:"100"`
-	After    string `query:"page[after]"`
+	Search     string `query:"q" doc:"Matches the file name, the alternative text and the credit."`
+	Kind       string `query:"kind" enum:"image,file" doc:"Images, or everything else."`
+	Expiring   bool   `query:"expiring" doc:"Only files whose rights end within 30 days or have ended."`
+	Duplicates bool   `query:"duplicates" doc:"Only files that another file of the library duplicates (same bytes)."`
+	PageSize   int    `query:"page[size]" minimum:"1" maximum:"100"`
+	After      string `query:"page[after]"`
 }
 
 // ListAssetsOutput is one page of the library, newest first.
@@ -174,7 +177,7 @@ func (h *Handlers) ListAssets(ctx context.Context, in *ListAssetsInput) (*ListAs
 	if err := h.library(ctx, capability.Read); err != nil {
 		return nil, err
 	}
-	q := media.Query{Search: in.Search, Kind: in.Kind, After: in.After, Limit: in.PageSize}
+	q := media.Query{Search: in.Search, Kind: in.Kind, After: in.After, Limit: in.PageSize, DuplicatesOnly: in.Duplicates}
 	if in.Expiring {
 		before := time.Now().Add(expiryNotice)
 		q.ExpiringBefore = &before

@@ -3,7 +3,7 @@ import { useLoad } from "../load";
 import { Pending, Problems, TextField, Labelled } from "../ui";
 import { getAsset, listAssets, type Asset, type AssetQuery } from "./api";
 import { mm } from "./messages";
-import { rightsLabel } from "./rights";
+import { isDuplicate, rightsLabel } from "./rights";
 import { Thumbnail } from "./Thumbnail";
 import { useUploads } from "./uploads";
 import "./media.css";
@@ -57,6 +57,14 @@ function Filters(props: {
         />
         {mm("media.expiring")}
       </label>
+      <label className="media-check">
+        <input
+          type="checkbox"
+          checked={!!query.duplicates}
+          onChange={(e) => props.onQuery({ ...query, duplicates: e.target.checked })}
+        />
+        {mm("media.duplicates")}
+      </label>
     </div>
   );
 }
@@ -70,6 +78,7 @@ function Grid({ assets, onSelect }: { assets: Asset[]; onSelect: (asset: Asset) 
             <Thumbnail asset={asset} />
             <span className="media-name">{asset.filename}</span>
             {asset.rights && <span className="media-rights">{rightsLabel(asset)}</span>}
+            {isDuplicate(asset) && <span className="media-rights">{mm("media.duplicate")}</span>}
           </button>
         </li>
       ))}

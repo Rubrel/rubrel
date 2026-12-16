@@ -107,7 +107,7 @@ The content schema is versioned data, not a table structure: adding a field neve
 | `agents` | Site agents | Source template, role, skills, allowed capabilities, model profile, budget, triggers |
 | `agent_runs` | Agent runs | Trigger, steps, capabilities called, cost, proposed result, status; append-only table |
 
-**Promoted fields.** A field marked "indexed" in the admin becomes a generated column derived from the JSONB, with a B-tree index, created in the background (`CREATE INDEX CONCURRENTLY`). A GIN index covers the other queries on `data`.
+**Promoted fields.** A field marked "indexed" in the admin gets B-tree expression indexes on the JSONB value (one for the working copy, one for the published copy), created in the background (`CREATE INDEX CONCURRENTLY`) by the application rather than by a migration, which cannot run it (ADR 0078, which explains why not a generated column). A GIN index covers the other queries on `data`.
 
 **Multilingual.** One entry per locale, linked by a group identifier; shared fields are copied on save.
 

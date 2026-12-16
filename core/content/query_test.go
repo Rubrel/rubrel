@@ -140,7 +140,7 @@ func TestPagesCarryASignedCursor(t *testing.T) {
 		t.Fatalf("last page = %+v, %v; want 1 entry and no cursor", last, err)
 	}
 	other := NewService(nil, WithCursorKey([]byte("another key")))
-	if _, err := other.cursors.decode(first.Next, defaultSort); err == nil {
+	if _, err := other.cursors.decode(first.Next, defaultSorts[SortByDate]); err == nil {
 		t.Fatal("a cursor signed with another key was accepted")
 	}
 	tampered := "e30" + first.Next[strings.Index(first.Next, "."):]
@@ -229,18 +229,18 @@ func FuzzParseQuery(f *testing.F) {
 	fields := newSchemaFields(json.RawMessage(querySchema))
 	signer := newCursorSigner([]byte("key"))
 	f.Fuzz(func(t *testing.T, filter, sort, projection, include string) {
-		_, _, _ = parseQuery("books", fields, QueryParams{Filter: filter, Sort: sort, Fields: projection, Include: include}, signer)
+		_, _, _ = parseQuery("books", SortByDate, fields, nil, QueryParams{Filter: filter, Sort: sort, Fields: projection, Include: include}, signer)
 	})
 }
 
 func FuzzDecodeCursor(f *testing.F) {
 	signer := newCursorSigner([]byte("key"))
-	valid := signer.encode(defaultSort, Entry{ID: "1", Slug: "a"})
+	valid := signer.encode(defaultSorts[SortByDate], Entry{ID: "1", Slug: "a"})
 	for _, seed := range []string{valid, "", ".", "e30.", valid + "x"} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, raw string) {
-		if c, err := signer.decode(raw, defaultSort); err == nil && raw != valid && c.ID == "" {
+		if c, err := signer.decode(raw, defaultSorts[SortByDate]); err == nil && raw != valid && c.ID == "" {
 			t.Fatalf("decode(%q) accepted a cursor without an ID", raw)
 		}
 	})
@@ -274,5 +274,31 @@ func TestResolveStylesIsPartOfTheGrammar(t *testing.T) {
 	}
 	if _, err := ParseResolve("styles,nope"); !errors.Is(err, ErrInvalidQuery) {
 		t.Errorf("an unknown resolution is an invalid query: %v", err)
+	}
+}
+
+// Micro-benchmarks of the request path, compared with the base branch by `make bench-check`
+// (docs/specs/Harness.md: a regression of more than 10% is rejected).
+func BenchmarkParseQuery(b *testing.B) {
+	fields := newSchemaFields(json.RawMessage(querySchema))
+	signer := newCursorSigner([]byte("key"))
+	params := QueryParams{
+		Filter: `{"or": [{"pages": {"gt": 1}}, {"not": {"draft": true}}], "title": "x"}`,
+		Sort:   "-slug,created_at", Fields: "title,slug",
+	}
+	for b.Loop() {
+		if _, _, err := parseQuery("books", SortByDate, fields, nil, params, signer); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkDecodeCursor(b *testing.B) {
+	signer := newCursorSigner([]byte("key"))
+	cursor := signer.encode(defaultSort(SortByDate), Entry{ID: "1", Slug: "a"})
+	for b.Loop() {
+		if _, err := signer.decode(cursor, defaultSort(SortByDate)); err != nil {
+			b.Fatal(err)
+		}
 	}
 }

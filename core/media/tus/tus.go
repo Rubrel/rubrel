@@ -33,6 +33,10 @@ import (
 // upload.
 const AssetHeader = "Rubrel-Asset-Id"
 
+// DuplicateHeader lists, comma-separated, the IDs of the files already in the library that have the
+// bytes of the one just uploaded. The upload succeeds all the same.
+const DuplicateHeader = "Rubrel-Duplicate-Of"
+
 // ErrForbidden is what an Authorize function returns to refuse a request.
 var ErrForbidden = errors.New("forbidden")
 
@@ -159,7 +163,11 @@ func (h *handler) beforeFinish(ev tusd.HookEvent) (tusd.HTTPResponse, error) {
 	if err != nil {
 		return tusd.HTTPResponse{}, refusal(ctx, err)
 	}
-	return tusd.HTTPResponse{Header: tusd.HTTPHeader{AssetHeader: asset.ID}}, nil
+	header := tusd.HTTPHeader{AssetHeader: asset.ID}
+	if len(asset.Duplicates) > 0 {
+		header[DuplicateHeader] = strings.Join(asset.Duplicates, ",")
+	}
+	return tusd.HTTPResponse{Header: header}, nil
 }
 
 func (h *handler) discard(ctx context.Context, id string) {

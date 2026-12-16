@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -200,5 +201,48 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 		if err == nil {
 			t.Errorf("%s succeeded on a closed database", name)
 		}
+	}
+}
+
+// F-MED-05: the sha256 index finds the other files with the same bytes, at creation, on read, in the
+// list and in the "duplicates only" filter; a file the same size but other bytes is no duplicate.
+func TestDuplicatesOnPostgres(t *testing.T) {
+	_, r := open(t)
+	ctx := t.Context()
+	asset := func(key, digest string) media.Asset {
+		a, err := r.Create(ctx, media.Asset{Library: media.DefaultLibrary, Filename: key, MIMEType: "image/png", Size: 3,
+			SHA256: digest, StorageKey: key, Width: 1, Height: 1}, line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	one := asset("a.png", "same")
+	if len(one.Duplicates) != 0 {
+		t.Fatalf("a first file has duplicates: %v", one.Duplicates)
+	}
+	lone := asset("b.png", "other")
+	two := asset("c.png", "same")
+	if !slices.Equal(two.Duplicates, []string{one.ID}) {
+		t.Fatalf("Create() = %v, want the first file as duplicate", two.Duplicates)
+	}
+	got, err := r.Asset(ctx, one.ID)
+	if err != nil || !slices.Equal(got.Duplicates, []string{two.ID}) {
+		t.Fatalf("Asset() = %v, %v", got.Duplicates, err)
+	}
+	all, err := r.Assets(ctx, media.Query{Limit: 10})
+	if err != nil || len(all.Assets) != 3 {
+		t.Fatalf("Assets() = %d, %v", len(all.Assets), err)
+	}
+	only, err := r.Assets(ctx, media.Query{Limit: 10, DuplicatesOnly: true})
+	if err != nil || len(only.Assets) != 2 || only.Assets[0].ID != two.ID || only.Assets[1].ID != one.ID {
+		t.Fatalf("Assets(DuplicatesOnly) = %+v, %v; want the two copies, newest first (not %s)", only.Assets, err, lone.ID)
+	}
+	// The list of duplicates is bounded.
+	for i := range media.MaxDuplicates + 2 {
+		asset("many-"+strconv.Itoa(i)+".png", "same")
+	}
+	if got, _ := r.Asset(ctx, one.ID); len(got.Duplicates) != media.MaxDuplicates {
+		t.Fatalf("Duplicates = %d IDs, want at most %d", len(got.Duplicates), media.MaxDuplicates)
 	}
 }

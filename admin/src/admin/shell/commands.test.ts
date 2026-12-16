@@ -20,6 +20,7 @@ const props = (may: boolean, canCreate: boolean) => {
         delete_media: may,
         read_users: may,
         read_audit: may,
+        manage_webhooks: may,
       },
     },
     screens: [["#/collections", "nav.collections", true]],
@@ -102,6 +103,7 @@ describe("F-AIDE-01: every screen has a help text", () => {
     "#/users/u1",
     "#/roles",
     "#/audit",
+    "#/webhooks",
     "#/profile",
   ])("%s", (hash) => {
     expect(en[helpKey(routeOf(hash))]).toBeTruthy();

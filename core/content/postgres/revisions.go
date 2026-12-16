@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -30,6 +31,9 @@ func scanRevision(row pgx.CollectableRow) (content.Revision, error) {
 // SaveAutosave implements content.Repository.
 func (r *Repository) SaveAutosave(ctx context.Context, id string, rev content.Revision, ev audit.Event) (content.Revision, error) {
 	var out content.Revision
+	if rev.BasedOn != clampInt4(rev.BasedOn) {
+		return out, fmt.Errorf("%w: no revision %d exists to base an autosave on", content.ErrInvalid, rev.BasedOn)
+	}
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
 		// Locking the entry orders its revision numbers with those of concurrent saves.
 		if _, err := readEntry(ctx, tx, lockEntry, id); err != nil {
@@ -65,14 +69,14 @@ func insertAutosave(ctx context.Context, tx pgx.Tx, id string, rev content.Revis
 
 // Revisions implements content.Repository.
 func (r *Repository) Revisions(ctx context.Context, id string, before, limit int) ([]content.Revision, error) {
-	rows, _ := r.db.Query(ctx, selectRevisionPage, id, before, limit)
+	rows, _ := r.db.Query(ctx, selectRevisionPage, id, clampInt4(before), limit)
 	all, err := pgx.CollectRows(rows, scanRevision)
 	return all, translate(err)
 }
 
 // Revision implements content.Repository.
 func (r *Repository) Revision(ctx context.Context, id string, number int) (content.Revision, error) {
-	rows, _ := r.db.Query(ctx, selectEntryRevision, id, number)
+	rows, _ := r.db.Query(ctx, selectEntryRevision, id, clampInt4(number))
 	rev, err := pgx.CollectExactlyOneRow(rows, scanRevision)
 	return rev, translate(err)
 }

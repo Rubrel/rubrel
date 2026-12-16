@@ -30,6 +30,8 @@ function goAndFocus(to: string, selector: string) {
     const found = document.querySelector<HTMLElement>(selector);
     if (!found || found === stale || window.location.hash !== to) return false;
     found.focus();
+    // The control that opens a dialog opens it: the form is where the person goes next.
+    if (found.hasAttribute("data-open")) found.click();
     return true;
   };
   go(to);
@@ -60,7 +62,7 @@ function collectionCommands(may: Session["permissions"], c: Collection): Command
     list.push({
       id: `new:${c.handle}`,
       label: s("palette.newEntry", { name: c.name }),
-      run: () => goAndFocus(href.entries(c.handle), ".admin-new-entry input"),
+      run: () => goAndFocus(href.entries(c.handle), "[data-open]"),
     });
   }
   // The fields of a menu are fixed.

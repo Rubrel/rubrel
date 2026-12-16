@@ -100,6 +100,9 @@ func TestSessionsOnTheServer(t *testing.T) {
 		t.Fatalf("view = %+v", view)
 	}
 	editorCookie, editorView := s.signIn(s.editor)
+	if !view.Permissions.ManageWebhooks || editorView.Permissions.ManageWebhooks {
+		t.Fatalf("webhooks: admin %v, editor %v", view.Permissions.ManageWebhooks, editorView.Permissions.ManageWebhooks)
+	}
 	if editorView.Permissions.ManageSchema {
 		t.Fatal("an editor manages the schema")
 	}

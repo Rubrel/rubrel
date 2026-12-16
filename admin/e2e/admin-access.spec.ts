@@ -142,7 +142,7 @@ test("a sign-in code opens the admin and gives a token to keep", async ({ page }
   const dialog = page.getByRole("dialog", { name: "Your new token" });
   await expect(dialog).toContainText("good-token");
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { name: "Collections" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
 // Chromium's virtual authenticator stands for a device with a screen lock.

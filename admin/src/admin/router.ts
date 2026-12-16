@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 // Hash routes: the server has one page to serve, /admin/, whatever the screen.
 
 export type Route =
+  | { screen: "home" }
   | { screen: "collections" }
   | { screen: "newCollection" }
   | { screen: "media"; id?: string }
@@ -14,17 +15,23 @@ export type Route =
   | { screen: "entry"; collection: string; id: string }
   | { screen: "access"; page: string; id?: string };
 
+const SCREENS: Record<string, Route> = {
+  "": { screen: "home" },
+  home: { screen: "home" },
+  "new-collection": { screen: "newCollection" },
+  "field-sets": { screen: "fieldSets" },
+  seo: { screen: "seo" },
+};
+
 export function routeOf(hash: string): Route {
-  const [first, collection, id] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
-  if (first === "new-collection") return { screen: "newCollection" };
-  if (first === "field-sets") return { screen: "fieldSets" };
+  const [first = "", collection, id] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  const plain = SCREENS[first];
+  if (plain) return plain;
   if (first === "fields" && collection) return { screen: "fields", collection };
   if (first === "media") return { screen: "media", id: collection };
-  if (/^(users|roles|audit|profile)$/.test(first ?? "")) {
-    return { screen: "access", page: first as string, id: collection };
-  }
-  if (first === "seo") return { screen: "seo" };
-  if (/^(menu|global)s$/.test(first ?? "")) {
+  if (/^(users|roles|audit|webhooks|profile)$/.test(first))
+    return { screen: "access", page: first, id: collection };
+  if (/^(menu|global)s$/.test(first)) {
     return { screen: "site", kind: first === "menus" ? "menu" : "global", handle: collection };
   }
   if (first !== "collections" || !collection) return { screen: "collections" };
@@ -32,6 +39,7 @@ export function routeOf(hash: string): Route {
 }
 
 export const href = {
+  home: "#/home",
   collections: "#/collections",
   newCollection: "#/new-collection",
   media: "#/media",

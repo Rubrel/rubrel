@@ -39,6 +39,7 @@ export const SESSION = {
     manage_settings: true,
     read_users: true,
     read_audit: true,
+    manage_webhooks: true,
     read_media: true,
     delete_media: true,
   },

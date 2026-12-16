@@ -27,6 +27,8 @@ type Input struct {
 	UnpublishAt *time.Time      `json:"unpublish_at,omitempty"`
 	Against     string          `json:"against,omitempty"`
 	Data        json.RawMessage `json:"data,omitempty"`
+	// IDs are the entries to place, in order (reorder).
+	IDs []string `json:"ids,omitempty"`
 }
 
 func (in Input) transition() content.Transition {
@@ -55,6 +57,11 @@ func stateOf(e content.Entry, err error) (State, error) {
 		ID: e.ID, Status: e.Status, Revision: e.Revision, PublishedRevision: e.Publication.PublishedRevision,
 		PublishAt: e.Publication.PublishAt, UnpublishAt: e.Publication.UnpublishAt,
 	}, err
+}
+
+// Placed is the outcome of placing entries by hand.
+type Placed struct {
+	Entries int `json:"entries"`
 }
 
 // Revision describes one revision of an entry.
@@ -94,6 +101,7 @@ const (
 		"id": {"type": "string"}, "status": {"enum": ["draft", "in_review", "scheduled", "published", "archived"]},
 		"revision": {"type": "integer"}, "published_revision": {"type": "integer"},
 		"publish_at": {"type": "string"}, "unpublish_at": {"type": "string"}}}`
+	placedSchema      = `{"type": "object", "required": ["entries"], "properties": {"entries": {"type": "integer"}}}`
 	revisionsSchema   = `{"type": "object", "required": ["revisions"], "properties": {"revisions": {"type": "array", "items": {"type": "object"}}}}`
 	revisionSchema    = `{"type": "object", "required": ["number"], "properties": {"number": {"type": "integer"}}}`
 	differencesSchema = `{"type": "object", "required": ["changes"], "properties": {"changes": {"type": "array", "items": {"type": "object"}}}}`
@@ -104,6 +112,7 @@ const (
 	start    = `"publish_at": {"type": "string", "format": "date-time"}`
 	end      = `"unpublish_at": {"type": "string", "format": "date-time"}`
 	against  = `"against": {"type": "string", "description": "current (default), published, or a revision number."}`
+	ids      = `"ids": {"type": "array", "minItems": 1, "maxItems": 1000, "uniqueItems": true, "items": {"type": "string"}, "description": "Entry IDs, in the order they take: the first becomes position 1. In a tree, the children of one parent."}`
 	data     = `"data": {"type": "object", "description": "The unsaved data of the entry."}`
 )
 
@@ -126,7 +135,7 @@ func domain(collection string) string {
 // autosave must pass, such as the theme's block styles (ADR 0042); nil when the site has none.
 func Register(registry *capability.Registry, service *content.Service, collection string, guard content.WriteGuard) error {
 	d := declarer{service: service, collection: collection, guard: guard}
-	for _, definition := range append(d.workflow(), d.revisions()...) {
+	for _, definition := range append(append(d.workflow(), d.revisions()...), d.ordering()...) {
 		if err := registry.Register(definition); err != nil {
 			return err
 		}
@@ -223,4 +232,15 @@ func (d declarer) autosave(ctx context.Context, in Input) (Revision, error) {
 	}
 	r, err := d.service.Autosave(ctx, content.Entry{Collection: d.collection, ID: in.ID, Data: in.Data}, in.Revision)
 	return revisionOf(r), err
+}
+
+// ordering declares the placement of entries by hand (F-CONT-01, ADR 0078): for the collections whose
+// sort mode is manual or tree. Agents do not place entries: the order of a site is an editorial choice.
+func (d declarer) ordering() []capability.Definition {
+	return []capability.Definition{
+		declare(d, "reorder", capability.Update, "Place entries", "Give entries the order of the list: the first takes position 1. For a collection whose sort mode is manual or tree.",
+			input([]string{"ids"}, ids), placedSchema, []capability.Surface{capability.API}, func(ctx context.Context, in Input) (Placed, error) {
+				return Placed{Entries: len(in.IDs)}, d.service.Reorder(ctx, d.collection, in.IDs)
+			}),
+	}
 }

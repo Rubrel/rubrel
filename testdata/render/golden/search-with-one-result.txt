@@ -1,0 +1,39 @@
+status: 200
+title: Search: lighthouse
+---
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Search"
+    </h1>
+    <form action="/search" class="search-form" method="get" role="search">
+      <label for="search-q">
+        "Search this site"
+      </label>
+      <input id="search-q" name="q" type="search" value="lighthouse">
+      <button type="submit">
+        "Search"
+      </button>
+    </form>
+    <section aria-labelledby="search-results">
+      <h2 id="search-results">
+        "1 result"
+      </h2>
+      <p>
+        "For “lighthouse”."
+      </p>
+      <ol class="search-results">
+        <li>
+          <h3>
+            <a href="/notes/lighthouse">
+              "Lighthouse"
+            </a>
+          </h3>
+          <small>
+            "Notes"
+          </small>
+        </li>
+      </ol>
+    </section>
+  </div>
+</main>

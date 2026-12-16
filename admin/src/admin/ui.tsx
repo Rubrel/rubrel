@@ -71,6 +71,12 @@ export function Heading({ children }: { children: string }) {
   );
 }
 
+export const Loading = () => (
+  <p role="status" className="admin-loading">
+    {m("session.loading")}
+  </p>
+);
+
 export function Pending<T>({ load }: { load: Loaded<T> }) {
   if (load.error)
     return (
@@ -81,5 +87,5 @@ export function Pending<T>({ load }: { load: Loaded<T> }) {
         </button>
       </>
     );
-  return <p role="status">{m("session.loading")}</p>;
+  return <Loading />;
 }

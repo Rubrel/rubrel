@@ -7,6 +7,7 @@ import { SchemaControl } from "./SchemaControl";
 import { t } from "./seo-messages";
 import { Pending, Problems, TextField } from "./ui";
 import "./seo.css";
+import "./lists/table.css";
 
 // Spec: F-SEO-01, F-SEO-02, ADR-0051: what the site tells search engines and agents, and its
 // redirects.

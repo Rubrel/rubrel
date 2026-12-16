@@ -47,6 +47,8 @@ type SessionView struct {
 		ReadAudit    bool `json:"read_audit"`
 		// ManageSettings opens the settings for search engines and agents, and the redirects.
 		ManageSettings bool `json:"manage_settings"`
+		// ManageWebhooks opens the webhooks screen (ADR 0077).
+		ManageWebhooks bool `json:"manage_webhooks"`
 		// ReadMedia opens the media library, when the server has one; DeleteMedia removes its files.
 		ReadMedia   bool `json:"read_media"`
 		DeleteMedia bool `json:"delete_media"`
@@ -60,12 +62,13 @@ func (g sessionGate) viewOf(s auth.Session) SessionView {
 	v.Permissions.ManageSchema = s.Principal.Allows(capability.Permission{Resource: "schema", Action: capability.Manage})
 	v.Permissions.ManageStyles = s.Principal.Allows(capability.Permission{Resource: "styles", Action: capability.Manage})
 	// The account screens ask for these with scope all (ADR 0052).
-	everywhere := func(resource string) bool {
-		scope, ok := s.Principal.Scope(capability.Permission{Resource: resource, Action: capability.Read})
+	everywhere := func(resource string, action capability.Action) bool {
+		scope, ok := s.Principal.Scope(capability.Permission{Resource: resource, Action: action})
 		return ok && scope == permission.All
 	}
-	v.Permissions.ReadUsers, v.Permissions.ReadAudit = everywhere("users"), everywhere("audit")
+	v.Permissions.ReadUsers, v.Permissions.ReadAudit = everywhere("users", capability.Read), everywhere("audit", capability.Read)
 	v.Permissions.ManageSettings = s.Principal.Allows(capability.Permission{Resource: "settings", Action: capability.Manage})
+	v.Permissions.ManageWebhooks = everywhere("webhooks", capability.Manage)
 	if g.media {
 		v.Permissions.ReadMedia = s.Principal.Allows(capability.Permission{Resource: "assets", Action: capability.Read})
 		v.Permissions.DeleteMedia = s.Principal.Allows(capability.Permission{Resource: "assets", Action: capability.Delete})

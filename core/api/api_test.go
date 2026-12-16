@@ -13,6 +13,7 @@ import (
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/model"
 
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
@@ -322,4 +323,57 @@ func TestPreviewLinksThroughTheAPI(t *testing.T) {
 	if r := call(t, denied, http.MethodPost, path, ""); r.status != http.StatusNotFound && r.status != http.StatusForbidden {
 		t.Errorf("a caller who may not read may not preview: %d", r.status)
 	}
+}
+
+// F-CONT-08, ADR 0011: include lists the entries the relation paths lead to beside the page, each once;
+// F-CONT-05: a collection sorts on its indexed fields.
+func TestIncludeAndIndexedSortThroughTheAPI(t *testing.T) {
+	h, people := peopleAndNotes(t)
+	list := call(t, h, http.MethodGet, "/api/v1/collections/notes/entries?include=author&sort=slug", "")
+	included, _ := list.body["included"].([]any)
+	if list.status != http.StatusOK || len(included) != 1 || included[0].(map[string]any)["id"] != people[0] {
+		t.Fatalf("include = %d %v, want the one author, once", list.status, list.body)
+	}
+	if call(t, h, http.MethodGet, "/api/v1/collections/notes/entries", "").body["included"] != nil {
+		t.Fatal("a list without include carries included")
+	}
+	expectProblem(t, call(t, h, http.MethodGet, "/api/v1/collections/notes/entries?include=title", ""), http.StatusBadRequest, problem.InvalidQuery)
+	sorted := call(t, h, http.MethodGet, "/api/v1/collections/people/entries?sort=name&fields=slug", "")
+	entries, _ := sorted.body["entries"].([]any)
+	if sorted.status != http.StatusOK || len(entries) != 2 || entries[0].(map[string]any)["slug"] != "ada" {
+		t.Fatalf("sort on an indexed field = %d %v, want ada first", sorted.status, sorted.body)
+	}
+}
+
+// peopleAndNotes serves two people (the name indexed) and two notes that both have the first as author.
+func peopleAndNotes(t *testing.T) (http.Handler, []string) {
+	t.Helper()
+	svc := content.NewService(postgres.NewRepository(testDB(t)))
+	ctx := t.Context()
+	for handle, fields := range map[string][]model.Field{
+		"people": {{Key: "name", Type: model.Text, Indexed: true}},
+		"notes":  {{Key: "title", Type: model.Text}, {Key: "author", Type: model.Reference, To: []string{"people"}}},
+	} {
+		schema, err := svc.CompileModel(ctx, model.Model{Blueprints: []model.Blueprint{{Key: "k", Fields: fields}}})
+		if err == nil {
+			_, err = svc.CreateCollection(ctx, content.Collection{Handle: handle, Name: handle}, schema)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	var people []string
+	for _, name := range []string{"Zed", "Ada"} {
+		e, err := svc.CreateEntry(ctx, content.Entry{Collection: "people", Slug: strings.ToLower(name), Data: []byte(`{"name": "` + name + `"}`)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		people = append(people, e.ID)
+	}
+	for _, slug := range []string{"one", "two"} {
+		if _, err := svc.CreateEntry(ctx, content.Entry{Collection: "notes", Slug: slug, Data: []byte(`{"title": "N", "author": "` + people[0] + `"}`)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return server.Handler(server.Config{Authorizer: api.AllowAll{}, Content: svc}), people
 }

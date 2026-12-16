@@ -28,6 +28,7 @@ type Service struct {
 	limits   Limits
 	now      func() time.Time
 	onChange []func(id string)
+	onAction []func(action, id string)
 	// decoding holds the slot of the one upload being decoded: an image of MaxPixels takes hundreds
 	// of megabytes of memory.
 	decoding chan struct{}
@@ -43,9 +44,19 @@ func WithClock(now func() time.Time) Option { return func(s *Service) { s.now = 
 // write is committed: pages that show it must be rendered again (ADR 0012).
 func (s *Service) OnChange(f func(id string)) { s.onChange = append(s.onChange, f) }
 
+// OnAction calls f with the audit action ("assets.create", "assets.update", "assets.delete") and the ID
+// of every asset created, changed or deleted, once the write is committed (webhooks, ADR 0077).
+func (s *Service) OnAction(f func(action, id string)) { s.onAction = append(s.onAction, f) }
+
 func (s *Service) changed(id string) {
 	for _, f := range s.onChange {
 		f(id)
+	}
+}
+
+func (s *Service) did(action, id string) {
+	for _, f := range s.onAction {
+		f(action, id)
 	}
 }
 
@@ -121,6 +132,7 @@ func (s *Service) Ingest(ctx context.Context, u Upload) (Asset, error) {
 	if err != nil {
 		return Asset{}, errors.Join(err, s.store.Delete(ctx, a.StorageKey))
 	}
+	s.did("assets.create", created.ID)
 	return created, nil
 }
 
@@ -349,6 +361,7 @@ func (s *Service) edit(ctx context.Context, id string, change func(*Asset) error
 		return Asset{}, err
 	}
 	s.changed(id)
+	s.did("assets.update", id)
 	return updated, nil
 }
 
@@ -425,5 +438,6 @@ func (s *Service) delete(ctx context.Context, id string, allowed func() error) e
 		return err
 	}
 	s.changed(id)
+	s.did("assets.delete", id)
 	return s.store.Delete(ctx, a.StorageKey)
 }

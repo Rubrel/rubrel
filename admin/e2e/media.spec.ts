@@ -51,6 +51,20 @@ test("files are uploaded by choosing or pasting them, and a refused one says why
   expect(api.assets.map((a) => a.filename)).toEqual(["pasted.png", "boat.png"]);
 });
 
+test("a file with the content of another says so, and the library can show only those", async ({ page }) => {
+  await fakeApi(page);
+  await page.goto("/admin/#/media");
+  await expect(page.getByRole("button", { name: "harbour.png" })).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Upload files" }).press("Enter");
+  await (await chooser).setFiles([{ name: "harbour copy.png", mimeType: "image/png", buffer: PIXEL }]);
+  await expect(page.getByText("harbour copy.png uploaded. It has the same content as 1 other")).toBeVisible();
+  await expect(page.getByRole("button", { name: /harbour copy.png/ })).toContainText("Duplicate");
+  await page.getByLabel("Duplicates only").check();
+  await expect(page.getByRole("button", { name: "harbour.png", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: /harbour copy.png/ })).toBeVisible();
+});
+
 test("a file is described, framed and cropped from the keyboard", async ({ page }) => {
   const api = await fakeApi(page);
   await page.goto("/admin/#/media");

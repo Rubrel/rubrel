@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"strconv"
 	"strings"
 
 	"github.com/rubrel/rubrel/core/adminui"
@@ -24,8 +25,10 @@ import (
 	"github.com/rubrel/rubrel/core/preview"
 	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/render/pagecache"
+	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/server"
+	"github.com/rubrel/rubrel/core/webhooks"
 )
 
 // Configuration, from the environment only (Technical.md, "Secrets").
@@ -98,6 +101,7 @@ func flags(command string, args []string) (help bool, err error) {
 }
 
 func serve(ctx context.Context, getenv func(string) string) error {
+	limitMemory(getenv)
 	addr := getenv(addrEnv)
 	if addr == "" {
 		addr = defaultAddr
@@ -134,7 +138,17 @@ func serve(ctx context.Context, getenv func(string) string) error {
 func assemble(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
 	cache := pagecache.New(pagecache.Config{})
-	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	hooks, err := newWebhooks(db, getenv)
+	if err != nil {
+		return server.Config{}, nil, err
+	}
+	// The search keeps recent answers for a short time; a change of content forgets them (ADR 0076).
+	searching := &search.Service{DefaultLocale: content.DefaultLocale, Path: render.PathOf}
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(func(c content.Change) {
+		cache.Purge(render.ChangeTags(c)...)
+		searching.Purge()
+		hooks.notifyContent(c)
+	}))
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
 		return server.Config{}, nil, err
@@ -147,16 +161,24 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 			pages.close()
 		}
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv)); err != nil {
+	if err := attachSearch(&cfg, searching, db, pages, getenv(searchRateEnv)); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), webhooks.Routes(hooks.service)); err != nil {
+		closeSite()
+		return server.Config{}, nil, err
+	}
+	hooks.service.Sessions = cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)
 	closeMedia := func() {}
 	if err == nil {
 		closeMedia, err = attachMedia(ctx, &cfg, library, db, cache)
+	}
+	if err == nil && cfg.Media != nil {
+		cfg.Media.Service.OnAction(hooks.notifyAsset)
 	}
 	if err == nil && library != nil {
 		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
@@ -172,10 +194,41 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 		closeSite()
 		return server.Config{}, nil, err
 	}
+	stopHooks := hooks.start(ctx)
 	return cfg, func() {
+		stopHooks()
 		closeMedia()
 		closeSite()
 	}, nil
+}
+
+// searchRateEnv is how many searches a minute one client may make, by the API or by the page; "0" turns
+// the limit off. Behind a reverse proxy every visitor comes from its address (see server.RateLimiter).
+const (
+	searchRateEnv     = "RUBREL_SEARCH_RATE"
+	defaultSearchRate = 60
+	searchBurst       = 20
+)
+
+// attachSearch turns on the site search (ADR 0076): the route of the API, and the page of a theme that
+// has a "search" template. No provider of embeddings is wired: search is by words until a deployment
+// adds one (F-IA-05).
+func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool, pages site, rate string) error {
+	perMinute := defaultSearchRate
+	if rate != "" {
+		n, err := strconv.Atoi(rate)
+		if err != nil || n < 0 {
+			return fmt.Errorf("%s must be a number of searches a minute, 0 for no limit, not %q", searchRateEnv, rate)
+		}
+		perMinute = n
+	}
+	service.Index, service.Scopes = postgres.NewSearch(db), cfg.Content
+	cfg.Search = service
+	cfg.SearchLimit = server.NewRateLimiter(perMinute, min(searchBurst, perMinute))
+	if pages.pages != nil {
+		pages.pages.Search = service
+	}
+	return nil
 }
 
 // attachSEO adds what search engines and agents read (ADR 0051): the settings and redirect routes
@@ -198,7 +251,7 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache *pagecac
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
 // Passkeys (ADR 0052) work at the one origin configured; without it they are off.
-func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string) error {
+func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string, routes ...accountshttp.Extension) error {
 	store := authpg.NewStore(db)
 	roles := permission.NewService(store)
 	tokens := auth.NewService(store, roles)
@@ -212,7 +265,7 @@ func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string)
 	}
 	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
 		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
-	}), cfg.Sessions, passkeys.Routes(keys))
+	}), cfg.Sessions, append(routes, passkeys.Routes(keys))...)
 	return nil
 }
 
@@ -259,10 +312,12 @@ func (l previewLinks) Link(ctx context.Context, e content.Entry) (api.PreviewLin
 // serverConfig wires the services on the database: API tokens (ADR 0013), or no check at all when the
 // API is explicitly open for local development.
 func serverConfig(db *database.Pool, cursorKey string, open bool, options ...content.Option) server.Config {
-	options = append([]content.Option{content.WithCursorKey([]byte(cursorKey))}, options...)
+	options = append([]content.Option{content.WithCursorKey([]byte(cursorKey)), content.WithIndexSync()}, options...)
 	cfg := server.Config{
 		Content: content.NewService(postgres.NewRepository(db), options...),
 	}
+	// The indexes of indexed fields are built outside the migrations (ADR 0078): catch up at start.
+	cfg.Content.BuildIndexes(context.Background())
 	if open {
 		cfg.Authorizer = api.AllowAll{}
 		return cfg

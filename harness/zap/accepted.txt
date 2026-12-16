@@ -1,0 +1,2 @@
+# ZAP plugin ids whose high-risk alert is accepted, each with the reason (protected zone). Empty: the baseline
+# of the demo site has none today. Format: plugin id | reason | owner of the follow-up

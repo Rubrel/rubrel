@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/render/markdown"
 	"github.com/rubrel/rubrel/core/render/pagecache"
+	"github.com/rubrel/rubrel/core/search"
 )
 
 // DefaultDeadline caps a render (ADR 0039): past it the engine's answer no longer matters.
@@ -41,6 +43,9 @@ type Site struct {
 	Cache *pagecache.Cache
 	// Redirects answers the paths that have no page any more; nil answers 404.
 	Redirects Redirector
+	// Search answers the search page at SearchPath; nil serves none, and a theme without a "search"
+	// template has none either.
+	Search *search.Service
 
 	nonceOnce sync.Once
 	nonceHold string
@@ -79,6 +84,10 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	markdownRequest := s.Markdown != nil && PrefersMarkdown(r.Header.Values("Accept"))
+	if s.searches(r) {
+		s.serveSearch(w, r, nonce, markdownRequest)
+		return
+	}
 	if s.cacheable(r) {
 		s.serveCached(w, r, nonce, markdownRequest)
 		return
@@ -140,6 +149,8 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 			}
 		case built.View.List != nil:
 			text = s.listMarkdown(built.View.List)
+		case built.View.Search != nil:
+			text = s.searchMarkdown(built.View.Search)
 		}
 		return pagecache.Item{Status: http.StatusOK, ContentType: markdownType, Body: []byte(text), Tags: tags}, nil
 	}
@@ -160,10 +171,6 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 
 // write sends an item, giving the page the request's nonce in place of the cached placeholder.
 func (s *Site) write(w http.ResponseWriter, item pagecache.Item, nonce, cacheState string) {
-	body := item.Body
-	if p := s.placeholder(); item.ContentType != markdownType && bytes.Contains(body, []byte(p)) {
-		body = bytes.ReplaceAll(body, []byte(p), []byte(nonce))
-	}
 	h := w.Header()
 	h.Set("Content-Type", item.ContentType)
 	if item.Location != "" {
@@ -173,6 +180,17 @@ func (s *Site) write(w http.ResponseWriter, item pagecache.Item, nonce, cacheSta
 		h.Set("X-Rubrel-Cache", cacheState)
 	}
 	w.WriteHeader(item.Status)
+	body := item.Body
+	if item.ContentType != markdownType {
+		// The body is written around each placeholder, not copied to replace it: every hit would
+		// otherwise allocate a whole page (ADR 0058).
+		placeholder := []byte(s.placeholder())
+		for before, after, found := bytes.Cut(body, placeholder); found; before, after, found = bytes.Cut(body, placeholder) {
+			_, _ = w.Write(before)
+			_, _ = io.WriteString(w, nonce)
+			body = after
+		}
+	}
 	_, _ = w.Write(body)
 }
 

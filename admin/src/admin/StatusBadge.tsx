@@ -1,6 +1,7 @@
-import { m, type AdminKey } from "./messages";
+import { l, type ListKey } from "./lists/words";
+import "./status.css";
 
-const LABELS: Record<string, AdminKey> = {
+const LABELS: Record<string, ListKey> = {
   draft: "status.draft",
   in_review: "status.in_review",
   scheduled: "status.scheduled",
@@ -8,12 +9,12 @@ const LABELS: Record<string, AdminKey> = {
   archived: "status.archived",
 };
 
-// A status is words, never colour alone (design system).
+// A status is a dot and a word, never colour alone (design system).
 export function StatusBadge({ status }: { status?: string }) {
   const key = status && LABELS[status];
   return (
     <span className="admin-status" data-status={status}>
-      {key ? m(key) : status}
+      {key ? l(key) : status}
     </span>
   );
 }

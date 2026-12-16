@@ -10,6 +10,7 @@ This kit gathers everything decided so far to start the repository of the first 
 | `AGENTS.md` | Working rules for code agents (and humans) | At the root of the future repository, as is |
 | `docs/DECISIONS.md` | The decisions made, with their rationale | Starting point for the repository's ADRs |
 | `docs/GETTING-STARTED.md` | Recommended start order, from POC to alpha | Roadmap for the first weeks |
+| `docs/LARAVEL-GO.md` | Laravel Go mapped to Rubrel's concerns, boundaries, migration plan and open questions (ADR 0059) | Read before the framework's stable release |
 | `docs/specs/` | Location of the specifications (project dossier to export here) | See "Reference documents" |
 | `design/design-system/` | Rubrel brand guidelines: brand book (`README.md`), `tokens.json`, fonts, logos, reference components | Visual source of truth |
 | `design/mockups/` | 6 admin screens (including Agents) as standalone HTML + PNG screenshots | Integration reference |
@@ -107,6 +108,9 @@ RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 \
 | `RUBREL_MEDIA_DIR` | Turns the media library on: where uploads and renditions are kept (details below). |
 | `RUBREL_SITE_URL` | Public origin of the site, used in canonical addresses, the sitemap and `llms.txt` (details below). |
 | `RUBREL_PASSKEY_ORIGIN` | Turns passkeys on (F-USR-02, ADR 0052): the public origin of the admin, `https://host`, or `http://localhost:port` in development. A passkey only works at the origin it was made at. |
+| `GOMEMLIMIT` | The server's soft memory limit, 128 MiB when unset ([ADR 0058](docs/adr/0058-server-memory-limit-and-page-cache-budget.md)). Raise it for a large site (`512MiB`), or remove it (`off`). |
+| `RUBREL_SECRET_KEY` | Turns webhooks on (ADR 0077): at least 32 characters, the key that seals webhook signing secrets in the database. Without it, none can be made and nothing is sent. |
+| `RUBREL_OUTBOUND_HOSTS`, `RUBREL_OUTBOUND_PORTS`, `RUBREL_OUTBOUND_NETWORKS` | Operator allowances for the outgoing-request guard (ADR 0077), comma separated: hosts, ports, and CIDR networks that webhooks may reach beyond the public internet on ports 80 and 443. |
 
 Create the first passkey from "Your profile" after signing in with the token; its recovery codes are
 shown once. `./bin/rubrel recover <email>` gives an account a new sign-in code.

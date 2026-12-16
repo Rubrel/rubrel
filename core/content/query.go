@@ -19,6 +19,9 @@ const (
 	MaxConditions   = 20
 	MaxSortKeys     = 3
 	MaxIncludeDepth = 3
+	// MaxIncludePaths bounds the relation paths of one query, and MaxIncluded the entries they load.
+	MaxIncludePaths = 10
+	MaxIncluded     = 1000
 	maxInValues     = 100
 	maxFilterBytes  = 8 << 10
 )
@@ -37,6 +40,7 @@ const (
 	CodeTooManySortKeys     = "too_many_sort_keys"
 	CodeUnknownRelation     = "unknown_relation"
 	CodeIncludeTooDeep      = "include_too_deep"
+	CodeIncludeTooLarge     = "include_too_large"
 	CodePageSizeOutOfRange  = "page_size_out_of_range"
 	CodeInvalidCursor       = "invalid_cursor"
 )
@@ -174,18 +178,41 @@ type EntryQuery struct {
 	After *Cursor
 	// Offset is the number of matching entries to skip.
 	Offset int
+	// Include is the relation paths to load with the page, each a list of reference field keys. The
+	// repository does not read it: the service loads them after the page (F-CONT-08).
+	Include [][]string
 }
 
-var defaultSort = []SortKey{{Field: "created_at", Descending: true}}
+// The sort keys that order entries by hand and as a tree. Their names start with an underscore, which
+// no data field can (the key pattern of the content model), so they never shadow a field.
+const (
+	positionKey = "_position"
+	treeKey     = "_tree"
+)
+
+// defaultSorts is the order of a collection's entries when the query names none (F-CONT-01): newest
+// first, the order of the editors' placement, or the tree.
+var defaultSorts = map[SortMode][]SortKey{
+	SortByDate: {{Field: "created_at", Descending: true}},
+	SortManual: {{Field: positionKey}, {Field: "created_at"}},
+	SortAsTree: {{Field: treeKey}},
+}
+
+func defaultSort(mode SortMode) []SortKey {
+	if keys, ok := defaultSorts[mode]; ok {
+		return keys
+	}
+	return defaultSorts[SortByDate]
+}
 
 // parseQuery checks raw parameters against a collection's fields.
-func parseQuery(collection string, fields schemaFields, p QueryParams, cursors cursorSigner) (EntryQuery, Fields, error) {
+func parseQuery(collection string, mode SortMode, fields schemaFields, relations relationLookup, p QueryParams, cursors cursorSigner) (EntryQuery, Fields, error) {
 	q := EntryQuery{Collection: collection, Locale: p.Locale, Limit: p.PageSize}
 	problems := &QueryError{}
 	q.Filter = parseFilter(p.Filter, fields, problems)
-	q.Sort = parseSort(p.Sort, fields, problems)
+	q.Sort = parseSort(p.Sort, mode, fields, problems)
 	projection := parseFields(p.Fields, fields, problems)
-	checkInclude(p.Include, problems)
+	q.Include = parseInclude(p.Include, collection, relations, problems)
 	checkLocale(p.Locale, problems)
 	q.Resolve = parseResolve(p.Resolve, problems)
 	q.Limit = pageSize(p.PageSize, problems)
@@ -243,26 +270,14 @@ func checkLocale(locale string, problems *QueryError) {
 	}
 }
 
-// checkInclude refuses every include: no field type declares relations yet (F-CONT-08 will).
-func checkInclude(include string, problems *QueryError) {
-	for i, path := range splitList(include) {
-		pointer := "/include/" + strconv.Itoa(i)
-		if strings.Count(path, ".") >= MaxIncludeDepth {
-			problems.add(pointer, CodeIncludeTooDeep, "relations can be included at most %d levels deep", MaxIncludeDepth)
-			continue
-		}
-		problems.add(pointer, CodeUnknownRelation, "%q is not a relation of this collection", path)
-	}
-}
-
-func parseSort(raw string, fields schemaFields, problems *QueryError) []SortKey {
+func parseSort(raw string, mode SortMode, fields schemaFields, problems *QueryError) []SortKey {
 	names := splitList(raw)
 	if len(names) == 0 {
-		return defaultSort
+		return defaultSort(mode)
 	}
 	if len(names) > MaxSortKeys {
 		problems.add("/sort", CodeTooManySortKeys, "at most %d sort keys", MaxSortKeys)
-		return defaultSort
+		return defaultSort(mode)
 	}
 	keys := make([]SortKey, 0, len(names))
 	seen := map[string]bool{}
@@ -272,10 +287,12 @@ func parseSort(raw string, fields schemaFields, problems *QueryError) []SortKey 
 		switch {
 		case seen[key.Field]:
 			problems.add(pointer, CodeMalformed, "%q is sorted on twice", key.Field)
-		case systemFields[key.Field].sortable:
+		case key.Field == treeKey && len(names) > 1:
+			problems.add(pointer, CodeMalformed, "the tree order stands alone: it cannot be combined with another sort key")
+		case key.Field == treeKey, key.Field == positionKey, systemFields[key.Field].sortable, fields.sortable(key.Field):
 			keys = append(keys, key)
 		case fields.has(key.Field):
-			problems.add(pointer, CodeNotSortable, "%q is not indexed, so entries cannot be sorted on it", key.Field)
+			problems.add(pointer, CodeNotSortable, "%q is not an indexed field of a single value, so entries cannot be sorted on it", key.Field)
 		default:
 			problems.add(pointer, CodeUnknownField, "unknown field %q", key.Field)
 		}

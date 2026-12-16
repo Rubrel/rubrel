@@ -35,7 +35,13 @@ func Theme() templengine.Theme {
 				return render.Head{Title: v.List.Title}
 			}},
 			"home": {Body: Home, Head: func(render.View) render.Head { return render.Head{Title: "Rubrel"} }},
-			"404":  {Body: NotFound, Head: func(render.View) render.Head { return render.Head{Title: "Page not found"} }},
+			"search": {Body: Search, Head: func(v render.View) render.Head {
+				if v.Search == nil || v.Search.Query == "" {
+					return render.Head{Title: "Search"}
+				}
+				return render.Head{Title: "Search: " + v.Search.Query}
+			}},
+			"404": {Body: NotFound, Head: func(render.View) render.Head { return render.Head{Title: "Page not found"} }},
 		},
 	}
 }

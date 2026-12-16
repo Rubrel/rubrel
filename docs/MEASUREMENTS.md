@@ -9,11 +9,14 @@ The "Measure" step of the POC (`docs/GETTING-STARTED.md`), against the targets o
 | --- | --- | --- | --- |
 | Binary size | < 100 MB | 29.0 MB | Met |
 | Idle memory at startup, Go binary | < 150 MB | 26 MB | Met |
-| Idle memory after load, Go binary | < 150 MB | 157 to 159 MB, 232 MB with a full page cache | **Missed** |
+| Idle memory after load, Go binary | < 150 MB | 139 to 140 MB, 144 to 145 MB with a full page cache, 176 MB after API load on a full cache | **Partly met** |
 | Idle memory, Node renderer (two processes) | ≤ 128 MB | 88 to 92 MB | Met |
 | Content API, 50 entries, p95 | < 100 ms | 7 ms alone, 24 to 29 ms with 10 clients | Met |
 | Cached public page, p95 | < 50 ms | under 0.3 ms | Met |
 | Uncached public page, p95 | < 200 ms | 1 to 2 ms for an entry, 8 to 21 ms for an index page | Met |
+
+The response times below, and the Node figure above, are from the first measurements (64 MiB page
+cache, no memory limit); "Memory" says what changed since.
 
 These are server times on one machine over loopback: no network, TLS or proxy.
 
@@ -68,11 +71,36 @@ easily: the default was raised from 16 to 256 (ADR 0039).
 
 ## Memory
 
-The page cache holds up to 64 MiB of page bodies (ADR 0012), and the Go runtime lets the heap grow to
-about twice what is live. After reading all 10,000 pages as HTML and Markdown, the binary stays at
-232 MB. With `GOMEMLIMIT=128MiB` in the environment it stays at 151 MB, with no code change and no
-failed request. To meet the target, either give the server a default memory limit or halve the cache.
-Neither is decided.
+Measured again after [ADR 0058](adr/0058-server-memory-limit-and-page-cache-budget.md): a soft memory
+limit of 128 MiB unless `GOMEMLIMIT` is set, a page cache of 48 MiB that counts what its items really
+take, and no copy of the page on a cached hit. Same seed and load, React engine, two runs of each binary,
+alternated. Resident size of the Go binary in MB, 180 s after the load:
+
+| State | Before | After |
+| --- | --- | --- |
+| After the response-time load | 141.5 and 142.0 | 138.9 and 140.3 |
+| After reading all 10,000 pages as HTML and Markdown (full cache) | 243.6 and 244.5 | 143.8 and 144.5 |
+| Then 10 clients on the API, lists of 50 entries, for 20 s (one run) | 292.2 | 175.7 |
+
+- The gain is on a full cache. Before it fills, the difference is within the variation between runs:
+  the unchanged binary gave 141 to 147 MB over three runs that day. The first measurements, on the same
+  day but an earlier build, gave 157 to 159 MB, and 232 MB with a full cache.
+- What each change bought on a full cache: the three changes to the cache and to the writing of a page
+  took it from 244 to 212.5 MB (one run); the limit and the 48 MiB cache took it to 144 MB. The index
+  of pages by tag held 8.6 MB. The copy of the page on each hit was 6 GB of the 34 GB allocated during a
+  run: work for the collector rather than resident memory.
+- **The target is still missed once the API is used with a full cache.** About 60 MB is then live, and the
+  runtime keeps the memory it freed, up to the limit: the resident size settles at the limit plus the
+  binary's own pages, and stays there 180 s later. With `GOMEMLIMIT=112MiB` it was 153 MB (one run, 30 s
+  after the load), so a lower default alone does not close the gap.
+- Before that, the margin is 5 MB, on this workload. A larger live heap (a much larger site, many uploads) would
+  pass the target: the limit is soft, and the collector then only runs more often.
+- Response times did not move beyond the variation between runs, and no request failed. p95 before and
+  after: uncached Markdown with a full cache 1.7 to 1.8 ms and 1.7 ms; API, 10 clients, 21 to 26 ms and
+  17 ms; 100 clients on uncached pages 27 to 39 ms and 27 to 37 ms. With a full cache: cached pages and
+  Markdown, 10 clients, 0.21 ms for both; API, 17 to 25 ms before and 18 to 26 ms after.
+- The price is a smaller cache: about a quarter fewer pages stay in it.
+- The templ engine was not measured again. The Node renderer is unchanged, at 92 to 97 MB.
 
 ## Faults found by these measurements
 
@@ -82,6 +110,41 @@ Both are fixed, with regression tests (ADR 0039):
   `/ready` still answered "ok" and the server did not stop on `SIGTERM`;
 - every read of a stale page started its own background rebuild, so reading many stale pages filled
   the render queue and visitors of other pages got `503`.
+
+## Site search
+
+F-RECH-02, ADR 0076. The same machine, binary build and database as above (PostgreSQL 18, pgvector
+image), the demo theme with its templ engine, `RUBREL_SEARCH_RATE=0`. One collection of 10,000 published
+entries of 6 headings and 24 paragraphs, whose words follow a Zipf law over a vocabulary of 6,000 (so a
+few words are in every entry and most in a few). Milliseconds, p50 / p95 / p99, 10 seconds a run, no
+request failed.
+
+| Request | Clients | API | Page (HTML) |
+| --- | --- | --- | --- |
+| One word of the corpus, new each time | 1 | 9.9 / 35 / 54 | 12.7 / 35 / 67 |
+| One word of the corpus, new each time | 10 | 17.5 / 51 / 80 | 21 / 50 / 91 |
+| A word in all 10,000 entries (worst case), new page each time | 1 | 77 / 109 / 123 | |
+| A word in all 10,000 entries (worst case), new page each time | 10 | 105 / 151 / 203 | |
+| A misspelled word (trigram fallback) | 1 | 9.4 / 22 / 75 | 11.6 / 26 / 44 |
+| A misspelled word (trigram fallback) | 10 | 13 / 27 / 47 | 17 / 37 / 49 |
+| Same query again, from the service's answer cache | 1 | 0.31 / 0.62 / 1.2 | 1.9 / 6.0 / 13 |
+| Same query again, from the service's answer cache | 10 | 0.51 / 1.2 / 2.4 | 3.0 / 9.1 / 17 |
+
+- The tables take 214 MB (the search tables) next to 126 MB for `entries`: the text is kept twice, once
+  per entry and once per field. Indexing the 10,000 entries on insert took 28 s.
+- "New each time" draws a word at random among the 6,000, so a few repeats are answered from the
+  cache, which flatters the figures a little. The worst case varies `limit` and `offset` instead.
+- The first version took 330 ms (1 client) for the worst case: it read the title of every match,
+  from the large JSONB of the entry, before keeping ten. The title is now read for the ten hits
+  only, which is the 77 ms above; the rest is ranking 10,000 documents.
+- The p99 of the page is higher than the API's because it also renders the template; the figures
+  were taken with other builds running (load average 2 to 8).
+- Search is not measured with several collections or locales, with hidden fields (they rank through a
+  lateral aggregation of the field rows, slower than the document row), or behind a network.
+
+Reproduce: seed 10,000 entries as above, start the binary, and run k6 with a script that picks a word
+at random from the vocabulary for each request and calls `GET /api/v1/search?q=<word>` or
+`GET /search?q=<word>` with `Accept: text/html`, with `VUS` set to 1 and 10.
 
 ## Not measured
 
