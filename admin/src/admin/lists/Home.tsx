@@ -1,59 +1,62 @@
 import { Card, CardHeader } from "@/components/ui/card";
-import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { collectionPath, request, type Collection, type Entry, type Session } from "../api";
+import { PlusIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import type { Collection, Session } from "../api";
 import { useLoad } from "../load";
 import { m } from "../messages";
-import { shapeOf, type Model } from "../model";
+import { goAndFocus } from "../open-screen";
 import { href } from "../router";
 import { StatusBadge } from "../StatusBadge";
 import { EmptyState, Pending } from "../ui";
-import { nameOf } from "./name";
-import { l } from "./words";
 import { PageHead } from "./PageHead";
+import { latest, shapedCollections, type Recent } from "./recent";
+import { When } from "./When";
+import { l, type ListKey } from "./words";
 
-// The landing screen: the latest entries of the first collections, those waiting for a review, and the
-// places one goes next. It asks the API the same questions the lists do (ADR 0060).
+// The landing screen (ADR 0089): start a new entry, pick up where the work was left, and see what waits.
+// The server narrows each panel, so none of them misses an entry for being older than the latest ones.
 
-type Recent = { collection: Collection; entry: Entry; name: string };
+type Work = {
+  collections: Collection[];
+  recent: Recent[];
+  drafts: Recent[];
+  review: Recent[];
+  scheduled: Recent[];
+};
 
-async function recentOf(): Promise<Recent[]> {
-  const { collections } = await request<{ collections: Collection[] }>("GET", "/collections");
-  const found = await Promise.all(
-    collections
-      .filter((c) => !c.kind)
-      .slice(0, 6)
-      .map(async (c) => {
-        const collection = await request<Collection>("GET", collectionPath(c.handle));
-        const shape = shapeOf(collection.model as Model);
-        const query = new URLSearchParams({
-          fields: ["slug", "status", "updated_at", ...(shape.title ? ["title"] : [])].join(","),
-          sort: "-updated_at",
-          "page[size]": "5",
-        });
-        const { entries } = await request<{ entries: Entry[] }>(
-          "GET",
-          `${collectionPath(c.handle)}/entries?${query}`,
-        );
-        return entries.map((entry) => ({ collection, entry, name: nameOf(shape, entry) }));
-      }),
-  );
-  return found.flat().sort((a, b) => (b.entry.updated_at ?? "").localeCompare(a.entry.updated_at ?? ""));
+async function workOf(): Promise<Work> {
+  const shaped = await shapedCollections();
+  // Each panel asks for its own: many newer drafts must not hide an old review.
+  const [recent, drafts, review, scheduled] = await Promise.all([
+    latest(shaped, 6),
+    latest(shaped, 6, { status: "draft" }),
+    latest(shaped, 6, { status: "in_review" }),
+    latest(shaped, 6, { status: "scheduled" }),
+  ]);
+  return { collections: shaped.map((s) => s.collection), recent, drafts, review, scheduled };
 }
 
 function List({ items }: { items: Recent[] }) {
+  const [now] = useState(Date.now);
   return (
     <ul className="flex flex-col divide-y">
       {items.map(({ collection, entry, name }) => (
-        <li key={`${collection.handle}/${entry.id}`} className="relative flex items-center gap-3 px-4 py-2.5">
+        <li
+          key={`${collection.handle}/${entry.id}`}
+          className="relative flex items-center gap-3 px-4 py-2.5 hover:bg-muted"
+        >
           <span className="min-w-0 flex-1">
             <a
               href={href.entry(collection.handle, entry.id)}
-              className="block font-medium text-foreground no-underline after:absolute after:inset-0"
+              className="block truncate font-medium text-foreground no-underline after:absolute after:inset-0"
             >
               {name}
             </a>
-            <span className="block text-xs text-muted-foreground">{collection.name}</span>
+            <span className="block text-xs text-muted-foreground">
+              {collection.name} · <When at={entry.updated_at} now={now} />
+            </span>
           </span>
           <StatusBadge status={entry.status} />
         </li>
@@ -62,13 +65,13 @@ function List({ items }: { items: Recent[] }) {
   );
 }
 
-function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Panel({ id, title, children }: { id: ListKey; title: ListKey; children: ReactNode }) {
   return (
-    <section aria-labelledby={id}>
-      <Card className="gap-3 pb-1">
+    <section aria-labelledby={id} className="min-w-0">
+      <Card className="gap-2 pb-1">
         <CardHeader>
           <h2 id={id} className="text-base font-semibold">
-            {title}
+            {l(title)}
           </h2>
         </CardHeader>
         {children}
@@ -77,47 +80,92 @@ function Panel({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
+const Nothing = ({ text }: { text: ListKey }) => (
+  <p className="px-4 pb-3 text-sm text-muted-foreground">{l(text)}</p>
+);
+
+// One button per collection one may write in: the collection's list, with its new entry dialog open.
+function QuickCreate({ collections }: { collections: Collection[] }) {
+  const open = collections.filter((c) => c.can_create).slice(0, 4);
+  if (open.length === 0) return null;
+  return (
+    <div role="group" aria-label={l("home.create")} className="flex w-full flex-wrap gap-2">
+      {open.map((c) => (
+        <Button
+          key={c.handle}
+          type="button"
+          variant="outline"
+          className="max-sm:w-full max-sm:justify-start"
+          onClick={() => goAndFocus(href.entries(c.handle), "[data-open]")}
+        >
+          <PlusIcon aria-hidden="true" />
+          {l("home.newIn", { name: c.name })}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function FirstSteps() {
+  return (
+    <div className="flex w-full max-w-xl flex-col gap-3 rounded-md border border-dashed p-5">
+      <p className="font-semibold">{l("home.first")}</p>
+      <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+        <li>{l("home.step.collection")}</li>
+        <li>{l("home.step.entry")}</li>
+        <li>{l("home.step.publish")}</li>
+      </ol>
+      <a href={href.newCollection} className={buttonVariants({ className: "self-start" })}>
+        {m("collections.new")}
+      </a>
+    </div>
+  );
+}
+
+function Panels({ recent, drafts, review, scheduled }: Work) {
+  return (
+    <div className="grid w-full items-start gap-6 lg:grid-cols-2">
+      <Panel id="home.recent" title="home.recent">
+        <List items={recent} />
+      </Panel>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Panel id="home.review" title="home.review">
+          {review.length ? <List items={review} /> : <Nothing text="home.noReview" />}
+        </Panel>
+        <Panel id="home.drafts" title="home.drafts">
+          {drafts.length ? <List items={drafts} /> : <Nothing text="home.noDrafts" />}
+        </Panel>
+        {scheduled.length > 0 && (
+          <Panel id="home.scheduled" title="home.scheduled">
+            <List items={scheduled} />
+          </Panel>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Home({ session }: { session: Session }) {
-  const may = session.permissions;
-  const load = useLoad("home", recentOf);
-  const recent = load.data;
+  const load = useLoad("home", workOf);
+  const work = load.data;
+  const manage = session.permissions.manage_schema;
   return (
     <>
-      <PageHead title={l("home.title")} hint={l("home.hint")}>
-        {may.manage_schema && (
-          <a href={href.newCollection} className={buttonVariants()}>
-            {m("collections.new")}
-          </a>
-        )}
-      </PageHead>
-      {!recent ? (
+      <PageHead title={l("home.title")} hint={l("home.hint")} />
+      {!work ? (
         <Pending load={load} />
-      ) : recent.length === 0 ? (
-        <EmptyState>{l("home.empty")}</EmptyState>
+      ) : work.collections.length === 0 ? (
+        manage ? (
+          <FirstSteps />
+        ) : (
+          <EmptyState>{l("home.empty")}</EmptyState>
+        )
       ) : (
-        <div className="grid w-full items-start gap-6 lg:grid-cols-2">
-          <Panel id="home-recent" title={l("home.recent")}>
-            <List items={recent.slice(0, 8)} />
-          </Panel>
-          <Panel id="home-review" title={l("home.review")}>
-            {recent.some((r) => r.entry.status === "in_review") ? (
-              <List items={recent.filter((r) => r.entry.status === "in_review")} />
-            ) : (
-              <p className="px-4 pb-3 text-sm text-muted-foreground">{l("home.noReview")}</p>
-            )}
-          </Panel>
-        </div>
+        <>
+          <QuickCreate collections={work.collections} />
+          {work.recent.length > 0 && <Panels {...work} />}
+        </>
       )}
-      <nav aria-label={l("home.links")} className="flex flex-wrap gap-2">
-        <a href={href.collections} className={buttonVariants({ variant: "outline" })}>
-          {m("nav.collections")}
-        </a>
-        {may.read_media && (
-          <a href={href.media} className={buttonVariants({ variant: "outline" })}>
-            {m("nav.media")}
-          </a>
-        )}
-      </nav>
     </>
   );
 }

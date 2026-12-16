@@ -77,6 +77,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0086 | [Admin interface on shadcn/ui, built on Base UI](0086-admin-interface-on-shadcn-ui.md) | Proposed |
 | 0087 | [Traces are exported to the operator's collector, through the outgoing guard and filtered](0087-traces-exported-to-the-operators-collector.md) | Proposed |
 | 0088 | [Events are delivered by a dispatcher of our own, after the pgx commit](0088-events-on-a-dispatcher-of-our-own-after-the-commit.md) | Proposed |
+| 0089 | [Time savers of the admin: list actions, views, toasts](0089-admin-list-actions-and-time-savers.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

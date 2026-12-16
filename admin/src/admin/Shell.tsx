@@ -19,6 +19,7 @@ import {
   CircleUserIcon,
   FileTextIcon,
   GlobeIcon,
+  HouseIcon,
   ImageIcon,
   LogOutIcon,
   MenuIcon,
@@ -29,8 +30,8 @@ import {
   WebhookIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
-import type { Session } from "./api";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { request, type Collection, type Session } from "./api";
 import { m, type AdminKey } from "./messages";
 import { href } from "./router";
 
@@ -58,8 +59,43 @@ type Props = {
   children: ReactNode;
 };
 
-function Navigation({ sections }: { sections: readonly Section[] }) {
+// The collections themselves, one click from anywhere. Asked again as screens change, so that one just
+// made is there; the links already shown stay while it is.
+function useCollectionLinks(): Collection[] {
+  const [found, setFound] = useState<Collection[]>([]);
+  const screen = location.hash;
+  useEffect(() => {
+    let current = true;
+    request<{ collections: Collection[] }>("GET", "/collections").then(
+      ({ collections }) => current && setFound(collections.filter((c) => !c.kind).slice(0, 8)),
+      // The "Collections" link still leads to them.
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [screen]);
+  return found;
+}
+
+function Item({ to, current, children }: { to: string; current: boolean; children: ReactNode }) {
   const { setOpenMobile } = useSidebar();
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        render={<a href={to} aria-current={current ? "page" : undefined} />}
+        onClick={() => setOpenMobile(false)}
+      >
+        {children}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+function Navigation({ sections }: { sections: readonly Section[] }) {
+  const collections = useCollectionLinks();
+  // The section the address belongs to starts it; a collection of its own link takes over from "Collections".
+  const at = (to: string) => location.hash === to || location.hash.startsWith(`${to}/`);
   const groups = [...new Set(sections.map(([, , , group]) => group))];
   return (
     <SidebarContent aria-label={m("nav.label")}>
@@ -67,23 +103,33 @@ function Navigation({ sections }: { sections: readonly Section[] }) {
         <SidebarGroup key={group}>
           <SidebarGroupLabel>{m(group)}</SidebarGroupLabel>
           <SidebarMenu>
+            {group === "nav.content" && (
+              <Item to={href.home} current={location.hash === href.home || location.hash === ""}>
+                <HouseIcon aria-hidden="true" />
+                {m("nav.home")}
+              </Item>
+            )}
             {sections
               .filter(([, , , own]) => own === group)
               .map(([to, label]) => {
                 const Icon = ICONS[label];
+                const list = label === "nav.collections";
                 return (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton
-                      // The section the address belongs to: it starts with the section's.
-                      render={
-                        <a href={to} aria-current={location.hash.startsWith(to) ? "page" : undefined} />
-                      }
-                      onClick={() => setOpenMobile(false)}
+                  <Fragment key={to}>
+                    <Item
+                      to={to}
+                      current={at(to) && !(list && collections.some((c) => at(href.entries(c.handle))))}
                     >
                       {Icon && <Icon aria-hidden="true" />}
                       {m(label)}
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                    </Item>
+                    {list &&
+                      collections.map((c) => (
+                        <Item key={c.handle} to={href.entries(c.handle)} current={at(href.entries(c.handle))}>
+                          <span className="truncate pl-6">{c.name}</span>
+                        </Item>
+                      ))}
+                  </Fragment>
                 );
               })}
           </SidebarMenu>
@@ -101,7 +147,7 @@ const Brand = () => (
 
 function Account({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   return (
-    <SidebarFooter className="flex-row items-center gap-2 border-t border-sidebar-border">
+    <SidebarFooter className="flex flex-row items-center gap-2 border-t border-sidebar-border">
       <Avatar aria-hidden="true">
         <AvatarFallback className="bg-accent font-semibold uppercase">
           {session.user.name.slice(0, 1)}

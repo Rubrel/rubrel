@@ -1,270 +1,291 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { EllipsisIcon, Trash2Icon } from "lucide-react";
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { collectionPath, request, type Collection, type Entry } from "../api";
-import { useLoad, type Loaded } from "../load";
-import { href } from "../router";
+import { confirmAction } from "../confirm";
+import { useLoad } from "../load";
 import { shapeOf, type EntryShape, type Model } from "../model";
-import { StatusBadge } from "../StatusBadge";
-import { EmptyState, Pending, Problems, TableCard } from "../ui";
-import { l } from "./words";
+import { notify } from "../notify";
+import { href } from "../router";
+import { EmptyState, Loading, Pending, Problems } from "../ui";
+import { a, type ActionKey } from "./action-words";
+import { perform, undoes, type Act, type Outcome } from "./actions";
+import { pageOf, type Page } from "./entries-page";
+import EntryTable from "./EntryTable";
+import Filters from "./Filters";
+import { EVERYTHING, filterOf, lastView, rememberView, sameView, type View } from "./list-view";
 import { nameOf } from "./name";
-import { pageOf } from "./entries-page";
 import { PageHead } from "./PageHead";
+import { l } from "./words";
 
 const NewEntry = lazy(() => import("../NewEntry"));
 const TrashDialog = lazy(() => import("../entry/TrashDialog"));
 const Order = lazy(() => import("./Order"));
 const TermFilter = lazy(() => import("./TermFilter"));
+const BulkBar = lazy(() => import("./BulkBar"));
+const QuickEdit = lazy(() => import("./QuickEdit"));
 
-export type Listing = {
-  collection: Collection;
-  shape: EntryShape;
-  entries: Entry[];
-  next?: string;
-  // The terms the list is narrowed to, as the server's filter (F-CONT-06).
-  filter?: string;
-};
+export type Listing = { collection: Collection; shape: EntryShape };
+
 async function listingOf(handle: string): Promise<Listing> {
   const collection = await request<Collection>("GET", collectionPath(handle));
-  const shape = shapeOf(collection.model as Model);
-  const { entries, page } = await pageOf(collection, shape);
-  return { collection, shape, entries, next: page.next };
+  return { collection, shape: shapeOf(collection.model as Model) };
 }
 
-type Doomed = { id: string; name: string };
+type Rows = { entries: Entry[]; next?: string };
 
-// "2 hours ago" for a week, then the date; the full time is the tooltip.
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["day", 86_400_000],
-  ["hour", 3_600_000],
-  ["minute", 60_000],
-];
-
-function When({ at, now }: { at?: string; now: number }) {
-  if (!at) return null;
-  const date = new Date(at);
-  const age = now - date.getTime();
-  const [unit, size] = UNITS.find(([, size]) => age >= size) ?? (["minute", 60_000] as const);
-  const text =
-    age < 7 * 86_400_000
-      ? new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(-Math.floor(age / size), unit)
-      : new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date);
-  return (
-    <time dateTime={at} title={date.toLocaleString("en")}>
-      {text}
-    </time>
-  );
-}
-
-// The whole row opens the entry; what else can be done with it is behind its "more" button.
-function EntryTable({
-  listing,
-  entries,
-  onTrash,
-}: {
-  listing: Listing;
-  entries: Entry[];
-  onTrash: (entry: Doomed) => void;
-}) {
-  const { collection, shape } = listing;
-  const [now] = useState(Date.now);
-  return (
-    <TableCard>
-      <Table className="max-sm:[&_:is(th,td):nth-child(3)]:hidden">
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">{l("entries.title")}</TableHead>
-            <TableHead scope="col">{l("entries.status")}</TableHead>
-            <TableHead scope="col">{l("entries.updated")}</TableHead>
-            {collection.can_delete && (
-              <TableHead scope="col">
-                <span className="sr-only">{l("entries.actions")}</span>
-              </TableHead>
-            )}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {entries.map((entry) => {
-            const name = nameOf(shape, entry);
-            return (
-              <TableRow key={entry.id}>
-                <TableHead scope="row">
-                  <a href={href.entry(collection.handle, entry.id)}>{name}</a>
-                  <span className="block text-xs font-normal text-muted-foreground">/{entry.slug}</span>
-                </TableHead>
-                <TableCell>
-                  <StatusBadge status={entry.status} />
-                  {entry.has_unpublished_changes && (
-                    <span className="block text-xs font-normal text-muted-foreground">
-                      {l("entries.online")}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <When at={entry.updated_at} now={now} />
-                </TableCell>
-                {collection.can_delete && (
-                  <TableCell className="w-px text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon" className="relative" />}
-                        aria-label={l("entries.menu", { entry: name })}
-                      >
-                        <EllipsisIcon />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-auto min-w-44">
-                        <DropdownMenuItem
-                          variant="destructive"
-                          aria-label={l("entries.trashNamed", { entry: name })}
-                          onClick={() => onTrash({ id: entry.id, name })}
-                        >
-                          <Trash2Icon />
-                          {l("entries.trash")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                )}
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </TableCard>
-  );
-}
-
-// What is loaded, narrowed by a word and a status. The server filters by status once the API says how
-// (ADR 0011); until then these only narrow the pages already here.
-function Filters(props: {
-  query: string;
-  status: string;
-  onQuery: (q: string) => void;
-  onStatus: (s: string) => void;
-}) {
-  const tabs = [
-    ["", "entries.all"],
-    ["published", "entries.published"],
-    ["draft", "entries.drafts"],
-  ] as const;
-  return (
-    <div className="flex w-full flex-wrap items-center gap-3">
-      <Input
-        type="search"
-        className="max-w-xs flex-1 basis-56"
-        aria-label={l("entries.search")}
-        placeholder={l("entries.search")}
-        value={props.query}
-        onChange={(e) => props.onQuery(e.target.value)}
-      />
-      <ToggleGroup
-        variant="outline"
-        aria-label={l("entries.filters")}
-        value={[props.status]}
-        onValueChange={(next) => next[0] !== undefined && props.onStatus(next[0] as string)}
-      >
-        {tabs.map(([value, label]) => (
-          <ToggleGroupItem key={value} value={value}>
-            {l(label)}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </div>
-  );
-}
-
-function More({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
+// The entries of the view, asked for again when the view changes, after a pause while a word is typed.
+// The rows already there stay until the new ones arrive.
+function useRows({ collection, shape }: Listing, view: View) {
+  const [rows, setRows] = useState<Rows>();
   const [error, setError] = useState<unknown>(null);
-  if (!listing.next) return null;
-  const more = () => {
-    setError(null);
-    pageOf(listing.collection, listing.shape, listing.next, listing.filter).then(
-      ({ entries, page }) =>
-        load.set({
-          ...listing,
-          entries: [...listing.entries, ...entries],
-          next: page.next,
-        }),
+  const [asked, setAsked] = useState(0);
+  const query = {
+    filter: filterOf(view, shape),
+    sort: view.sort || undefined,
+  };
+  const ask = useEffectEvent((current: () => boolean) =>
+    pageOf(collection, shape, query).then(
+      ({ entries, page }) => {
+        if (!current()) return;
+        setError(null);
+        setRows({ entries, next: page.next });
+      },
+      (failure) => current() && setError(failure),
+    ),
+  );
+  const key = JSON.stringify(query);
+  useEffect(() => {
+    let current = true;
+    const timer = setTimeout(() => void ask(() => current), view.query ? 200 : 0);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [key, asked, view.query]);
+  const reload = () => setAsked((n) => n + 1);
+  useEffect(() => {
+    window.addEventListener("rubrel:entries-changed", reload);
+    return () => window.removeEventListener("rubrel:entries-changed", reload);
+  }, []);
+  const more = () =>
+    pageOf(collection, shape, { ...query, after: rows?.next }).then(
+      ({ entries, page }: Page) =>
+        setRows((now) => ({ entries: [...(now?.entries ?? []), ...entries], next: page.next })),
       setError,
     );
+  return { rows, error, reload, more };
+}
+
+// One entry is called by its name, several by their number.
+const whatOf = (shape: EntryShape, entries: Entry[]) =>
+  entries.length === 1 && entries[0]
+    ? nameOf(shape, entries[0])
+    : a("count.entries", { count: entries.length });
+
+const ASKED: Partial<Record<Act, ActionKey>> = {
+  publish: "ask.publish",
+  unpublish: "ask.unpublish",
+  delete: "ask.delete",
+};
+
+// How many are shown, and that more follow.
+const countOf = ({ entries, next }: Rows) =>
+  entries.length === 1 && !next
+    ? l("entries.one")
+    : l("entries.count", { count: `${entries.length}${next ? "+" : ""}` });
+
+// A short list needs no sifting; a narrowed one keeps the means to widen it.
+const sifted = ({ entries, next }: Rows, view: View) =>
+  entries.length > 7 || !!next || !sameView(view, EVERYTHING);
+
+// The bar or the row that had the focus may be gone once a step is done: it goes back to the table, or to
+// the screen's title, rather than to nowhere.
+function settleFocus() {
+  setTimeout(() => {
+    if (document.activeElement !== document.body) return;
+    const all = "[data-slot='table'] thead [role='checkbox']";
+    const found = document.querySelector<HTMLElement>(all);
+    (found ?? document.querySelector<HTMLElement>("[data-screen-title]"))?.focus();
+  }, 300);
+}
+
+// Runs a step on some entries: asks first when it reaches the public or cannot be taken back, says what
+// was done, offers to undo what can be, and keeps what was refused on the screen.
+function useActions({ collection, shape }: Listing, reload: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<Outcome["failed"]>([]);
+  const act = async (step: Act, entries: Entry[]) => {
+    const what = whatOf(shape, entries);
+    // Archiving something online takes it offline, and no undo brings it back as it was.
+    const undo = undoes(step, entries);
+    const question = ASKED[step] ?? (step === "archive" && !undo ? "ask.archive" : undefined);
+    if (question && !(await confirmAction(a(question, { what })))) return false;
+    setBusy(true);
+    setFailed([]);
+    const outcome = await perform(collection.handle, entries, step);
+    setBusy(false);
+    setFailed(outcome.failed);
+    reload();
+    settleFocus();
+    if (outcome.done.length === 0) return true;
+    const done = outcome.done.map(({ before }) => before);
+    const back =
+      undo &&
+      (() =>
+        void act(
+          undo,
+          outcome.done.map(({ before, after }) => after ?? before),
+        ));
+    void notify(a(`done.${step}`, { what: whatOf(shape, done) }), back);
+    return true;
   };
+  return { act, busy, failed };
+}
+
+function Refused({ shape, failed }: { shape: EntryShape; failed: Outcome["failed"] }) {
+  if (failed.length === 0) return null;
   return (
-    <>
-      <Button variant="outline" type="button" onClick={more}>
-        {l("entries.more")}
-      </Button>
-      <Problems error={error} />
-    </>
+    <Alert variant="destructive" className="w-full">
+      <AlertDescription>
+        <p>{a("failed", { count: failed.length })}</p>
+        <ul className="list-disc pl-5">
+          {failed.map(({ entry, message }) => (
+            <li key={entry.id}>
+              {nameOf(shape, entry)}: {message}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
   );
 }
 
-// What is loaded, narrowed by a word and a status.
-const narrow = (listing: Listing, query: string, status: string) =>
-  listing.entries.filter(
-    (e) =>
-      (!status || e.status === status) &&
-      nameOf(listing.shape, e).toLowerCase().includes(query.toLowerCase()),
+// The dialogs a row asks for, each a chunk fetched when first needed.
+function RowDialogs(props: {
+  listing: Listing;
+  trashing: Entry | null;
+  editing: Entry | null;
+  onTrashed: (done: boolean) => void;
+  onEdited: (saved?: Entry) => void;
+}) {
+  const { listing, trashing, editing } = props;
+  const { collection, shape } = listing;
+  return (
+    <Suspense fallback={null}>
+      {trashing && (
+        <TrashDialog
+          collection={collection.handle}
+          entry={{ id: trashing.id, name: nameOf(shape, trashing) }}
+          onClose={props.onTrashed}
+        />
+      )}
+      {editing && (
+        <QuickEdit
+          collection={collection}
+          shape={shape}
+          entry={editing}
+          name={nameOf(shape, editing)}
+          onClose={props.onEdited}
+        />
+      )}
+    </Suspense>
   );
+}
 
-function Body({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
-  const { collection } = listing;
-  const [doomed, setDoomed] = useState<Doomed | null>(null);
-  const [deleted, setDeleted] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
-  const closed = (done: boolean) => {
-    if (done) {
-      load.set({
-        ...listing,
-        entries: listing.entries.filter((e) => e.id !== doomed?.id),
-      });
-      setDeleted(l("entries.deleted", { entry: doomed?.name ?? "" }));
-    }
-    setDoomed(null);
+function Body({ listing }: { listing: Listing }) {
+  const { collection, shape } = listing;
+  const [view, setView] = useState(() => lastView(collection.handle));
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [trashing, setTrashing] = useState<Entry | null>(null);
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const { rows, error, reload, more } = useRows(listing, view);
+  const actions = useActions(listing, reload);
+  const show = (next: View) => {
+    setView(next);
+    rememberView(collection.handle, next);
+    setSelected(new Set());
   };
-  const shown = narrow(listing, query, status);
+  const entries = rows?.entries ?? [];
+  const ticked = entries.filter((e) => selected.has(e.id));
+  const narrowed = !sameView({ ...view, sort: "" }, EVERYTHING);
+  // One entry on its way to the trash is first shown where it is used (F-CONT-08).
+  const onAct = (step: Act, entry: Entry) =>
+    step === "delete" ? setTrashing(entry) : void actions.act(step, [entry]);
+  const trashed = (done: boolean) => {
+    if (done && trashing) {
+      void notify(a("done.delete", { what: nameOf(shape, trashing) }));
+      reload();
+    }
+    setTrashing(null);
+  };
+  if (!rows) return error ? <Problems error={error} /> : <Loading />;
+  // Nothing was ever written here: say what to do, without filters over nothing.
+  if (entries.length === 0 && !narrowed && !view.query) {
+    return <EmptyState>{l(collection.can_create ? "entries.empty" : "entries.emptyRead")}</EmptyState>;
+  }
   return (
     <>
-      <p role="status" className="text-xs text-muted-foreground">
-        {deleted}
-      </p>
-      {listing.shape.fields.some((f) => f.type === "reference") &&
-        (listing.entries.length > 0 || listing.filter) && (
-          <Suspense fallback={null}>
-            <TermFilter listing={listing} onPage={load.set} />
-          </Suspense>
-        )}
-      {listing.entries.length === 0 && !listing.filter ? (
-        <EmptyState>{l(collection.can_create ? "entries.empty" : "entries.emptyRead")}</EmptyState>
-      ) : (
-        <>
-          {listing.entries.length > 7 && (
-            <Filters query={query} status={status} onQuery={setQuery} onStatus={setStatus} />
-          )}
-          {shown.length === 0 ? (
-            <EmptyState>{l("entries.none")}</EmptyState>
-          ) : (
-            <EntryTable listing={listing} entries={shown} onTrash={setDoomed} />
-          )}
-        </>
-      )}
-      {doomed && (
+      {sifted(rows, view) && <Filters collection={collection} shape={shape} view={view} onView={show} />}
+      {shape.fields.some((f) => f.type === "reference") && (
         <Suspense fallback={null}>
-          <TrashDialog collection={collection.handle} entry={doomed} onClose={closed} />
+          <TermFilter
+            collection={collection}
+            chosen={view.terms}
+            onChoose={(terms) => show({ ...view, terms })}
+          />
         </Suspense>
       )}
-      <More listing={listing} load={load} />
+      <Problems error={error} />
+      <Refused shape={shape} failed={actions.failed} />
+      <p className="text-xs text-muted-foreground">{countOf(rows)}</p>
+      {entries.length === 0 ? (
+        <EmptyState>{l("entries.none")}</EmptyState>
+      ) : (
+        <div
+          className="w-full"
+          onKeyDown={(e) => e.key === "Escape" && selected.size > 0 && setSelected(new Set())}
+        >
+          <EntryTable
+            collection={collection}
+            shape={shape}
+            entries={entries}
+            selected={selected}
+            onSelect={setSelected}
+            onAct={onAct}
+            onQuickEdit={setEditing}
+          />
+        </div>
+      )}
+      {rows.next && (
+        <Button variant="outline" type="button" onClick={() => void more()}>
+          {l("entries.more")}
+        </Button>
+      )}
+      <Suspense fallback={null}>
+        {ticked.length > 0 && (
+          <BulkBar
+            collection={collection}
+            entries={ticked}
+            busy={actions.busy}
+            onClear={() => setSelected(new Set())}
+            onAct={(step, fitting) =>
+              void actions.act(step, fitting).then((ran) => ran && setSelected(new Set()))
+            }
+          />
+        )}
+      </Suspense>
+      <RowDialogs
+        listing={listing}
+        trashing={trashing}
+        editing={editing}
+        onTrashed={trashed}
+        onEdited={(saved) => {
+          setEditing(null);
+          if (saved) reload();
+        }}
+      />
     </>
   );
 }
@@ -272,23 +293,16 @@ function Body({ listing, load }: { listing: Listing; load: Loaded<Listing> }) {
 export default function Entries({ collection, canModel }: { collection: string; canModel: boolean }) {
   const load = useLoad(collection, () => listingOf(collection));
   const [ordering, setOrdering] = useState(false);
+  // A reorder changes what the list shows: it starts afresh after one.
+  const [version, setVersion] = useState(0);
   const listing = load.data;
   const closeOrder = (changed: boolean) => {
     setOrdering(false);
-    if (changed) load.reload();
+    if (changed) setVersion(version + 1);
   };
   return (
     <>
-      <PageHead
-        title={listing?.collection.name ?? collection}
-        hint={listing?.collection.url_pattern}
-        count={
-          listing &&
-          l("entries.count", {
-            count: `${listing.entries.length}${listing.next ? "+" : ""}`,
-          })
-        }
-      >
+      <PageHead title={listing?.collection.name ?? collection} hint={listing?.collection.url_pattern}>
         {listing?.collection.can_reorder && !ordering && (
           <Button variant="outline" type="button" onClick={() => setOrdering(true)}>
             {l("entries.order")}
@@ -312,7 +326,7 @@ export default function Entries({ collection, canModel }: { collection: string; 
           <Order collection={listing.collection} shape={listing.shape} onClose={closeOrder} />
         </Suspense>
       ) : (
-        <Body key={collection} listing={listing} load={load} />
+        <Body key={`${collection}:${version}`} listing={listing} />
       )}
     </>
   );

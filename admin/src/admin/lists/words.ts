@@ -5,16 +5,25 @@ export const en = {
   "home.title": "Home",
   "home.hint": "Where your work stands.",
   "home.recent": "Recent work",
+  "home.drafts": "Drafts in progress",
   "home.review": "Awaiting review",
+  "home.scheduled": "Scheduled",
   "home.noReview": "Nothing waits for a review.",
-  "home.links": "Quick links",
-  "home.empty": "Nothing is written yet. Make a collection, then add its first entry.",
+  "home.noDrafts": "No draft in progress.",
+  "home.create": "Start writing",
+  "home.newIn": "New entry in {name}",
+  "home.first": "Nothing is written yet. Three steps to a first page:",
+  "home.step.collection": "Make a collection: one kind of content, such as articles.",
+  "home.step.entry": "Add an entry and write it in the block editor.",
+  "home.step.publish": "Publish it: it appears on your site.",
+  "home.empty": "No collection is open to you yet.",
   "collections.title": "Collections",
   "collections.hint": "Each collection holds one kind of content.",
   "collections.count": "{count} collections",
   "collections.terms": "Terms",
   "collections.empty": "No collections yet. A collection holds one kind of content, such as articles.",
   "entries.count": "{count} entries",
+  "entries.one": "1 entry",
   "entries.more": "Load more",
   "entries.fields": "Edit fields",
   "entries.order": "Order",
@@ -22,7 +31,6 @@ export const en = {
   "entries.trash": "Delete",
   "entries.trashNamed": "Delete {entry}",
   "entries.menu": "Actions for {entry}",
-  "entries.deleted": "{entry} was moved to the trash.",
   "entries.empty": "No entries yet. Add the first with “New entry”.",
   "entries.emptyRead": "No entries yet.",
   "entries.search": "Find an entry",
@@ -37,6 +45,7 @@ export const en = {
   "entries.online": "Unpublished changes",
   "entries.advanced": "Advanced",
   "entries.cancel": "Cancel",
+  "entries.another": "Create and add another",
   "status.draft": "Draft",
   "status.published": "Published",
   "status.in_review": "In review",
@@ -47,3 +56,16 @@ export const en = {
 export type ListKey = keyof typeof en;
 
 export const l = (key: ListKey, values?: Values) => format(en[key], values);
+
+const STATUSES: Record<string, ListKey> = {
+  draft: "status.draft",
+  in_review: "status.in_review",
+  scheduled: "status.scheduled",
+  published: "status.published",
+  archived: "status.archived",
+};
+
+export const statusName = (status?: string) => {
+  const key = status && STATUSES[status];
+  return key ? l(key) : (status ?? "");
+};

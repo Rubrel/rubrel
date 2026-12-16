@@ -3,7 +3,11 @@ import { Button } from "@/components/ui/button";
 import { SearchIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useState, type KeyboardEvent } from "react";
 import { Modal } from "../../editor/Modal";
+import type { Collection } from "../api";
+import { latest } from "../lists/recent";
 import { useLoad } from "../load";
+import { shapeOf, type Model } from "../model";
+import { go, href } from "../router";
 import {
   actionCommands,
   loadCollections,
@@ -141,7 +145,55 @@ function Combobox(props: {
   );
 }
 
+// Under the list: that nothing matches, the keys, and what a screen reader hears of the results.
+function Foot({
+  busy,
+  typed,
+  count,
+  failed,
+}: {
+  busy: boolean;
+  typed: string;
+  count: number;
+  failed: boolean;
+}) {
+  const found = typed ? s("palette.found", { count }) : "";
+  return (
+    <>
+      {!busy && count === 0 && (
+        <p className="px-3 py-2 text-xs text-muted-foreground">{s("palette.empty")}</p>
+      )}
+      <p aria-hidden="true" className="border-t px-3 py-1.5 text-xs text-muted-foreground max-sm:hidden">
+        {s("palette.keys")}
+      </p>
+      <p role="status" className="px-3 pb-2 text-xs text-muted-foreground empty:hidden">
+        {busy ? s("palette.searching") : found}
+        {failed && ` ${s("palette.failed")}`}
+      </p>
+    </>
+  );
+}
+
 type Props = ToolsProps & { onClose: () => void; onHelp: () => void };
+
+// The entries last worked on, offered before anything is typed: Enter goes back to the latest.
+function useRecent(collections: Collection[] | undefined): Command[] {
+  const recent = useLoad(`palette-recent:${!!collections}`, () =>
+    latest(
+      (collections ?? [])
+        .filter((c) => !c.kind && c.model)
+        .slice(0, 6)
+        .map((c) => ({ collection: c, shape: shapeOf(c.model as Model) })),
+      5,
+    ),
+  ).data;
+  return (recent ?? []).map((r) => ({
+    id: `recent:${r.entry.id}`,
+    label: r.name,
+    hint: r.collection.name,
+    run: () => go(href.entry(r.collection.handle, r.entry.id)),
+  }));
+}
 
 // What the server lets this person run on the entry that is open, when one is.
 function useEntryCommands(route: ToolsProps["route"]) {
@@ -161,9 +213,11 @@ export default function Palette(props: Props) {
   const found = useContent(load.data ? typed : "", (word) =>
     searchContent(props.session.permissions, collections, word),
   );
-  const go = matching(screenCommands(props, collections), typed);
+  const recent = useRecent(load.data);
+  const content = typed.trim() ? found.results : recent;
+  const screens = matching(screenCommands(props, collections), typed);
   const actions = matching([...entry, ...actionCommands(props, collections)], typed);
-  const count = go.length + actions.length + found.results.length;
+  const count = screens.length + actions.length + content.length;
   const busy = (!load.data && !load.error) || found.pending;
   const run = (command: Command) => {
     if (command.view) return setActing(command);
@@ -185,20 +239,14 @@ export default function Palette(props: Props) {
             typed={typed}
             onTyped={setTyped}
             groups={[
-              { title: s("palette.content"), commands: found.results },
-              { title: s("palette.go"), commands: go },
+              { title: s(typed.trim() ? "palette.content" : "palette.recent"), commands: content },
+              { title: s("palette.go"), commands: screens },
               { title: s("palette.actions"), commands: actions },
             ]}
             onRun={run}
             onClose={props.onClose}
           />
-          {!busy && count === 0 && (
-            <p className="px-3 py-2 text-xs text-muted-foreground">{s("palette.empty")}</p>
-          )}
-          <p role="status" className="px-3 pb-2 text-xs text-muted-foreground empty:hidden">
-            {busy ? s("palette.searching") : typed ? s("palette.found", { count }) : ""}
-            {(found.failed || !!load.error) && ` ${s("palette.failed")}`}
-          </p>
+          <Foot busy={busy} typed={typed} count={count} failed={found.failed || !!load.error} />
         </>
       )}
     </Modal>
