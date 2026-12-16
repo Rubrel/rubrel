@@ -11,3 +11,12 @@ id = "rubrel-api-token"
 description = "Rubrel API token"
 regex = '''\brbl_(?:pat|agt|pub)_[a-z2-7]{52}\b'''
 keywords = ["rbl_"]
+
+# A test fixture that names a variable ending in _KEY next to a literal and a temp file path (not a secret).
+# The line is in the history of ADR 0083's pull request, which is never rewritten, so the one commit that
+# introduced it is allowed for this one file; the line is reworded in the next commit and the working tree
+# is scanned with no exception.
+[[allowlists]]
+description = "RUBREL_*_FILE test fixture, commit 3253c86"
+commits = ["3253c86769d8520763aea17b33dd702e925d94c7"]
+paths = ['''cmd/rubrel/config_test\.go''']
