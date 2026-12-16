@@ -1,6 +1,7 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import type { Editor } from "@tiptap/core";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../i18n";
 import { useFloating } from "./floating";
 import { Icon } from "./Icon";
@@ -39,7 +40,6 @@ const TAB_ICONS: Record<Tab, string> = { blocks: "layout-grid", patterns: "layou
 // The inserter panel, like Gutenberg's: blocks by category and the theme's patterns, with a search.
 // A choice is inserted next to the current block and the panel stays open for the next one.
 export default function InserterPanel({ editor, registry, theme, styles, close }: PanelProps) {
-  const id = useId();
   const [tab, setTab] = useState<Tab>("blocks");
   const [query, setQuery] = useState("");
   // The box takes focus as the panel opens; after a tab change, focus stays on the tabs.
@@ -50,74 +50,55 @@ export default function InserterPanel({ editor, registry, theme, styles, close }
   const extras = EXTRAS.use();
   const decorate = (groups: InserterGroup<BlockEntry>[], draggable: boolean) =>
     extras ? extras.decorate(editor, groups, query, draggable) : groups;
-  // Arrow keys move between the tabs and select them (WAI-ARIA tabs, automatic activation).
-  const onTabKey = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? "blocks";
-    setTab(next);
-    setOpening(false);
-    document.getElementById(`${id}-${next}`)?.focus();
-  };
-
   return (
     <div className="rubrel-inserter" data-tab={tab}>
-      <div
-        role="tablist"
-        aria-label={t("editor.inserter.label")}
-        className="rubrel-tabs"
-        onKeyDown={onTabKey}
+      <Tabs
+        className="rubrel-tab-panel"
+        value={tab}
+        onValueChange={(next: Tab) => {
+          setTab(next);
+          setOpening(false);
+        }}
       >
-        {TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${id}-${name}`}
-            aria-selected={tab === name}
-            aria-controls={`${id}-panel`}
-            tabIndex={tab === name ? 0 : -1}
-            className="rubrel-tab"
-            onClick={() => {
-              setTab(name);
-              setOpening(false);
-            }}
-          >
-            <Icon name={TAB_ICONS[name]} size={16} />
-            {t(name === "blocks" ? "editor.inserter.blocks" : "editor.inserter.patterns")}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="rubrel-tab-panel">
-        {tab === "blocks" ? (
-          <SearchList
-            label={t("editor.inserter.blocks")}
-            empty={t("editor.insert.empty")}
-            variant="tile"
-            autoFocus={opening}
-            groups={decorate(
-              blockEntries(filterItems(items, query), (item) =>
-                insertBlocks(editor, registry, [item.content]),
-              ),
-              true,
-            )}
-            query={query}
-            onQuery={setQuery}
-            onEscape={close}
-          />
-        ) : (
-          patterns && (
-            <patterns.default
-              drag={(pattern) => extras?.dragFromInserter(editor, pattern.content)}
-              registry={registry}
-              theme={theme()}
-              styles={styles}
-              insert={(pattern) => insertBlocks(editor, registry, pattern.content)}
+        <TabsList aria-label={t("editor.inserter.label")} className="shrink-0">
+          {TABS.map((name) => (
+            <TabsTrigger key={name} value={name}>
+              <Icon name={TAB_ICONS[name]} size={16} />
+              {t(name === "blocks" ? "editor.inserter.blocks" : "editor.inserter.patterns")}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value={tab} tabIndex={-1} className="rubrel-tab-panel">
+          {tab === "blocks" ? (
+            <SearchList
+              label={t("editor.inserter.blocks")}
+              empty={t("editor.insert.empty")}
+              variant="tile"
+              autoFocus={opening}
+              groups={decorate(
+                blockEntries(filterItems(items, query), (item) =>
+                  insertBlocks(editor, registry, [item.content]),
+                ),
+                true,
+              )}
+              query={query}
+              onQuery={setQuery}
               onEscape={close}
             />
-          )
-        )}
-      </div>
+          ) : (
+            patterns && (
+              <patterns.default
+                drag={(pattern) => extras?.dragFromInserter(editor, pattern.content)}
+                registry={registry}
+                theme={theme()}
+                styles={styles}
+                insert={(pattern) => insertBlocks(editor, registry, pattern.content)}
+                onEscape={close}
+              />
+            )
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

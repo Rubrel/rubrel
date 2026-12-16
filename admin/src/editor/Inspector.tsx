@@ -1,7 +1,8 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { plural, t, type MessageKey } from "../i18n";
 import { blockIcon, blockLabel } from "./block-label";
 import { editingStarted } from "./current-block";
@@ -18,8 +19,6 @@ import { STYLES } from "./styles-module";
 import { STYLE_PANEL_MODULES } from "./style-panels-module";
 import type { StylesRuntime } from "./canvas-styles";
 import { hasStylesTab } from "./styles/panels";
-
-import { tabForKey } from "./styles/panels";
 
 type Tab = "settings" | "styles";
 const TABS: { id: Tab; label: MessageKey; icon: string }[] = [
@@ -123,7 +122,6 @@ function BlockBody(props: {
   onTab: (tab: Tab) => void;
 }) {
   const { editor, registry, selected, theme, tab } = props;
-  const tabsId = useId();
   const panels = STYLES.use();
   const form = FORM.use();
   const rendered = useRendered(editor, selected.pos);
@@ -170,12 +168,20 @@ function BlockBody(props: {
     <div>
       <BlockCard registry={registry} selected={selected} />
       {styled && settings ? (
-        <div>
-          <InspectorTabs id={tabsId} tab={tab} onChange={props.onTab} />
-          <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
+        // The Settings and Styles tabs; the chosen one stays while other blocks are selected.
+        <Tabs value={tab} onValueChange={props.onTab}>
+          <TabsList aria-label={t("editor.inspector.tabs")} className="mb-0 px-2">
+            {TABS.map((item) => (
+              <TabsTrigger key={item.id} value={item.id}>
+                <Icon name={item.icon} size={16} />
+                {t(item.label)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value={tab} tabIndex={-1}>
             {tab === "settings" ? settings : styles}
-          </div>
-        </div>
+          </TabsContent>
+        </Tabs>
       ) : (
         settings || styles
       )}
@@ -203,38 +209,6 @@ function BlockCard({ registry, selected }: { registry: BlockRegistry; selected: 
         <p>{blockLabel(type, registry)}</p>
         {description && description !== describe && <p>{description}</p>}
       </div>
-    </div>
-  );
-}
-
-// The Settings and Styles tabs (WAI-ARIA tabs, activated on focus): one tab stop, the arrow keys,
-// Home and End move between them. The chosen tab stays while other blocks are selected.
-function InspectorTabs({ id, tab, onChange }: { id: string; tab: Tab; onChange: (tab: Tab) => void }) {
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const target = tabForKey(TABS, tab, event.key);
-    if (!target) return;
-    event.preventDefault();
-    onChange(target);
-    document.getElementById(`${id}-${target}`)?.focus();
-  };
-  return (
-    <div role="tablist" aria-label={t("editor.inspector.tabs")} className="rubrel-tabs" onKeyDown={onKeyDown}>
-      {TABS.map((item) => (
-        <button
-          key={item.id}
-          id={`${id}-${item.id}`}
-          type="button"
-          role="tab"
-          aria-selected={tab === item.id}
-          aria-controls={`${id}-panel`}
-          tabIndex={tab === item.id ? 0 : -1}
-          className="rubrel-tab"
-          onClick={() => onChange(item.id)}
-        >
-          <Icon name={item.icon} size={16} />
-          {t(item.label)}
-        </button>
-      ))}
     </div>
   );
 }

@@ -216,17 +216,6 @@
   min-block-size: 0;
 }
 
-.rubrel-inserter > .rubrel-tabs {
-  flex: none;
-}
-
-.rubrel-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-}
-
 .rubrel-quick {
   display: flex;
   flex-direction: column;
@@ -418,11 +407,6 @@
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);
   font-weight: 400;
-}
-
-.rubrel-inspector .rubrel-tabs {
-  margin: 0;
-  padding-inline: var(--space-2);
 }
 
 .rubrel-settings {

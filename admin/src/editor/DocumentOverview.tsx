@@ -1,15 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { t } from "../i18n";
 import { blocksOfRange, selectedBlockRange } from "./block-range";
 import { changesTextOnly, deriveBlockTree, keyOf, structureKey, type TreeNode } from "./document-tree";
@@ -93,7 +85,6 @@ const TABS = [
 export default function DocumentOverview({ editor, registry, openBlockMenu }: PanelProps) {
   const overview = useOverview(editor, registry);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("list");
-  const base = useId();
   const root = useRef<HTMLDivElement>(null);
   // Opening the panel takes focus to the current block's row, as in Gutenberg.
   useEffect(() => {
@@ -106,70 +97,39 @@ export default function DocumentOverview({ editor, registry, openBlockMenu }: Pa
       if (element?.contains(document.activeElement) && !editor.isDestroyed) editor.commands.focus();
     };
   }, [editor]);
-  const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = TABS.findIndex((item) => item.id === tab);
-    const next =
-      event.key === "ArrowRight" || event.key === "ArrowLeft"
-        ? (index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length
-        : event.key === "Home"
-          ? 0
-          : event.key === "End"
-            ? TABS.length - 1
-            : -1;
-    const target = TABS[next];
-    if (!target) return;
-    event.preventDefault();
-    setTab(target.id);
-    document.getElementById(`${base}-tab-${target.id}`)?.focus();
-  };
   return (
     <div ref={root} className="flex flex-col gap-3">
-      <div
-        role="tablist"
-        aria-label={t("editor.overview.panel")}
-        className="rubrel-tabs"
-        onKeyDown={onTabKey}
-      >
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList aria-label={t("editor.overview.panel")}>
+          {TABS.map((item) => (
+            <TabsTrigger key={item.id} value={item.id}>
+              {t(item.label)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
         {TABS.map((item) => (
-          <button
+          <TabsContent
             key={item.id}
-            id={`${base}-tab-${item.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            aria-controls={`${base}-panel-${item.id}`}
-            tabIndex={tab === item.id ? 0 : -1}
-            className="rubrel-tab"
-            onClick={() => setTab(item.id)}
+            value={item.id}
+            keepMounted
+            tabIndex={item.id === "outline" ? 0 : undefined}
           >
-            {t(item.label)}
-          </button>
+            {tab === item.id &&
+              (item.id === "list" ? (
+                <ListView
+                  editor={editor}
+                  registry={registry}
+                  overview={overview}
+                  openBlockMenu={openBlockMenu}
+                />
+              ) : (
+                <Suspense fallback={<p className="text-muted-foreground">{t("editor.loading")}</p>}>
+                  <Outline editor={editor} registry={registry} textVersion={overview.textVersion} />
+                </Suspense>
+              ))}
+          </TabsContent>
         ))}
-      </div>
-      {TABS.map((item) => (
-        <div
-          key={item.id}
-          id={`${base}-panel-${item.id}`}
-          role="tabpanel"
-          aria-labelledby={`${base}-tab-${item.id}`}
-          hidden={tab !== item.id}
-          tabIndex={item.id === "outline" ? 0 : undefined}
-        >
-          {tab === item.id &&
-            (item.id === "list" ? (
-              <ListView
-                editor={editor}
-                registry={registry}
-                overview={overview}
-                openBlockMenu={openBlockMenu}
-              />
-            ) : (
-              <Suspense fallback={<p className="text-muted-foreground">{t("editor.loading")}</p>}>
-                <Outline editor={editor} registry={registry} textVersion={overview.textVersion} />
-              </Suspense>
-            ))}
-        </div>
-      ))}
+      </Tabs>
     </div>
   );
 }

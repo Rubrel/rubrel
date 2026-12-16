@@ -196,10 +196,7 @@
   },
   {
     "name": "Editor payload: block editor chunk and the shared ProseMirror and Tiptap chunk, together (lazy, brotli)",
-    "path": [
-      "dist/assets/BlockEditor-*.js",
-      "dist/assets/floating-*.js"
-    ],
+    "path": ["dist/assets/BlockEditor-*.js", "dist/assets/floating-*.js"],
     "limit": "150 kB"
   },
   {
