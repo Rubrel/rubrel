@@ -2039,7 +2039,7 @@
           "title": {
             "type": "string"
           },
-          "updatedAt": {
+          "updated_at": {
             "format": "date-time",
             "type": "string"
           }
@@ -2050,7 +2050,7 @@
           "slug",
           "status",
           "online",
-          "updatedAt"
+          "updated_at"
         ],
         "type": "object"
       },

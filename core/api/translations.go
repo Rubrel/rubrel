@@ -70,7 +70,7 @@ type Translation struct {
 	Title     string    `json:"title,omitempty"`
 	Status    string    `json:"status"`
 	Online    bool      `json:"online" doc:"A version of it is published."`
-	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // TranslationsOutput lists an entry and its translations.
