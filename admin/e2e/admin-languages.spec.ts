@@ -27,7 +27,7 @@ test("a second language is added from the settings", async ({ page }) => {
   await page.getByRole("button", { name: "Save languages" }).press("Enter");
   await expect(page.getByText("Languages saved.")).toBeVisible();
   expect(saved).toEqual([{ default: "en", others: ["fr", "de"] }]);
-  await noSeriousViolation(page);
+  // axe runs on this screen, this form included, in admin.spec.ts.
 });
 
 test("an entry is translated from the editor", async ({ page }) => {
