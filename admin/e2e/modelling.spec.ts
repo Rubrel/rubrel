@@ -236,7 +236,7 @@ test("a referenced entry says where it is used before it is deleted", async ({ p
     return route.fulfill({ json: { entries: [used], others: 2 } });
   });
   await page.getByRole("button", { name: "Actions for Go" }).press("Enter");
-  await page.getByRole("button", { name: "Delete Go" }).press("Enter");
+  await page.getByRole("menuitem", { name: "Delete Go" }).press("Enter");
   const dialog = page.getByRole("dialog", { name: "Delete Go?" });
   await expect(dialog.getByRole("link", { name: "Ada" })).toBeVisible();
   await expect(dialog).toContainText("Used in 3 other entries");
@@ -246,7 +246,7 @@ test("a referenced entry says where it is used before it is deleted", async ({ p
   expect(deleted).toEqual([]);
 
   await page.getByRole("button", { name: "Actions for Go" }).click();
-  await page.getByRole("button", { name: "Delete Go" }).click();
+  await page.getByRole("menuitem", { name: "Delete Go" }).click();
   await page.getByRole("button", { name: "Delete anyway" }).click();
   await expect(page.getByRole("button", { name: "Actions for Go" })).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText("Go was moved to the trash");

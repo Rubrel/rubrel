@@ -225,9 +225,9 @@ test("F-AIDE-02: the site administrator overrides a help text and resets it", as
   await expect(page.getByText("Changed", { exact: true })).toBeVisible();
   expect(writes).toEqual(['PUT screen.entries {"panel":"Our own words."}']);
 
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Edit screen.entries" }).click();
   await page.getByRole("button", { name: "Reset to the shipped text" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Shipped panel of the list.")).toBeVisible();
   expect(writes[1]).toBe("DELETE screen.entries ");
 });

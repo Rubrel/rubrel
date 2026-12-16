@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ReactNode } from "react";
 
@@ -6,6 +7,8 @@ import type { ReactNode } from "react";
 export function AdminDialog(props: {
   title: string;
   open?: boolean;
+  // The name of a close button beside the title, for a dialog with no button of its own to leave by.
+  close?: string;
   onClose?: () => void;
   className?: string;
   children: ReactNode;
@@ -13,8 +16,13 @@ export function AdminDialog(props: {
   return (
     <Dialog open={props.open ?? true} onOpenChange={(open) => !open && props.onClose?.()}>
       <DialogContent className={props.className}>
-        <DialogHeader>
+        <DialogHeader className="flex-row items-center justify-between gap-3">
           <DialogTitle>{props.title}</DialogTitle>
+          {props.close && (
+            <Button variant="ghost" size="sm" onClick={props.onClose}>
+              {props.close}
+            </Button>
+          )}
         </DialogHeader>
         {props.children}
       </DialogContent>

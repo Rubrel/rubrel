@@ -94,6 +94,7 @@ export default function PublishDialog({ session, canPublish, onClose, onReload }
   return (
     <AdminDialog
       title={w("publish.title")}
+      close={w("publish.close")}
       onClose={onClose}
       className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
     >
