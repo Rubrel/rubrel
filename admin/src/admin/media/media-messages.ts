@@ -18,6 +18,7 @@ export const en = {
   "media.uploaded.duplicate":
     "{name} uploaded. It has the same content as {count} other file(s) of the library: see Duplicates only.",
   "media.empty": "No file matches.",
+  "media.none": "No files yet. Drop images or documents here, or press “Upload files”.",
   "media.more": "Show more files",
   "media.list": "Files",
   "media.count": "Files shown: {count}",

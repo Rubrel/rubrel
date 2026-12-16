@@ -7,7 +7,7 @@
   {
     "name": "Admin screens: sign-in, shell, collections and entry list (lazy, at /admin/, brotli)",
     "path": "dist/assets/AdminApp-*.js",
-    "limit": "9.35 kB"
+    "limit": "9.4 kB"
   },
   {
     "name": "Admin new collection form (lazy, fetched when opened, brotli)",
@@ -162,7 +162,7 @@
   {
     "name": "Admin screens' stylesheet (lazy, brotli)",
     "path": "dist/assets/AdminApp-*.css",
-    "limit": "1.6 kB"
+    "limit": "2.25 kB"
   },
   {
     "name": "Admin entry session: saving from a revision, conflicts, workflow calls (lazy, fetched with an entry, brotli)",
@@ -728,7 +728,7 @@
   {
     "name": "Admin lists' words: titles, filters, statuses (lazy, brotli)",
     "path": "dist/assets/words-*.js",
-    "limit": "750 B"
+    "limit": "780 B"
   },
   {
     "name": "Admin status badge (lazy, brotli)",
@@ -738,7 +738,7 @@
   {
     "name": "Admin entry name for lists (lazy, brotli)",
     "path": "dist/assets/name-*.js",
-    "limit": "0.15 kB"
+    "limit": "0.32 kB"
   },
   {
     "name": "Admin shadcn components and their Base UI primitives, shared by the screens (lazy, brotli)",

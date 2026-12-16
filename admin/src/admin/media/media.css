@@ -17,6 +17,16 @@
   border-color: var(--primary);
 }
 
+/* The place to drop files, drawn as such. */
+.media-upload {
+  align-items: center;
+  inline-size: 100%;
+  padding: var(--space-4);
+  border: var(--rule-width) dashed var(--rule-strong);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
 .media-upload,
 .media-filters,
 .media-numbers {
@@ -40,6 +50,28 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A tile is its picture, edge to edge, then its name. */
+.media-grid button {
+  gap: var(--space-1);
+  padding: 0 0 var(--space-2);
+  overflow: hidden;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.media-grid button:hover {
+  border-color: var(--primary);
+}
+
+.media-grid button > span:not(.media-thumbnail) {
+  padding-inline: var(--space-3);
+}
+
+.media-grid .media-thumbnail {
+  border-radius: 0;
+  object-fit: cover;
 }
 
 .media-thumbnail {

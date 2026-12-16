@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useLoad } from "../load";
 import { go, href } from "../router";
 import { Heading, Labelled, Problems, TextField } from "../ui";
-import { listAssets, type AssetQuery } from "./api";
+import { isNarrowed, listAssets, type AssetQuery } from "./api";
 import { createSearch, deleteSearch, listLibraries, listSearches, type Search } from "./libraries-api";
 import { lm } from "./library-messages";
 import { MediaBrowser } from "./MediaBrowser";
@@ -155,18 +155,21 @@ export default function MediaHome() {
         onSelect={(asset) => go(href.asset(asset.id))}
       />
       {/* A member who may not change files is told so by the server. */}
-      <SaveSearch
-        query={query}
-        shown={shown}
-        onSaved={(search) => {
-          searches.reload();
-          setStart({ ...start, collection: search.id });
-        }}
-        onDeleted={() => {
-          searches.reload();
-          show({});
-        }}
-      />
+      {/* Offered once there is a search to keep. */}
+      {(shown || isNarrowed(query)) && (
+        <SaveSearch
+          query={query}
+          shown={shown}
+          onSaved={(search) => {
+            searches.reload();
+            setStart({ ...start, collection: search.id });
+          }}
+          onDeleted={() => {
+            searches.reload();
+            show({});
+          }}
+        />
+      )}
     </>
   );
 }

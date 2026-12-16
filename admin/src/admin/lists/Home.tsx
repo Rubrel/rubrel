@@ -67,7 +67,7 @@ function List({ items }: { items: Recent[] }) {
 
 function Panel({ id, title, children }: { id: ListKey; title: ListKey; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="min-w-0">
+    <section aria-labelledby={id} data-panel={id} className="min-w-0">
       <Card className="gap-2 pb-1">
         <CardHeader>
           <h2 id={id} className="text-base font-semibold">
@@ -89,13 +89,12 @@ function QuickCreate({ collections }: { collections: Collection[] }) {
   const open = collections.filter((c) => c.can_create).slice(0, 4);
   if (open.length === 0) return null;
   return (
-    <div role="group" aria-label={l("home.create")} className="flex w-full flex-wrap gap-2">
+    <div role="group" aria-label={l("home.create")} className="admin-quick">
       {open.map((c) => (
         <Button
           key={c.handle}
           type="button"
           variant="outline"
-          className="max-sm:w-full max-sm:justify-start"
           onClick={() => goAndFocus(href.entries(c.handle), "[data-open]")}
         >
           <PlusIcon aria-hidden="true" />
@@ -108,7 +107,7 @@ function QuickCreate({ collections }: { collections: Collection[] }) {
 
 function FirstSteps() {
   return (
-    <div className="flex w-full max-w-xl flex-col gap-3 rounded-md border border-dashed p-5">
+    <div className="admin-empty flex flex-col rounded-lg">
       <p className="font-semibold">{l("home.first")}</p>
       <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
         <li>{l("home.step.collection")}</li>
@@ -124,7 +123,7 @@ function FirstSteps() {
 
 function Panels({ recent, drafts, review, scheduled }: Work) {
   return (
-    <div className="grid w-full items-start gap-6 lg:grid-cols-2">
+    <div className="grid w-full items-start gap-6 lg:grid-cols-[3fr_2fr]">
       <Panel id="home.recent" title="home.recent">
         <List items={recent} />
       </Panel>
@@ -145,13 +144,20 @@ function Panels({ recent, drafts, review, scheduled }: Work) {
   );
 }
 
+// An account made without a name has its email for one: the greeting keeps what precedes the @.
+const greeting = (hour = new Date().getHours()): ListKey =>
+  hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening";
+
 export default function Home({ session }: { session: Session }) {
   const load = useLoad("home", workOf);
   const work = load.data;
   const manage = session.permissions.manage_schema;
   return (
     <>
-      <PageHead title={l("home.title")} hint={l("home.hint")} />
+      <PageHead
+        title={l("home.title")}
+        hint={l(greeting(), { name: session.user.name.split("@")[0] ?? "" })}
+      />
       {!work ? (
         <Pending load={load} />
       ) : work.collections.length === 0 ? (

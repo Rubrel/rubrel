@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "react";
 import { useLoad } from "../load";
 import { Pending, Problems, TextField, Labelled, EmptyState } from "../ui";
-import { getAsset, listAssets, type Asset, type AssetQuery } from "./api";
+import { getAsset, isNarrowed, listAssets, type Asset, type AssetQuery } from "./api";
 import { mm } from "./media-messages";
 import { isDuplicate, rightsLabel } from "./rights";
 import { Thumbnail } from "./Thumbnail";
@@ -181,7 +181,7 @@ export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded, start,
       {!listing ? (
         <Pending load={load} />
       ) : listing.assets.length === 0 ? (
-        <EmptyState>{mm("media.empty")}</EmptyState>
+        <EmptyState>{mm(isNarrowed(query, kind) ? "media.empty" : "media.none")}</EmptyState>
       ) : (
         <Grid assets={listing.assets} onSelect={onSelect} />
       )}

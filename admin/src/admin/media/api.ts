@@ -91,3 +91,7 @@ export const usagesOf = (id: string) =>
 
 export const deleteAsset = (id: string, force: boolean) =>
   request<undefined>("DELETE", `${assetPath(id)}${force ? "?force=true" : ""}`);
+
+// A search or a filter the person chose: the kind an image block imposes is not one.
+export const isNarrowed = ({ q, kind, library, expiring, duplicates }: AssetQuery, fixed?: string) =>
+  !!(q || (!fixed && kind) || library || expiring || duplicates);

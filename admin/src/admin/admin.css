@@ -14,8 +14,38 @@
   padding: var(--space-7) var(--space-7) var(--space-8);
 }
 
-.admin-main > * {
-  max-inline-size: 100%;
+/* In a layer, so that a screen's own max-width utility still wins over it. */
+@layer base {
+  .admin-main > * {
+    max-inline-size: 100%;
+  }
+}
+
+/* Type scale: the screen's title leads, a section's title follows. */
+.admin-main [data-screen-title] {
+  font-size: var(--text-title-1);
+  line-height: var(--text-title-1--line-height);
+}
+
+/* The rubricator's stroke under a title. */
+.admin-main [data-screen-title]::after {
+  content: "";
+  display: block;
+  inline-size: var(--space-7);
+  block-size: 3px;
+  margin-block-start: var(--space-2);
+  background: var(--primary);
+}
+
+/* A form is a sheet of its own, not fields adrift on the page. */
+.admin-main form.max-w-md,
+.admin-main form.max-w-xl {
+  inline-size: 100%;
+  max-inline-size: 40rem;
+  padding: var(--space-6);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
 }
 
 .admin-main h2 {
@@ -69,6 +99,427 @@
   color: var(--foreground);
 }
 
+/* A link drawn as an outline button: its variant's border lost to the base class's transparent one. */
+.admin-main a.border-input {
+  border-color: var(--input);
+}
+
+/* Three tiers of paper give the depth: the desk (sidebar, table heads), the page, and what lies on it. */
+.admin-main :is([data-slot="input"], [data-slot="textarea"], [data-slot="native-select"]) {
+  background-color: var(--card);
+}
+
+.admin-main [data-slot="card"],
+.admin-main :has(> [data-slot="table-container"]) {
+  border-radius: var(--radius-lg);
+}
+
+.admin-main thead {
+  background: var(--muted);
+}
+
+.admin-main thead th {
+  font-size: var(--text-overline);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-main tbody tr > * {
+  padding-block: var(--space-3);
+}
+
+.admin-main tbody tr[data-state="selected"] {
+  background: var(--accent);
+}
+
+.admin-main tbody tr[data-state="selected"] span {
+  color: var(--foreground);
+}
+
+/* A status is a tinted label with its dot and its word. */
+[data-slot="badge"][data-status] {
+  border-color: transparent;
+  background: var(--muted);
+}
+
+[data-slot="badge"][data-status="published"] {
+  background: var(--vert-imprimerie-soft);
+}
+
+[data-slot="badge"][data-status="in_review"] {
+  background: var(--ocre-soft);
+  color: var(--warning);
+}
+
+[data-slot="badge"][data-status="scheduled"] {
+  background: var(--bleu-prusse-soft);
+  color: var(--info);
+}
+
+/* The sidebar: where one is stands out, and the collections hang from their section. */
+[data-slot="sidebar"] .lucide {
+  stroke-width: 1.5;
+}
+
+[data-slot="sidebar-group-label"] {
+  font-size: var(--text-overline);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-slot="sidebar-menu-button"][aria-current="page"] {
+  font-weight: 600;
+}
+
+[data-slot="sidebar-menu-button"][aria-current="page"] svg {
+  color: var(--primary);
+}
+
+[data-slot="sidebar-menu-item"]:has(span.pl-6)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--space-4);
+  border-inline-start: var(--rule-width) solid var(--rule-strong);
+}
+
+/* The home: large ways to start, then the work in progress. */
+.admin-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.admin-quick > button {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  block-size: 4rem;
+  padding-inline: var(--space-4);
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-subheading);
+  white-space: normal;
+  text-align: start;
+}
+
+.admin-quick > button > svg {
+  box-sizing: content-box;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.admin-quick > button:hover {
+  border-color: var(--primary);
+}
+
+[data-panel] h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+[data-panel] h2::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+[data-panel="home.review"] h2::before {
+  background: var(--warning);
+}
+
+[data-panel="home.drafts"] h2::before {
+  background: var(--rule-strong);
+}
+
+[data-panel="home.scheduled"] h2::before {
+  background: var(--info);
+}
+
+[data-panel] [data-slot="card-header"] {
+  padding-block-end: var(--space-2);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+/* Nothing yet: a sheet waiting to be written, with the step that fills it. */
+.admin-empty {
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  inline-size: 100%;
+  padding: var(--space-8) var(--space-6);
+  border: var(--rule-width) dashed var(--rule-strong);
+  background: var(--card);
+  text-align: center;
+}
+
+/* The way back: a quiet line above the title, led by a chevron drawn rather than written. */
+.admin-main > a:first-child,
+.admin-main > p:first-child > a,
+.admin-plain > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 24px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.admin-main > a:first-child::before,
+.admin-main > p:first-child > a:first-child::before,
+.admin-plain > a:first-child::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border: solid currentcolor;
+  border-width: 0 0 2px 2px;
+  rotate: 45deg;
+}
+
+.admin-main > a:first-child:hover,
+.admin-main > p:first-child > a:hover {
+  color: var(--foreground);
+}
+
+/* Screens made of forms keep to a column in the middle, instead of leaving half the page bare. */
+.admin-main:has(> form.max-w-md, > div > form.max-w-md, > form.max-w-xl, > .admin-modelling):not(
+    :has(> div > [data-slot="table-container"])
+  ) {
+  max-inline-size: 52rem;
+  margin-inline: auto;
+}
+
+.admin-main:has(> form.max-w-md, > form.max-w-xl):not(:has(> div > [data-slot="table-container"]))
+  form:is(.max-w-md, .max-w-xl) {
+  max-inline-size: none;
+}
+
+/* A list and the form that adds to it stand side by side when there is room. */
+@media (min-width: 70rem) {
+  .admin-main:has(> [aria-labelledby="new-single"], > [aria-labelledby="add-account"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-content: start;
+    align-items: start;
+  }
+
+  .admin-main:has(> [aria-labelledby="new-single"], > [aria-labelledby="add-account"])
+    > :not(form, ul, [role="group"], .admin-empty) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The menus and the global contents are tiles that open whole. */
+.admin-main .admin-singles {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.admin-main .admin-singles > li {
+  position: relative;
+  padding: var(--space-4) var(--space-8) var(--space-4) var(--space-5);
+}
+
+.admin-main .admin-singles a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.admin-main .admin-singles > li::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: var(--space-5);
+  inset-block-start: calc(50% - 4px);
+  inline-size: 8px;
+  block-size: 8px;
+  border: solid var(--muted-foreground);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+}
+
+/* Steps repeated on every row are quiet until they are pointed at. */
+.admin-main :is(.admin-link-actions, .admin-order-actions, .admin-field-head, tbody td > div) > button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.admin-main :is(.admin-link-actions, .admin-order-actions, .admin-field-head, tbody td > div) > button:hover {
+  background: var(--muted);
+}
+
+.admin-main .admin-link {
+  border-radius: var(--radius-lg);
+}
+
+.admin-main .admin-link-actions {
+  padding-block-start: var(--space-2);
+  border-block-start: var(--rule-width) solid var(--border);
+}
+
+.admin-main .admin-links .admin-links {
+  border-inline-start: var(--rule-width) solid var(--rule-strong);
+}
+
+/* The ordering screen: one sheet, a rule per row, a guide line per level. */
+.admin-main .admin-order-panel {
+  inline-size: 100%;
+}
+
+.admin-main .admin-order-panel > [aria-label] > .admin-order {
+  padding-inline: var(--space-4);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.admin-main .admin-order .admin-order {
+  border-inline-start: var(--rule-width) solid var(--rule-strong);
+  margin-inline-start: var(--space-2);
+}
+
+.admin-main .admin-order > li:last-child > .admin-order-row:last-child {
+  border-block-end: 0;
+}
+
+/* The content model: each field a line of its sheet, its kind a label. */
+.admin-main .admin-modelling {
+  max-inline-size: none;
+}
+
+.admin-main .admin-field-row {
+  inline-size: 100%;
+  border-radius: var(--radius-lg);
+}
+
+.admin-main .admin-field-head > button:first-child {
+  font-size: var(--text-subheading);
+  font-weight: 600;
+}
+
+.admin-main .admin-field-head > span {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.admin-main .admin-modelling div:has(> button):has([data-slot="native-select"]),
+.admin-main .admin-modelling > form {
+  padding: var(--space-4);
+  border: var(--rule-width) dashed var(--rule-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* Filters are a tray above what they sift. */
+.admin-main .admin-filters {
+  padding: var(--space-4);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.admin-main .admin-choices {
+  border-radius: var(--radius-lg);
+}
+
+/* A role's grid: what is granted shows, what is not stays out of the way. */
+.admin-wide-form td select:has(option[value=""]:checked) {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}
+
+.admin-wide-form td select:has(option:checked:not([value=""])) {
+  background-color: var(--vert-imprimerie-soft);
+  font-weight: 600;
+}
+
+/* A file's page: the picture and what is done with it on one side, what is known of it on the other. */
+@media (min-width: 70rem) {
+  .admin-main .media-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: start;
+  }
+
+  .admin-main .media-detail > * {
+    grid-column: 1;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .admin-main .media-detail > :is([data-screen-title], p:first-of-type) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-main .media-detail > :is(form, [aria-labelledby="media-usage"]) {
+    grid-column: 2;
+  }
+}
+
+.admin-main .media-detail > p > .media-thumbnail {
+  max-inline-size: 100%;
+  max-block-size: 24rem;
+  margin-block-end: var(--space-2);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+}
+
+/* Dialogs and sheets stand clearly in front of the page. */
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  background: color-mix(in oklab, var(--ink) 32%, transparent);
+}
+
+.dark :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]) {
+  background: color-mix(in oklab, var(--surface-200) 80%, transparent);
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  border-radius: var(--radius-lg);
+}
+
+/* A content with no document (global content) is a sheet too. */
+.admin-plain .admin-entry-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  inline-size: 100%;
+  padding: var(--space-6);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.admin-plain textarea {
+  inline-size: 100%;
+}
+
+/* The disclosures above a document: panels, with room between their fields. */
+.admin-entry-head details {
+  margin-block-start: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-width) solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.admin-entry-head details[open] {
+  padding-block-end: var(--space-4);
+}
+
+.admin-entry-head details > * + *,
+.admin-entry-head details form > * + * {
+  margin-block-start: var(--space-3);
+}
+
 /* Sign-in, and the screens that wait for the server. */
 .admin-sign-in {
   display: flex;
@@ -80,6 +531,27 @@
   padding: var(--space-9) var(--space-4);
 }
 
+.admin-sign-in [data-slot="card"] {
+  --card-spacing: var(--space-6);
+  border-radius: var(--radius-lg);
+}
+
+/* The wordmark and what the product is, above the card; the ruled line of a title page. */
+.admin-brand {
+  padding-block-end: var(--space-4);
+  border-block-end: 3px double var(--rule-strong);
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+.admin-brand strong {
+  display: block;
+  color: var(--foreground);
+  font-size: var(--text-title-1);
+  line-height: var(--text-title-1--line-height);
+  letter-spacing: -0.03em;
+}
+
 /* The drop cap, one per screen (design system). */
 .admin-lettrine {
   margin: 0;
@@ -88,6 +560,53 @@
   font-size: 56px;
   font-weight: 700;
   line-height: 48px;
+}
+
+/* Motion moves and never fades or changes colour, so nothing is ever read half way (ADR 0086). */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-main > *,
+  .admin-sign-in > * {
+    animation: admin-rise 180ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="dropdown-menu-content"] {
+    animation: admin-pop 140ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  [data-slot="skeleton"] {
+    animation: admin-breathe 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes admin-rise {
+  from {
+    translate: 0 8px;
+  }
+}
+
+@keyframes admin-pop {
+  from {
+    scale: 0.97;
+  }
+}
+
+@keyframes admin-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* The address stays on one line, so that the title keeps the room. */
+  .admin-main tbody th > span {
+    inline-size: 0;
+    min-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 48rem) {

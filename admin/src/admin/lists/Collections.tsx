@@ -37,7 +37,17 @@ export default function Collections({ canCreate }: { canCreate: boolean }) {
       {!load.data ? (
         <Pending load={load} />
       ) : load.data.length === 0 ? (
-        <EmptyState>{l("collections.empty")}</EmptyState>
+        <EmptyState
+          action={
+            canCreate && (
+              <a href={href.newCollection} className={buttonVariants({ variant: "outline" })}>
+                {l("collections.first")}
+              </a>
+            )
+          }
+        >
+          {l("collections.empty")}
+        </EmptyState>
       ) : (
         <TableCard>
           <Table>

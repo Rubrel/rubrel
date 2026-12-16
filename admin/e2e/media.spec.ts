@@ -29,7 +29,7 @@ for (const { name, hash } of screens) {
 test("files are uploaded by choosing or pasting them, and a refused one says why", async ({ page }) => {
   const api = await fakeApi(page, { assets: [] });
   await page.goto("/admin/#/media");
-  await expect(page.getByText("No file matches.")).toBeVisible();
+  await expect(page.getByText("No files yet.")).toBeVisible();
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Upload files" }).press("Enter");
   await (
@@ -99,6 +99,6 @@ test("deleting a used file names its entries and asks again", async ({ page }) =
   await expect(page.getByRole("alert")).toContainText("Entries use this file.");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.getByRole("button", { name: "Delete anyway" }).click();
-  await expect(page.getByText("No file matches.")).toBeVisible();
+  await expect(page.getByText("No files yet.")).toBeVisible();
   expect(api.writes).toContain("DELETE /assets/a1");
 });
