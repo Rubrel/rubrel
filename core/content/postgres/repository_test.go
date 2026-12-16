@@ -334,3 +334,12 @@ func TestCollectionChangesAreAllOrNothing(t *testing.T) {
 		t.Fatalf("Collections() = %+v, %v; want the one, unchanged", all, err)
 	}
 }
+
+// F-CONT-01: a schema PostgreSQL cannot hold (a NUL character) is the caller's mistake, not a server error.
+func TestAnUnstorableSchemaIsRefusedAsInvalid(t *testing.T) {
+	repo := NewRepository(testDB(t))
+	_, err := repo.CreateCollection(t.Context(), content.Collection{Handle: "nul", Name: "Nul"}, []byte(`{"title": "a\u0000"}`), nil, audit.Event{})
+	if !errors.Is(err, content.ErrInvalid) {
+		t.Errorf("CreateCollection() = %v, want ErrInvalid", err)
+	}
+}
