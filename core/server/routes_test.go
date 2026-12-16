@@ -69,6 +69,8 @@ func TestEveryPathReachesItsAreaAsItWasSent(t *testing.T) {
 		"/preview", "/preview/", "/preview/token", "/preview/a/b/", "/previews",
 		"/media", "/media/", "/media/a.jpg", "/media/%2e%2e/x", "/mediathek",
 		"/mcp", "/mcp/", "/mcp/x", "/health", "/health/", "/ready", "/ready/", "/up",
+		// The framework mounts its own files here unless told not to.
+		"/storage", "/storage/x", "/storage/a/b", "/storage/private/local/x", "/broadcasting/auth",
 	}
 	methods := []string{http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch,
 		http.MethodDelete, http.MethodOptions, "PROPFIND"}

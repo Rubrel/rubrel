@@ -76,8 +76,9 @@ func (a *App) Close() error { return a.app.Close() }
 // options describes the application to the framework.
 func (a *App) options(cfg Config) laravel.Options {
 	return laravel.Options{
-		Env:    environment(cfg),
-		Logger: slog.New(quiet{slog.Default().Handler()}),
+		Env:       environment(cfg),
+		Configure: unmounted,
+		Logger:    slog.New(quiet{slog.Default().Handler()}),
 		Routes: laravel.Routes{
 			// Bare: no prefix and none of the web or API stacks. Sessions, cookies and CSRF are Rubrel's
 			// own (ADR 0046), on the handlers that need them.
@@ -90,6 +91,17 @@ func (a *App) options(cfg Config) laravel.Options {
 		},
 		Commands: []laravel.Command{&process{app: a}},
 		Ticks:    ticks(cfg.Ticks),
+	}
+}
+
+// unmounted stops the framework serving files of its own: by default it mounts two local folders under
+// /storage, patterns that would take the site's pages there and publish whatever the folders hold.
+func unmounted(cfg *config.Config, _ *config.Env) {
+	for name, disk := range cfg.Filesystems.Disks {
+		if local, ok := disk.(config.LocalDisk); ok {
+			local.Mount = ""
+			cfg.Filesystems.Disks[name] = local
+		}
 	}
 }
 
