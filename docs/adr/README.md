@@ -116,7 +116,6 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Admin interface › Design language | [0086](0086-admin-interface-on-shadcn-ui.md) (supersedes [0060](0060-admin-design-language.md)) |
-| Admin › List actions and time savers | [0089](0089-admin-list-actions-and-time-savers.md) |
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
 | Editing › Templates, block locks, soft locking | [0080](0080-entry-templates-block-locks-and-soft-locking.md) |
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |

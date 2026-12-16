@@ -90,6 +90,21 @@ const ASKED: Partial<Record<Act, ActionKey>> = {
   delete: "ask.delete",
 };
 
+// A short list needs no sifting; a narrowed one keeps the means to widen it.
+const sifted = ({ entries, next }: Rows, view: View) =>
+  entries.length > 7 || !!next || !sameView(view, EVERYTHING);
+
+// The bar or the row that had the focus may be gone once a step is done: it goes back to the table, or to
+// the screen's title, rather than to nowhere.
+function settleFocus() {
+  setTimeout(() => {
+    if (document.activeElement !== document.body) return;
+    const all = "[data-slot='table'] thead [role='checkbox']";
+    const found = document.querySelector<HTMLElement>(all);
+    (found ?? document.querySelector<HTMLElement>("[data-screen-title]"))?.focus();
+  }, 300);
+}
+
 // Runs a step on some entries: asks first when it reaches the public or cannot be taken back, says what
 // was done, offers to undo what can be, and keeps what was refused on the screen.
 function useActions({ collection, shape }: Listing, reload: () => void) {
@@ -107,6 +122,7 @@ function useActions({ collection, shape }: Listing, reload: () => void) {
     setBusy(false);
     setFailed(outcome.failed);
     reload();
+    settleFocus();
     if (outcome.done.length === 0) return true;
     const done = outcome.done.map(({ before }) => before);
     const back =
@@ -205,7 +221,7 @@ function Body({ listing }: { listing: Listing }) {
   }
   return (
     <>
-      <Filters collection={collection} shape={shape} view={view} onView={show} />
+      {sifted(rows, view) && <Filters collection={collection} shape={shape} view={view} onView={show} />}
       {shape.fields.some((f) => f.type === "reference") && (
         <Suspense fallback={null}>
           <TermFilter

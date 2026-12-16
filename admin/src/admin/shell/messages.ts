@@ -47,6 +47,7 @@ export const en = {
   "help.lists.rangeKeys": "Shift-click",
   "help.lists.clear": "Clear the selection",
   "help.lists.another": "In the new entry dialog: create and add another",
+  "help.lists.toast": "Reach a notification, to undo",
   "help.collection": "About this collection",
   "help.tour": "Take the guided tour again",
   "help.unavailable": "The help of this screen could not be loaded.",

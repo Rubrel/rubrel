@@ -71,6 +71,7 @@ export default function Help({ route, onClose }: { route: Route; onClose: () => 
           { label: s("help.lists.range"), keys: [s("help.lists.rangeKeys")] },
           { label: s("help.lists.clear"), keys: keys("Escape") },
           { label: s("help.lists.another"), keys: keys("Mod-Enter") },
+          { label: s("help.lists.toast"), keys: ["F6"] },
         ]}
       />
     </Sheet>

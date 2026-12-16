@@ -18,6 +18,7 @@ import { Labelled, Problems, TextField } from "./ui";
 const ANOTHER = "Mod-Enter";
 
 const words = {
+  "entries.made": "“{title}” was created.",
   "template.start": "Start from",
   "template.blank": "A blank page",
   "template.saved": "Saved by your team",
@@ -83,7 +84,7 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
     request<Entry>("POST", `${collectionPath(collection.handle)}/entries`, { slug, data }).then(
       (created) => {
         if (!another) return go(href.entry(collection.handle, created.id));
-        setMade(format("“{title}” was created.", { title: title || slug }));
+        setMade(w("entries.made", { title: title || slug }));
         setTitle("");
         setTyped(null);
         setBusy(false);

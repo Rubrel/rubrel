@@ -7,7 +7,7 @@
   {
     "name": "Admin screens: sign-in, shell, collections and entry list (lazy, at /admin/, brotli)",
     "path": "dist/assets/AdminApp-*.js",
-    "limit": "9.3 kB"
+    "limit": "9.35 kB"
   },
   {
     "name": "Admin new collection form (lazy, fetched when opened, brotli)",

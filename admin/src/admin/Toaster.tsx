@@ -2,6 +2,7 @@ import { Toast } from "@base-ui/react/toast";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Toasts } from "./ToastList";
+import { t } from "./toast-words";
 
 // Spec: ADR 0089: the results of actions, in one place, announced once. Base UI's toast: a toast waits
 // while it is hovered or focused, F6 reaches it from the keyboard, and nothing moves.
@@ -20,7 +21,7 @@ function mount() {
       <Toast.Provider toastManager={manager} limit={3}>
         <Toast.Portal>
           <Toast.Viewport
-            aria-label="Notifications"
+            aria-label={t("label")}
             className="fixed right-4 bottom-4 z-60 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
           >
             <Toasts />

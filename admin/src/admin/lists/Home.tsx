@@ -18,15 +18,24 @@ import { l, type ListKey } from "./words";
 // The landing screen (ADR 0089): start a new entry, pick up where the work was left, and see what waits.
 // The server narrows each panel, so none of them misses an entry for being older than the latest ones.
 
-type Work = { collections: Collection[]; recent: Recent[]; open: Recent[] };
+type Work = {
+  collections: Collection[];
+  recent: Recent[];
+  drafts: Recent[];
+  review: Recent[];
+  scheduled: Recent[];
+};
 
 async function workOf(): Promise<Work> {
   const shaped = await shapedCollections();
-  const [recent, open] = await Promise.all([
+  // Each panel asks for its own: many newer drafts must not hide an old review.
+  const [recent, drafts, review, scheduled] = await Promise.all([
     latest(shaped, 6),
-    latest(shaped, 30, { status: { in: ["draft", "in_review", "scheduled"] } }),
+    latest(shaped, 6, { status: "draft" }),
+    latest(shaped, 6, { status: "in_review" }),
+    latest(shaped, 6, { status: "scheduled" }),
   ]);
-  return { collections: shaped.map((s) => s.collection), recent, open };
+  return { collections: shaped.map((s) => s.collection), recent, drafts, review, scheduled };
 }
 
 function List({ items }: { items: Recent[] }) {
@@ -113,9 +122,7 @@ function FirstSteps() {
   );
 }
 
-function Panels({ recent, open }: Work) {
-  const of = (status: string) => open.filter((r) => r.entry.status === status).slice(0, 6);
-  const [drafts, review, scheduled] = [of("draft"), of("in_review"), of("scheduled")];
+function Panels({ recent, drafts, review, scheduled }: Work) {
   return (
     <div className="grid w-full items-start gap-6 lg:grid-cols-2">
       <Panel id="home.recent" title="home.recent">

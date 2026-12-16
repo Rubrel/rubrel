@@ -17,6 +17,9 @@ const THREE = () => [
   entry("e3", "Online", { status: "published", published_revision: 1 }),
 ];
 
+// More than a short list: the filters show.
+const MANY = () => [...THREE(), ...[4, 5, 6, 7, 8].map((n) => entry(`e${n}`, `Note ${n}`))];
+
 async function openList(page: Page, entries = THREE()) {
   const api = await fakeApi(page, { entries });
   await page.goto("/admin/#/collections/articles");
@@ -103,7 +106,7 @@ test("an entry whose rights stop at reading offers no step that takes the publis
 });
 
 test("the server narrows by status and word, and the view is saved and found again", async ({ page }) => {
-  await openList(page);
+  await openList(page, MANY());
   await page.getByRole("button", { name: "Drafts", exact: true }).click();
   await expect(tick(page, "Online")).toHaveCount(0);
   const asked = page.waitForRequest((r) => r.url().includes("filter="));
@@ -126,6 +129,18 @@ test("the server narrows by status and word, and the view is saved and found aga
   await page.getByRole("link", { name: "Second draft" }).click();
   await page.getByRole("link", { name: "Back to Articles" }).click();
   await expect(page.getByRole("searchbox")).toHaveValue("second");
+});
+
+test("a short list has no filters to clutter it", async ({ page }) => {
+  await openList(page);
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+
+test("the focus is not lost when the selection bar leaves", async ({ page }) => {
+  await openList(page);
+  await tick(page, "First draft").click();
+  await bar(page).getByRole("button", { name: "Archive" }).press("Enter");
+  await expect(page.getByRole("checkbox", { name: "Select all entries shown" })).toBeFocused();
 });
 
 test("a row opens its entry wherever it is clicked, and its controls keep their click", async ({ page }) => {

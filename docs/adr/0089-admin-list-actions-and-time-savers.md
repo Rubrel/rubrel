@@ -36,6 +36,6 @@ only narrow the pages already loaded, and the home screen looked for reviews amo
 ## Consequences
 
 - A row of a list keeps the stretched link of the other tables; its controls sit above it.
-- The sidebar asks for the collections at each screen change, and the home two lists per collection (six
+- The sidebar asks for the collections at each screen change, and the home four lists per collection (six
   collections at most).
 - Several budgets of `admin/.size-limit.json` rise and five are added.
