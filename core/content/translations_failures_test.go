@@ -7,8 +7,10 @@ import (
 	"testing"
 
 	"github.com/rubrel/rubrel/core/audit"
+	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
+	"github.com/rubrel/rubrel/core/permission"
 )
 
 // Spec: F-I18N-01, ADR-0091: a store that fails is never read as "one language" or "no translation".
@@ -149,5 +151,42 @@ func TestAMenuIsTranslatedLikeAnEntry(t *testing.T) {
 	}
 	if _, err := f.service.CreateTranslation(ctx, "header", french.ID, "en", ""); !errors.Is(err, content.ErrConflict) {
 		t.Errorf("a second English menu: %v", err)
+	}
+}
+
+func TestATranslationThatCannotBeMade(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	if err := f.languages(`{"default": "en", "others": ["fr"]}`); err != nil {
+		t.Fatal(err)
+	}
+	source := f.create(ctx, "a", "One")
+	const missing = "00000000-0000-0000-0000-000000000000"
+	_, err := f.service.CreateTranslation(ctx, "news", missing, "fr", "")
+	if !errors.Is(err, content.ErrNotFound) {
+		t.Errorf("of nothing: %v", err)
+	}
+	if _, err := f.service.Translations(ctx, "news", missing); !errors.Is(err, content.ErrNotFound) {
+		t.Errorf("of nothing: %v", err)
+	}
+	if _, err := f.service.CreateTranslation(ctx, "news", source.ID, "fr", "Not a slug"); !errors.Is(err, content.ErrInvalid) {
+		t.Errorf("a bad slug: %v", err)
+	}
+	reader := f.person("00000000-0000-0000-0000-000000000002",
+		permission.Grant{Permission: capability.Permission{Resource: "entries", Qualifier: "news", Action: capability.Read}, Scope: permission.All})
+	if _, err := f.service.CreateTranslation(reader, "news", source.ID, "fr", ""); !errors.Is(err, content.ErrForbidden) {
+		t.Errorf("without the permission: %v", err)
+	}
+	if _, err := f.db.Exec(ctx, `UPDATE entries SET data = '{}' WHERE id = $1`, source.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.CreateTranslation(ctx, "news", source.ID, "fr", ""); !errors.Is(err, content.ErrInvalid) {
+		t.Errorf("a source that no longer validates: %v", err)
+	}
+	if got := (content.Locales{}).OrSingle(); got.Default != "en" {
+		t.Errorf("%+v", got)
+	}
+	if got := (content.Locales{Default: "fr"}).OrSingle(); got.Others == nil {
+		t.Errorf("%+v", got)
 	}
 }

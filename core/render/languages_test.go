@@ -136,3 +136,47 @@ func TestSearchPageOfALanguage(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// brokenTranslations knows the languages and not the translations.
+type brokenTranslations struct{ multilingual }
+
+func (brokenTranslations) PublishedTranslations(context.Context, []string) ([]content.Entry, error) {
+	return nil, errors.New("database down")
+}
+
+func TestTranslationsThatCannotBeRead(t *testing.T) {
+	site, m := multilingualSite(t)
+	site.Builder.Content = brokenTranslations{m}
+	if rec := getAccept(site, "/blog/hello", "text/html"); rec.Code != http.StatusInternalServerError {
+		t.Errorf("%d", rec.Code)
+	}
+	if _, err := translationsIn(t.Context(), brokenTranslations{m}, bilingual, "fr", []content.Entry{{ID: "e1", Locale: "en"}}, &Tags{}); err == nil {
+		t.Error("a menu without its translations")
+	}
+	m.err = errors.New("database down")
+	if _, _, err := Menu(t.Context(), m, MenuQuery{Menu: "header", Locale: "en"}, &Tags{}); err != nil {
+		t.Logf("no menu to read: %v", err)
+	}
+	if _, _, err := single(t.Context(), m, []content.Collection{{Handle: "site", Kind: content.KindGlobal}}, content.KindGlobal, "site", "en", &Tags{}); err == nil {
+		t.Error("a global without the languages")
+	}
+	site.Builder.Content = m
+	site.Search = &search.Service{Index: &searchIndex{}, Scopes: searchScopes{m.collections}, Path: PathOf, DefaultLocale: "en"}
+	if rec := getAccept(site, "/search", "text/html"); rec.Code != http.StatusOK {
+		t.Errorf("the search page of the default language: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestAlternatesLeaveOutWhatIsNotIndexed(t *testing.T) {
+	site, m := multilingualSite(t)
+	for i := range m.entries {
+		if m.entries[i].ID == "f1" {
+			m.entries[i].Data = json.RawMessage(`{"seo": {"noindex": true}}`)
+		}
+	}
+	for _, path := range []string{"/blog/hello", "/fr/blog/bonjour"} {
+		if body := getAccept(site, path, "text/html").Body.String(); strings.Contains(body, "hreflang") {
+			t.Errorf("%s: %s", path, body)
+		}
+	}
+}

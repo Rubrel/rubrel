@@ -57,3 +57,21 @@ func TestRepositoryStoresLanguagesAndTranslations(t *testing.T) {
 		t.Fatalf("written anyway: %+v, %v", stored, err)
 	}
 }
+
+func TestLanguagesOfAStoreThatIsGone(t *testing.T) {
+	db := testDB(t)
+	repo := NewRepository(db)
+	if _, err := db.Exec(t.Context(), `INSERT INTO site_settings (key, value) VALUES ('locales', '"garbled"')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Locales(t.Context()); err == nil {
+		t.Error("garbled languages were read")
+	}
+	db.Close()
+	if _, err := repo.Locales(t.Context()); err == nil {
+		t.Error("languages of a closed store")
+	}
+	if err := repo.SaveLocales(t.Context(), content.Locales{Default: "en"}, ev()); err == nil {
+		t.Error("saved on a closed store")
+	}
+}

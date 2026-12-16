@@ -385,6 +385,14 @@ func (f failing) Listings(ctx context.Context, c []string) ([]seo.Listing, error
 	return fail(f, "Listings", func() ([]seo.Listing, error) { return f.Store.Listings(ctx, c) })
 }
 
+func (f failing) Locales(ctx context.Context) (content.Locales, error) {
+	return fail(f, "Locales", func() (content.Locales, error) { return f.Store.Locales(ctx) })
+}
+
+func (f failing) Alternates(ctx context.Context, c, groups []string) ([]seo.Page, error) {
+	return fail(f, "Alternates", func() ([]seo.Page, error) { return f.Store.Alternates(ctx, c, groups) })
+}
+
 func (f failing) MoveFrom(ctx context.Context, c, l, slug string) (seo.Move, bool, error) {
 	if f.method == "MoveFrom" {
 		return seo.Move{}, false, errDown
@@ -405,6 +413,7 @@ func TestStoreFailures(t *testing.T) {
 		"CountPages":  {"/sitemap.xml"},
 		"Pages":       {"/sitemap.xml", "/llms.txt"},
 		"Listings":    {"/sitemap.xml"},
+		"Locales":     {"/sitemap.xml", "/llms.txt"},
 	} {
 		s.service.Store = failing{store, method}
 		for _, path := range paths {
@@ -417,13 +426,13 @@ func TestStoreFailures(t *testing.T) {
 	if _, err := s.service.SaveSettings(ctx, json.RawMessage(`{}`)); !errors.Is(err, errDown) {
 		t.Error(err)
 	}
-	for _, method := range []string{"Redirects", "Moves"} {
+	for _, method := range []string{"Redirects", "Moves", "Locales"} {
 		s.service.Store = failing{store, method}
 		if _, err := s.service.Redirects(ctx); !errors.Is(err, errDown) {
 			t.Errorf("%s: %v", method, err)
 		}
 	}
-	for _, method := range []string{"Collections", "MoveFrom"} {
+	for _, method := range []string{"Collections", "MoveFrom", "Locales"} {
 		s.service.Store = failing{store, method}
 		if _, _, err := s.service.Redirect(ctx, "/blog/gone"); !errors.Is(err, errDown) {
 			t.Errorf("%s: %v", method, err)
