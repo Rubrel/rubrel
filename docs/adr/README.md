@@ -74,6 +74,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0082 | [Terms, term pages and the ordering screen](0082-terms-term-pages-and-the-ordering-screen.md) | Proposed |
 | 0084 | [WordPress import from a WXR file or the REST API, as drafts, with a report](0084-wordpress-import.md) | Proposed |
 | 0085 | [Web Bot Auth: agent recognition, per-agent policy and traffic counts](0085-web-bot-auth-agent-recognition-policy-and-traffic-counts.md) | Proposed |
+| 0087 | [Traces are exported to the operator's collector, through the outgoing guard and filtered](0087-traces-exported-to-the-operators-collector.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
