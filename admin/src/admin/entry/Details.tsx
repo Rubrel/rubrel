@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import type { Draft } from "../entry-session";
+import { TranslationsSlot } from "../languages/slot";
 import { m } from "../messages";
 import type { EntryShape } from "../model";
 import { Loading, TextField } from "../ui";
@@ -19,12 +20,14 @@ type Props = {
   initial: Draft;
   readOnly: string[];
   change: (patch: Draft["data"], slug?: string) => void;
+  translations: { canCreate: boolean; leave: () => Promise<boolean> };
 };
 
-export default function Details({ shape, entry, initial, readOnly, change }: Props) {
+export default function Details({ shape, entry, initial, readOnly, change, translations }: Props) {
   const [slug, setSlug] = useState(initial.slug);
   return (
     <>
+      <TranslationsSlot {...entry} {...translations} fields={shape.fields} />
       <details className="admin-fields" open={!shape.document}>
         <summary>{m("editor.details")}</summary>
         {!shape.single && (
