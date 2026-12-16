@@ -16,14 +16,19 @@ const screens = [
 
 for (const screen of screens) {
   for (const theme of ["light", "dark"] as const) {
-    test(`${screen.name} has no serious or critical axe violation (${theme})`, async ({ page }) => {
-      await fakeApi(page, { signedIn: screen.signedIn, entries: [entryOf("Hello")] });
-      await page.goto(`/admin/${screen.hash}`);
-      await expect(page.getByText(screen.ready).first()).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
-      await noSeriousViolation(page);
-    });
+    for (const width of [1280, 390]) {
+      test(`${screen.name} has no serious or critical axe violation (${theme}, ${width}px)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await fakeApi(page, { signedIn: screen.signedIn, entries: [entryOf("Hello")] });
+        await page.goto(`/admin/${screen.hash}`);
+        await expect(page.getByText(screen.ready).first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
+        await noSeriousViolation(page);
+      });
+    }
   }
 
   // WCAG 1.4.10: no horizontal scrolling down to 320 px.
@@ -35,7 +40,7 @@ for (const screen of screens) {
     await page.waitForLoadState("networkidle");
     // What sticks out of the window, outside the areas that scroll on their own.
     const outside = await page.evaluate(() =>
-      [...document.querySelectorAll("body *:not(.admin-table-scroll *, .rubrel-tip, .rubrel-tip *)")]
+      [...document.querySelectorAll("body *:not([data-slot=table-container] *, .rubrel-tip, .rubrel-tip *)")]
         .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 0.5)
         .map((element) => `${element.tagName} ${element.getAttribute("class")}`),
     );
@@ -105,8 +110,8 @@ test("a failed save says so, keeps the text and can be retried", async ({ page }
   await expect(page.getByRole("alert")).toContainText("The server refused the draft.");
 
   // Leaving asks first; staying keeps the screen.
-  page.once("dialog", (dialog) => void dialog.dismiss());
   await page.getByRole("link", { name: "Back to Articles" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByLabel("Summary")).toHaveValue("Short");
   await expect(page).toHaveURL(/#\/collections\/articles\/e1$/);
 
@@ -172,14 +177,14 @@ test("signing out returns to the sign-in screen", async ({ page }) => {
   expect(api.signedIn).toBe(false);
 });
 
-test("ADR-0060: the new entry dialog and the row menu pass axe and close with Escape", async ({ page }) => {
+test("ADR-0086: the new entry dialog and the row menu pass axe and close with Escape", async ({ page }) => {
   await fakeApi(page, { entries: [entryOf("Hello")] });
   await page.goto("/admin/#/collections/articles");
   await page.getByRole("button", { name: "Actions for Hello" }).click();
-  await expect(page.getByRole("button", { name: "Delete Hello" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Delete Hello" })).toBeVisible();
   await noSeriousViolation(page);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Delete Hello" })).toBeHidden();
+  await expect(page.getByRole("menuitem", { name: "Delete Hello" })).toBeHidden();
   await page.getByRole("button", { name: "New entry" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Title", { exact: true })).toBeFocused();

@@ -1,10 +1,12 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { t } from "../i18n";
 import { linkFromInput } from "./link";
 import { linkRel } from "./safe-url";
 
 const actionClass = "rounded-sm px-2 py-1 text-sm hover:bg-accent";
-const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-sm";
+const boxClass = "rounded-sm border border-border bg-popover p-2 text-popover-foreground shadow-overlay";
 
 // The link dialog, of the text of the document and of the rich props typed in place. Only safe URLs are
 // accepted (safeUrl, after linkFromInput turns "example.com" into https). Escape closes it.
@@ -51,10 +53,10 @@ export function LinkForm(props: {
       onKeyDown={onKeyDown}
     >
       <form onSubmit={apply} className="flex flex-col gap-2">
-        <label htmlFor={`${id}-url`} className="text-sm font-medium">
+        <Label htmlFor={`${id}-url`} className="text-sm font-medium">
           {t("editor.link.url")}
-        </label>
-        <input
+        </Label>
+        <Input
           ref={input}
           id={`${id}-url`}
           type="text"

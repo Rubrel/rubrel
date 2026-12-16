@@ -41,7 +41,7 @@ func newSite(t *testing.T) *site {
 	cache := pagecache.New(pagecache.Config{})
 	store := postgres.NewSEO(db)
 	s := &site{t: t, service: &seo.Service{Store: store, OnChange: func() { cache.Purge(seo.Tag) }}}
-	s.content = content.NewService(store.Repository, content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	s.content = content.NewService(store.Repository, content.WithOnChange(func(_ context.Context, c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
 	manifest, err := render.ParseManifest("theme.json", []byte(`{"name": "demo", "version": "1.0.0", "engine": "react", "templates": {"home": {}, "index": {}}}`))
 	if err != nil {
 		t.Fatal(err)

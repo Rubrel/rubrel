@@ -95,14 +95,3 @@ func uploader(ctx context.Context) string {
 	}
 	return localActor
 }
-
-// withFiles sends /media/… to the media files, ahead of the site and of authentication.
-func withFiles(next, files http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, media.PublicPrefix) {
-			files.ServeHTTP(w, r)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}

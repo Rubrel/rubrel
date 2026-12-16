@@ -101,7 +101,7 @@ test("what is typed while the library closes is kept with the chosen image", asy
   // In one step with the choice, ahead of the dialog's close event, which is queued.
   await page.getByRole("dialog").getByRole("button", { name: "harbour.png" }).waitFor();
   await page.evaluate(() => {
-    const dialog = document.querySelector("dialog[open]") as HTMLDialogElement;
+    const dialog = document.querySelector("[role=dialog]") as HTMLElement;
     [...dialog.querySelectorAll("button")].find((b) => b.textContent?.includes("harbour.png"))?.click();
     const field = document.querySelector(".rubrel-inspector textarea") as HTMLTextAreaElement;
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "A sunrise");

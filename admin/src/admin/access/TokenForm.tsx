@@ -1,3 +1,5 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { request, type Collection } from "../api";
 import { useLoad } from "../load";
@@ -48,7 +50,11 @@ export function TokenForm(props: { owner?: string; onCreated: () => void; onClos
     });
   };
   return (
-    <form onSubmit={submit} className="admin-form" aria-labelledby="new-token">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      aria-labelledby="new-token"
+    >
       <h3 id="new-token">{m("tokens.new")}</h3>
       <TextField
         label={common("common.name")}
@@ -60,38 +66,38 @@ export function TokenForm(props: { owner?: string; onCreated: () => void; onClos
       {!props.owner && (
         <Labelled label={m("tokens.kind")}>
           {(control) => (
-            <select
+            <NativeSelect
               {...control}
-              className="admin-input"
+              className="w-full"
               value={form.kind}
               onChange={(e) => setForm({ ...form, kind: e.target.value })}
             >
-              <option value="pat">{m("tokens.kind.pat")}</option>
-              <option value="pub">{m("tokens.kind.pub")}</option>
-            </select>
+              <NativeSelectOption value="pat">{m("tokens.kind.pat")}</NativeSelectOption>
+              <NativeSelectOption value="pub">{m("tokens.kind.pub")}</NativeSelectOption>
+            </NativeSelect>
           )}
         </Labelled>
       )}
       <Labelled label={m("tokens.lifetime")}>
         {(control) => (
-          <select
+          <NativeSelect
             {...control}
-            className="admin-input"
+            className="w-full"
             value={form.days}
             onChange={(e) => setForm({ ...form, days: Number(e.target.value) })}
           >
             {LIFETIMES.map((days) => (
-              <option key={days} value={days}>
+              <NativeSelectOption key={days} value={days}>
                 {m("tokens.days", { days })}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         )}
       </Labelled>
       {!!available.data?.length && (
         <fieldset className="admin-choices">
           <legend>{m("tokens.collections")}</legend>
-          <p className="admin-help">{m("tokens.collections.help")}</p>
+          <p className="text-xs text-muted-foreground">{m("tokens.collections.help")}</p>
           {available.data.map((c) => (
             <Check
               key={c.handle}
@@ -114,9 +120,9 @@ export function TokenForm(props: { owner?: string; onCreated: () => void; onClos
         onValue={(networks) => setForm((f) => ({ ...f, networks }))}
       />
       {action.feedback}
-      <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+      <Button type="submit" disabled={action.busy}>
         {m("tokens.create")}
-      </button>
+      </Button>
       {secret && (
         <SecretDialog
           title={m("tokens.secret.title")}

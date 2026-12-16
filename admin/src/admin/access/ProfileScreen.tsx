@@ -15,7 +15,7 @@ export default function ProfileScreen() {
         <Pending load={me} />
       ) : (
         <>
-          <p className="admin-data">{me.data.email}</p>
+          <p className="font-mono text-xs font-normal text-muted-foreground">{me.data.email}</p>
           <p>
             {me.data.roles.length
               ? m("profile.roles", { roles: me.data.roles.join(", ").replaceAll("_", " ") })

@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AdminDialog } from "./modal";
+import { Button } from "@/components/ui/button";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import type { EntrySession } from "./entry-session";
 import { History } from "./History";
 import { StatusBadge } from "./StatusBadge";
@@ -70,8 +72,6 @@ function Standing({ session }: { session: EntrySession }) {
 }
 
 export default function PublishDialog({ session, canPublish, onClose, onReload }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
   const { entry, theirs } = useSyncExternalStore(session.subscribe, session.view);
   const [at, setAt] = useState("");
   const [error, setError] = useState<unknown>(null);
@@ -92,48 +92,41 @@ export default function PublishDialog({ session, canPublish, onClose, onReload }
       .finally(() => setBusy(false));
   };
   return (
-    <dialog
-      ref={dialog}
-      className="admin-dialog admin-workflow"
-      aria-labelledby="admin-publish"
+    <AdminDialog
+      title={w("publish.title")}
+      close={w("publish.close")}
       onClose={onClose}
+      className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
     >
-      <div className="admin-workflow-head">
-        <h2 id="admin-publish">{w("publish.title")}</h2>
-        <button type="button" className="admin-button" onClick={() => dialog.current?.close()}>
-          {w("publish.close")}
-        </button>
-      </div>
       <Standing session={session} />
       <Suspense>
         <AltWarning data={session.autosave.value().data} />
       </Suspense>
-      <div className="admin-workflow-actions">
+      <div className="flex flex-wrap gap-2">
         {actionsFor(entry, canPublish).map((action) => (
-          <button
+          <Button
             key={action.label}
-            type="button"
-            className={action.primary ? "admin-button admin-primary" : "admin-button"}
+            variant={action.primary ? "default" : "outline"}
             disabled={busy}
             onClick={() => run(action.method, action.path)}
           >
             {w(action.label)}
-          </button>
+          </Button>
         ))}
       </div>
-      {!canPublish && <p className="admin-help">{w("publish.cannot")}</p>}
+      {!canPublish && <p className="text-xs text-muted-foreground">{w("publish.cannot")}</p>}
       {canPublish && entry.status !== "archived" && (
         <form
-          className="admin-workflow-actions"
+          className="flex flex-wrap items-end gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             run("POST", "/schedule", { publish_at: new Date(at).toISOString() });
           }}
         >
           <TextField label={w("publish.date")} type="datetime-local" required value={at} onValue={setAt} />
-          <button type="submit" className="admin-button" disabled={busy}>
+          <Button variant="outline" type="submit" disabled={busy}>
             {w("publish.schedule")}
-          </button>
+          </Button>
         </form>
       )}
       <p role="status">{message}</p>
@@ -146,6 +139,6 @@ export default function PublishDialog({ session, canPublish, onClose, onReload }
           onReload();
         }}
       />
-    </dialog>
+    </AdminDialog>
   );
 }

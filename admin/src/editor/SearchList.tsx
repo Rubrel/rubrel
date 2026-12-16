@@ -1,3 +1,5 @@
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
@@ -76,7 +78,7 @@ export function SearchList(props: {
     <div className="rubrel-search-list">
       <div className="rubrel-search">
         <Icon name="search" size={18} />
-        <input
+        <Input
           ref={input}
           type="search"
           role="combobox"
@@ -87,7 +89,7 @@ export function SearchList(props: {
           aria-activedescendant={current >= 0 ? optionId(current) : undefined}
           // The inserter opens to search: focus goes to the box, as in Gutenberg.
           autoFocus={props.autoFocus}
-          className="rubrel-input"
+
           placeholder={t("editor.inserter.search")}
           value={props.query}
           onChange={(event) => search(event.target.value)}
@@ -100,16 +102,17 @@ export function SearchList(props: {
           <Icon name="search-x" size={32} />
           <p role="status">{props.empty}</p>
           {props.query !== "" && (
-            <button
+            <Button
+              variant="outline"
               type="button"
-              className="rubrel-button-secondary"
+
               onClick={() => {
                 search("");
                 input.current?.focus();
               }}
             >
               {t("editor.inserter.clear")}
-            </button>
+            </Button>
           )}
         </div>
       )}

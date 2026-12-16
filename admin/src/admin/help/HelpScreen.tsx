@@ -1,9 +1,16 @@
+import { confirmAction } from "../confirm";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Table, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useAction } from "../access/Reauth";
 import { RowButton } from "../access/RowButton";
 import { useLoad } from "../load";
-import { Heading, Labelled, Pending, TextField } from "../ui";
+import { Heading, Labelled, Pending, TextField, EmptyState, TableCard } from "../ui";
 import { forgetHelp, type HelpEntry, type HelpStep } from "./catalog";
 import { h } from "./guide-words";
 
@@ -36,7 +43,10 @@ function Steps(props: { steps: HelpStep[]; onChange: (steps: HelpStep[]) => void
     <fieldset className="admin-group">
       <legend>{h("help.screen.steps")}</legend>
       {props.steps.map((step, i) => (
-        <div key={i} className="admin-form">
+        <div
+          key={i}
+          className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+        >
           <TextField
             label={h("help.screen.step.title", { n: i + 1 })}
             value={step.title}
@@ -51,9 +61,9 @@ function Steps(props: { steps: HelpStep[]; onChange: (steps: HelpStep[]) => void
           />
           <Labelled label={h("help.screen.step.body", { n: i + 1 })}>
             {(control) => (
-              <textarea
+              <Textarea
                 {...control}
-                className="admin-input"
+
                 rows={2}
                 maxLength={400}
                 value={step.body}
@@ -68,13 +78,14 @@ function Steps(props: { steps: HelpStep[]; onChange: (steps: HelpStep[]) => void
           />
         </div>
       ))}
-      <button
+      <Button
+        variant="outline"
         type="button"
-        className="admin-button"
+
         onClick={() => props.onChange([...props.steps, { title: "", body: "" }])}
       >
         {h("help.screen.step.add")}
-      </button>
+      </Button>
     </fieldset>
   );
 }
@@ -96,7 +107,11 @@ function Editor(props: { row: Row; locale: string; onDone: () => void }) {
     });
   };
   return (
-    <form onSubmit={save} className="admin-form" aria-labelledby="help-edit">
+    <form
+      onSubmit={save}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      aria-labelledby="help-edit"
+    >
       <h2 id="help-edit">{h("help.screen.title.edit", { key: row.key })}</h2>
       {row.orphan && <p role="status">{h("help.screen.orphan")}</p>}
       {!tour &&
@@ -104,9 +119,9 @@ function Editor(props: { row: Row; locale: string; onDone: () => void }) {
         LEVELS.map((level) => (
           <Labelled key={level} label={h(`help.screen.${level}`)} help={shipped(row, level)}>
             {(control) => (
-              <textarea
+              <Textarea
                 {...control}
-                className="admin-input"
+
                 rows={level === "panel" ? 6 : 2}
                 maxLength={{ hint: 200, tooltip: 300, panel: 4000 }[level]}
                 value={entry[level] ?? ""}
@@ -119,19 +134,20 @@ function Editor(props: { row: Row; locale: string; onDone: () => void }) {
         <Steps steps={entry.steps ?? row.shipped.steps ?? []} onChange={(steps) => setEntry({ steps })} />
       )}
       {action.feedback}
-      <div className="admin-actions">
+      <div className="flex flex-wrap gap-2">
         {!row.orphan && (
-          <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+          <Button type="submit" disabled={action.busy}>
             {h("help.screen.save")}
-          </button>
+          </Button>
         )}
         {changed(row) && (
-          <button
+          <Button
+            variant="outline"
             type="button"
-            className="admin-button"
+
             disabled={action.busy}
-            onClick={() => {
-              if (!window.confirm(h("help.screen.reset.confirm", { key: row.key }))) return;
+            onClick={async () => {
+              if (!(await confirmAction(h("help.screen.reset.confirm", { key: row.key })))) return;
               action.run(async () => {
                 await request("DELETE", path(row.key, props.locale));
                 done();
@@ -139,11 +155,11 @@ function Editor(props: { row: Row; locale: string; onDone: () => void }) {
             }}
           >
             {h("help.screen.reset")}
-          </button>
+          </Button>
         )}
-        <button type="button" className="admin-button" onClick={props.onDone}>
+        <Button variant="outline" type="button" onClick={props.onDone}>
           {h("help.screen.cancel")}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -188,59 +204,59 @@ export default function HelpScreen() {
         <Pending load={load} />
       ) : (
         <>
-          <div className="admin-actions">
+          <div className="flex flex-wrap gap-2">
             <TextField label={h("help.screen.locale")} value={locale} maxLength={20} onValue={setLocale} />
             <TextField label={h("help.screen.filter")} value={filter} onValue={setFilter} />
             <Labelled label={h("help.screen.kind")}>
               {(control) => (
-                <select
+                <NativeSelect
                   {...control}
-                  className="admin-input"
+                  className="w-full"
                   value={kind}
                   onChange={(e) => setKind(e.target.value)}
                 >
-                  <option value="">{h("help.screen.all")}</option>
+                  <NativeSelectOption value="">{h("help.screen.all")}</NativeSelectOption>
                   {KINDS.map((k) => (
-                    <option key={k} value={k}>
+                    <NativeSelectOption key={k} value={k}>
                       {k}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               )}
             </Labelled>
-            <label className="admin-check">
-              <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />
+            <Label>
+              <Checkbox checked={only} onCheckedChange={(checked) => setOnly(checked)} />
               {h("help.screen.changed")}
-            </label>
+            </Label>
           </div>
           {rows.length === 0 ? (
-            <p className="admin-empty">{h("help.screen.none")}</p>
+            <EmptyState>{h("help.screen.none")}</EmptyState>
           ) : (
-            <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={h("help.screen.title")}>
-              <table className="admin-table">
-                <tbody>
+            <TableCard tabIndex={0} role="group" aria-label={h("help.screen.title")}>
+              <Table>
+                <TableBody>
                   {rows.slice(0, MAX_ROWS).map((r) => (
-                    <tr key={r.key}>
-                      <th scope="row">
-                        <span className="admin-data">{r.key}</span>
+                    <TableRow key={r.key}>
+                      <TableHead scope="row">
+                        <span className="font-mono text-xs font-normal text-muted-foreground">{r.key}</span>
                         <div>{h("help.screen.source", { source: r.source })}</div>
-                      </th>
-                      <td>
+                      </TableHead>
+                      <TableCell>
                         {changed(r) && <strong>{h("help.screen.changed.badge")} </strong>}
                         {summary(r.effective)}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         <RowButton
                           text={h("help.screen.change")}
                           label={h("help.screen.edit", { key: r.key })}
                           onClick={() => setEditing(r)}
                         />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableCard>
           )}
         </>
       )}

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import type { Editor } from "@tiptap/core";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
@@ -90,15 +91,16 @@ function DevicePreview(props: PanelProps & { preview: PreviewMint }) {
     <div className="rubrel-device">
       <div role="group" aria-label={t("editor.styles.screenSize")} className="rubrel-device-sizes">
         {devices.map((d) => (
-          <button
+          <Button
+            variant="outline"
             key={d.name}
             type="button"
-            className="rubrel-button-secondary"
+
             aria-pressed={d === device}
             onClick={() => props.onBreakpoint(d.name)}
           >
             {t("editor.preview.device", { name: name(d), width: d.width })}
-          </button>
+          </Button>
         ))}
       </div>
       <p role="status" className="text-muted-foreground">
@@ -107,9 +109,9 @@ function DevicePreview(props: PanelProps & { preview: PreviewMint }) {
       {failed && (
         <p role="alert">
           {t("editor.preview.failed")}{" "}
-          <button type="button" className="rubrel-button-secondary" onClick={refresh}>
+          <Button variant="outline" type="button" onClick={refresh}>
             {t("editor.preview.retry")}
-          </button>
+          </Button>
         </p>
       )}
       {url && <Frame url={url} width={device.width} />}

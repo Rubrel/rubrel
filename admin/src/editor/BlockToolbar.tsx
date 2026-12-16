@@ -379,7 +379,7 @@ export function BlockToolbar(props: { editor: Editor; registry: BlockRegistry; a
         role="toolbar"
         aria-orientation="horizontal"
         aria-label={range ? plural("editor.range.tools", range) : t("editor.toolbar.label", { block: label })}
-        className="rubrel-block-toolbar flex items-center gap-0.5 rounded-sm border border-border bg-card p-0.5 shadow-sm"
+        className="rubrel-block-toolbar flex items-center gap-0.5 rounded-sm border border-border bg-card p-0.5 shadow-overlay"
         onKeyDown={toolbarKeys(editor, "ArrowLeft", "ArrowRight")}
         onFocus={rememberFocus}
       >

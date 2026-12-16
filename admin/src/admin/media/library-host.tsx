@@ -1,3 +1,5 @@
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { createRoot } from "react-dom/client";
 import type { MediaFile, MediaKind } from "../../editor/types";
 import { getAsset, type Asset } from "./api";
@@ -18,39 +20,37 @@ export const get = async (id: string) => fileOf(await getAsset(id));
 
 export const upload = async (file: File) => get(await send(file));
 
-// The library in a modal dialog over the editor: the browser keeps the focus in it, Escape closes it,
-// and the focus goes back where it was.
+// The library in a modal dialog over the editor: the focus stays in it, Escape closes it, and the focus
+// goes back where it was.
 export function pick(kind?: MediaKind): Promise<MediaFile | null> {
   return new Promise((resolve) => {
-    const dialog = document.createElement("dialog");
-    dialog.className = "admin-dialog media-picker";
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
     const title = mm(`media.pick.${kind ?? "file"}`);
-    dialog.setAttribute("aria-label", title);
     const before = document.activeElement;
-    document.body.append(dialog);
-    const root = createRoot(dialog);
     let chosen: MediaFile | null = null;
-    const select = (asset: Asset) => {
-      chosen = fileOf(asset);
-      dialog.close();
-    };
-    dialog.addEventListener("close", () => {
+    const close = () => {
       root.unmount();
-      dialog.remove();
+      host.remove();
       if (before instanceof HTMLElement) before.focus();
       resolve(chosen);
-    });
+    };
+    const select = (asset: Asset) => {
+      chosen = fileOf(asset);
+      close();
+    };
     root.render(
-      <>
-        <div className="media-picker-head">
-          <h2>{title}</h2>
-          <button type="button" className="admin-button" onClick={() => dialog.close()}>
-            {mm("media.cancel")}
-          </button>
-        </div>
-        <MediaBrowser kind={kind} onSelect={select} onUploaded={select} />
-      </>,
+      <Dialog open onOpenChange={(open) => !open && close()}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl" aria-label={title}>
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle>{title}</DialogTitle>
+            <Button variant="outline" onClick={close}>
+              {mm("media.cancel")}
+            </Button>
+          </div>
+          <MediaBrowser kind={kind} onSelect={select} onUploaded={select} />
+        </DialogContent>
+      </Dialog>,
     );
-    dialog.showModal();
   });
 }

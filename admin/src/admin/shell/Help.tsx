@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { KeyList, Sheet } from "../../editor/Modal";
 import { formatShortcut, HELP_SHORTCUTS, PALETTE_SHORTCUT } from "../../i18n";
 import { screenName, useHelp, type HelpCatalog } from "../help/catalog";
@@ -31,13 +32,14 @@ function Panels({ route, catalog }: { route: Route; catalog?: HelpCatalog }) {
       <Panel title={s("help.screen")} text={screen ?? (catalog ? undefined : s("help.unavailable"))} />
       {about && <Panel title={s("help.collection")} text={about} />}
       {route.screen === "entry" && catalog?.entries["tour.first-article"] && (
-        <button
+        <Button
+          variant="outline"
           type="button"
-          className="admin-button mb-4"
+          className="mb-4"
           onClick={() => window.dispatchEvent(new Event("rubrel:tour"))}
         >
           {s("help.tour")}
-        </button>
+        </Button>
       )}
     </>
   );

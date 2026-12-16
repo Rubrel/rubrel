@@ -57,6 +57,11 @@ linters:
           deny:
             - pkg: github.com/jackc/pgx
               desc: only the PostgreSQL adapters talk to the driver; go through the services (ADR 0002)
+        laravel-adapter:
+          files: ["$all", "!**/core/foundation/*.go"]
+          deny:
+            - pkg: go.laravel.com
+              desc: only core/foundation imports Laravel Go; services and handlers stay on net/http (ADR 0001, 0059)
         http-api-adapter:
           files: ["$all", "!**/core/api/humaapi/*.go"]
           deny:

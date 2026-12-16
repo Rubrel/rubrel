@@ -1,7 +1,9 @@
+import { buttonVariants } from "@/components/ui/button-variants";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { useLoad } from "../load";
 import { m as common } from "../messages";
 import { href } from "../router";
-import { Heading, Pending } from "../ui";
+import { Heading, Pending, TableCard } from "../ui";
 import { listRoles } from "./api";
 import { m } from "./messages";
 
@@ -9,38 +11,38 @@ export default function RolesScreen() {
   const roles = useLoad("roles", listRoles);
   return (
     <>
-      <div className="admin-head">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <Heading>{m("roles.title")}</Heading>
-        <a href={href.access("roles", "+")} className="admin-button admin-primary">
+        <a href={href.access("roles", "+")} className={buttonVariants()}>
           {m("roles.new")}
         </a>
       </div>
       {!roles.data ? (
         <Pending load={roles} />
       ) : (
-        <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={m("roles.title")}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{common("common.name")}</th>
-                <th scope="col">{m("roles.kind")}</th>
-                <th scope="col">{m("roles.accounts")}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableCard tabIndex={0} role="group" aria-label={m("roles.title")}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{common("common.name")}</TableHead>
+                <TableHead scope="col">{m("roles.kind")}</TableHead>
+                <TableHead scope="col">{m("roles.accounts")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {roles.data.map((r) => (
-                <tr key={r.handle}>
-                  <th scope="row">
+                <TableRow key={r.handle}>
+                  <TableHead scope="row">
                     <a href={href.access("roles", r.handle)}>{r.name}</a>
-                    <span className="admin-data">{r.handle}</span>
-                  </th>
-                  <td>{m(r.for_agents ? "roles.agents" : "roles.people")}</td>
-                  <td>{r.accounts}</td>
-                </tr>
+                    <span className="font-mono text-xs font-normal text-muted-foreground">{r.handle}</span>
+                  </TableHead>
+                  <TableCell>{m(r.for_agents ? "roles.agents" : "roles.people")}</TableCell>
+                  <TableCell>{r.accounts}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
     </>
   );

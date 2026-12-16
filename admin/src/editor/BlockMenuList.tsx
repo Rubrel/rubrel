@@ -103,7 +103,7 @@ export default function BlockMenuList({ editor, registry, actions, id, anchor, c
       role="menu"
       aria-labelledby={button ? `${id}-button` : undefined}
       aria-label={button ? undefined : t("editor.menu.options")}
-      className="w-64 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-sm"
+      className="w-64 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-overlay"
       onKeyDown={onKeyDown}
       // Closes when the focus goes elsewhere in the page, once it has landed (the window losing
       // the focus, to another tab or app, leaves the menu open).

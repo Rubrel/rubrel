@@ -1,14 +1,16 @@
+import { Card, CardHeader } from "@/components/ui/card";
+import type { ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { collectionPath, request, type Collection, type Entry, type Session } from "../api";
 import { useLoad } from "../load";
 import { m } from "../messages";
 import { shapeOf, type Model } from "../model";
 import { href } from "../router";
 import { StatusBadge } from "../StatusBadge";
-import { Pending } from "../ui";
+import { EmptyState, Pending } from "../ui";
 import { nameOf } from "./name";
 import { l } from "./words";
 import { PageHead } from "./PageHead";
-import "./table.css";
 
 // The landing screen: the latest entries of the first collections, those waiting for a review, and the
 // places one goes next. It asks the API the same questions the lists do (ADR 0060).
@@ -41,15 +43,37 @@ async function recentOf(): Promise<Recent[]> {
 
 function List({ items }: { items: Recent[] }) {
   return (
-    <ul className="admin-list">
+    <ul className="flex flex-col divide-y">
       {items.map(({ collection, entry, name }) => (
-        <li key={`${collection.handle}/${entry.id}`}>
-          <a href={href.entry(collection.handle, entry.id)}>{name}</a>
-          <span className="admin-path">{collection.name}</span>
+        <li key={`${collection.handle}/${entry.id}`} className="relative flex items-center gap-3 px-4 py-2.5">
+          <span className="min-w-0 flex-1">
+            <a
+              href={href.entry(collection.handle, entry.id)}
+              className="block font-medium text-foreground no-underline after:absolute after:inset-0"
+            >
+              {name}
+            </a>
+            <span className="block text-xs text-muted-foreground">{collection.name}</span>
+          </span>
           <StatusBadge status={entry.status} />
         </li>
       ))}
     </ul>
+  );
+}
+
+function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <Card className="gap-3 pb-1">
+        <CardHeader>
+          <h2 id={id} className="text-base font-semibold">
+            {title}
+          </h2>
+        </CardHeader>
+        {children}
+      </Card>
+    </section>
   );
 }
 
@@ -61,7 +85,7 @@ export default function Home({ session }: { session: Session }) {
     <>
       <PageHead title={l("home.title")} hint={l("home.hint")}>
         {may.manage_schema && (
-          <a href={href.newCollection} className="admin-button admin-primary">
+          <a href={href.newCollection} className={buttonVariants()}>
             {m("collections.new")}
           </a>
         )}
@@ -69,29 +93,27 @@ export default function Home({ session }: { session: Session }) {
       {!recent ? (
         <Pending load={load} />
       ) : recent.length === 0 ? (
-        <p className="admin-empty">{l("home.empty")}</p>
+        <EmptyState>{l("home.empty")}</EmptyState>
       ) : (
-        <div className="admin-columns">
-          <section aria-labelledby="home-recent">
-            <h2 id="home-recent">{l("home.recent")}</h2>
+        <div className="grid w-full items-start gap-6 lg:grid-cols-2">
+          <Panel id="home-recent" title={l("home.recent")}>
             <List items={recent.slice(0, 8)} />
-          </section>
-          <section aria-labelledby="home-review">
-            <h2 id="home-review">{l("home.review")}</h2>
+          </Panel>
+          <Panel id="home-review" title={l("home.review")}>
             {recent.some((r) => r.entry.status === "in_review") ? (
               <List items={recent.filter((r) => r.entry.status === "in_review")} />
             ) : (
-              <p className="admin-help">{l("home.noReview")}</p>
+              <p className="px-4 pb-3 text-sm text-muted-foreground">{l("home.noReview")}</p>
             )}
-          </section>
+          </Panel>
         </div>
       )}
-      <nav aria-label={l("home.links")} className="admin-actions">
-        <a href={href.collections} className="admin-button">
+      <nav aria-label={l("home.links")} className="flex flex-wrap gap-2">
+        <a href={href.collections} className={buttonVariants({ variant: "outline" })}>
           {m("nav.collections")}
         </a>
         {may.read_media && (
-          <a href={href.media} className="admin-button">
+          <a href={href.media} className={buttonVariants({ variant: "outline" })}>
             {m("nav.media")}
           </a>
         )}

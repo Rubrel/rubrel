@@ -22,7 +22,7 @@ export function RichText(props: { field: Field; value: unknown; onValue: (value:
   };
   const label = field.label || field.key || "";
   return (
-    <div className="admin-field">
+    <div className="flex flex-col gap-1.5">
       <span id={id}>{field.required ? m("field.required", { field: label }) : label}</span>
       <Suspense>
         <RichField
@@ -32,7 +32,7 @@ export function RichText(props: { field: Field; value: unknown; onValue: (value:
           description={field.help}
           required={field.required}
           maxLength={field.max_length}
-          className="admin-input"
+          className="min-h-9 w-full rounded-sm border border-input bg-card px-3 py-2"
           onChange={(next) => {
             history.current = { undo: [...history.current.undo, current ?? []], redo: [] };
             show(next);
@@ -40,7 +40,7 @@ export function RichText(props: { field: Field; value: unknown; onValue: (value:
           onHistory={step}
         />
       </Suspense>
-      {field.help && <p className="admin-help">{field.help}</p>}
+      {field.help && <p className="text-xs text-muted-foreground">{field.help}</p>}
     </div>
   );
 }

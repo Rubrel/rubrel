@@ -23,7 +23,7 @@ export default function Ungranted() {
   const names = ungranted(collections, roles).map((c) => c.name);
   // The region is there before its text, so that the text is announced.
   return (
-    <p role="status" className="admin-help">
+    <p role="status" className="text-xs text-muted-foreground">
       {names.length > 0 && format(en.notice, { names: names.join(", ") })}
     </p>
   );

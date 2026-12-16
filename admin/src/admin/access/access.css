@@ -1,4 +1,4 @@
-/* Accounts, roles and the audit log, on the design tokens: the shared controls are in admin.css. */
+/* Accounts, roles and the audit log, on the design tokens: the controls are shadcn/ui components. */
 
 .admin-section {
   display: flex;
@@ -26,21 +26,10 @@
   gap: var(--space-2);
   min-inline-size: 0;
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: var(--rule-width) solid var(--border);
   border-radius: var(--radius-md);
-}
-
-.admin-check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: 24px;
-}
-
-.admin-check > input {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  background: var(--card);
 }
 
 .admin-filters {
@@ -51,34 +40,9 @@
   inline-size: 100%;
 }
 
-.admin-filters > .admin-field {
+.admin-filters > div {
   flex: 1 1 10rem;
   max-inline-size: 20rem;
-}
-
-.admin-table td > .admin-input {
-  inline-size: auto;
-}
-
-.admin-table caption {
-  padding: var(--space-2) var(--space-4);
-  font-weight: 600;
-  text-align: start;
-}
-
-.admin-secret {
-  display: block;
-  margin-block-end: var(--space-3);
-  padding: var(--space-2);
-  background: var(--muted);
-  font-family: var(--font-mono);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  user-select: all;
-}
-
-.admin-actions {
-  flex-wrap: wrap;
 }
 
 .admin-passkeys {

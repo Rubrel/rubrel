@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useId } from "react";
 import { t } from "../../i18n";
 import type { Scale } from "./config";
@@ -47,25 +49,27 @@ function FamilySelect(props: {
   const known = props.scale.some((token) => token.name === props.value);
   return (
     <div className="rubrel-control">
-      <label htmlFor={id} className="rubrel-control-header">
+      <Label htmlFor={id} className="rubrel-control-header">
         {props.label}
-      </label>
-      <select
+      </Label>
+      <NativeSelect
         id={id}
-        className="rubrel-input"
+        className="w-full"
         value={props.value ?? ""}
         onChange={(event) => props.onChange(event.target.value === "" ? null : event.target.value)}
       >
-        <option value="">{t("editor.styles.unset")}</option>
+        <NativeSelectOption value="">{t("editor.styles.unset")}</NativeSelectOption>
         {props.value !== null && !known && (
-          <option value={props.value}>{t("editor.styles.unknown", { value: props.value })}</option>
+          <NativeSelectOption value={props.value}>
+            {t("editor.styles.unknown", { value: props.value })}
+          </NativeSelectOption>
         )}
         {props.scale.map((token) => (
-          <option key={token.name} value={token.name}>
+          <NativeSelectOption key={token.name} value={token.name}>
             {token.title ?? humanize(token.name)}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

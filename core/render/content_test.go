@@ -84,7 +84,7 @@ func TestNoStalePageAfterAWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	cache := pagecache.New(pagecache.Config{})
-	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(_ context.Context, c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
 	entry := seedNews(t, service)
 	publish := func(collection, id string) {
 		t.Helper()

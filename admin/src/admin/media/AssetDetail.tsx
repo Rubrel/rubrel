@@ -1,3 +1,6 @@
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { useLoad } from "../load";
 import { go, href } from "../router";
@@ -36,7 +39,7 @@ function useChange(onSaved: Saved) {
   };
   const outcome = (
     <>
-      <p role="status" className="admin-help">
+      <p role="status" className="text-xs text-muted-foreground">
         {saved && mm("media.saved")}
       </p>
       <Problems error={error} />
@@ -56,18 +59,22 @@ function Details({ asset, onSaved }: { asset: Asset; onSaved: Saved }) {
     run(describeAsset(asset.id, { alt, credit, license, expires_on: expires }));
   };
   return (
-    <form onSubmit={submit} className="admin-form" aria-label={mm("media.details")}>
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+      aria-label={mm("media.details")}
+    >
       {isDuplicate(asset) && (
-        <p className="admin-help" role="status">
+        <p className="text-xs text-muted-foreground" role="status">
           {mm("media.duplicate.of", { count: asset.duplicates?.length ?? 0 })}
         </p>
       )}
       {asset.thumbnail_url && (
         <Labelled label={mm("media.alt")} help={mm("media.alt.help")}>
           {(control) => (
-            <textarea
+            <Textarea
               {...control}
-              className="admin-input"
+
               rows={3}
               maxLength={1000}
               value={alt}
@@ -79,9 +86,7 @@ function Details({ asset, onSaved }: { asset: Asset; onSaved: Saved }) {
       <TextField label={mm("media.credit")} maxLength={300} value={credit} onValue={setCredit} />
       <TextField label={mm("media.license")} maxLength={300} value={license} onValue={setLicense} />
       <TextField label={mm("media.expires")} type="date" value={expires} onValue={setExpires} />
-      <button type="submit" className="admin-button admin-primary">
-        {mm("media.save")}
-      </button>
+      <Button type="submit">{mm("media.save")}</Button>
       {outcome}
     </form>
   );
@@ -119,9 +124,12 @@ function FocalPoint({ asset, onSaved }: { asset: Asset; onSaved: Saved }) {
     });
   };
   return (
-    <section aria-labelledby="media-focal" className="admin-form">
+    <section
+      aria-labelledby="media-focal"
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+    >
       <h2 id="media-focal">{mm("media.focal")}</h2>
-      <p className="admin-help">{mm("media.focal.help")}</p>
+      <p className="text-xs text-muted-foreground">{mm("media.focal.help")}</p>
       {/* The sliders below do the same from the keyboard. */}
       <div className="media-stage" onClick={pick}>
         <img src={asset.preview_url} alt={asset.alt ?? ""} />
@@ -133,9 +141,9 @@ function FocalPoint({ asset, onSaved }: { asset: Asset; onSaved: Saved }) {
       </div>
       <Slider label={mm("media.focal.x")} value={point.x} onValue={(x) => setPoint({ ...point, x })} />
       <Slider label={mm("media.focal.y")} value={point.y} onValue={(y) => setPoint({ ...point, y })} />
-      <button type="button" className="admin-button" onClick={() => run(setFocalPoint(asset.id, point))}>
+      <Button variant="outline" type="button" onClick={() => run(setFocalPoint(asset.id, point))}>
         {mm("media.focal.save")}
-      </button>
+      </Button>
       {outcome}
     </section>
   );
@@ -177,14 +185,14 @@ function CropFields({ asset, ratio, onSaved }: { asset: Asset; ratio: Ratio; onS
         {field(mm("media.crop.top"), "y")}
         {field(mm("media.crop.width"), "width")}
       </div>
-      <div className="admin-actions">
-        <button type="button" className="admin-button" onClick={() => run(setCrop(asset.id, ratio, rect))}>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" type="button" onClick={() => run(setCrop(asset.id, ratio, rect))}>
           {mm("media.crop.save")}
-        </button>
+        </Button>
         {asset.crops?.[ratio] && (
-          <button type="button" className="admin-button" onClick={() => run(removeCrop(asset.id, ratio))}>
+          <Button variant="outline" type="button" onClick={() => run(removeCrop(asset.id, ratio))}>
             {mm("media.crop.remove")}
-          </button>
+          </Button>
         )}
       </div>
       {outcome}
@@ -195,23 +203,26 @@ function CropFields({ asset, ratio, onSaved }: { asset: Asset; ratio: Ratio; onS
 function Crops({ asset, onSaved }: { asset: Asset; onSaved: Saved }) {
   const [ratio, setRatio] = useState<Ratio>("square");
   return (
-    <section aria-labelledby="media-crops" className="admin-form">
+    <section
+      aria-labelledby="media-crops"
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+    >
       <h2 id="media-crops">{mm("media.crops")}</h2>
-      <p className="admin-help">{mm("media.crops.help")}</p>
+      <p className="text-xs text-muted-foreground">{mm("media.crops.help")}</p>
       <Labelled label={mm("media.crop.format")}>
         {(control) => (
-          <select
+          <NativeSelect
             {...control}
-            className="admin-input"
+            className="w-full"
             value={ratio}
             onChange={(e) => setRatio(e.target.value as Ratio)}
           >
             {RATIOS.map((name) => (
-              <option key={name} value={name}>
+              <NativeSelectOption key={name} value={name}>
                 {mm(`media.ratio.${name}`)}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         )}
       </Labelled>
       <CropFields
@@ -262,26 +273,29 @@ function Usages({ asset, canDelete }: { asset: Asset; canDelete: boolean }) {
     );
   };
   return (
-    <section aria-labelledby="media-usage" className="admin-form">
+    <section
+      aria-labelledby="media-usage"
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+    >
       <h2 id="media-usage">{mm("media.usage")}</h2>
       {used ? <UsageList used={used} /> : <Pending load={load} />}
       {canDelete && used && !confirming && (
-        <button type="button" className="admin-button" onClick={() => setConfirming(true)}>
+        <Button variant="outline" type="button" onClick={() => setConfirming(true)}>
           {mm("media.delete")}
-        </button>
+        </Button>
       )}
       {used && confirming && (
         <div role="group" aria-label={mm("media.delete")}>
           <p role="alert">
             {mm("media.delete.confirm", { name: asset.filename })} {isUsed && mm("media.delete.used")}
           </p>
-          <div className="admin-actions">
-            <button type="button" className="admin-button" onClick={remove}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" type="button" onClick={remove}>
               {mm(isUsed ? "media.delete.anyway" : "media.delete")}
-            </button>
-            <button type="button" className="admin-button" autoFocus onClick={() => setConfirming(false)}>
+            </Button>
+            <Button variant="outline" type="button" autoFocus onClick={() => setConfirming(false)}>
               {mm("media.cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -297,7 +311,7 @@ export default function AssetDetail({ id, canDelete }: { id: string; canDelete: 
   return (
     <div className="media-detail">
       <Heading>{asset.filename}</Heading>
-      <p className="admin-help">
+      <p className="text-xs text-muted-foreground">
         {asset.mime_type}
         {asset.width ? `, ${asset.width} × ${asset.height}` : ""}
         {asset.rights && ` — ${rightsLabel(asset)}`}

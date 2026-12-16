@@ -1,6 +1,7 @@
 import { HELP_SHORTCUTS, PALETTE_SHORTCUT, t, type MessageKey } from "../i18n";
 import { actionLabel, actionShortcuts, formatShortcut, type BlockActions } from "./block-actions";
-import { Kbd, KeyList, Sheet } from "./Modal";
+import { Kbd } from "@/components/ui/kbd";
+import { KeyList, Sheet } from "./Modal";
 import { PANELS } from "./panels";
 import { COLLAPSE_OTHERS, SETTINGS_SHORTCUT } from "./editor-chords";
 import { SELECT_ALL, TEXT_CHORDS } from "./keyboard-parity";

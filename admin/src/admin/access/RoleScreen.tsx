@@ -1,3 +1,5 @@
+import { confirmAction } from "../confirm";
+import { Button } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { request, type Collection } from "../api";
 import { useLoad } from "../load";
@@ -46,8 +48,8 @@ function RoleForm({ role, collections }: { role?: Role; collections: Collection[
       setSaved(true);
     });
   };
-  const remove = () => {
-    if (!role || !window.confirm(m("roles.delete.confirm", { name: role.name }))) return;
+  const remove = async () => {
+    if (!role || !(await confirmAction(m("roles.delete.confirm", { name: role.name })))) return;
     action.run(async () => {
       await request("DELETE", rolePath(role.handle));
       go(href.access("roles"));
@@ -88,14 +90,14 @@ function RoleForm({ role, collections }: { role?: Role; collections: Collection[
         onRules={(rules) => setForm((f) => ({ ...f, rules }))}
       />
       {action.feedback}
-      <div className="admin-actions">
-        <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={action.busy}>
           {m("roles.save")}
-        </button>
+        </Button>
         {role && !role.default && (
-          <button type="button" className="admin-button" onClick={remove}>
+          <Button variant="outline" type="button" onClick={remove}>
             {m("roles.delete")}
-          </button>
+          </Button>
         )}
       </div>
       <p role="status">{saved && m("user.saved")}</p>

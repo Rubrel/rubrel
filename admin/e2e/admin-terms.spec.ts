@@ -180,10 +180,12 @@ test("a parent the role may not change is not moved from the ordering screen; si
 });
 
 test("the ordering screen fits a phone, in the dark", async ({ page }) => {
-  await open(page, "#/collections/topics");
-  await page.getByRole("button", { name: "Order", exact: true }).press("Enter");
+  // The size and scheme are set before the screen loads: narrowing the window on this screen crashes Firefox's
+  // page under axe (the sidebar turns into a sheet), which is the browser's fault and not what is checked here.
   await page.setViewportSize({ width: 390, height: 800 });
   await page.emulateMedia({ colorScheme: "dark" });
+  await open(page, "#/collections/topics");
+  await page.getByRole("button", { name: "Order", exact: true }).press("Enter");
   await expect(page.getByRole("button", { name: "Move down: News" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await noSeriousViolation(page);

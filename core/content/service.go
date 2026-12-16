@@ -35,7 +35,7 @@ type Service struct {
 	repo    Repository
 	cursors cursorSigner
 
-	onChange func(Change)
+	onChange func(context.Context, Change)
 	refusals Recorder
 	now      func() time.Time
 
@@ -98,14 +98,15 @@ type Change struct {
 
 // WithOnChange registers a function called after each successful write, once the repository has
 // committed it, never before: a purge that ran before the commit could let a concurrent request cache
-// the old version again. It runs on the writer's goroutine, so it must be quick.
-func WithOnChange(f func(Change)) Option {
+// the old version again. It runs on the writer's goroutine, so it must be quick. Its context carries the
+// writer's values without its cancellation: what has committed is told even if the writer went away.
+func WithOnChange(f func(context.Context, Change)) Option {
 	return func(s *Service) { s.onChange = f }
 }
 
-func (s *Service) changed(err error, c Change) error {
+func (s *Service) changed(ctx context.Context, err error, c Change) error {
 	if err == nil && s.onChange != nil {
-		s.onChange(c)
+		s.onChange(context.WithoutCancel(ctx), c)
 	}
 	return err
 }
@@ -139,7 +140,7 @@ func (s *Service) CreateCollection(ctx context.Context, c Collection, schema jso
 	}
 	grants := defaultGrants(ctx, c)
 	created, err := s.repo.CreateCollection(ctx, c, schema, grants, collectionEvent(ctx, "collection.create", c.Handle, grants))
-	return created, s.schemaChanged(ctx, s.changed(err, Change{Collection: c.Handle}))
+	return created, s.schemaChanged(ctx, s.changed(ctx, err, Change{Collection: c.Handle}))
 }
 
 func checkCollection(c Collection) error {
@@ -172,14 +173,14 @@ func (s *Service) UpdateCollection(ctx context.Context, c Collection) (Collectio
 	}
 	c.Classification = stored.Classification // set when the collection is made
 	updated, err := s.repo.UpdateCollection(ctx, c, collectionEvent(ctx, "collection.update", c.Handle, nil))
-	return updated, s.changed(err, Change{Collection: c.Handle})
+	return updated, s.changed(ctx, err, Change{Collection: c.Handle})
 }
 
 // DeleteCollection deletes a collection and its schema history. It returns ErrConflict while the
 // collection still has entries, so that deleting a collection never deletes content by surprise.
 func (s *Service) DeleteCollection(ctx context.Context, handle string) error {
 	err := s.repo.DeleteCollection(ctx, handle, collectionEvent(ctx, "collection.delete", handle, nil))
-	return s.changed(err, Change{Collection: handle})
+	return s.changed(ctx, err, Change{Collection: handle})
 }
 
 // CreateEntry validates e.Data against the collection's current schema and stores it as a draft.
@@ -215,7 +216,7 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 	e.SchemaVersion = version
 	e.Status, e.Publication = Draft, Publication{}
 	created, err := s.repo.CreateEntry(ctx, e, event(ctx, "entries.create", e.Collection, "", nil))
-	return rules.entry(created), s.changed(err, Change{Collection: e.Collection, EntryID: created.ID, Slug: created.Slug, Locale: created.Locale, Action: "entries.create"})
+	return rules.entry(created), s.changed(ctx, err, Change{Collection: e.Collection, EntryID: created.ID, Slug: created.Slug, Locale: created.Locale, Action: "entries.create"})
 }
 
 // UpdateEntry replaces an entry's data, validated against the collection's current schema; the entry
@@ -270,7 +271,7 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 	}
 	defer unlock()
 	updated, err := s.repo.UpdateEntry(ctx, e, reason, expect, event(ctx, action, e.Collection, e.ID, nil))
-	return rules.entry(updated), s.changed(err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale, Action: action})
+	return rules.entry(updated), s.changed(ctx, err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale, Action: action})
 }
 
 func checkEntry(e Entry) error {
@@ -487,5 +488,5 @@ func (s *Service) DeleteEntry(ctx context.Context, collection, id string, option
 		return err
 	}
 	err = s.repo.DeleteEntry(ctx, id, event(ctx, "entries.delete", collection, id, nil))
-	return s.changed(err, Change{Collection: collection, EntryID: id, Listing: true, Action: "entries.delete"})
+	return s.changed(ctx, err, Change{Collection: collection, EntryID: id, Listing: true, Action: "entries.delete"})
 }

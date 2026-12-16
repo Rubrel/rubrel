@@ -2,6 +2,9 @@
 // sibling catalogs with the same keys; the type below makes a missing key a compile error.
 export const en = {
   "app.title": "Rubrel",
+  "ui.close": "Close",
+  "ui.sidebar": "Menu",
+  "ui.toggleSidebar": "Open the menu",
   "app.harnessNotice":
     "Harness demo page: it is used for the accessibility check until the admin screens are ready.",
   "app.demoTitle": "Editor tour",

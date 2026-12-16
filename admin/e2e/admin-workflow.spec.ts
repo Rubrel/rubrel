@@ -54,8 +54,8 @@ test("revisions are compared and restored", async ({ page }) => {
   await dialog.getByRole("button", { name: "Compare revision 1 with the current one" }).press("Enter");
   await expect(dialog.getByRole("row", { name: "title Hello Second title" })).toBeVisible();
   await noSeriousViolation(page);
-  page.once("dialog", (confirm) => void confirm.accept());
   await dialog.getByRole("button", { name: "Restore revision 1" }).press("Enter");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await expect(title(page)).toHaveValue("Hello");
   expect(api.entries[0]?.data.title).toBe("Hello");
 });

@@ -1,3 +1,6 @@
+import { Badge } from "@/components/ui/badge";
+import { confirmAction } from "./confirm";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { request } from "./api";
 import { Comparison } from "./Comparison";
@@ -5,7 +8,6 @@ import type { EntrySession } from "./entry-session";
 import type { Change } from "./revision-text";
 import { Problems } from "./ui";
 import { w } from "./workflow-messages";
-import "./lists/table.css";
 
 // Spec: F-EDIT-04, the history of an entry: list, compare with the current version, restore.
 
@@ -33,7 +35,7 @@ function Row({ revision, session, onRestored }: Props & { revision: Revision }) 
     });
   const restore = () =>
     run(async () => {
-      if (!window.confirm(w("history.restoreConfirm", { number }))) return;
+      if (!(await confirmAction(w("history.restoreConfirm", { number })))) return;
       // The current text becomes a revision of its own before it is replaced.
       if (await session.act("POST", `/revisions/${number}/restore`)) onRestored();
     });
@@ -46,23 +48,23 @@ function Row({ revision, session, onRestored }: Props & { revision: Revision }) 
       <p>
         <strong>{w("history.revision", { number })}</strong>
         {marks.map((mark) => (
-          <span key={String(mark)} className="admin-status">
+          <Badge key={String(mark)} variant="outline">
             {mark}
-          </span>
+          </Badge>
         ))}
-        <span className="admin-help">
+        <span className="text-xs text-muted-foreground">
           {date.format(new Date(revision.created_at))}, {w(`history.reason.${revision.reason}` as never)}{" "}
           {w(`history.author.${revision.author_kind}` as never)}
         </span>
       </p>
       {number !== entry.revision && (
         <p className="admin-workflow-actions">
-          <button type="button" className="admin-button" aria-expanded={!!changes} onClick={compare}>
+          <Button variant="outline" type="button" aria-expanded={!!changes} onClick={compare}>
             {w("history.compare", { number })}
-          </button>
-          <button type="button" className="admin-button" onClick={restore}>
+          </Button>
+          <Button variant="outline" type="button" onClick={restore}>
             {w("history.restore", { number })}
-          </button>
+          </Button>
         </p>
       )}
       {changes && <Comparison changes={changes} from={w("history.then", { number })} to={w("history.now")} />}
@@ -87,9 +89,9 @@ export function History(props: Props) {
     <section aria-labelledby="admin-history">
       <h3 id="admin-history">{w("history.title")}</h3>
       {!revisions && (
-        <button type="button" className="admin-button" onClick={() => load()}>
+        <Button variant="outline" type="button" onClick={() => load()}>
           {w("history.show")}
-        </button>
+        </Button>
       )}
       <ol className="admin-history">
         {revisions?.map((revision) => (
@@ -97,9 +99,9 @@ export function History(props: Props) {
         ))}
       </ol>
       {next && (
-        <button type="button" className="admin-button" onClick={() => load(next)}>
+        <Button variant="outline" type="button" onClick={() => load(next)}>
           {w("history.more")}
-        </button>
+        </Button>
       )}
       <Problems error={error} />
     </section>

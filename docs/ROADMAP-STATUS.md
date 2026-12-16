@@ -155,7 +155,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | Topic | Status | Evidence and gap |
 | --- | --- | --- |
-| Laravel Go foundation (ADR 0001) | Not started | `go.mod` has no Laravel Go and the admin has no Inertia; routing, sessions, cache and workflows are the standard library plus Huma. Owner decision: the project builds on Laravel Go (stable expected about January 2027); the present code is transitional |
+| Laravel Go foundation (ADR 0001, 0059) | Partial | v0.3.0, behind `core/foundation`: application, configuration, routing, security headers, the lifecycle of `rubrel serve` and the scheduler. Sessions, cache, migrations, queues and the HTTP server itself are not on the framework yet; the plan by lanes is in `docs/LARAVEL-GO.md` |
 | Service layer for every surface, one query grammar, Problem Details | Done | `core/content`, `core/problem`, `core/api`, ADR 0011. Grammar gap: `include` |
 | REST, OpenAPI 3.1, `v1` | Done | `api/openapi.json` generated and checked by `make generate-check` |
 | Signed webhooks, TypeScript SDK, MCP client | Not started | MVP scope row "REST + OpenAPI, webhooks" is half met |
@@ -172,7 +172,8 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 ## Non-functional requirements
 
 Measured on 14 December (`docs/MEASUREMENTS.md`, one machine, loopback): cached page p95 under 0.3 ms, uncached 1 to
-21 ms, API 50 entries 24 to 29 ms at 10 clients, binary 29 MB, idle memory 26 MB. **Missed: idle memory after load,
+21 ms, API 50 entries 24 to 29 ms at 10 clients, binary 29 MB, idle memory 26 MB. With Laravel Go (16 December) the
+`make build` binary is 83 MB and resident memory 7 to 10 MB higher. **Missed: idle memory after load,
 157 to 159 MB (232 MB with a full page cache)**; the proposed fix (a default memory limit or a smaller cache) is
 undecided. Not measured: Core Web Vitals, admin timings, 100,000 entries and 50,000 media items, several instances. The admin
 is tested in Chromium only (no Firefox, Safari, Edge). Not started: availability, backups and restore drill,
@@ -239,7 +240,7 @@ ADR changes are protected zones too.
 | K Soft locking | MVP | S | none | 0080 | No | none (built on the database) |
 | L Editor parity K4 to K9 | MVP | L | none | none | No | none |
 | M Production wiring | MVP | L | none | 0068 | Yes (rate limit, storage) | none |
-| N Laravel Go adoption | MVP | L | none | amend 0001 | Yes | Laravel Go stable, lanes land first |
+| N Laravel Go adoption | MVP | L | none | 0059 | Yes | step 1 done; the rest by layer |
 | O AI layer | v1.0 | L | 0015 | 0069 | Yes (providers) | owner decisions |
 | P Media v1.0 | v1.0 | M | 0016 | none | Yes (uploads) | O for analysis |
 | Q Multilingual | v1.0 | L | 0017 | 0070 | No | O for translation |
@@ -326,12 +327,10 @@ release workflow with SBOM and signing; a default memory limit or a smaller cach
 (`docs/MEASUREMENTS.md`); `/health`. `SECURITY.md`. Hot spots: `cmd/rubrel/run.go`, `core/server`, `core/auth/ratelimit.go`.
 Review: yes for rate limits and storage.
 
-**N. Laravel Go adoption (L, once the stable release is out, about January 2027).** Behind our own interfaces
-(AGENTS.md): put routing, sessions, queues and workflows behind small interfaces in `core`, then adopt Laravel Go
-module by module, starting with the queue and the scheduler (webhooks, jobs, agents need them), with its AI skills to
-follow API changes. Do it **after** lanes B, C, F, H, J, M have merged, because it touches `core/server`, `cmd/rubrel`
-and the wiring they all edit; before then, new code goes through interfaces so that the move stays mechanical. Amends
-ADR 0001's details; the decision itself stays.
+**N. Laravel Go adoption (L, started 2026-12-16, on the 0.x releases).** Step 1 is done: the server is a Laravel Go
+application (`core/foundation`). The remaining lanes, layer by layer (CLI, observability, events, cache and limits,
+database and migrations, queues, mail, authentication), with what the framework lacks and how each gap is bridged, are
+in `docs/LARAVEL-GO.md`, section 3 (ADR 0059).
 
 ## v1.0 lanes
 
@@ -386,5 +385,5 @@ GraphQL.
 ## Suggested order
 
 Parallel now (no shared files except the hot spots): **A, B, C, D, I, L, W**. Then **F**, **H**, **J**, **G**, **K**,
-**M**, **E** after the owner decision. **N** when Laravel Go is stable and those have merged. v1.0: **O** first, then
+**M**, **E** after the owner decision. **N** continues layer by layer (`docs/LARAVEL-GO.md`). v1.0: **O** first, then
 **P, Q, R, V** in parallel, with **S, T, U** at any time after their dependencies.

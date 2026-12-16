@@ -35,7 +35,7 @@ func newTermSite(t *testing.T) *termSite {
 		t.Fatal(err)
 	}
 	cache := pagecache.New(pagecache.Config{})
-	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(_ context.Context, c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
 	title := model.Field{Key: "title", Type: model.Text}
 	collection := func(c content.Collection, fields ...model.Field) {
 		t.Helper()
@@ -153,7 +153,7 @@ func TestAnIndexFollowsTheOrderEditorsGave(t *testing.T) {
 		t.Fatal(err)
 	}
 	cache := pagecache.New(pagecache.Config{})
-	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
+	service := content.NewService(postgres.NewRepository(db), content.WithOnChange(func(_ context.Context, c content.Change) { cache.Purge(render.ChangeTags(c)...) }))
 	faq := publishedCollection(t, service, content.Collection{Handle: "faq", Name: "FAQ", URLPattern: "/faq/{slug}", Sort: content.SortManual})
 	publishedCollection(t, service, content.Collection{Handle: "news", Name: "News", URLPattern: "/news/{slug}"})
 	manifest, err := render.ParseManifest("theme.json", []byte(`{"name": "t", "version": "1.0.0", "engine": "react", "templates": {"entry": {}, "index": {}, "404": {}}}`))

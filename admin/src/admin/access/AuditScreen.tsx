@@ -1,7 +1,10 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
-import { Heading, Labelled, Pending, Problems, TextField } from "../ui";
+import { Heading, Labelled, Pending, Problems, TextField, TableCard } from "../ui";
 import { dateTime, type AuditLine } from "./api";
 import { m, type AccessKey } from "./messages";
 import { Check } from "./RoleChoices";
@@ -45,18 +48,18 @@ function FilterForm({ onFilter }: { onFilter: (filters: Filters) => void }) {
     <form onSubmit={submit} className="admin-filters" role="search">
       <Labelled label={m("audit.category")}>
         {(control) => (
-          <select
+          <NativeSelect
             {...control}
-            className="admin-input"
+            className="w-full"
             value={form.category}
             onChange={(e) => set("category")(e.target.value)}
           >
             {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
+              <NativeSelectOption key={c} value={c}>
                 {m(`audit.category.${c}` as AccessKey)}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         )}
       </Labelled>
       <TextField label={m("audit.actor")} value={form.actor} onValue={set("actor")} />
@@ -69,49 +72,51 @@ function FilterForm({ onFilter }: { onFilter: (filters: Filters) => void }) {
         checked={form.refused}
         onChange={(refused) => setForm({ ...form, refused })}
       />
-      <button type="submit" className="admin-button">
+      <Button variant="outline" type="submit">
         {m("audit.filter")}
-      </button>
+      </Button>
     </form>
   );
 }
 
 function Lines({ lines }: { lines: AuditLine[] }) {
   return (
-    <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={m("audit.title")}>
-      <table className="admin-table">
-        <thead>
-          <tr>
+    <TableCard tabIndex={0} role="group" aria-label={m("audit.title")}>
+      <Table>
+        <TableHeader>
+          <TableRow>
             {(["when", "actor", "what", "on", "outcome", "from"] as const).map((column) => (
-              <th key={column} scope="col">
+              <TableHead key={column} scope="col">
                 {m(`audit.${column}`)}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {lines.map((l) => (
-            <tr key={l.id}>
-              <td>{dateTime(l.at)}</td>
-              <th scope="row">
+            <TableRow key={l.id}>
+              <TableCell>{dateTime(l.at)}</TableCell>
+              <TableHead scope="row">
                 {l.actor_name || l.actor_id || m("audit.anonymous")}
-                <span className="admin-data">{l.actor_kind}</span>
-              </th>
-              <td>
-                <span className="admin-data">{l.action}</span>
-              </td>
-              <td>
-                <span className="admin-data">{l.target_name || l.target}</span>
-              </td>
-              <td>{l.detail?.outcome === "refused" && m("audit.outcome.refused")}</td>
-              <td>
-                <span className="admin-data">{l.address}</span>
-              </td>
-            </tr>
+                <span className="font-mono text-xs font-normal text-muted-foreground">{l.actor_kind}</span>
+              </TableHead>
+              <TableCell>
+                <span className="font-mono text-xs font-normal text-muted-foreground">{l.action}</span>
+              </TableCell>
+              <TableCell>
+                <span className="font-mono text-xs font-normal text-muted-foreground">
+                  {l.target_name || l.target}
+                </span>
+              </TableCell>
+              <TableCell>{l.detail?.outcome === "refused" && m("audit.outcome.refused")}</TableCell>
+              <TableCell>
+                <span className="font-mono text-xs font-normal text-muted-foreground">{l.address}</span>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableCard>
   );
 }
 
@@ -138,9 +143,9 @@ export default function AuditScreen() {
         <>
           <Lines lines={load.data.lines} />
           {!!load.data.next && (
-            <button type="button" className="admin-button" onClick={() => void more(load.data as Page)}>
+            <Button variant="outline" type="button" onClick={() => void more(load.data as Page)}>
               {m("audit.more")}
-            </button>
+            </Button>
           )}
           <Problems error={error} />
         </>

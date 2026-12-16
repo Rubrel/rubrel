@@ -1,3 +1,6 @@
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { SearchIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useState, type KeyboardEvent } from "react";
 import { Modal } from "../../editor/Modal";
 import { useLoad } from "../load";
@@ -74,8 +77,9 @@ function Combobox(props: {
   let index = 0;
   return (
     <>
-      <div className="shell-palette-head">
-        <input
+      <div className="flex items-center gap-2 border-b px-3 py-2">
+        <SearchIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <Input
           type="text"
           role="combobox"
           aria-label={s("palette.input")}
@@ -83,7 +87,7 @@ function Combobox(props: {
           aria-autocomplete="list"
           aria-controls={`${id}-list`}
           aria-activedescendant={commands.length ? optionId(current) : undefined}
-          className="shell-input"
+          className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1 text-base shadow-none"
           placeholder={s("palette.input")}
           autoComplete="off"
           spellCheck={false}
@@ -94,15 +98,20 @@ function Combobox(props: {
           }}
           onKeyDown={onKeyDown}
         />
-        <button type="button" className="admin-button" onClick={props.onClose}>
+        <Button variant="ghost" size="sm" onClick={props.onClose}>
           {s("palette.close")}
-        </button>
+        </Button>
       </div>
-      <div id={`${id}-list`} role="listbox" aria-label={s("palette.label")} className="shell-list">
+      <div
+        id={`${id}-list`}
+        role="listbox"
+        aria-label={s("palette.label")}
+        className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-2"
+      >
         {props.groups.map((group) =>
           group.commands.length === 0 ? null : (
             <div key={group.title} role="group" aria-label={group.title}>
-              <div aria-hidden="true" className="shell-heading">
+              <div aria-hidden="true" className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
                 {group.title}
               </div>
               {group.commands.map((command) => {
@@ -113,12 +122,14 @@ function Combobox(props: {
                     id={optionId(at)}
                     role="option"
                     aria-selected={at === current}
-                    className="shell-option"
+                    className="flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-1.5 wrap-anywhere aria-selected:bg-muted"
                     onPointerMove={() => setActive(at)}
                     onClick={() => props.onRun(command)}
                   >
                     <span>{command.label}</span>
-                    {command.hint && <span className="shell-hint">{command.hint}</span>}
+                    {command.hint && (
+                      <span className="max-w-2/5 shrink-0 text-xs text-muted-foreground">{command.hint}</span>
+                    )}
                   </div>
                 );
               })}
@@ -161,7 +172,11 @@ export default function Palette(props: Props) {
     command.run();
   };
   return (
-    <Modal className="shell-palette" label={s("palette.label")} onClose={props.onClose}>
+    <Modal
+      className="top-[10dvh] max-h-[80dvh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
+      label={s("palette.label")}
+      onClose={props.onClose}
+    >
       {acting ? (
         acting.view?.(props.onClose)
       ) : (
@@ -177,8 +192,10 @@ export default function Palette(props: Props) {
             onRun={run}
             onClose={props.onClose}
           />
-          {!busy && count === 0 && <p className="shell-empty">{s("palette.empty")}</p>}
-          <p role="status" className="shell-status">
+          {!busy && count === 0 && (
+            <p className="px-3 py-2 text-xs text-muted-foreground">{s("palette.empty")}</p>
+          )}
+          <p role="status" className="px-3 pb-2 text-xs text-muted-foreground empty:hidden">
             {busy ? s("palette.searching") : typed ? s("palette.found", { count }) : ""}
             {(found.failed || !!load.error) && ` ${s("palette.failed")}`}
           </p>

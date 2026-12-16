@@ -228,7 +228,10 @@ test("the shortcuts help opens from the keyboard and the top bar options, and gi
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
-  expect(await help(page).evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+  // Polled: at either end a focus guard hands the focus back into the dialog a tick later.
+  await expect
+    .poll(() => help(page).evaluate((dialog) => dialog.contains(document.activeElement)))
+    .toBe(true);
   await page.keyboard.press("Escape");
   await expect(help(page)).toBeHidden();
   await expect(editor(page)).toBeFocused();

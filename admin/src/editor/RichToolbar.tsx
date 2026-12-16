@@ -50,7 +50,7 @@ export function RichToolbar(props: {
       <div
         role="toolbar"
         aria-label={t("editor.format.label")}
-        className="flex gap-0.5 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-sm"
+        className="flex gap-0.5 rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-overlay"
         onMouseDown={(event) => event.preventDefault()}
         onKeyDown={(event) => arrows(event, view)}
       >

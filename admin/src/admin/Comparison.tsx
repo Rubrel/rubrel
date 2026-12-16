@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { textOf, type Change } from "./revision-text";
 import { w } from "./workflow-messages";
 
@@ -7,24 +8,24 @@ export function Comparison(props: { changes: Change[]; from: string; to: string 
   if (props.changes.length === 0) return <p>{w("history.same")}</p>;
   return (
     <div className="admin-comparison" tabIndex={0} role="group" aria-label={`${props.from} / ${props.to}`}>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{w("history.field")}</th>
-            <th scope="col">{props.from}</th>
-            <th scope="col">{props.to}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{w("history.field")}</TableHead>
+            <TableHead scope="col">{props.from}</TableHead>
+            <TableHead scope="col">{props.to}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {props.changes.map((change) => (
-            <tr key={change.pointer}>
-              <th scope="row">{change.pointer.replace(/^\/(data\/)?|\/content$/g, "")}</th>
-              <td>{textOf(change.from)}</td>
-              <td>{textOf(change.to)}</td>
-            </tr>
+            <TableRow key={change.pointer}>
+              <TableHead scope="row">{change.pointer.replace(/^\/(data\/)?|\/content$/g, "")}</TableHead>
+              <TableCell>{textOf(change.from)}</TableCell>
+              <TableCell>{textOf(change.to)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

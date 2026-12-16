@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Input } from "@/components/ui/input";
 import { useId, useState } from "react";
 import { t } from "../../i18n";
 import { isResponsive } from "./config";
@@ -65,13 +69,14 @@ export function CustomPanel({ config, supports, values, breakpoint, canManage, o
               <span>
                 {featureName(held)}: <code>{values[held]?.[breakpoint]}</code>
               </span>
-              <button
+              <Button
+                variant="outline"
                 type="button"
-                className="rubrel-button-secondary"
+
                 onClick={() => onChange({ style: withValue(values, held, breakpoint, null) })}
               >
                 {t("editor.styles.reset", { control: featureName(held) })}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -85,23 +90,23 @@ export function CustomPanel({ config, supports, values, breakpoint, canManage, o
               add();
             }}
           >
-            <label htmlFor={`${id}-feature`}>{t("editor.styles.custom.feature")}</label>
-            <select
+            <Label htmlFor={`${id}-feature`}>{t("editor.styles.custom.feature")}</Label>
+            <NativeSelect
               id={`${id}-feature`}
-              className="rubrel-input"
+              className="w-full"
               value={chosen}
               onChange={(event) => setFeature(event.target.value as Feature)}
             >
               {editable.map((candidate) => (
-                <option key={candidate} value={candidate}>
+                <NativeSelectOption key={candidate} value={candidate}>
                   {featureName(candidate)}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-            <label htmlFor={`${id}-value`}>{t("editor.styles.custom.value")}</label>
-            <input
+            </NativeSelect>
+            <Label htmlFor={`${id}-value`}>{t("editor.styles.custom.value")}</Label>
+            <Input
               id={`${id}-value`}
-              className="rubrel-input"
+
               value={draft}
               spellCheck={false}
               autoComplete="off"
@@ -114,13 +119,14 @@ export function CustomPanel({ config, supports, values, breakpoint, canManage, o
                 ? t(PROBLEMS[problem], { max: String(config.custom.maxLength ?? "") })
                 : t("editor.styles.custom.hint")}
             </p>
-            <button
+            <Button
+              variant="outline"
               type="submit"
-              className="rubrel-button-secondary self-start"
+              className="self-start"
               disabled={draft === "" || problem !== null}
             >
               {t("editor.styles.custom.add")}
-            </button>
+            </Button>
           </form>
         ) : (
           <p className="text-sm text-muted-foreground">{t("editor.styles.custom.denied")}</p>

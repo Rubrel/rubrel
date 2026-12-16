@@ -1,3 +1,9 @@
+import { Switch } from "@/components/ui/switch";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { chosen, mediaHost, mediaKind } from "./media-host";
 import type { Editor } from "@tiptap/core";
 import { useId } from "react";
@@ -18,7 +24,6 @@ import type { StylesConfig } from "./styles/config";
 // The form of the inspector, one control per schema property (lazy, in the controls chunk: the
 // inspector's frame is in the editor chunk and shows it once loaded).
 
-const inputClass = "rubrel-input";
 // The most choices shown as joined buttons.
 const SEGMENTS = 6;
 
@@ -73,35 +78,21 @@ function Control({
   }
   let control;
   if (field.control === "checkbox") {
-    control = (
-      <input
-        {...common}
-        type="checkbox"
-        className="rubrel-switch"
-        checked={value === true}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-    );
+    control = <Switch {...common} checked={value === true} onCheckedChange={onChange} />;
   } else if (field.control === "select") {
     control = (
-      <select
-        {...common}
-        className={inputClass}
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-      >
+      <NativeSelect {...common} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}>
         {options.map((option, index) => (
-          <option key={option} value={option}>
+          <NativeSelectOption key={option} value={option}>
             {labels[index]}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     );
   } else if (field.control === "textarea") {
     control = (
-      <textarea
+      <Textarea
         {...common}
-        className={inputClass}
         rows={3}
         maxLength={property.maxLength}
         minLength={property.minLength}
@@ -111,9 +102,8 @@ function Control({
     );
   } else {
     control = (
-      <input
+      <Input
         {...common}
-        className={inputClass}
         type={field.control}
         maxLength={property.maxLength}
         minLength={property.minLength}
@@ -128,9 +118,9 @@ function Control({
   }
   return (
     <div className={field.control === "checkbox" ? "rubrel-check" : "rubrel-control"}>
-      <label htmlFor={id} className="rubrel-control-header">
+      <Label htmlFor={id} className="rubrel-control-header">
         {field.label}
-      </label>
+      </Label>
       {control}
       {help}
       {common["aria-invalid"] && (
@@ -185,9 +175,9 @@ function AssetButton({ editor, selected }: { editor: Editor; selected: SelectedB
       if (file) updateAttributes(editor, { ...selected, attrs }, chosen(kind, attrs, file));
     });
   return (
-    <button type="button" className="rubrel-button-secondary" onClick={choose}>
+    <Button variant="outline" type="button" onClick={choose}>
       {t(`editor.media.${selected.attrs.asset ? "replace" : "choose"}.${kind}`)}
-    </button>
+    </Button>
   );
 }
 

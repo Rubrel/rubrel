@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useLoad } from "../load";
 import type { Field } from "../model";
 import { Labelled, Pending } from "../ui";
@@ -37,20 +38,20 @@ export function Reference(props: { field: Field; value: unknown; onValue: (value
   return (
     <Labelled label={field.required ? m("field.required", { field: label }) : label} help={field.help}>
       {(control) => (
-        <select
+        <NativeSelect
           {...control}
-          className="admin-input"
+          className="w-full"
           required={field.required}
           value={chosen[0] ?? ""}
           onChange={(e) => onValue(e.target.value || undefined)}
         >
-          <option value="">{m("choice.none")}</option>
+          <NativeSelectOption value="">{m("choice.none")}</NativeSelectOption>
           {options.map((o) => (
-            <option key={o.value} value={o.value}>
+            <NativeSelectOption key={o.value} value={o.value}>
               {"– ".repeat(o.depth ?? 0) + o.label}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       )}
     </Labelled>
   );

@@ -129,12 +129,13 @@ test("a webhook is made with the keyboard and its secret is shown once", async (
 
 test("a test is sent, a secret is made again and a webhook is deleted", async ({ page }) => {
   const writes = await open(page);
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Send a test to Site rebuild" }).click();
   await expect(page.getByText("A test was queued.")).toBeVisible();
   await page.getByRole("button", { name: "Make a new secret for Site rebuild" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("dialog", { name: "Signing secret" })).toContainText("rbl_whk_second");
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Delete Site rebuild" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   expect(writes.map((w) => w.route)).toEqual(["POST /w1/test", "POST /w1/secret", "DELETE /w1"]);
 });

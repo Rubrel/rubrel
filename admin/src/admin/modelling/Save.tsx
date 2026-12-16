@@ -1,3 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { ApiError, collectionPath, request, type Collection } from "../api";
 import type { Model } from "../model";
@@ -78,7 +81,7 @@ function Refused({
   const problems = impact.problems ?? [];
   const removed = [...new Set(problems.filter((p) => p.reason === "removed").map((p) => pathOf(p.field)))];
   return (
-    <div role="alert" className="admin-problem">
+    <div role="alert" className="text-sm text-destructive">
       <p>{m("save.refused")}</p>
       <ul>
         {problems.map((p) => (
@@ -88,14 +91,10 @@ function Refused({
         ))}
       </ul>
       {[...new Set([...removed, ...drops])].map((field) => (
-        <label key={field} className="admin-check">
-          <input
-            type="checkbox"
-            checked={drops.includes(field)}
-            onChange={(e) => onDrop(field, e.target.checked)}
-          />
+        <Label key={field}>
+          <Checkbox checked={drops.includes(field)} onCheckedChange={(checked) => onDrop(field, checked)} />
           {m("save.drop", { field })}
-        </label>
+        </Label>
       ))}
     </div>
   );
@@ -111,20 +110,20 @@ export function Save(props: Props) {
         <div role="status" className="admin-notice">
           {impact.rewritten > 0 && <p>{m("save.rewritten", { count: impact.rewritten })}</p>}
           {impact.incomplete > 0 && <p>{m("save.incomplete", { count: impact.incomplete })}</p>}
-          <button
+          <Button
             type="button"
-            className="admin-button admin-primary"
+
             disabled={save.busy}
             onClick={save.publish}
           >
             {m("save.publish")}
-          </button>
+          </Button>
         </div>
       )}
       <Problems error={save.error} />
-      <button type="button" className="admin-button admin-primary" disabled={save.busy} onClick={save.check}>
+      <Button type="button" disabled={save.busy} onClick={save.check}>
         {m("save.check")}
-      </button>
+      </Button>
     </>
   );
 }

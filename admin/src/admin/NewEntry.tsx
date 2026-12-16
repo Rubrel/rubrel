@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useState } from "react";
 import type { Listing } from "./lists/Entries";
 import { m } from "./messages";
@@ -11,14 +12,14 @@ export default function NewEntry({ listing }: { listing: Pick<Listing, "collecti
   const [opened, setOpened] = useState(0);
   return (
     <>
-      <button
+      <Button
         type="button"
-        className="admin-button admin-primary"
+
         data-open
         onClick={() => setOpened(opened + 1)}
       >
         {m("entries.new")}
-      </button>
+      </Button>
       {opened > 0 && (
         <Suspense>
           <NewEntryDialog key={opened} collection={listing.collection} />

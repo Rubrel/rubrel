@@ -1,3 +1,6 @@
+import { confirmAction } from "./confirm";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { LazyBlockEditor, type BlockDocument, type PreviewLink } from "../editor";
 import { collectionPath, entryPath, may, request, type Collection, type Entry } from "./api";
@@ -58,7 +61,7 @@ function useDraft({ collection, entry, open }: Loaded) {
     const resume = () => void (autosave.dirty() && autosave.flush());
     window.addEventListener("beforeunload", unload);
     window.addEventListener("rubrel:signed-in", resume);
-    const release = guardLeave(async () => (await autosave.flush()) || window.confirm(m("save.leave")));
+    const release = guardLeave(async () => (await autosave.flush()) || confirmAction(m("save.leave")));
     return () => {
       release();
       window.removeEventListener("beforeunload", unload);
@@ -84,21 +87,21 @@ function EntryActions({ session, onPublish }: { session: EntrySession; onPublish
         {words(`save.${state.status}`)}
       </span>
       {state.status === "failed" && (
-        <button type="button" className="admin-button" onClick={() => void session.autosave.flush()}>
+        <Button variant="outline" type="button" onClick={() => void session.autosave.flush()}>
           {words("save.retry")}
-        </button>
+        </Button>
       )}
       <span data-help-target="entry.status">
         <StatusBadge status={entry.status} />
       </span>
-      <button
+      <Button
         type="button"
-        className="admin-button admin-primary"
+
         data-help-target="entry.publish"
         onClick={onPublish}
       >
         {words("editor.publish")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -116,7 +119,7 @@ function SaveProblem({ session, onReload }: { session: EntrySession; onReload: (
   }
   if (state.status !== "failed") return null;
   return (
-    <div role="alert" className="admin-problem">
+    <div role="alert" className="text-sm text-destructive">
       {messagesOf(state.error).map((message) => (
         <p key={message}>{message}</p>
       ))}
@@ -154,7 +157,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
   const header = (
     <div className="admin-entry-head">
       {titleKey && (
-        <input
+        <Input
           className="admin-title-input"
           data-help-target="entry.title"
           aria-label={shape.title?.label}
@@ -176,7 +179,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         change={change}
       />
       {shape.document && readOnly.includes(shape.document) && (
-        <p className="admin-help">{words("editor.readOnly")}</p>
+        <p className="text-xs text-muted-foreground">{words("editor.readOnly")}</p>
       )}
       <SaveProblem session={session} onReload={onReload} />
     </div>
@@ -199,7 +202,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         <a href={back.href}>{back.label}</a>
         <Heading>{heading}</Heading>
         {unsupported ? (
-          <p role="alert" className="admin-problem">
+          <p role="alert" className="text-sm text-destructive">
             {words("editor.unsupported")}
           </p>
         ) : (
@@ -220,7 +223,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
       onPointerDownCapture={touch}
       onDropCapture={touch}
     >
-      <h1 className="admin-hidden" tabIndex={-1} data-screen-title>
+      <h1 className="sr-only" tabIndex={-1} data-screen-title>
         {heading}
       </h1>
       <LazyBlockEditor
