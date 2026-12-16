@@ -19,4 +19,4 @@ The core is written in Go, on Laravel Go. Every Laravel Go component is isolated
 - Laravel Go APIs may change: no direct dependency outside the adapters.
 - **License checked on 2026-12-10: MIT** (Laravel Holdings Inc.). The framework is the `go.laravel.com` module, hosted at `github.com/laravel/go-framework` (v0.3.0 of 2026-12-08). `github.com/laravel/go` is only the starter application, also MIT. Its 60 dependency modules, including the MySQL, PostgreSQL and SQLite drivers, are all on the ADR 0010 allowlist (go-licenses): Apache-2.0, BSD-2/3-Clause, MIT and MPL-2.0 (`go-sql-driver/mysql`). govulncheck reports no vulnerability.
 - Requires Go 1.27 or later; 0.x versions: API breaks are possible with every release.
-- Laravel Go is not yet added to the repository (step 2).
+- Laravel Go v0.3.0 is in `go.mod` since 2026-12-16, behind `core/foundation` ([0059](0059-adopt-laravel-go-now.md)).

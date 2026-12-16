@@ -124,3 +124,14 @@ func TestBodiesAreNotLimitedByTheRouter(t *testing.T) {
 		}
 	}
 }
+
+// TestAPanicInAnAreaIsAProblemWithTheSecurityHeaders: recovery wraps the application, the router included.
+func TestAPanicInAnAreaIsAProblemWithTheSecurityHeaders(t *testing.T) {
+	h := server.Handler(server.Config{Site: http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("boom") })})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil))
+	if rec.Code != http.StatusInternalServerError || rec.Header().Get("Content-Type") != "application/problem+json" ||
+		rec.Header().Get("X-Frame-Options") != "SAMEORIGIN" || strings.Contains(rec.Body.String(), "boom") {
+		t.Fatalf("%d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+}
