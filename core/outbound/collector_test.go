@@ -12,11 +12,11 @@ import (
 	"testing"
 )
 
-// ADR 0087: the client handed to a library is the guard, not a way around it.
-func TestTheHandedClientIsGuarded(t *testing.T) {
-	hits := 0
+// answering is a server with a long answer and a redirect, and the port it listens on.
+func answering(t *testing.T) (*httptest.Server, int, *int) {
+	hits := new(int)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits++
+		*hits++
 		if r.URL.Path == "/moved" {
 			http.Redirect(w, r, "/elsewhere", http.StatusTemporaryRedirect)
 			return
@@ -32,48 +32,54 @@ func TestTheHandedClientIsGuarded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	post := func(p Policy, address string) (*http.Response, error) {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, address, strings.NewReader("spans"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return New(Traces(p)).HTTPClient().Do(req)
+	return server, port, hits
+}
+
+// post sends through the client that a library would be given, and reads what it gets.
+func post(t *testing.T, p Policy, address string) (status, read int, err error) {
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, address, strings.NewReader("spans"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	loopback := []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}
+	res, err := New(Traces(p)).HTTPClient().Do(req)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, err := io.ReadAll(res.Body)
+	return res.StatusCode, len(body), err
+}
+
+var loopbackNetworks = []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}
+
+// ADR 0087: the client handed to a library is the guard, not a way around it.
+func TestTheHandedClientIsGuarded(t *testing.T) {
+	server, port, hits := answering(t)
 	for name, tc := range map[string]struct {
 		policy Policy
 		want   error
 	}{
 		"the strict policy refuses the port": {Policy{}, ErrPolicy},
 		"and the loopback address":           {Policy{Ports: []int{port}}, ErrBlocked},
-		"a host off the operator's list":     {Policy{Ports: []int{port}, Networks: loopback, Hosts: []string{"collector.example"}}, ErrPolicy},
+		"a host off the operator's list":     {Policy{Ports: []int{port}, Networks: loopbackNetworks, Hosts: []string{"collector.example"}}, ErrPolicy},
 	} {
-		res, err := post(tc.policy, server.URL)
-		if res != nil {
-			_ = res.Body.Close()
-		}
-		if !errors.Is(err, tc.want) {
+		if _, _, err := post(t, tc.policy, server.URL); !errors.Is(err, tc.want) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if hits != 0 {
-		t.Fatalf("%d requests left", hits)
+	if *hits != 0 {
+		t.Fatalf("%d requests left", *hits)
 	}
-	allowed := Policy{Ports: []int{port}, Networks: loopback}
-	res, err := post(allowed, server.URL)
-	if err != nil {
-		t.Fatal(err)
+}
+
+func TestTheHandedClientCutsTheAnswerAndFollowsNoRedirect(t *testing.T) {
+	server, port, hits := answering(t)
+	allowed := Policy{Ports: []int{port}, Networks: loopbackNetworks}
+	if _, read, err := post(t, allowed, server.URL); err != nil || read != 64<<10 {
+		t.Errorf("read %d bytes, %v", read, err)
 	}
-	body, err := io.ReadAll(res.Body)
-	_ = res.Body.Close()
-	if err != nil || len(body) != 64<<10 {
-		t.Errorf("read %d bytes, %v", len(body), err)
-	}
-	if res, err = post(allowed, server.URL+"/moved"); err != nil {
-		t.Fatal(err)
-	}
-	_ = res.Body.Close()
-	if res.StatusCode != http.StatusTemporaryRedirect || hits != 2 {
-		t.Errorf("the redirect was followed: %d, %d requests", res.StatusCode, hits)
+	status, _, err := post(t, allowed, server.URL+"/moved")
+	if err != nil || status != http.StatusTemporaryRedirect || *hits != 2 {
+		t.Errorf("the redirect was followed: %d, %v, %d requests", status, err, *hits)
 	}
 }
