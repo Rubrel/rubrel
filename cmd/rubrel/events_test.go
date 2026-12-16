@@ -7,10 +7,13 @@ import (
 	"testing"
 
 	"github.com/rubrel/rubrel/core/audit"
+	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/database/databasetest"
+	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/webhooks"
 	webhookspg "github.com/rubrel/rubrel/core/webhooks/postgres"
 )
@@ -140,6 +143,18 @@ func TestARefusedWriteIsFollowedByNothing(t *testing.T) {
 		_, err := f.service.Publish(ctx, "news", e.ID, content.Transition{Revision: 99})
 		return err
 	})
+	var reads permission.Role
+	for _, action := range []capability.Action{capability.Read, capability.Update} {
+		reads.Grants = append(reads.Grants, permission.Grant{Permission: capability.Permission{Resource: "entries", Qualifier: "news", Action: action}, Scope: permission.All})
+	}
+	mayNot := auth.WithPrincipal(ctx, auth.UserPrincipal("writer", permission.Compile(reads)))
+	f.silent("a publication by someone who may not publish", func() error {
+		_, err := f.service.Publish(mayNot, "news", e.ID, content.Transition{})
+		if !errors.Is(err, content.ErrForbidden) {
+			t.Errorf("Publish() = %v, want ErrForbidden", err)
+		}
+		return err
+	})
 	f.silent("an unknown entry in an order", func() error {
 		return f.service.Reorder(ctx, "news", []string{e.ID, "00000000-0000-0000-0000-000000000000"})
 	})
@@ -180,11 +195,8 @@ func TestThePurgeFollowsTheCommit(t *testing.T) {
 	f.atPurge = func() {
 		published = f.count(`SELECT count(*) FROM entries WHERE id = $1 AND published_revision IS NOT NULL`, e.ID)
 	}
-	// The writer going away once the write has committed does not stop what follows it.
-	ctx, gone := context.WithCancel(t.Context())
-	defer gone()
 	before := f.told()
-	if _, err := f.service.Publish(ctx, "news", e.ID, content.Transition{}); err != nil {
+	if _, err := f.service.Publish(t.Context(), "news", e.ID, content.Transition{}); err != nil {
 		t.Fatal(err)
 	}
 	if want := [3]int{before[0] + 1, before[1] + 1, before[2] + 1}; f.told() != want || published != 1 {

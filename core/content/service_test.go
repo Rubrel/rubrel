@@ -324,6 +324,21 @@ func (m *memoryRepo) DeleteEntry(_ context.Context, id string, _ audit.Event) er
 	return nil
 }
 
+// ADR 0088: what has committed is told even when the writer has gone away.
+func TestTheListenersAreNotCancelledWithTheWriter(t *testing.T) {
+	repo := &memoryRepo{collections: map[string]Collection{}, revisions: map[string][]SchemaRevision{}, entries: map[string]Entry{}}
+	var told []error
+	s := NewService(repo, WithOnChange(func(ctx context.Context, _ Change) { told = append(told, ctx.Err()) }))
+	ctx, gone := context.WithCancel(t.Context())
+	gone()
+	if _, err := s.CreateCollection(ctx, Collection{Handle: "articles", Name: "Articles"}, json.RawMessage(articleSchema)); err != nil {
+		t.Fatal(err)
+	}
+	if len(told) != 1 || told[0] != nil {
+		t.Errorf("told with %v, want one context that is not cancelled", told)
+	}
+}
+
 // ADR 0012: caches forget what a write changed, after it committed and only if it succeeded.
 func TestWritesReportWhatChanged(t *testing.T) {
 	repo := &memoryRepo{collections: map[string]Collection{}, revisions: map[string][]SchemaRevision{}, entries: map[string]Entry{}}
