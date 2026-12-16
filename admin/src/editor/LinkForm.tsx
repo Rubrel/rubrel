@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { t } from "../i18n";
 import { linkFromInput } from "./link";
@@ -51,10 +53,10 @@ export function LinkForm(props: {
       onKeyDown={onKeyDown}
     >
       <form onSubmit={apply} className="flex flex-col gap-2">
-        <label htmlFor={`${id}-url`} className="text-sm font-medium">
+        <Label htmlFor={`${id}-url`} className="text-sm font-medium">
           {t("editor.link.url")}
-        </label>
-        <input
+        </Label>
+        <Input
           ref={input}
           id={`${id}-url`}
           type="text"

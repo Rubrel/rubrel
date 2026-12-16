@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useId, useState } from "react";
 import { t } from "../../i18n";
 import type { Scale } from "./config";
@@ -184,23 +186,25 @@ function SpacingControl(props: {
           const from = props.inheritedOf(side);
           const unknown = value !== null && !props.scale.some((token) => token.name === value);
           return (
-            <label key={side} data-side={side}>
+            <Label key={side} data-side={side}>
               <span>{t(`editor.styles.side.${side}`)}</span>
-              <select
-                className="rubrel-input"
+              <NativeSelect
+                className="w-full"
                 aria-label={`${props.label} ${t(`editor.styles.side.${side}`)}`}
                 value={value ?? ""}
                 onChange={(event) => props.onChange([side], event.target.value || null)}
               >
-                <option value="">{from ? option(from.value) : t("editor.styles.unset")}</option>
-                {unknown && <option value={value}>{option(value)}</option>}
+                <NativeSelectOption value="">
+                  {from ? option(from.value) : t("editor.styles.unset")}
+                </NativeSelectOption>
+                {unknown && <NativeSelectOption value={value}>{option(value)}</NativeSelectOption>}
                 {props.scale.map((token) => (
-                  <option key={token.name} value={token.name}>
+                  <NativeSelectOption key={token.name} value={token.name}>
                     {option(token.name)}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
-            </label>
+              </NativeSelect>
+            </Label>
           );
         })}
       </div>

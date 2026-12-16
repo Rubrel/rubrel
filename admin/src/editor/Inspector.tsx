@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -246,14 +247,15 @@ function InspectorEnd(props: { editor: Editor; registry: BlockRegistry; selected
   return (
     <div className="rubrel-inspector-end">
       {parent && (
-        <button
+        <Button
+          variant="outline"
           type="button"
-          className="rubrel-button-secondary rubrel-parent"
+          className="rubrel-parent"
           onClick={() => editor.chain().focus().setNodeSelection(parent.pos).run()}
         >
           <Icon name="corner-left-up" size={16} />
           {t("editor.inspector.parent", { block: parent.schema.title })}
-        </button>
+        </Button>
       )}
       {advanced && <advanced.AdvancedSection {...props} />}
     </div>

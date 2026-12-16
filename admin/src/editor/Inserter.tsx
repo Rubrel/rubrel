@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import type { Editor } from "@tiptap/core";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { t } from "../i18n";
@@ -177,9 +178,9 @@ export function QuickInserter(props: {
         onQuery={setQuery}
         onEscape={() => close(false)}
       />
-      <button type="button" className="rubrel-button-secondary" onClick={props.onBrowseAll}>
+      <Button variant="outline" type="button" onClick={props.onBrowseAll}>
         {t("editor.inserter.browseAll")}
-      </button>
+      </Button>
     </div>
   );
 }

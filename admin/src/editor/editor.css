@@ -391,54 +391,6 @@
   outline-offset: -2px;
 }
 
-/* Fields: shadcn's input and select, on the theme's tokens. */
-.rubrel-input {
-  display: block;
-  inline-size: 100%;
-  min-block-size: var(--control-height);
-  padding: var(--space-1) var(--space-3);
-  border: var(--rule-width) solid var(--input);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--foreground);
-  font-size: var(--text-body);
-}
-
-.rubrel-input::placeholder {
-  color: var(--muted-foreground);
-}
-
-.rubrel-input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-select.rubrel-input {
-  cursor: pointer;
-}
-
-textarea.rubrel-input {
-  padding-block: var(--space-2);
-}
-
-.rubrel-button-secondary {
-  min-block-size: var(--control-height);
-  padding-inline: var(--space-3);
-  border: var(--rule-width) solid var(--input);
-  border-radius: var(--radius);
-  background: var(--card);
-  font-size: var(--text-body);
-}
-
-.rubrel-button-secondary:hover {
-  background: var(--muted);
-}
-
-.rubrel-button-secondary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
 /* Collapsible sections (the settings, the outline), opened by default: the chevron turns. */
 .rubrel-section + .rubrel-section {
   border-block-start: var(--rule-width) solid var(--border);
