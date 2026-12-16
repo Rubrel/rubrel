@@ -1,5 +1,4 @@
-// Package postgres keeps the media library's records in PostgreSQL (the assets table of migration
-// 0006). Every write appends its audit line in the same transaction.
+// Package postgres keeps the media library's records in PostgreSQL (migrations 0006 and 0022). Every write appends its audit line in the same transaction.
 package postgres
 
 import (
@@ -29,16 +28,22 @@ func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 const columns = `id::text, library, filename, mime_type, size, sha256, storage_key, width, height, focal_x, focal_y,
 	crops, alt, credit, license, expires_on, data, provenance, uploaded_by, created_at, updated_at,
 	ARRAY(SELECT other.id::text FROM assets other WHERE other.sha256 = assets.sha256 AND other.id <> assets.id
-		ORDER BY other.created_at, other.id LIMIT 10)`
+		ORDER BY other.created_at, other.id LIMIT 10), perceptual_hash`
 
 // idPattern keeps anything that is not a UUID away from the database: it names no asset.
 var idPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 func scan(row pgx.CollectableRow) (media.Asset, error) {
 	var a media.Asset
+	// The 64 bits of a hash are kept in a signed column.
+	var hash *int64
 	err := row.Scan(&a.ID, &a.Library, &a.Filename, &a.MIMEType, &a.Size, &a.SHA256, &a.StorageKey, &a.Width, &a.Height,
 		&a.FocalPoint.X, &a.FocalPoint.Y, &a.Crops, &a.Alt, &a.Credit, &a.License, &a.ExpiresOn, &a.Data, &a.Provenance,
-		&a.UploadedBy, &a.CreatedAt, &a.UpdatedAt, &a.Duplicates)
+		&a.UploadedBy, &a.CreatedAt, &a.UpdatedAt, &a.Duplicates, &hash)
+	if hash != nil {
+		bits := uint64(*hash) //nolint:gosec // the same 64 bits
+		a.PerceptualHash = &bits
+	}
 	return a, err
 }
 
@@ -78,15 +83,23 @@ func (r *Repository) write(ctx context.Context, e audit.Event, target func(media
 	return written, nil
 }
 
+func signed(hash *uint64) *int64 {
+	if hash == nil {
+		return nil
+	}
+	bits := int64(*hash) //nolint:gosec // the same 64 bits
+	return &bits
+}
+
 // Create implements media.Repository.
 func (r *Repository) Create(ctx context.Context, a media.Asset, e audit.Event) (media.Asset, error) {
 	prefix := e.Target
 	return r.write(ctx, e, func(created media.Asset) string { return prefix + created.ID }, `
 		INSERT INTO assets (library, filename, mime_type, size, sha256, storage_key, width, height, focal_x, focal_y,
-			alt, uploaded_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+columns,
+			alt, uploaded_by, perceptual_hash)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING `+columns,
 		a.Library, a.Filename, a.MIMEType, a.Size, a.SHA256, a.StorageKey, a.Width, a.Height, a.FocalPoint.X, a.FocalPoint.Y,
-		a.Alt, a.UploadedBy)
+		a.Alt, a.UploadedBy, signed(a.PerceptualHash))
 }
 
 const selectAsset = `SELECT ` + columns + ` FROM assets WHERE id = $1`
@@ -103,13 +116,14 @@ func (r *Repository) Asset(ctx context.Context, id string) (media.Asset, error) 
 var escapeLike = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // listAssets takes: the search pattern, the kind, the expiry bound, the cursor's time and ID, the number
-// of rows and whether only files with a duplicate are wanted. The sha256 index serves the duplicates.
+// of rows, whether only files with a duplicate are wanted and the library. The sha256 index serves the duplicates.
 const listAssets = `SELECT ` + columns + ` FROM assets
 	WHERE (filename ILIKE $1 OR alt ILIKE $1 OR credit ILIKE $1)
 		AND ($2 = '' OR ($2 = 'image') = (width > 0 AND height > 0))
 		AND ($3::date IS NULL OR expires_on < $3::date)
 		AND ($4::timestamptz IS NULL OR (created_at, id) < ($4, NULLIF($5, '')::uuid))
 		AND (NOT $7 OR EXISTS (SELECT 1 FROM assets other WHERE other.sha256 = assets.sha256 AND other.id <> assets.id))
+		AND ($8 = '' OR library = $8)
 	ORDER BY created_at DESC, id DESC LIMIT $6`
 
 // Assets implements media.Repository.
@@ -124,7 +138,7 @@ func (r *Repository) Assets(ctx context.Context, q media.Query) (media.Page, err
 		after, afterID = &created, id
 	}
 	pattern := "%" + escapeLike.Replace(q.Search) + "%"
-	rows, err := r.db.Query(ctx, listAssets, pattern, q.Kind, q.ExpiringBefore, after, afterID, q.Limit+1, q.DuplicatesOnly)
+	rows, err := r.db.Query(ctx, listAssets, pattern, q.Kind, q.ExpiringBefore, after, afterID, q.Limit+1, q.DuplicatesOnly, q.Library)
 	if err != nil {
 		return media.Page{}, err
 	}
@@ -156,9 +170,9 @@ func (r *Repository) Update(ctx context.Context, a media.Asset, e audit.Event) (
 	target := e.Target
 	return r.write(ctx, e, func(media.Asset) string { return target }, `
 		UPDATE assets SET focal_x = $2, focal_y = $3, crops = $4, alt = $5, credit = $6, license = $7, expires_on = $8,
-			data = $9, updated_at = now()
+			data = $9, library = COALESCE(NULLIF($10, ''), library), updated_at = now()
 		WHERE id = $1 RETURNING `+columns,
-		a.ID, a.FocalPoint.X, a.FocalPoint.Y, crops, a.Alt, a.Credit, a.License, a.ExpiresOn, data)
+		a.ID, a.FocalPoint.X, a.FocalPoint.Y, crops, a.Alt, a.Credit, a.License, a.ExpiresOn, data, a.Library)
 }
 
 // Delete implements media.Repository.

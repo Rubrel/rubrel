@@ -145,6 +145,9 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
 	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
+	if cfg.Media != nil {
+		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
+	}
 	app, err := server.Application(cfg)
 	if err != nil {
 		return errors.Join(err, listener.Close())

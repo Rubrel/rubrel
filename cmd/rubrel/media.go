@@ -13,6 +13,7 @@ import (
 
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/media/imgproxy"
 	mediapg "github.com/rubrel/rubrel/core/media/postgres"
@@ -213,6 +214,12 @@ func contentFiles(entries *content.Service, library *media.Service) {
 		}
 		return content.File{Image: asset.IsImage()}, err == nil, err
 	})
+}
+
+// rightsAlerts tells once about each file whose rights are ending (F-MED-06, ADR 0090). Several instances
+// may run it: a file is claimed in the database.
+func rightsAlerts(library *media.Service) foundation.Tick {
+	return foundation.Tick{Name: "media-rights", Every: media.AlertInterval, Immediately: true, Run: library.AlertExpiring}
 }
 
 // sweepUploads removes abandoned uploads at startup and then at every interval.

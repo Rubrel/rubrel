@@ -2,10 +2,12 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"time"
 
+	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/problem"
@@ -20,20 +22,20 @@ func WithMedia(service *media.Service, delivery *media.Delivery) HandlerOption {
 	return func(h *Handlers) { h.media, h.delivery = service, delivery }
 }
 
-// expiryNotice is how long before rights end the library warns (F-MED-06).
-const expiryNotice = 30 * 24 * time.Hour
-
 // Asset is a file of the media library as the API returns it.
 type Asset struct {
 	ID       string `json:"id"`
 	Filename string `json:"filename"`
-	MIMEType string `json:"mime_type" doc:"Sniffed from the content."`
-	Size     int64  `json:"size"`
-	Width    int    `json:"width,omitempty"`
-	Height   int    `json:"height,omitempty"`
-	Alt      string `json:"alt,omitempty" doc:"Alternative text offered when the image is placed."`
-	Credit   string `json:"credit,omitempty"`
-	License  string `json:"license,omitempty"`
+	Library  string `json:"library" doc:"Handle of the media library the file is in."`
+	// Data is left out for a public read token: metadata is for the people who run the site.
+	Data     map[string]any `json:"data,omitempty" doc:"Values of the library's metadata fields. Absent for public read tokens."`
+	MIMEType string         `json:"mime_type" doc:"Sniffed from the content."`
+	Size     int64          `json:"size"`
+	Width    int            `json:"width,omitempty"`
+	Height   int            `json:"height,omitempty"`
+	Alt      string         `json:"alt,omitempty" doc:"Alternative text offered when the image is placed."`
+	Credit   string         `json:"credit,omitempty"`
+	License  string         `json:"license,omitempty"`
 	// ExpiresOn is a day, as YYYY-MM-DD.
 	ExpiresOn string `json:"expires_on,omitempty" format:"date"`
 	Rights    string `json:"rights,omitempty" enum:"expiring,expired" doc:"Present when the right to use the file ends within 30 days, or has ended."`
@@ -64,16 +66,19 @@ type Crop struct {
 
 func (h *Handlers) assetOf(a media.Asset) Asset {
 	out := Asset{
-		ID: a.ID, Filename: a.Filename, MIMEType: a.MIMEType, Size: a.Size, Width: a.Width, Height: a.Height,
+		ID: a.ID, Filename: a.Filename, Library: a.Library, MIMEType: a.MIMEType, Size: a.Size, Width: a.Width, Height: a.Height,
 		Alt: a.Alt, Credit: a.Credit, License: a.License, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
 		Duplicates: a.Duplicates,
+	}
+	if len(a.Data) > 0 {
+		_ = json.Unmarshal(a.Data, &out.Data) // an object was checked against the blueprint
 	}
 	if a.ExpiresOn != nil {
 		out.ExpiresOn = a.ExpiresOn.Format(time.DateOnly)
 		switch left := time.Until(*a.ExpiresOn); {
 		case left < 0:
 			out.Rights = "expired"
-		case left < expiryNotice:
+		case left < media.ExpiryNotice:
 			out.Rights = "expiring"
 		}
 	}
@@ -117,6 +122,8 @@ var mediaCodes = []mediaCode{
 	{media.ErrNotFound, problem.NotFound},
 	{media.ErrForbidden, problem.Forbidden},
 	{media.ErrInUse, problem.Conflict},
+	{media.ErrTaken, problem.Conflict},
+	{media.ErrKept, problem.Conflict},
 	{media.ErrInvalid, problem.ValidationFailed},
 }
 
@@ -142,7 +149,11 @@ func (h *Handlers) answer(ctx context.Context, a media.Asset, err error) (*Asset
 	if err != nil {
 		return nil, mediaProblem(ctx, err)
 	}
-	return &AssetOutput{Body: h.assetOf(a)}, nil
+	out := &AssetOutput{Body: h.assetOf(a)}
+	if p, ok := auth.PrincipalFrom(ctx); ok && p.PublishedOnly() {
+		out.Body.Data = nil
+	}
+	return out, nil
 }
 
 // change runs a modification of a file for a caller who may update the library.
@@ -157,6 +168,7 @@ func (h *Handlers) change(ctx context.Context, modify func() (media.Asset, error
 // ListAssetsInput searches and pages the library.
 type ListAssetsInput struct {
 	Search     string `query:"q" doc:"Matches the file name, the alternative text and the credit."`
+	Library    string `query:"library" doc:"Only the files of this library."`
 	Kind       string `query:"kind" enum:"image,file" doc:"Images, or everything else."`
 	Expiring   bool   `query:"expiring" doc:"Only files whose rights end within 30 days or have ended."`
 	Duplicates bool   `query:"duplicates" doc:"Only files that another file of the library duplicates (same bytes)."`
@@ -177,9 +189,9 @@ func (h *Handlers) ListAssets(ctx context.Context, in *ListAssetsInput) (*ListAs
 	if err := h.library(ctx, capability.Read); err != nil {
 		return nil, err
 	}
-	q := media.Query{Search: in.Search, Kind: in.Kind, After: in.After, Limit: in.PageSize, DuplicatesOnly: in.Duplicates}
+	q := media.Query{Library: in.Library, Search: in.Search, Kind: in.Kind, After: in.After, Limit: in.PageSize, DuplicatesOnly: in.Duplicates}
 	if in.Expiring {
-		before := time.Now().Add(expiryNotice)
+		before := time.Now().Add(media.ExpiryNotice)
 		q.ExpiringBefore = &before
 	}
 	page, err := h.media.Assets(ctx, q)
@@ -208,16 +220,21 @@ func (h *Handlers) GetAsset(ctx context.Context, in *AssetPath) (*AssetOutput, e
 type UpdateAssetInput struct {
 	AssetPath
 	Body struct {
-		Alt       *string `json:"alt,omitempty"`
-		Credit    *string `json:"credit,omitempty"`
-		License   *string `json:"license,omitempty"`
-		ExpiresOn *string `json:"expires_on,omitempty" doc:"YYYY-MM-DD, or empty for rights that do not end."`
+		Alt       *string        `json:"alt,omitempty"`
+		Credit    *string        `json:"credit,omitempty"`
+		License   *string        `json:"license,omitempty"`
+		ExpiresOn *string        `json:"expires_on,omitempty" doc:"YYYY-MM-DD, or empty for rights that do not end."`
+		Library   *string        `json:"library,omitempty" doc:"Moves the file to this library."`
+		Data      map[string]any `json:"data,omitempty" doc:"Replaces the values of the library's metadata fields, checked against its schema."`
 	}
 }
 
 // UpdateAsset describes a file (F-MED-06).
 func (h *Handlers) UpdateAsset(ctx context.Context, in *UpdateAssetInput) (*AssetOutput, error) {
-	description := media.Description(in.Body)
+	description := media.Description{Alt: in.Body.Alt, Credit: in.Body.Credit, License: in.Body.License, ExpiresOn: in.Body.ExpiresOn, Library: in.Body.Library}
+	if in.Body.Data != nil {
+		description.Data, _ = json.Marshal(in.Body.Data) // decoded from JSON just before
+	}
 	return h.change(ctx, func() (media.Asset, error) { return h.media.Describe(ctx, in.Asset, description) })
 }
 

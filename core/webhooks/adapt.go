@@ -31,6 +31,9 @@ var byAction = map[string]Event{
 
 // FromAsset does the same for the media library's audit action and asset ID.
 func FromAsset(action, id string) (Notice, bool) {
-	event, ok := map[string]Event{"assets.create": MediaCreated, "assets.update": MediaUpdated, "assets.delete": MediaDeleted}[action]
+	event, ok := map[string]Event{
+		"assets.create": MediaCreated, "assets.update": MediaUpdated, "assets.delete": MediaDeleted,
+		"assets.rights_expiring": MediaRightsExpiring,
+	}[action]
 	return Notice{Event: event, ID: id}, ok
 }
