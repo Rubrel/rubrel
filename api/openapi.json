@@ -120,7 +120,6 @@
         "required": [
           "id",
           "filename",
-          "library",
           "mime_type",
           "size",
           "created_at",

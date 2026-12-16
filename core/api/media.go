@@ -26,7 +26,7 @@ func WithMedia(service *media.Service, delivery *media.Delivery) HandlerOption {
 type Asset struct {
 	ID       string `json:"id"`
 	Filename string `json:"filename"`
-	Library  string `json:"library" doc:"Handle of the media library the file is in."`
+	Library  string `json:"library,omitempty" doc:"Handle of the media library the file is in."`
 	// Data is left out for a public read token: metadata is for the people who run the site.
 	Data     map[string]any `json:"data,omitempty" doc:"Values of the library's metadata fields. Absent for public read tokens."`
 	MIMEType string         `json:"mime_type" doc:"Sniffed from the content."`
