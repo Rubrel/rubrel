@@ -172,7 +172,7 @@ test("signing out returns to the sign-in screen", async ({ page }) => {
   expect(api.signedIn).toBe(false);
 });
 
-test("ADR-0060: the new entry dialog and the row menu pass axe and close with Escape", async ({ page }) => {
+test("ADR-0086: the new entry dialog and the row menu pass axe and close with Escape", async ({ page }) => {
   await fakeApi(page, { entries: [entryOf("Hello")] });
   await page.goto("/admin/#/collections/articles");
   await page.getByRole("button", { name: "Actions for Hello" }).click();

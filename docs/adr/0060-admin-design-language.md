@@ -1,6 +1,6 @@
 # 0060. Admin design language: one coherent finish on the existing tokens
 
-- Status: Proposed
+- Status: Superseded by [0086](0086-admin-interface-on-shadcn-ui.md)
 - Date: 2026-12-15
 - Deciders: Olivier
 - Target version: MVP

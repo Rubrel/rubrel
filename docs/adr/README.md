@@ -64,7 +64,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0056 | [Command palette, global keys and screen help](0056-command-palette-global-keys-and-screen-help.md) | Proposed |
 | 0058 | [Memory limit of the server and budget of the page cache](0058-server-memory-limit-and-page-cache-budget.md) | Proposed |
 | 0059 | [Adopt Laravel Go at its stable release](0059-adopt-laravel-go-at-its-stable-release.md) | Proposed |
-| 0060 | [Admin design language: one coherent finish on the existing tokens](0060-admin-design-language.md) | Proposed |
+| 0060 | [Admin design language: one coherent finish on the existing tokens](0060-admin-design-language.md) | Superseded by 0086 |
 | 0075 | [Harness gates: contract, browsers and looks, nightly](0075-harness-gates-contract-browsers-nightly.md) | Proposed |
 | 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
 | 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
@@ -74,6 +74,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0082 | [Terms, term pages and the ordering screen](0082-terms-term-pages-and-the-ordering-screen.md) | Proposed |
 | 0084 | [WordPress import from a WXR file or the REST API, as drafts, with a report](0084-wordpress-import.md) | Proposed |
 | 0085 | [Web Bot Auth: agent recognition, per-agent policy and traffic counts](0085-web-bot-auth-agent-recognition-policy-and-traffic-counts.md) | Proposed |
+| 0086 | [Admin interface on shadcn/ui, built on Base UI](0086-admin-interface-on-shadcn-ui.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -112,7 +113,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › v1 options | [0031](0031-v1-interface-options.md) |
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
-| Admin interface › Design language | [0060](0060-admin-design-language.md) |
+| Admin interface › Design language | [0086](0086-admin-interface-on-shadcn-ui.md) (supersedes [0060](0060-admin-design-language.md)) |
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
 | Editing › Templates, block locks, soft locking | [0080](0080-entry-templates-block-locks-and-soft-locking.md) |
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
