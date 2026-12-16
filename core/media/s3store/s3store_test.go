@@ -196,7 +196,7 @@ func TestTheConfigurationIsCheckedAtStart(t *testing.T) {
 	for name, change := range map[string]func(*s3store.Config){
 		"no scheme":               func(c *s3store.Config) { c.Endpoint = "localhost:9000" },
 		"a path":                  func(c *s3store.Config) { c.Endpoint += "/bucket" },
-		"a user":                  func(c *s3store.Config) { c.Endpoint = "http://user:pw@localhost:9000" },
+		"a user":                  func(c *s3store.Config) { c.Endpoint = "http://user:url-password-marker@localhost:9000" },
 		"no bucket":               func(c *s3store.Config) { c.Bucket = "" },
 		"no secret":               func(c *s3store.Config) { c.SecretKey = "" },
 		"no access key":           func(c *s3store.Config) { c.AccessKey = "" },
@@ -213,7 +213,7 @@ func TestTheConfigurationIsCheckedAtStart(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 			continue
 		}
-		for _, secret := range []string{good.SecretKey, "not-the-secret-at-all", "pw"} {
+		for _, secret := range []string{good.SecretKey, "not-the-secret-at-all", "url-password-marker"} {
 			if strings.Contains(err.Error(), secret) {
 				t.Errorf("%s: the error shows a secret: %v", name, err)
 			}
