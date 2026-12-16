@@ -1,3 +1,5 @@
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import type { Editor } from "@tiptap/core";
 import { useEffect, useMemo, useState } from "react";
 import { documentMarkdown } from "./block-clipboard";
@@ -39,10 +41,10 @@ export default function SourceView(props: {
   return (
     <div className="rubrel-source">
       <p className="text-sm text-muted-foreground">{w("note")}</p>
-      <textarea readOnly aria-label={w(view)} className="rubrel-input rubrel-source-text" value={text} />
-      <button type="button" className="rubrel-button-secondary" onClick={props.onBack}>
+      <Textarea readOnly aria-label={w(view)} className="rubrel-source-text" value={text} />
+      <Button variant="outline" type="button" onClick={props.onBack}>
         {w("back")}
-      </button>
+      </Button>
     </div>
   );
 }

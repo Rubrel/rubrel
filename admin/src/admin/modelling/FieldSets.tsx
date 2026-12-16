@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
@@ -51,17 +52,18 @@ function Editor(props: { set: FieldSet; targets: Target[]; onChanged: () => void
         <Fields fields={fields} targets={props.targets} onFields={setFields} />
         <Problems error={error} />
         <p role="status">{saved && m("sets.saved", { set: name })}</p>
-        <div className="admin-new-entry">
-          <button type="button" className="admin-button admin-primary" onClick={save}>
+        <div className="flex w-full flex-wrap items-end gap-3">
+          <Button type="button" onClick={save}>
             {m("sets.save", { set: set.name })}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
             type="button"
-            className="admin-button"
+
             onClick={() => send(() => request("DELETE", pathOf(set.handle)), props.onChanged)}
           >
             {m("sets.delete", { set: set.name })}
-          </button>
+          </Button>
         </div>
       </div>
     </details>
@@ -80,11 +82,11 @@ function NewSet({ onChanged }: { onChanged: () => void }) {
     }, setError);
   };
   return (
-    <form className="admin-new-entry" aria-label={m("sets.add")} onSubmit={submit}>
+    <form className="flex w-full flex-wrap items-end gap-3" aria-label={m("sets.add")} onSubmit={submit}>
       <TextField label={m("sets.name")} required value={name} onValue={setName} />
-      <button type="submit" className="admin-button">
+      <Button variant="outline" type="submit">
         {m("sets.add")}
-      </button>
+      </Button>
       <Problems error={error} />
     </form>
   );

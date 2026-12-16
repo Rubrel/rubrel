@@ -1,3 +1,15 @@
+import { TableCard } from "../ui";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {
+  Table,
+  TableCaption,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@/components/ui/table";
+import { Label } from "@/components/ui/label";
 import type { Collection } from "../api";
 import { m, type AccessKey } from "./messages";
 import { allowedToAgents, hasOwn, RESOURCES, ENTRY_ACTIONS, setIn, type Action } from "./grants";
@@ -12,16 +24,16 @@ function ScopeSelect(props: {
   onValue: (value: string) => void;
 }) {
   return (
-    <select
-      className="admin-input"
+    <NativeSelect
+      className="w-full min-w-24"
       aria-label={props.label}
       value={props.value}
       onChange={(e) => props.onValue(e.target.value)}
     >
-      <option value="">{m("roles.none")}</option>
-      {props.own && <option value="own">{m("roles.own")}</option>}
-      <option value="all">{m(props.own ? "roles.all" : "roles.yes")}</option>
-    </select>
+      <NativeSelectOption value="">{m("roles.none")}</NativeSelectOption>
+      {props.own && <NativeSelectOption value="own">{m("roles.own")}</NativeSelectOption>}
+      <NativeSelectOption value="all">{m(props.own ? "roles.all" : "roles.yes")}</NativeSelectOption>
+    </NativeSelect>
   );
 }
 
@@ -37,29 +49,29 @@ function Grid(props: {
     props.rows.some((r) => !props.forAgents || allowedToAgents(r.resource, a)),
   );
   return (
-    <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={props.title}>
-      <table className="admin-table">
-        <caption>{props.title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{m("roles.resource")}</th>
+    <TableCard tabIndex={0} role="group" aria-label={props.title}>
+      <Table>
+        <TableCaption>{props.title}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{m("roles.resource")}</TableHead>
             {columns.map((a) => (
-              <th key={a} scope="col">
+              <TableHead key={a} scope="col">
                 {m(`action.${a}`)}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {props.rows.map((row) => (
-            <tr key={row.resource}>
-              <th scope="row">{row.name}</th>
+            <TableRow key={row.resource}>
+              <TableHead scope="row">{row.name}</TableHead>
               {columns.map((a) => {
                 const permission = `${row.resource}.${a}`;
                 const offered =
                   row.actions.includes(a) && (!props.forAgents || allowedToAgents(row.resource, a));
                 return (
-                  <td key={a}>
+                  <TableCell key={a}>
                     {offered && (
                       <ScopeSelect
                         label={`${row.name}: ${m(`action.${a}`)}`}
@@ -68,14 +80,14 @@ function Grid(props: {
                         onValue={(v) => props.onScopes(setIn(props.scopes, permission, v))}
                       />
                     )}
-                  </td>
+                  </TableCell>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableCard>
   );
 }
 
@@ -87,7 +99,7 @@ const fieldsOf = (c: Collection) => {
 function FieldRules(props: { collections: Collection[]; rules: Rules; onRules: (rules: Rules) => void }) {
   return (
     <>
-      <p className="admin-help">{m("roles.fields.help")}</p>
+      <p className="text-xs text-muted-foreground">{m("roles.fields.help")}</p>
       {props.collections.map((c) => (
         <fieldset key={c.handle} className="admin-choices">
           <legend>
@@ -96,19 +108,19 @@ function FieldRules(props: { collections: Collection[]; rules: Rules; onRules: (
           {fieldsOf(c).map(([field, schema]) => {
             const key = `${c.handle}/${field}`;
             return (
-              <label key={field} className="admin-field">
+              <Label key={field} className="flex flex-col gap-1.5">
                 {schema.title ?? field}
-                <select
-                  className="admin-input"
+                <NativeSelect
+                  className="w-full min-w-24"
                   aria-label={`${c.name}: ${schema.title ?? field}`}
                   value={props.rules[key] ?? ""}
                   onChange={(e) => props.onRules(setIn(props.rules, key, e.target.value))}
                 >
-                  <option value="">{m("roles.field.follows")}</option>
-                  <option value="read_only">{m("roles.field.read_only")}</option>
-                  <option value="hidden">{m("roles.field.hidden")}</option>
-                </select>
-              </label>
+                  <NativeSelectOption value="">{m("roles.field.follows")}</NativeSelectOption>
+                  <NativeSelectOption value="read_only">{m("roles.field.read_only")}</NativeSelectOption>
+                  <NativeSelectOption value="hidden">{m("roles.field.hidden")}</NativeSelectOption>
+                </NativeSelect>
+              </Label>
             );
           })}
         </fieldset>

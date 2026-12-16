@@ -1,3 +1,4 @@
+import { CheckIcon } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { ariaShortcut, formatShortcut } from "./block-actions";
 import { boxOf, useFloating } from "./floating";
@@ -60,7 +61,7 @@ export function ToolbarMenuList(props: {
       id={`${props.id}-menu`}
       role="menu"
       aria-label={props.label}
-      className="flex min-w-44 flex-col gap-0.5 rounded-sm border border-border bg-card p-1 shadow-md"
+      className="flex min-w-44 flex-col gap-0.5 rounded-sm border border-border bg-card p-1 shadow-overlay"
       onKeyDown={onMenuKey}
     >
       {props.items.length === 0 && (
@@ -88,8 +89,8 @@ export function ToolbarMenuList(props: {
             item.onSelect();
           }}
         >
-          <span aria-hidden="true" className="w-4 text-center">
-            {item.checked ? "✓" : item.icon}
+          <span aria-hidden="true" className="flex w-4 justify-center">
+            {item.checked ? <CheckIcon size={16} /> : item.icon}
           </span>
           <span className="flex-1">{item.label}</span>
           {item.shortcut && (

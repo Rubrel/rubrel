@@ -1,10 +1,12 @@
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { useState, type FormEvent } from "react";
 import { collectionPath, request, type Collection, type Entry } from "../api";
 import { useLoad } from "../load";
 import { m } from "../messages";
 import { slugify } from "../model";
 import { go, href } from "../router";
-import { Heading, Pending, Problems, TextField } from "../ui";
+import { Heading, Pending, Problems, TextField, EmptyState } from "../ui";
 import { t } from "./messages";
 import "./site.css";
 
@@ -36,7 +38,11 @@ function NewSingle({ kind }: { kind: SingleKind }) {
     );
   };
   return (
-    <form className="admin-form" onSubmit={submit} aria-labelledby="new-single">
+    <form
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      onSubmit={submit}
+      aria-labelledby="new-single"
+    >
       <h2 id="new-single">{t(`${kind}.new`)}</h2>
       <TextField label={t("single.name")} required value={name} onValue={setName} />
       <TextField
@@ -47,9 +53,9 @@ function NewSingle({ kind }: { kind: SingleKind }) {
         value={handle}
         onValue={setTyped}
       />
-      <button type="submit" className="admin-button">
+      <Button variant="outline" type="submit">
         {t(`${kind}.create`)}
-      </button>
+      </Button>
       <Problems error={error} />
     </form>
   );
@@ -65,13 +71,13 @@ export function SiteContent({ kind, canCreate }: { kind: SingleKind; canCreate: 
   return (
     <>
       {load.data.length === 0 ? (
-        <p className="admin-empty">{t(`${kind}.empty`)}</p>
+        <EmptyState>{t(`${kind}.empty`)}</EmptyState>
       ) : (
         <ul className="admin-singles">
           {load.data.map((c) => (
             <li key={c.handle}>
               <a href={href.single(kind, c.handle)}>{c.name}</a>
-              <span className="admin-data">{c.handle}</span>
+              <span className="font-mono text-xs font-normal text-muted-foreground">{c.handle}</span>
             </li>
           ))}
         </ul>
@@ -107,18 +113,18 @@ export function GlobalContent({ handle, canModel }: { handle: string; canModel: 
     <>
       <Heading>{collection.name}</Heading>
       <p>{t("global.start.help")}</p>
-      <div className="admin-actions">
+      <div className="flex flex-wrap gap-2">
         {collection.can_create && (
-          <button type="button" className="admin-button admin-primary" onClick={() => void start()}>
+          <Button type="button" onClick={() => void start()}>
             {t("global.start")}
-          </button>
+          </Button>
         )}
         {canModel && (
-          <a className="admin-button" href={href.fields(handle)}>
+          <a className={buttonVariants({ variant: "outline" })} href={href.fields(handle)}>
             {t("global.fields")}
           </a>
         )}
-        <a className="admin-button" href={href.globals}>
+        <a className={buttonVariants({ variant: "outline" })} href={href.globals}>
           {m("common.cancel")}
         </a>
       </div>

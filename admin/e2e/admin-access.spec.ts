@@ -66,8 +66,8 @@ test("a person is invited and the code is shown once", async ({ page }) => {
 test("a sensitive action asks who you are, then carries on", async ({ page }) => {
   const access = await open(page, "#/users/u2");
   access.stale = true;
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Disable account" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
 
   const confirm = page.getByRole("dialog", { name: "Confirm it is you" });
   await noSeriousViolation(page);
@@ -98,8 +98,8 @@ test("a token is created with a scope, shown once, and revoked", async ({ page }
     networks: ["192.0.2.0/24", "198.51.100.0/24"],
   });
 
-  page.on("dialog", (confirm) => void confirm.accept());
   await page.getByRole("button", { name: "Revoke Laptop" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: /^End the session/ }).click();
   await expect
     .poll(() => access.writes.slice(1).map((w) => w.route))
@@ -172,8 +172,8 @@ test("a passkey is added, then confirms who you are and signs in", async ({ page
   await expect(page.getByText("rbi_second")).toHaveCount(0);
 
   access.stale = true;
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Remove the passkey Laptop key" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Use a passkey" }).click();
   await expect
     .poll(() => access.writes.map((w) => w.route))

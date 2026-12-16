@@ -1,9 +1,10 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { format, type Values } from "../../i18n";
 import { collectionPath, entryPath, request, type Collection, type Entry } from "../api";
 import { useLoad } from "../load";
 import type { EntryShape } from "../model";
-import { Pending, Problems } from "../ui";
+import { Pending, Problems, EmptyState } from "../ui";
 import { nameOf } from "./name";
 import { allowed, isTree, normalized, placeOf, planned, type Move, type Row } from "./placement";
 import "./placement.css";
@@ -121,10 +122,11 @@ function Rows(props: {
                 {MOVES.filter(
                   (move) => move === "up" || move === "down" || allowedMoves.indent || allowedMoves.outdent,
                 ).map((move) => (
-                  <button
+                  <Button
+                    variant="outline"
                     key={move}
                     type="button"
-                    className="admin-button"
+
                     data-move={move}
                     disabled={!allowedMoves[move]}
                     aria-label={w("order.action", {
@@ -134,7 +136,7 @@ function Rows(props: {
                     onClick={() => onMove(row.id, move)}
                   >
                     {w(`order.${move}`)}
-                  </button>
+                  </Button>
                 ))}
               </span>
             </div>
@@ -192,7 +194,7 @@ function Editor({ collection, tree, initial, onFailure, onChanged }: EditorProps
   const may = (id: string) => allowed(rows, id, tree);
   return (
     <div ref={list} aria-label={w("order.list")}>
-      <p role="status" className="admin-help">
+      <p role="status" className="text-xs text-muted-foreground">
         {said}
       </p>
       <Rows rows={rows} parent="" may={may} onMove={move} />
@@ -222,14 +224,14 @@ export default function Order({
   return (
     <section aria-labelledby="order-title" className="admin-order-panel">
       <h2 id="order-title">{w("order.title", { name: collection.name })}</h2>
-      <p className="admin-help">{w("order.help") + (tree ? w("order.helpTree") : "")}</p>
+      <p className="text-xs text-muted-foreground">{w("order.help") + (tree ? w("order.helpTree") : "")}</p>
       <Problems error={error} />
       {!sheet ? (
         <Pending load={load} />
       ) : "tooMany" in sheet ? (
-        <p className="admin-empty">{w("order.tooMany")}</p>
+        <EmptyState>{w("order.tooMany")}</EmptyState>
       ) : sheet.rows.length === 0 ? (
-        <p className="admin-empty">{w("order.none")}</p>
+        <EmptyState>{w("order.none")}</EmptyState>
       ) : (
         <Editor
           collection={collection}
@@ -243,10 +245,10 @@ export default function Order({
           }}
         />
       )}
-      <div className="admin-actions">
-        <button type="button" className="admin-button admin-primary" onClick={done}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={done}>
           {w("order.done")}
-        </button>
+        </Button>
       </div>
     </section>
   );

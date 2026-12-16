@@ -1,3 +1,5 @@
+import { AdminDialog } from "../modal";
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { format, type Values } from "../../i18n";
 import { ApiError, collectionPath, entryPath, may, request } from "../api";
@@ -89,12 +91,20 @@ function LockNotice({ path }: { path: string }) {
   } else if (back) text = w("lock.back");
   // The region stays in the page, so that a screen reader announces a change of its text and nothing else.
   return (
-    <div role="status" className={text ? "admin-lock" : undefined}>
+    <div
+      role="status"
+      className={
+        text
+          ? "flex w-full flex-wrap items-center gap-3 rounded-md border border-warning bg-ocre-soft px-4 py-2"
+          : undefined
+      }
+    >
       {text && <p>{text}</p>}
       {holder && (
-        <button
+        <Button
+          variant="outline"
           type="button"
-          className="admin-button"
+
           onClick={() =>
             take().then(
               () => setBack(true),
@@ -103,14 +113,14 @@ function LockNotice({ path }: { path: string }) {
           }
         >
           {w("lock.take")}
-        </button>
+        </Button>
       )}
     </div>
   );
 }
 
 function SaveTemplate({ collection, id }: { collection: string; id: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<unknown>();
@@ -123,32 +133,29 @@ function SaveTemplate({ collection, id }: { collection: string; id: string }) {
       description: note,
     }).then(() => {
       setSaved(name);
-      dialog.current?.close();
+      setOpen(false);
     }, setError);
   };
   return (
     <div className="admin-entry-tools">
-      <button type="button" className="admin-button" onClick={() => dialog.current?.showModal()}>
+      <Button variant="outline" type="button" onClick={() => setOpen(true)}>
         {w("template.save")}
-      </button>
+      </Button>
       <p role="status">{saved && w("template.done", { name: saved })}</p>
-      <dialog ref={dialog} className="admin-dialog">
-        <form onSubmit={submit} aria-label={w("template.save")}>
-          <h2>{w("template.save")}</h2>
-          <p className="admin-help">{w("template.help")}</p>
+      <AdminDialog title={w("template.save")} open={open} onClose={() => setOpen(false)}>
+        <form onSubmit={submit} aria-label={w("template.save")} className="flex flex-col gap-4">
+          <p className="text-xs text-muted-foreground">{w("template.help")}</p>
           <TextField label={w("template.name")} required maxLength={80} value={name} onValue={setName} />
           <TextField label={w("template.note")} maxLength={300} value={note} onValue={setNote} />
           <Problems error={error} />
-          <div className="admin-actions">
-            <button type="button" className="admin-button" onClick={() => dialog.current?.close()}>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" type="button" onClick={() => setOpen(false)}>
               {w("template.cancel")}
-            </button>
-            <button type="submit" className="admin-button admin-primary">
-              {w("template.create")}
-            </button>
+            </Button>
+            <Button type="submit">{w("template.create")}</Button>
           </div>
         </form>
-      </dialog>
+      </AdminDialog>
     </div>
   );
 }

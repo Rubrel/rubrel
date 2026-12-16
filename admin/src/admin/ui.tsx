@@ -1,8 +1,14 @@
-import { useEffect, useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect, useId, type ComponentProps, type ReactNode } from "react";
 import { messagesOf, type Loaded } from "./load";
 import { m } from "./messages";
 
-// The few controls the screens share, on native elements and the design tokens (admin.css).
+// What the screens share, built on the shadcn/ui components (ADR 0086).
 
 type Control = { id: string; "aria-describedby"?: string };
 
@@ -11,11 +17,11 @@ export function Labelled(props: { label: string; help?: string; children: (contr
   const id = useId();
   const helpId = props.help ? `${id}-help` : undefined;
   return (
-    <div className="admin-field">
-      <label htmlFor={id}>{props.label}</label>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id}>{props.label}</Label>
       {props.children({ id, "aria-describedby": helpId })}
       {props.help && (
-        <p id={helpId} className="admin-help">
+        <p id={helpId} className="text-xs text-muted-foreground">
           {props.help}
         </p>
       )}
@@ -32,17 +38,10 @@ export function TextField({
   label: string;
   help?: string;
   onValue: (value: string) => void;
-} & InputHTMLAttributes<HTMLInputElement>) {
+} & ComponentProps<"input">) {
   return (
     <Labelled label={label} help={help}>
-      {(control) => (
-        <input
-          {...control}
-          {...input}
-          className="admin-input"
-          onChange={(event) => onValue(event.target.value)}
-        />
-      )}
+      {(control) => <Input {...control} {...input} onChange={(event) => onValue(event.target.value)} />}
     </Labelled>
   );
 }
@@ -50,11 +49,13 @@ export function TextField({
 export function Problems({ error }: { error: unknown }) {
   if (!error) return null;
   return (
-    <div role="alert" className="admin-problem">
-      {messagesOf(error).map((message) => (
-        <p key={message}>{message}</p>
-      ))}
-    </div>
+    <Alert variant="destructive" className="w-full max-w-xl">
+      <AlertDescription>
+        {messagesOf(error).map((message) => (
+          <p key={message}>{message}</p>
+        ))}
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -65,16 +66,18 @@ export function Heading({ children }: { children: string }) {
     document.title = `${children} · Rubrel`;
   }, [children]);
   return (
-    <h1 className="admin-title" tabIndex={-1} data-screen-title>
+    <h1 className="font-display text-title-2 font-medium wrap-anywhere" tabIndex={-1} data-screen-title>
       {children}
     </h1>
   );
 }
 
 export const Loading = () => (
-  <p role="status" className="admin-loading">
-    {m("session.loading")}
-  </p>
+  <div role="status" className="flex w-full max-w-md flex-col gap-2">
+    <span className="sr-only">{m("session.loading")}</span>
+    <Skeleton className="h-6 w-1/2" />
+    <Skeleton className="h-10 w-full" />
+  </div>
 );
 
 export function Pending<T>({ load }: { load: Loaded<T> }) {
@@ -82,10 +85,26 @@ export function Pending<T>({ load }: { load: Loaded<T> }) {
     return (
       <>
         <Problems error={load.error} />
-        <button type="button" className="admin-button" onClick={load.reload}>
+        <Button variant="outline" onClick={load.reload}>
           {m("common.retry")}
-        </button>
+        </Button>
       </>
     );
   return <Loading />;
+}
+
+// Nothing to show: a calm panel that says what to do next, opened by the drop cap (design system).
+export function EmptyState({ children }: { children: ReactNode }) {
+  return (
+    <Empty className="w-full max-w-xl items-start border border-dashed text-left">
+      <EmptyDescription className="first-letter:font-display first-letter:text-[56px]/[48px] first-letter:font-bold first-letter:text-lettrine">
+        {children}
+      </EmptyDescription>
+    </Empty>
+  );
+}
+
+// A table on its own surface, scrolling sideways when the screen is too narrow for it.
+export function TableCard(props: ComponentProps<"div">) {
+  return <div {...props} className="w-full overflow-hidden rounded-md border bg-card" />;
 }

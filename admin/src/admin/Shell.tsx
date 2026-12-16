@@ -1,0 +1,164 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  SidebarProvider,
+  SidebarTrigger,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+import { useSidebar } from "@/components/ui/sidebar-context";
+import {
+  CircleHelpIcon,
+  CircleUserIcon,
+  FileTextIcon,
+  GlobeIcon,
+  ImageIcon,
+  LogOutIcon,
+  MenuIcon,
+  ScrollTextIcon,
+  SearchIcon,
+  UploadIcon,
+  UsersIcon,
+  WebhookIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, type ReactNode } from "react";
+import type { Session } from "./api";
+import { m, type AdminKey } from "./messages";
+import { href } from "./router";
+
+const ICONS: Partial<Record<AdminKey, LucideIcon>> = {
+  "nav.collections": FileTextIcon,
+  "nav.menus": MenuIcon,
+  "nav.globals": GlobeIcon,
+  "nav.media": ImageIcon,
+  "nav.seo": SearchIcon,
+  "nav.help": CircleHelpIcon,
+  "nav.users": UsersIcon,
+  "nav.audit": ScrollTextIcon,
+  "nav.webhooks": WebhookIcon,
+  "nav.import": UploadIcon,
+  "nav.profile": CircleUserIcon,
+};
+
+type Section = readonly [string, AdminKey, boolean, AdminKey];
+
+type Props = {
+  session: Session;
+  sections: readonly Section[];
+  onSignOut: () => void;
+  tools: ReactNode;
+  children: ReactNode;
+};
+
+function Navigation({ sections }: { sections: readonly Section[] }) {
+  const { setOpenMobile } = useSidebar();
+  const groups = [...new Set(sections.map(([, , , group]) => group))];
+  return (
+    <SidebarContent aria-label={m("nav.label")}>
+      {groups.map((group) => (
+        <SidebarGroup key={group}>
+          <SidebarGroupLabel>{m(group)}</SidebarGroupLabel>
+          <SidebarMenu>
+            {sections
+              .filter(([, , , own]) => own === group)
+              .map(([to, label]) => {
+                const Icon = ICONS[label];
+                return (
+                  <SidebarMenuItem key={to}>
+                    <SidebarMenuButton
+                      // The section the address belongs to: it starts with the section's.
+                      render={
+                        <a href={to} aria-current={location.hash.startsWith(to) ? "page" : undefined} />
+                      }
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      {Icon && <Icon aria-hidden="true" />}
+                      {m(label)}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+          </SidebarMenu>
+        </SidebarGroup>
+      ))}
+    </SidebarContent>
+  );
+}
+
+const Brand = () => (
+  <a href={href.home} className="px-2 text-heading font-bold tracking-tight text-foreground no-underline">
+    rubrel
+  </a>
+);
+
+function Account({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+  return (
+    <SidebarFooter className="flex-row items-center gap-2 border-t border-sidebar-border">
+      <Avatar aria-hidden="true">
+        <AvatarFallback className="bg-accent font-semibold uppercase">
+          {session.user.name.slice(0, 1)}
+        </AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{session.user.name}</span>
+      <Button variant="ghost" size="icon" aria-label={m("session.signOut")} onClick={onSignOut}>
+        <LogOutIcon />
+      </Button>
+    </SidebarFooter>
+  );
+}
+
+// The sidebar of a wide screen; on a narrow one a bar with the two tools, and the sidebar as a sheet.
+function Frame(props: Props) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  useEffect(() => {
+    const close = () => setOpenMobile(false);
+    window.addEventListener("hashchange", close);
+    return () => window.removeEventListener("hashchange", close);
+  }, [setOpenMobile]);
+  return (
+    <>
+      {/* Not an anchor: the address holds the route. */}
+      <Button
+        variant="outline"
+        className="absolute -top-40 left-2 z-20 focus:top-2"
+        onClick={() => document.getElementById("content")?.focus()}
+      >
+        {m("nav.skip")}
+      </Button>
+      {isMobile && (
+        <header className="flex items-center gap-2 border-b border-sidebar-border bg-sidebar px-3 py-2">
+          <SidebarTrigger />
+          <Brand />
+          <div className="ml-auto">{props.tools}</div>
+        </header>
+      )}
+      <Sidebar>
+        <SidebarHeader>
+          <Brand />
+          {!isMobile && props.tools}
+        </SidebarHeader>
+        <Navigation sections={props.sections} />
+        <Account session={props.session} onSignOut={props.onSignOut} />
+      </Sidebar>
+      <main id="content" data-slot="page" className="admin-main" tabIndex={-1}>
+        {props.children}
+      </main>
+    </>
+  );
+}
+
+export default function Shell(props: Props) {
+  return (
+    <SidebarProvider>
+      <Frame {...props} />
+    </SidebarProvider>
+  );
+}

@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AdminDialog } from "./modal";
+import { NativeSelect, NativeSelectOption, NativeSelectOptGroup } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
+import { useEffect, useState, type FormEvent } from "react";
 import { format, type Values } from "../i18n";
 import { collectionPath, request, type Collection, type Entry } from "./api";
 import { l } from "./lists/words";
@@ -46,13 +49,12 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
   const [busy, setBusy] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [chosen, setChosen] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(true);
   const blueprints = (collection.model as Model).blueprints;
   const [blueprint, setBlueprint] = useState(blueprints[0]?.key);
   const shape = shapeOf(collection.model as Model, { [BLUEPRINT]: blueprint });
   const slug = typed ?? slugify(title);
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
     // Without templates the dialog is the same: a refusal or a failure is not worth telling.
     request<{ templates: Template[] }>("GET", `/admin${collectionPath(collection.handle)}/templates`).then(
       (found) => setTemplates(found.templates),
@@ -81,15 +83,14 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
     );
   };
   return (
-    <dialog ref={dialog} className="admin-dialog">
-      <form onSubmit={submit} aria-label={m("entries.new")}>
-        <h2>{m("entries.new")}</h2>
+    <AdminDialog title={m("entries.new")} open={open} onClose={() => setOpen(false)}>
+      <form onSubmit={submit} aria-label={m("entries.new")} className="flex flex-col gap-4">
         {usable.length > 0 && (
           <Labelled label={w("template.start")} help={template?.description}>
             {(control) => (
-              <select
+              <NativeSelect
                 {...control}
-                className="admin-input"
+                className="w-full"
                 value={chosen}
                 onChange={(e) => {
                   setChosen(e.target.value);
@@ -97,37 +98,40 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
                   if (blueprints.some((b) => b.key === asked)) setBlueprint(asked as string);
                 }}
               >
-                <option value="">{w("template.blank")}</option>
+                <NativeSelectOption value="">{w("template.blank")}</NativeSelectOption>
                 {[true, false].map((shipped) => (
-                  <optgroup key={String(shipped)} label={w(shipped ? "template.shipped" : "template.saved")}>
+                  <NativeSelectOptGroup
+                    key={String(shipped)}
+                    label={w(shipped ? "template.shipped" : "template.saved")}
+                  >
                     {usable
                       .filter((candidate) => candidate.shipped === shipped)
                       .map((candidate) => (
-                        <option key={candidate.id} value={candidate.id}>
+                        <NativeSelectOption key={candidate.id} value={candidate.id}>
                           {candidate.name}
-                        </option>
+                        </NativeSelectOption>
                       ))}
-                  </optgroup>
+                  </NativeSelectOptGroup>
                 ))}
-              </select>
+              </NativeSelect>
             )}
           </Labelled>
         )}
         {blueprints.length > 1 && (
           <Labelled label={m("entries.blueprint")}>
             {(control) => (
-              <select
+              <NativeSelect
                 {...control}
-                className="admin-input"
+                className="w-full"
                 value={blueprint}
                 onChange={(e) => setBlueprint(e.target.value)}
               >
                 {blueprints.map((b) => (
-                  <option key={b.key} value={b.key}>
+                  <NativeSelectOption key={b.key} value={b.key}>
                     {b.label || b.key}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             )}
           </Labelled>
         )}
@@ -144,15 +148,15 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
           />
         </details>
         <Problems error={error} />
-        <div className="admin-actions">
-          <button type="button" className="admin-button" onClick={() => dialog.current?.close()}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" type="button" onClick={() => setOpen(false)}>
             {l("entries.cancel")}
-          </button>
-          <button type="submit" className="admin-button admin-primary" disabled={busy}>
+          </Button>
+          <Button type="submit" disabled={busy}>
             {m("entries.create")}
-          </button>
+          </Button>
         </div>
       </form>
-    </dialog>
+    </AdminDialog>
   );
 }

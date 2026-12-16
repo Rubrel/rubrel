@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { ariaShortcut, formatShortcut, HELP_SHORTCUTS, matchesShortcut, PALETTE_SHORTCUT } from "../../i18n";
 import type { Session } from "../api";
@@ -5,7 +7,6 @@ import { useHelp } from "../help/catalog";
 import type { AdminKey } from "../messages";
 import type { Route } from "../router";
 import { s } from "./messages";
-import "./shell.css";
 
 // Spec: F-RECH-01, F-AIDE-01, ADR 0056: the admin's global keys and the two buttons that do the same.
 // The palette and the help are chunks of their own, fetched when first asked for.
@@ -53,7 +54,7 @@ export default function Tools(props: ToolsProps) {
     const asked = askedBy(event);
     if (!asked) return;
     // Another modal dialog, such as the one of an ended session, keeps the screen.
-    if (!open && document.querySelector("dialog[open]")) return;
+    if (!open && document.querySelector("[role='dialog'], [role='alertdialog']")) return;
     event.preventDefault();
     setOpen(open === asked ? null : asked);
   });
@@ -76,26 +77,27 @@ export default function Tools(props: ToolsProps) {
   return (
     <>
       {!props.bare && (
-        <div className="shell-tools">
-          <button
-            type="button"
-            className="admin-button"
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="flex-1 justify-between gap-2 bg-card text-muted-foreground"
             aria-keyshortcuts={ariaShortcut(PALETTE_SHORTCUT)}
             onClick={() => setOpen("palette")}
             onPointerEnter={() => void loadPalette()}
             onFocus={() => void loadPalette()}
           >
             {s("tools.search")}
-            <kbd aria-hidden="true">{formatShortcut(PALETTE_SHORTCUT)}</kbd>
-          </button>
-          <button
+            <Kbd aria-hidden="true">{formatShortcut(PALETTE_SHORTCUT)}</Kbd>
+          </Button>
+          <Button
+            variant="outline"
             type="button"
-            className="admin-button"
+
             aria-keyshortcuts={ariaShortcut("Mod-/")}
             onClick={() => setOpen("help")}
           >
             {s("tools.help")}
-          </button>
+          </Button>
         </div>
       )}
       <Suspense fallback={null}>

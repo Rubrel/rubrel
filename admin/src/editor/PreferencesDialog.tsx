@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useMemo } from "react";
 import type { BlockRegistry } from "./registry";
 import { Sheet } from "./Modal";
@@ -22,14 +24,13 @@ const w = words({
 function Check(props: { name: keyof Preferences & ("blockPath" | "listView" | "labels"); label: string }) {
   const preferences = usePreferences();
   return (
-    <label className="flex items-center gap-2 py-1 text-sm">
-      <input
-        type="checkbox"
+    <Label className="flex items-center gap-2 py-1 text-sm font-normal">
+      <Checkbox
         checked={preferences[props.name]}
-        onChange={(event) => setPreference(props.name, event.target.checked)}
+        onCheckedChange={(checked) => setPreference(props.name, checked)}
       />
       {props.label}
-    </label>
+    </Label>
   );
 }
 
@@ -57,14 +58,13 @@ export default function PreferencesDialog(props: { registry: BlockRegistry; onCl
         <legend className="mb-1 font-medium">{w("blocks")}</legend>
         <p className="mb-1 text-sm text-muted-foreground">{w("blocksHelp")}</p>
         {items.map((item) => (
-          <label key={item.id} className="flex items-center gap-2 py-1 text-sm">
-            <input
-              type="checkbox"
+          <Label key={item.id} className="flex items-center gap-2 py-1 text-sm font-normal">
+            <Checkbox
               checked={!hidden.includes(item.id)}
-              onChange={(event) => toggle(item.id, event.target.checked)}
+              onCheckedChange={(checked) => toggle(item.id, checked)}
             />
             {item.title}
-          </label>
+          </Label>
         ))}
       </fieldset>
     </Sheet>

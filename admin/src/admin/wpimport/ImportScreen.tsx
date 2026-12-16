@@ -1,7 +1,13 @@
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import { API, ApiError, csrfHeaders, request } from "../api";
 import { useLoad } from "../load";
-import { Heading, Labelled, Pending, TextField } from "../ui";
+import { Heading, Labelled, Pending, TextField, EmptyState, TableCard } from "../ui";
 import { Check } from "../access/RoleChoices";
 import { useAction } from "../access/Reauth";
 import { m, type ImportKey } from "./messages";
@@ -61,32 +67,32 @@ function Result({ run }: { run: Run }) {
         </p>
       )}
       {summary.length > 0 && (
-        <div className="admin-table-scroll" tabIndex={0} role="group" aria-labelledby="import-summary">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{m("import.kind")}</th>
+        <TableCard tabIndex={0} role="group" aria-labelledby="import-summary">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{m("import.kind")}</TableHead>
                 {COLUMNS.map((c) => (
-                  <th key={c} scope="col">
+                  <TableHead key={c} scope="col">
                     {m(`import.${c}`)}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {summary.map(([kind, count]) => (
-                <tr key={kind}>
-                  <th scope="row">
-                    <span className="admin-data">{kind}</span>
-                  </th>
+                <TableRow key={kind}>
+                  <TableHead scope="row">
+                    <span className="font-mono text-xs font-normal text-muted-foreground">{kind}</span>
+                  </TableHead>
                   {COLUMNS.map((c) => (
-                    <td key={c}>{count[c]}</td>
+                    <TableCell key={c}>{count[c]}</TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
       {report.collections.length > 0 && (
         <>
@@ -100,31 +106,31 @@ function Result({ run }: { run: Run }) {
       )}
       <h3>{m("import.lines")}</h3>
       {rows.length === 0 ? (
-        <p className="admin-empty">{m("import.lines.none")}</p>
+        <EmptyState>{m("import.lines.none")}</EmptyState>
       ) : (
-        <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={m("import.lines")}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{m("import.lines.what")}</th>
-                <th scope="col">{m("import.lines.why")}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableCard tabIndex={0} role="group" aria-label={m("import.lines")}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{m("import.lines.what")}</TableHead>
+                <TableHead scope="col">{m("import.lines.why")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((l, i) => (
-                <tr key={i}>
-                  <th scope="row">
+                <TableRow key={i}>
+                  <TableHead scope="row">
                     {l.title || l.source_id || l.kind}
-                    <div className="admin-data">
+                    <div className="font-mono text-xs font-normal text-muted-foreground">
                       {m(`import.${l.outcome}.tag` as ImportKey)} · {l.kind}
                     </div>
-                  </th>
-                  <td>{l.reason}</td>
-                </tr>
+                  </TableHead>
+                  <TableCell>{l.reason}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
       {report.dropped_lines > 0 && <p>{m("import.lines.dropped", { n: report.dropped_lines })}</p>}
       {Object.keys(report.flagged ?? {}).length > 0 && (
@@ -133,7 +139,7 @@ function Result({ run }: { run: Run }) {
           <ul>
             {Object.entries(report.flagged).map(([name, n]) => (
               <li key={name}>
-                <span className="admin-data">{name}</span> ({n})
+                <span className="font-mono text-xs font-normal text-muted-foreground">{name}</span> ({n})
               </li>
             ))}
           </ul>
@@ -200,15 +206,21 @@ export default function ImportScreen() {
       {!load.data ? (
         <Pending load={load} />
       ) : (
-        <form onSubmit={submit} className="admin-form" aria-label={m("import.title")}>
+        <form
+          onSubmit={submit}
+          className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+          aria-label={m("import.title")}
+        >
           <fieldset className="admin-choices">
             <legend>{m("import.source")}</legend>
-            {(["wxr", "rest"] as const).map((k) => (
-              <label key={k} className="admin-check">
-                <input type="radio" name="source" checked={kind === k} onChange={() => setKind(k)} />
-                {m(k === "wxr" ? "import.source.file" : "import.source.rest")}
-              </label>
-            ))}
+            <RadioGroup value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
+              {(["wxr", "rest"] as const).map((k) => (
+                <Label key={k}>
+                  <RadioGroupItem value={k} />
+                  {m(k === "wxr" ? "import.source.file" : "import.source.rest")}
+                </Label>
+              ))}
+            </RadioGroup>
           </fieldset>
           {kind === "wxr" ? (
             <Labelled
@@ -216,7 +228,7 @@ export default function ImportScreen() {
               help={m("import.file.help", { max: megabytes(load.data.limits.max_file) })}
             >
               {(control) => (
-                <input
+                <Input
                   {...control}
                   type="file"
                   accept=".xml,text/xml,application/xml"
@@ -242,28 +254,28 @@ export default function ImportScreen() {
           </fieldset>
           <Labelled label={m("import.media")}>
             {(control) => (
-              <select
+              <NativeSelect
                 {...control}
-                className="admin-input"
+                className="w-full"
                 value={media}
                 onChange={(e) => setMedia(e.target.value)}
               >
                 {(["referenced", "all", "none"] as const).map((v) => (
-                  <option key={v} value={v}>
+                  <NativeSelectOption key={v} value={v}>
                     {m(`import.media.${v}`)}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             )}
           </Labelled>
           {action.feedback}
-          <div className="admin-actions">
-            <button type="submit" id="import-dry" className="admin-button" disabled={action.busy}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" type="submit" id="import-dry" disabled={action.busy}>
               {m("import.dry")}
-            </button>
-            <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+            </Button>
+            <Button type="submit" disabled={action.busy}>
               {m("import.run")}
-            </button>
+            </Button>
           </div>
         </form>
       )}

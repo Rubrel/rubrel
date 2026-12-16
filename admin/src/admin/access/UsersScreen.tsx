@@ -1,9 +1,13 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
 import { m as common } from "../messages";
 import { href } from "../router";
-import { Heading, Labelled, Pending, TextField } from "../ui";
+import { Heading, Labelled, Pending, TextField, TableCard } from "../ui";
 import { listRoles, listUsers, statusOf, type Role } from "./api";
 import { m } from "./messages";
 import { useAction } from "./Reauth";
@@ -24,19 +28,23 @@ function AddAccount({ roles, onAdded }: { roles: Role[]; onAdded: () => void }) 
     });
   };
   return (
-    <form onSubmit={submit} className="admin-form" aria-labelledby="add-account">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      aria-labelledby="add-account"
+    >
       <h2 id="add-account">{m("users.invite")}</h2>
       <Labelled label={m("users.kind")} help={m("users.kind.help")}>
         {(control) => (
-          <select
+          <NativeSelect
             {...control}
-            className="admin-input"
+            className="w-full"
             value={form.agent ? "agent" : "person"}
             onChange={(e) => setForm({ ...form, agent: e.target.value === "agent", roles: [] })}
           >
-            <option value="person">{m("users.kind.person")}</option>
-            <option value="agent">{m("users.kind.agent")}</option>
-          </select>
+            <NativeSelectOption value="person">{m("users.kind.person")}</NativeSelectOption>
+            <NativeSelectOption value="agent">{m("users.kind.agent")}</NativeSelectOption>
+          </NativeSelect>
         )}
       </Labelled>
       <TextField
@@ -61,9 +69,9 @@ function AddAccount({ roles, onAdded }: { roles: Role[]; onAdded: () => void }) 
         onChange={(chosen) => setForm((f) => ({ ...f, roles: chosen }))}
       />
       {action.feedback}
-      <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+      <Button type="submit" disabled={action.busy}>
         {m("users.invite.submit")}
-      </button>
+      </Button>
       {code && (
         <SecretDialog
           title={m("users.code.title")}
@@ -82,38 +90,38 @@ export default function UsersScreen() {
   const names = new Map(roles.data?.map((r) => [r.handle, r.name]));
   return (
     <>
-      <div className="admin-head">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <Heading>{m("users.title")}</Heading>
-        <a href={href.access("roles")} className="admin-button">
+        <a href={href.access("roles")} className={buttonVariants({ variant: "outline" })}>
           {m("users.roles")}
         </a>
       </div>
       {!users.data ? (
         <Pending load={users} />
       ) : (
-        <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={m("users.title")}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{common("common.name")}</th>
-                <th scope="col">{m("users.roles.legend")}</th>
-                <th scope="col">{m("users.status")}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableCard tabIndex={0} role="group" aria-label={m("users.title")}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{common("common.name")}</TableHead>
+                <TableHead scope="col">{m("users.roles.legend")}</TableHead>
+                <TableHead scope="col">{m("users.status")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {users.data.map((a) => (
-                <tr key={a.id}>
-                  <th scope="row">
+                <TableRow key={a.id}>
+                  <TableHead scope="row">
                     <a href={href.access("users", a.id)}>{a.name}</a>
-                    <span className="admin-data">{a.email}</span>
-                  </th>
-                  <td>{a.roles.map((r) => names.get(r) ?? r).join(", ")}</td>
-                  <td>{statusOf(a)}</td>
-                </tr>
+                    <span className="font-mono text-xs font-normal text-muted-foreground">{a.email}</span>
+                  </TableHead>
+                  <TableCell>{a.roles.map((r) => names.get(r) ?? r).join(", ")}</TableCell>
+                  <TableCell>{statusOf(a)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
       {roles.data && <AddAccount roles={roles.data} onAdded={users.reload} />}
     </>

@@ -8,6 +8,7 @@
   padding: var(--space-4);
   border: var(--rule-width) solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--card);
 }
 
 .admin-signals > legend {

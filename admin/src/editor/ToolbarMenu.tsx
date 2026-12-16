@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { CONTROLS } from "./controls-module";
 
@@ -65,11 +66,7 @@ export function ToolbarMenu(props: {
         }}
       >
         {props.children}
-        {!props.bare && (
-          <span aria-hidden="true" className="text-xs text-muted-foreground">
-            ▾
-          </span>
-        )}
+        {!props.bare && <ChevronDownIcon size={10} className="text-muted-foreground" />}
       </button>
       {shown && (
         <controls.ToolbarMenuList

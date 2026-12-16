@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import type { MediaFile } from "../../editor/types";
 import type { Field } from "../model";
@@ -17,9 +18,9 @@ function Chosen({ id, onRemove }: { id: string; onRemove: () => void }) {
     <li className="admin-file">
       {file?.preview && <img src={file.preview} alt="" />}
       <span>{name}</span>
-      <button type="button" className="admin-button" onClick={onRemove}>
+      <Button variant="outline" type="button" onClick={onRemove}>
         {m("media.remove", { name })}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -39,7 +40,7 @@ export default function MediaField({ field, value, onValue }: Props) {
   return (
     <fieldset className="admin-group">
       <legend>{field.required ? m("field.required", { field: label }) : label}</legend>
-      {field.help && <p className="admin-help">{field.help}</p>}
+      {field.help && <p className="text-xs text-muted-foreground">{field.help}</p>}
       {chosen.length > 0 && (
         <ul className="admin-files">
           {chosen.map((id) => (
@@ -47,9 +48,9 @@ export default function MediaField({ field, value, onValue }: Props) {
           ))}
         </ul>
       )}
-      <button type="button" className="admin-button" onClick={() => void choose()}>
+      <Button variant="outline" type="button" onClick={() => void choose()}>
         {m(kind === "image" ? "media.choose.image" : "media.choose", { field: label })}
-      </button>
+      </Button>
     </fieldset>
   );
 }

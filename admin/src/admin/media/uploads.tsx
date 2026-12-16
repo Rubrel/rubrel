@@ -60,7 +60,7 @@ export function useUploads<T extends { duplicates?: string[] }>(
   const status = (
     <ul className="media-uploads" aria-live="polite">
       {states.map((state) => (
-        <li key={state.id} className={state.failure ? "admin-problem" : undefined}>
+        <li key={state.id} className={state.failure ? "text-destructive" : undefined}>
           {line(state)}
         </li>
       ))}

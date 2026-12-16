@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AdminDialog } from "../modal";
+import { Button } from "@/components/ui/button";
+import { useEffect, useState, type FormEvent } from "react";
 import { request } from "../api";
 import { m as common } from "../messages";
 import { Problems, TextField } from "../ui";
@@ -7,12 +9,10 @@ import { confirmWithPasskey, enabled } from "./passkey";
 
 // F-USR-02: a sensitive action may ask who you are again; once confirmed, it is run again.
 export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [token, setToken] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [passkeys, setPasskeys] = useState(false);
   useEffect(() => {
-    dialog.current?.showModal();
     void enabled().then(setPasskeys, () => setPasskeys(false));
   }, []);
   const passkey = () => {
@@ -25,9 +25,11 @@ export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => v
     request("POST", "/admin/reauth", { token: token.trim() }).then(props.onConfirmed, setError);
   };
   return (
-    <dialog ref={dialog} className="admin-dialog" aria-labelledby="admin-reauth" onClose={props.onCancel}>
-      <h2 id="admin-reauth">{m("reauth.title")}</h2>
-      <form onSubmit={submit} className="admin-form">
+    <AdminDialog title={m("reauth.title")} onClose={props.onCancel}>
+      <form
+        onSubmit={submit}
+        className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+      >
         <TextField
           label={m("reauth.token")}
           help={m("reauth.help")}
@@ -39,20 +41,18 @@ export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => v
           onValue={setToken}
         />
         <Problems error={error} />
-        <div className="admin-actions">
-          <button type="submit" className="admin-button admin-primary">
-            {m("reauth.submit")}
-          </button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit">{m("reauth.submit")}</Button>
           {passkeys && (
-            <button type="button" className="admin-button" onClick={passkey}>
+            <Button variant="outline" type="button" onClick={passkey}>
               {m("reauth.passkey")}
-            </button>
+            </Button>
           )}
-          <button type="button" className="admin-button" onClick={props.onCancel}>
+          <Button variant="outline" type="button" onClick={props.onCancel}>
             {common("common.cancel")}
-          </button>
+          </Button>
         </div>
       </form>
-    </dialog>
+    </AdminDialog>
   );
 }

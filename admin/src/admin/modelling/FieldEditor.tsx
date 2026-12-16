@@ -1,3 +1,6 @@
+import { confirmAction } from "../confirm";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { collectionPath, request, type Collection } from "../api";
 import { useLoad } from "../load";
@@ -33,23 +36,23 @@ function Blueprints(props: {
     onAt(blueprints.length);
   };
   return (
-    <div className="admin-new-entry">
+    <div className="flex w-full flex-wrap items-end gap-3">
       {blueprints.length > 1 && (
         <>
           <Labelled label={m("blueprint.choose")}>
             {(control) => (
-              <select
+              <NativeSelect
                 {...control}
-                className="admin-input"
+                className="w-full"
                 value={at}
                 onChange={(e) => onAt(Number(e.target.value))}
               >
                 {blueprints.map((b, i) => (
-                  <option key={b.key} value={i}>
+                  <NativeSelectOption key={b.key} value={i}>
                     {b.label || b.key}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             )}
           </Labelled>
           <TextField
@@ -57,21 +60,22 @@ function Blueprints(props: {
             value={current.label ?? ""}
             onValue={(label) => onChange(blueprints.map((b, i) => (i === at ? { ...b, label } : b)))}
           />
-          <button
+          <Button
+            variant="outline"
             type="button"
-            className="admin-button"
+
             onClick={() => {
               onAt(0);
               onChange(blueprints.filter((_, i) => i !== at));
             }}
           >
             {m("blueprint.remove")}
-          </button>
+          </Button>
         </>
       )}
-      <button type="button" className="admin-button" onClick={add}>
+      <Button variant="outline" type="button" onClick={add}>
         {m("blueprint.add")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -82,7 +86,7 @@ function useUnsaved() {
   useEffect(() => {
     const unload = (event: BeforeUnloadEvent) => dirty.current && event.preventDefault();
     window.addEventListener("beforeunload", unload);
-    const release = guardLeave(async () => !dirty.current || window.confirm(m("save.leave")));
+    const release = guardLeave(async () => !dirty.current || confirmAction(m("save.leave")));
     return () => {
       release();
       window.removeEventListener("beforeunload", unload);
@@ -144,7 +148,7 @@ export default function FieldEditor({ collection }: { collection: string }) {
   };
   return (
     <>
-      <p className="admin-new-entry">
+      <p className="flex w-full flex-wrap items-end gap-3">
         <a href={href.entries(collection)}>{m("fields.back", { collection: data.collection.name })}</a>
         <a href={href.fieldSets()}>{m("sets.title")}</a>
       </p>

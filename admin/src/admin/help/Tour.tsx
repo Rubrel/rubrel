@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { setSeen, type HelpStep } from "./catalog";
 import { h } from "./guide-words";
@@ -68,21 +69,21 @@ export default function Tour(props: { name: string; steps: HelpStep[]; onEnd: ()
         {h("tour.step", values)} {h("tour.escape")}
       </p>
       <div className="help-tour-actions">
-        <button type="button" className="admin-button" onClick={end}>
+        <Button variant="outline" type="button" onClick={end}>
           {h("tour.skip")}
-        </button>
+        </Button>
         {at > 0 && (
-          <button type="button" className="admin-button" onClick={() => setAt(at - 1)}>
+          <Button variant="outline" type="button" onClick={() => setAt(at - 1)}>
             {h("tour.back")}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
-          className="admin-button admin-primary"
+
           onClick={() => (last ? end() : setAt(at + 1))}
         >
           {last ? h("tour.done") : h("tour.next")}
-        </button>
+        </Button>
       </div>
     </section>
   );

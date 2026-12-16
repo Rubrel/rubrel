@@ -1,29 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { AdminDialog } from "../modal";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { m } from "./messages";
 
 // A token or a sign-in code, shown once: it stays in this dialog's state and nowhere else.
 export function SecretDialog(props: { title: string; help: string; value: string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
-  useEffect(() => dialog.current?.showModal(), []);
   return (
-    <dialog ref={dialog} className="admin-dialog" aria-labelledby="admin-secret" onClose={props.onClose}>
-      <h2 id="admin-secret">{props.title}</h2>
+    <AdminDialog title={props.title} onClose={props.onClose}>
       <p>{props.help}</p>
-      <code className="admin-secret">{props.value}</code>
-      <div className="admin-actions">
-        <button
+      <code className="block rounded-sm bg-muted p-3 font-mono text-sm break-all select-all">
+        {props.value}
+      </code>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
           type="button"
-          className="admin-button"
+
           onClick={() => void navigator.clipboard.writeText(props.value).then(() => setCopied(true))}
         >
           {m("secret.copy")}
-        </button>
-        <button type="button" className="admin-button admin-primary" onClick={props.onClose}>
+        </Button>
+        <Button type="button" onClick={props.onClose}>
           {m("secret.done")}
-        </button>
+        </Button>
       </div>
       <p role="status">{copied && m("secret.copied")}</p>
-    </dialog>
+    </AdminDialog>
   );
 }

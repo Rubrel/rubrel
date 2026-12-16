@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
 import schema from "../../../core/seo/settings.schema.json";
 import { request } from "./api";
@@ -5,9 +9,8 @@ import { useLoad } from "./load";
 import { fieldOf } from "./scalar";
 import { SchemaControl } from "./SchemaControl";
 import { t } from "./seo-messages";
-import { Pending, Problems, TextField } from "./ui";
+import { Pending, Problems, TextField, EmptyState, TableCard } from "./ui";
 import "./seo.css";
-import "./lists/table.css";
 
 // Agent traffic is read less often than the settings: its code comes when the screen has opened.
 const AgentTraffic = lazy(() => import("./agents/AgentTraffic"));
@@ -42,7 +45,11 @@ function SettingsForm({ initial }: { initial: Settings }) {
     request<Settings>("PUT", "/seo/settings", current.current).then(() => setSaved(true), setError);
   };
   return (
-    <form className="admin-form" onSubmit={submit} aria-label={t("seo.title")}>
+    <form
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+      onSubmit={submit}
+      aria-label={t("seo.title")}
+    >
       {general.map((field) => (
         <SchemaControl
           key={field.key}
@@ -54,7 +61,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
       ))}
       <fieldset className="admin-signals">
         <legend>{schema.properties.content_signals.title}</legend>
-        <p className="admin-help">{schema.properties.content_signals.description}</p>
+        <p className="text-xs text-muted-foreground">{schema.properties.content_signals.description}</p>
         {signals.map((field) => (
           <SchemaControl
             key={field.key}
@@ -72,9 +79,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
           />
         ))}
       </fieldset>
-      <button type="submit" className="admin-button admin-primary">
-        {t("seo.save")}
-      </button>
+      <Button type="submit">{t("seo.save")}</Button>
       <p role="status">{saved ? t("seo.saved") : ""}</p>
       <Problems error={error} />
     </form>
@@ -96,7 +101,11 @@ function NewRedirect({ onAdded }: { onAdded: (redirect: Redirect) => void }) {
     }, setError);
   };
   return (
-    <form className="admin-form" onSubmit={submit} aria-label={t("redirects.add")}>
+    <form
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+      onSubmit={submit}
+      aria-label={t("redirects.add")}
+    >
       <TextField
         label={t("redirects.from")}
         help={t("redirects.from.help")}
@@ -111,57 +120,58 @@ function NewRedirect({ onAdded }: { onAdded: (redirect: Redirect) => void }) {
         value={to}
         onValue={setTo}
       />
-      <label className="admin-field">
+      <Label className="flex flex-col gap-1.5">
         {t("redirects.status")}
-        <select className="admin-input" value={status} onChange={(e) => setStatus(Number(e.target.value))}>
-          <option value={301}>{t("redirects.301")}</option>
-          <option value={302}>{t("redirects.302")}</option>
-        </select>
-      </label>
-      <button type="submit" className="admin-button">
+        <NativeSelect className="w-full" value={status} onChange={(e) => setStatus(Number(e.target.value))}>
+          <NativeSelectOption value={301}>{t("redirects.301")}</NativeSelectOption>
+          <NativeSelectOption value={302}>{t("redirects.302")}</NativeSelectOption>
+        </NativeSelect>
+      </Label>
+      <Button variant="outline" type="submit">
         {t("redirects.add")}
-      </button>
+      </Button>
       <Problems error={error} />
     </form>
   );
 }
 
 function RedirectTable({ all, onDelete }: { all: Redirect[]; onDelete: (redirect: Redirect) => void }) {
-  if (all.length === 0) return <p className="admin-empty">{t("redirects.empty")}</p>;
+  if (all.length === 0) return <EmptyState>{t("redirects.empty")}</EmptyState>;
   return (
-    <div className="admin-table-scroll" role="region" aria-label={t("redirects.title")} tabIndex={0}>
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th scope="col">{t("redirects.from")}</th>
-            <th scope="col">{t("redirects.to")}</th>
-            <th scope="col">{t("redirects.status")}</th>
-            <th scope="col">{t("redirects.origin")}</th>
-            <th scope="col">{t("redirects.action")}</th>
-          </tr>
-        </thead>
-        <tbody>
+    <TableCard role="region" aria-label={t("redirects.title")} tabIndex={0}>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{t("redirects.from")}</TableHead>
+            <TableHead scope="col">{t("redirects.to")}</TableHead>
+            <TableHead scope="col">{t("redirects.status")}</TableHead>
+            <TableHead scope="col">{t("redirects.origin")}</TableHead>
+            <TableHead scope="col">{t("redirects.action")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {all.map((redirect) => (
-            <tr key={redirect.id}>
-              <th scope="row">{redirect.from}</th>
-              <td>{redirect.to}</td>
-              <td>{redirect.status}</td>
-              <td>{redirect.automatic ? t("redirects.automatic") : t("redirects.manual")}</td>
-              <td>
-                <button
+            <TableRow key={redirect.id}>
+              <TableHead scope="row">{redirect.from}</TableHead>
+              <TableCell>{redirect.to}</TableCell>
+              <TableCell>{redirect.status}</TableCell>
+              <TableCell>{redirect.automatic ? t("redirects.automatic") : t("redirects.manual")}</TableCell>
+              <TableCell>
+                <Button
+                  variant="ghost"
                   type="button"
-                  className="admin-button"
+
                   aria-label={t("redirects.deleteFrom", { from: redirect.from })}
                   onClick={() => onDelete(redirect)}
                 >
                   {t("redirects.delete")}
-                </button>
-              </td>
-            </tr>
+                </Button>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableCard>
   );
 }
 
@@ -182,7 +192,7 @@ function Redirects({ initial }: { initial: Redirect[] }) {
       <h2 ref={heading} tabIndex={-1}>
         {t("redirects.title")}
       </h2>
-      <p className="admin-help">{t("redirects.help")}</p>
+      <p className="text-xs text-muted-foreground">{t("redirects.help")}</p>
       <RedirectTable all={all} onDelete={remove} />
       <Problems error={error} />
       <NewRedirect onAdded={(added) => setAll((now) => [added, ...now])} />

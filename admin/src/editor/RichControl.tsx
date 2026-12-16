@@ -27,7 +27,7 @@ export function RichControl(props: {
           description={field.help}
           required={field.required}
           maxLength={field.property.maxLength}
-          className="rubrel-input mt-1"
+          className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           onChange={onChange}
           onHistory={(action) => editor.commands[action]()}
         />

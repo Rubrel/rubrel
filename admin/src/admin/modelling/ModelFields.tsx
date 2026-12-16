@@ -1,6 +1,8 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { slugify } from "../model";
-import { Labelled, TextField } from "../ui";
+import { Labelled, TextField, EmptyState } from "../ui";
 import { move, newUid, type DraftField } from "./draft";
 import { m } from "./messages";
 import { Settings, type Target } from "./Settings";
@@ -52,18 +54,22 @@ function Editor({ field, fields, targets, sets, nested, onChange }: RowProps) {
       {field.type !== "custom" && (
         <Labelled label={m("setting.type")}>
           {(control) => (
-            <select
+            <NativeSelect
               {...control}
-              className="admin-input"
+              className="w-full"
               value={field.type}
               onChange={(e) => onChange({ type: e.target.value, default: undefined, when: undefined })}
             >
               {TYPES.map((type) => (
-                <option key={type} value={type} disabled={type === "blocks" && (nested || hasDocument)}>
+                <NativeSelectOption
+                  key={type}
+                  value={type}
+                  disabled={type === "blocks" && (nested || hasDocument)}
+                >
                   {typeName(type)}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           )}
         </Labelled>
       )}
@@ -95,49 +101,55 @@ export function Fields({ fields, targets, sets = [], nested, onFields }: ListPro
   };
   return (
     <>
-      {fields.length === 0 && <p className="admin-empty">{m("fields.empty")}</p>}
+      {fields.length === 0 && <EmptyState>{m("fields.empty")}</EmptyState>}
       <ol className="admin-fields-list">
         {fields.map((field, at) => {
           const name = field.label || field.key || field.set || m("fields.new");
           return (
             <li key={field.uid} className="admin-field-row">
               <div className="admin-field-head">
-                <button
+                <Button
+                  variant="outline"
                   type="button"
-                  className="admin-button"
+
                   aria-expanded={open === field.uid}
                   aria-label={m("fields.settings", { field: name })}
                   onClick={() => setOpen(open === field.uid ? null : field.uid)}
                 >
                   {name}
-                </button>
-                <span className="admin-data">{typeName(field.type)}</span>
-                <button
+                </Button>
+                <span className="font-mono text-xs font-normal text-muted-foreground">
+                  {typeName(field.type)}
+                </span>
+                <Button
+                  variant="outline"
                   type="button"
-                  className="admin-button"
+
                   disabled={at === 0}
                   aria-label={m("fields.up", { field: name })}
                   onClick={() => onFields(move(fields, at, -1))}
                 >
                   ↑
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
                   type="button"
-                  className="admin-button"
+
                   disabled={at === fields.length - 1}
                   aria-label={m("fields.down", { field: name })}
                   onClick={() => onFields(move(fields, at, 1))}
                 >
                   ↓
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
                   type="button"
-                  className="admin-button"
+
                   aria-label={m("fields.remove", { field: name })}
                   onClick={() => onFields(fields.filter((f) => f.uid !== field.uid))}
                 >
                   ×
-                </button>
+                </Button>
               </div>
               {open === field.uid && field.type !== "set" && (
                 <div className="admin-field-settings">
@@ -157,33 +169,33 @@ export function Fields({ fields, targets, sets = [], nested, onFields }: ListPro
           );
         })}
       </ol>
-      <div className="admin-new-entry">
+      <div className="flex w-full flex-wrap items-end gap-3">
         <Labelled label={m("fields.newType")}>
           {(control) => (
-            <select
+            <NativeSelect
               {...control}
-              className="admin-input"
+              className="w-full"
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
               {TYPES.filter((t) => t !== "blocks" || !(nested || fields.some((f) => f.type === t))).map(
                 (t) => (
-                  <option key={t} value={t}>
+                  <NativeSelectOption key={t} value={t}>
                     {typeName(t)}
-                  </option>
+                  </NativeSelectOption>
                 ),
               )}
               {sets.map((set) => (
-                <option key={set.handle} value={`set:${set.handle}`}>
+                <NativeSelectOption key={set.handle} value={`set:${set.handle}`}>
                   {m("type.setNamed", { set: set.name })}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           )}
         </Labelled>
-        <button type="button" className="admin-button" onClick={add}>
+        <Button variant="outline" type="button" onClick={add}>
           {m("fields.add")}
-        </button>
+        </Button>
       </div>
     </>
   );

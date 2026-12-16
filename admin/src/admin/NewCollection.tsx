@@ -1,3 +1,6 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { useState, type FormEvent } from "react";
 import { format, type Values } from "../i18n";
 import { request, type Collection } from "./api";
@@ -94,7 +97,10 @@ export default function NewCollection() {
   };
   return (
     <>
-      <form onSubmit={submit} className="admin-form">
+      <form
+        onSubmit={submit}
+        className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+      >
         <TextField label={m("common.name")} required value={form.name} onValue={form.set("name")} />
         <TextField
           label={w("collections.handle")}
@@ -118,25 +124,25 @@ export default function NewCollection() {
         />
         <Labelled label={m("collections.sort")}>
           {(control) => (
-            <select
+            <NativeSelect
               {...control}
-              className="admin-input"
+              className="w-full"
               value={form.sort}
               onChange={(event) => form.set("sort")(event.target.value)}
             >
               {Object.entries(SORTS).map(([value, label]) => (
-                <option key={value} value={value}>
+                <NativeSelectOption key={value} value={value}>
                   {m(label)}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           )}
         </Labelled>
         <Labelled label={w("collections.kind")} help={w("collections.kind.help")}>
           {(control) => (
-            <select
+            <NativeSelect
               {...control}
-              className="admin-input"
+              className="w-full"
               value={form.kind}
               onChange={(event) => {
                 form.set("kind")(event.target.value);
@@ -147,20 +153,20 @@ export default function NewCollection() {
               }}
             >
               {Object.entries(KINDS).map(([value, label]) => (
-                <option key={value} value={value}>
+                <NativeSelectOption key={value} value={value}>
                   {w(label)}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           )}
         </Labelled>
-        <p className="admin-help">{w("collections.fields")}</p>
+        <p className="text-xs text-muted-foreground">{w("collections.fields")}</p>
         <Problems error={error} />
-        <div className="admin-actions">
-          <button type="submit" className="admin-button admin-primary" disabled={busy}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={busy}>
             {w("collections.create")}
-          </button>
-          <a href={href.collections} className="admin-button">
+          </Button>
+          <a href={href.collections} className={buttonVariants({ variant: "outline" })}>
             {m("common.cancel")}
           </a>
         </div>

@@ -1,13 +1,15 @@
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { Role } from "./api";
 import { toggle } from "./grants";
 import { m } from "./messages";
 
 export function Check(props: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="admin-check">
-      <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} />
+    <Label>
+      <Checkbox checked={props.checked} onCheckedChange={(checked) => props.onChange(checked)} />
       {props.label}
-    </label>
+    </Label>
   );
 }
 

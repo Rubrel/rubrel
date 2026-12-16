@@ -84,8 +84,8 @@ test("a menu is built, reordered, saved and published from the keyboard", async 
   await page.getByRole("button", { name: "Remove: Home" }).press("Enter");
   await expect(page.getByText("Home removed.")).toBeAttached();
   // Leaving with unsaved links asks first.
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("link", { name: "All menus" }).press("Enter");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("button", { name: "Save draft" })).toBeVisible();
 });
 

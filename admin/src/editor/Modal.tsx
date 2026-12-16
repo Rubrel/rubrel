@@ -1,49 +1,35 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
-// A modal dialog on the native element: the rest of the page is inert, Escape or a click on the
-// backdrop closes it, and the focus goes back to where it was.
+// The shadcn dialog, for what is opened from a key or a button that may be gone by the time it closes:
+// the focus goes back to where it was, and a dialog with a field starts in it.
 export function Modal(props: {
-  className: string;
+  className?: string;
   label?: string;
   labelledBy?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const previous = useRef(document.activeElement as HTMLElement | null);
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
-    // A dialog with a field starts in it, not on whatever focusable comes first.
-    dialog.current?.querySelector("input")?.focus();
-    return () => previous?.focus();
+    const back = previous.current;
+    return () => back?.focus();
   }, []);
-
-  // Tab and Shift+Tab cycle inside the dialog instead of leaving for the browser's own controls.
-  const trapTab = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (event.key !== "Tab") return;
-    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>("input, button, [tabindex='0']")];
-    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
-    if (document.activeElement === edge) {
-      event.preventDefault();
-      (event.shiftKey ? stops[stops.length - 1] : stops[0])?.focus();
-    }
-  };
-
   return (
-    <dialog
-      ref={dialog}
-      aria-label={props.label}
-      aria-labelledby={props.labelledBy}
-      className={props.className}
-      onCancel={(event) => {
-        event.preventDefault();
-        props.onClose();
-      }}
-      onKeyDown={trapTab}
-      onClick={(event) => event.target === event.currentTarget && props.onClose()}
-    >
-      {props.children}
-    </dialog>
+    <Dialog open onOpenChange={(open) => !open && props.onClose()}>
+      <DialogContent
+        ref={popup}
+        aria-label={props.label}
+        aria-labelledby={props.labelledBy}
+        className={props.className}
+        initialFocus={() => popup.current?.querySelector("input") ?? true}
+      >
+        {props.children}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -51,38 +37,26 @@ export function Modal(props: {
 export function Sheet(props: { title: string; close: string; onClose: () => void; children: ReactNode }) {
   const titleId = useId();
   return (
-    <Modal
-      labelledBy={titleId}
-      onClose={props.onClose}
-      className="m-auto max-h-[80vh] w-[min(40rem,90vw)] rounded-sm border border-border bg-card p-0 text-foreground backdrop:bg-foreground/40"
-    >
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <h2 id={titleId} className="font-display text-heading">
+    <Modal labelledBy={titleId} onClose={props.onClose} className="max-h-[85dvh] gap-0 p-0 sm:max-w-2xl">
+      <div className="flex items-center justify-between border-b px-4 py-3">
+        <DialogTitle id={titleId} className="font-display text-heading">
           {props.title}
-        </h2>
-        <button
-          type="button"
-          className="rounded-sm px-2 py-1 text-sm hover:bg-accent"
-          onClick={props.onClose}
-        >
+        </DialogTitle>
+        <Button variant="ghost" size="sm" onClick={props.onClose}>
           {props.close}
-        </button>
+        </Button>
       </div>
       <div
         tabIndex={0}
         aria-labelledby={titleId}
         role="region"
-        className="max-h-[65vh] overflow-y-auto px-4 py-3"
+        className="max-h-[70dvh] overflow-y-auto px-4 py-3"
       >
         {props.children}
       </div>
     </Modal>
   );
 }
-
-const kbdClass = "rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-xs";
-
-export const Kbd = ({ children }: { children: string }) => <kbd className={kbdClass}>{children}</kbd>;
 
 // A titled list of names and the keys for each.
 export function KeyList(props: { title: string; rows: { label: string; keys: string[] }[] }) {

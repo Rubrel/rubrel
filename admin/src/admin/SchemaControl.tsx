@@ -1,3 +1,7 @@
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { valueOf, type ScalarField } from "./scalar";
 import { Labelled } from "./ui";
@@ -25,34 +29,33 @@ export function SchemaControl(props: Props) {
         const control = { ...labelled, disabled: props.disabled };
         const text = {
           ...control,
-          className: "admin-input",
           required: field.required,
           value: String(value ?? ""),
         };
         if (field.kind === "boolean") {
           return (
-            <input
+            <Checkbox
               {...control}
-              type="checkbox"
+
               checked={value === true}
-              onChange={(e) => set(e.target.checked)}
+              onCheckedChange={(checked) => set(checked)}
             />
           );
         }
         if (field.options) {
           return (
-            <select {...text} onChange={(e) => set(e.target.value)}>
-              {!field.required && !field.options.includes("") && <option value="" />}
+            <NativeSelect className="w-full" {...text} onChange={(e) => set(e.target.value)}>
+              {!field.required && !field.options.includes("") && <NativeSelectOption value="" />}
               {field.options.map((option) => (
-                <option key={String(option)} value={String(option)}>
+                <NativeSelectOption key={String(option)} value={String(option)}>
                   {field.labels?.[String(option)] ?? String(option)}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           );
         }
-        if (field.long) return <textarea {...text} rows={3} onChange={(e) => set(e.target.value)} />;
-        return <input {...text} type="text" onChange={(e) => set(e.target.value)} />;
+        if (field.long) return <Textarea {...text} rows={3} onChange={(e) => set(e.target.value)} />;
+        return <Input {...text} type="text" onChange={(e) => set(e.target.value)} />;
       }}
     </Labelled>
   );

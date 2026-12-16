@@ -1,6 +1,11 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "react";
 import { useLoad } from "../load";
-import { Pending, Problems, TextField, Labelled } from "../ui";
+import { Pending, Problems, TextField, Labelled, EmptyState } from "../ui";
 import { getAsset, listAssets, type Asset, type AssetQuery } from "./api";
 import { mm } from "./messages";
 import { isDuplicate, rightsLabel } from "./rights";
@@ -36,35 +41,33 @@ function Filters(props: {
       {!props.fixedKind && (
         <Labelled label={mm("media.kind")}>
           {(control) => (
-            <select
+            <NativeSelect
               {...control}
-              className="admin-input"
+              className="w-full"
               value={query.kind ?? ""}
               onChange={(e) => props.onQuery({ ...query, kind: e.target.value as AssetQuery["kind"] })}
             >
-              <option value="">{mm("media.kind.all")}</option>
-              <option value="image">{mm("media.kind.image")}</option>
-              <option value="file">{mm("media.kind.file")}</option>
-            </select>
+              <NativeSelectOption value="">{mm("media.kind.all")}</NativeSelectOption>
+              <NativeSelectOption value="image">{mm("media.kind.image")}</NativeSelectOption>
+              <NativeSelectOption value="file">{mm("media.kind.file")}</NativeSelectOption>
+            </NativeSelect>
           )}
         </Labelled>
       )}
-      <label className="media-check">
-        <input
-          type="checkbox"
+      <Label className="min-h-9">
+        <Checkbox
           checked={!!query.expiring}
-          onChange={(e) => props.onQuery({ ...query, expiring: e.target.checked })}
+          onCheckedChange={(checked) => props.onQuery({ ...query, expiring: checked })}
         />
         {mm("media.expiring")}
-      </label>
-      <label className="media-check">
-        <input
-          type="checkbox"
+      </Label>
+      <Label className="min-h-9">
+        <Checkbox
           checked={!!query.duplicates}
-          onChange={(e) => props.onQuery({ ...query, duplicates: e.target.checked })}
+          onCheckedChange={(checked) => props.onQuery({ ...query, duplicates: checked })}
         />
         {mm("media.duplicates")}
-      </label>
+      </Label>
     </div>
   );
 }
@@ -74,12 +77,16 @@ function Grid({ assets, onSelect }: { assets: Asset[]; onSelect: (asset: Asset) 
     <ul className="media-grid" aria-label={mm("media.list")}>
       {assets.map((asset) => (
         <li key={asset.id}>
-          <button type="button" className="media-card" onClick={() => onSelect(asset)}>
+          <Button
+            variant="outline"
+            className="h-auto w-full flex-col items-stretch gap-1 bg-card p-2 text-left whitespace-normal"
+            onClick={() => onSelect(asset)}
+          >
             <Thumbnail asset={asset} />
             <span className="media-name">{asset.filename}</span>
             {asset.rights && <span className="media-rights">{rightsLabel(asset)}</span>}
             {isDuplicate(asset) && <span className="media-rights">{mm("media.duplicate")}</span>}
-          </button>
+          </Button>
         </li>
       ))}
     </ul>
@@ -144,10 +151,10 @@ export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded }: Brow
       onDrop={drop}
     >
       <div className="media-upload">
-        <button type="button" className="admin-button admin-primary" onClick={() => input.current?.click()}>
+        <Button type="button" onClick={() => input.current?.click()}>
           {mm("media.upload")}
-        </button>
-        <input
+        </Button>
+        <Input
           ref={input}
           type="file"
           multiple
@@ -158,24 +165,24 @@ export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded }: Brow
             e.target.value = "";
           }}
         />
-        <p className="admin-help">{mm("media.drop")}</p>
+        <p className="text-xs text-muted-foreground">{mm("media.drop")}</p>
       </div>
       {uploads.status}
       <Filters query={query} fixedKind={kind} onQuery={setQuery} search={search} onSearch={setSearch} />
       {!listing ? (
         <Pending load={load} />
       ) : listing.assets.length === 0 ? (
-        <p className="admin-empty">{mm("media.empty")}</p>
+        <EmptyState>{mm("media.empty")}</EmptyState>
       ) : (
         <Grid assets={listing.assets} onSelect={onSelect} />
       )}
-      <p role="status" className="admin-hidden">
+      <p role="status" className="sr-only">
         {listing && mm("media.count", { count: listing.assets.length })}
       </p>
       {listing?.page.next && (
-        <button type="button" className="admin-button" onClick={more}>
+        <Button variant="outline" type="button" onClick={more}>
           {mm("media.more")}
-        </button>
+        </Button>
       )}
       <Problems error={error} />
     </div>

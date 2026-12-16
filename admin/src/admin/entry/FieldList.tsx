@@ -1,3 +1,9 @@
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useState } from "react";
 import { shown, type Field } from "../model";
 import { Labelled } from "../ui";
@@ -34,12 +40,12 @@ function compact(data: Data) {
   return Object.keys(kept).length ? kept : undefined;
 }
 
-function Input({ field, value, onValue, control, type }: ControlProps & { type: string }) {
+function TextInput({ field, value, onValue, control, type }: ControlProps & { type: string }) {
   return (
-    <input
+    <Input
       {...control}
       type={type}
-      className="admin-input"
+
       required={field.required}
       maxLength={field.max_length}
       value={text(value)}
@@ -50,10 +56,10 @@ function Input({ field, value, onValue, control, type }: ControlProps & { type: 
 
 function NumberInput({ field, value, onValue, control }: ControlProps) {
   return (
-    <input
+    <Input
       {...control}
       type="number"
-      className="admin-input"
+
       min={field.min}
       max={field.max}
       step={field.integer ? 1 : "any"}
@@ -73,10 +79,10 @@ function localTime(value: unknown) {
 
 function DateTime({ field, value, onValue, control }: ControlProps) {
   return (
-    <input
+    <Input
       {...control}
       type="datetime-local"
-      className="admin-input"
+
       required={field.required}
       value={localTime(value)}
       onChange={(e) => onValue(e.target.value ? new Date(e.target.value).toISOString() : undefined)}
@@ -87,7 +93,7 @@ function DateTime({ field, value, onValue, control }: ControlProps) {
 function Color({ field, value, onValue, control }: ControlProps) {
   return (
     <span className="admin-pair">
-      <Input {...{ field, value, onValue, control }} type="text" />
+      <TextInput {...{ field, value, onValue, control }} type="text" />
       <input
         type="color"
         aria-label={m("color.pick", { field: field.label ?? field.key ?? "" })}
@@ -100,20 +106,20 @@ function Color({ field, value, onValue, control }: ControlProps) {
 
 function Choice({ field, value, onValue, control }: ControlProps) {
   return (
-    <select
+    <NativeSelect
       {...control}
-      className="admin-input"
+      className="w-full"
       required={field.required}
       value={text(value)}
       onChange={(e) => onValue(e.target.value || undefined)}
     >
-      <option value="">{m("choice.none")}</option>
+      <NativeSelectOption value="">{m("choice.none")}</NativeSelectOption>
       {field.options?.map((o) => (
-        <option key={o.value} value={o.value}>
+        <NativeSelectOption key={o.value} value={o.value}>
           {o.label || o.value}
-        </option>
+        </NativeSelectOption>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 
@@ -133,18 +139,17 @@ export function Choices(props: {
     <fieldset className="admin-group">
       <legend>{props.legend}</legend>
       {props.options.map((o) => (
-        <label
+        <Label
           key={o.value}
-          className="admin-check"
+
           style={o.depth ? { paddingInlineStart: `calc(${o.depth} * var(--space-5))` } : undefined}
         >
-          <input
-            type="checkbox"
+          <Checkbox
             checked={chosen.includes(o.value)}
-            onChange={(e) => toggle(o.value, e.target.checked)}
+            onCheckedChange={(checked) => toggle(o.value, checked)}
           />
           {o.label}
-        </label>
+        </Label>
       ))}
     </fieldset>
   );
@@ -165,9 +170,9 @@ function Json({ value, onValue, control }: ControlProps) {
   };
   return (
     <>
-      <textarea
+      <Textarea
         {...control}
-        className="admin-input admin-code"
+        className="admin-code"
         rows={4}
         aria-invalid={broken}
         value={typed}
@@ -194,13 +199,13 @@ function Parts(props: {
   return (
     <fieldset className="admin-group">
       <legend>{props.legend}</legend>
-      {props.help && <p className="admin-help">{props.help}</p>}
+      {props.help && <p className="text-xs text-muted-foreground">{props.help}</p>}
       {props.parts.map((part) => (
         <Labelled key={part.key} label={part.label}>
           {(control) => (
-            <input
+            <Input
               {...control}
-              className="admin-input"
+
               type={part.type}
               step="any"
               defaultValue={text(data[part.key])}
@@ -214,11 +219,11 @@ function Parts(props: {
 }
 
 const CONTROLS: Record<string, (props: ControlProps) => React.ReactNode> = {
-  text: (p) => <Input {...p} type="text" />,
+  text: (p) => <TextInput {...p} type="text" />,
   textarea: ({ field, value, onValue, control }) => (
-    <textarea
+    <Textarea
       {...control}
-      className="admin-input"
+
       rows={4}
       required={field.required}
       maxLength={field.max_length}
@@ -228,14 +233,14 @@ const CONTROLS: Record<string, (props: ControlProps) => React.ReactNode> = {
   ),
   number: (p) => <NumberInput {...p} />,
   boolean: ({ value, onValue, control }) => (
-    <input
+    <Checkbox
       {...control}
-      type="checkbox"
+
       checked={value === true}
-      onChange={(e) => onValue(e.target.checked)}
+      onCheckedChange={(checked) => onValue(checked)}
     />
   ),
-  date: (p) => <Input {...p} type="date" />,
+  date: (p) => <TextInput {...p} type="date" />,
   datetime: (p) => <DateTime {...p} />,
   color: (p) => <Color {...p} />,
   select: (p) => <Choice {...p} />,
@@ -278,37 +283,39 @@ function Repeater({
   return (
     <fieldset className="admin-group">
       <legend>{label}</legend>
-      {field.help && <p className="admin-help">{field.help}</p>}
+      {field.help && <p className="text-xs text-muted-foreground">{field.help}</p>}
       {list.items.map((item, at) => (
         <fieldset key={item.id} className="admin-group">
           <legend>{m("repeater.item", { field: label, number: at + 1 })}</legend>
           <FieldList fields={field.fields ?? []} data={item.data} onData={(data) => list.change(at, data)} />
-          <div className="admin-actions">
-            <button
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
               type="button"
-              className="admin-button"
+
               disabled={at === 0}
               onClick={() => list.move(at, -1)}
             >
               {m("repeater.up", { number: at + 1 })}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
               type="button"
-              className="admin-button"
+
               disabled={at === list.items.length - 1}
               onClick={() => list.move(at, 1)}
             >
               {m("repeater.down", { number: at + 1 })}
-            </button>
-            <button type="button" className="admin-button" onClick={() => list.remove(at)}>
+            </Button>
+            <Button variant="outline" type="button" onClick={() => list.remove(at)}>
               {m("repeater.remove", { number: at + 1 })}
-            </button>
+            </Button>
           </div>
         </fieldset>
       ))}
-      <button type="button" className="admin-button" onClick={list.add}>
+      <Button variant="outline" type="button" onClick={list.add}>
         {m("repeater.add", { field: label })}
-      </button>
+      </Button>
     </fieldset>
   );
 }
@@ -320,7 +327,7 @@ const BLOCKS: Record<string, (props: OneProps) => React.ReactNode> = {
   group: ({ field, value, onValue }) => (
     <fieldset className="admin-group">
       <legend>{field.label || field.key}</legend>
-      {field.help && <p className="admin-help">{field.help}</p>}
+      {field.help && <p className="text-xs text-muted-foreground">{field.help}</p>}
       <FieldList fields={field.fields ?? []} data={record(value)} onData={(data) => onValue(compact(data))} />
     </fieldset>
   ),
@@ -375,7 +382,7 @@ function One({ field, value, onValue }: OneProps) {
   const control = CONTROLS[field.type];
   const label = field.label || field.key || "";
   if (!control || KEPT.has(field.type))
-    return <p className="admin-help">{m("field.kept", { field: label })}</p>;
+    return <p className="text-xs text-muted-foreground">{m("field.kept", { field: label })}</p>;
   const labelled = (
     <Labelled label={field.required ? m("field.required", { field: label }) : label} help={field.help}>
       {(id) => control({ field, value, onValue, control: id })}

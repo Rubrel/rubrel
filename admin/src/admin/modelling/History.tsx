@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { collectionPath, request, type Collection } from "../api";
 import { useLoad } from "../load";
@@ -39,14 +40,18 @@ export function History({
             <li key={v.version} className="admin-field-head">
               <span>
                 {m("history.version", { version: v.version })}
-                <span className="admin-data">{date.format(new Date(v.created_at))}</span>
+                <span className="font-mono text-xs font-normal text-muted-foreground">
+                  {date.format(new Date(v.created_at))}
+                </span>
               </span>
               {v.version === collection.schema_version ? (
-                <span className="admin-data">{m("history.current")}</span>
+                <span className="font-mono text-xs font-normal text-muted-foreground">
+                  {m("history.current")}
+                </span>
               ) : (
-                <button type="button" className="admin-button" onClick={() => restore(v.version)}>
+                <Button variant="outline" type="button" onClick={() => restore(v.version)}>
                   {m("history.restore", { version: v.version })}
-                </button>
+                </Button>
               )}
             </li>
           ))}

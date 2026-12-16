@@ -4,6 +4,8 @@ import { format, type Values } from "../i18n";
 // English by default (ADR 0036); another language is a catalog with the same keys.
 export const en = {
   "session.loading": "Loading…",
+  "confirm.title": "Are you sure?",
+  "confirm.yes": "Continue",
   "session.expired": "Your session has ended. Sign in again to keep your changes.",
   "session.signOut": "Sign out",
   "session.discard": "Leave without saving",

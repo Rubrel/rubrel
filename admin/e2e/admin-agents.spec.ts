@@ -116,11 +116,11 @@ test("a policy is made for a verified agent from the keyboard, with a limit", as
 
 test("a policy is changed and deleted, and the defaults are saved", async ({ page }) => {
   const writes = await open(page);
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Edit the policy of Model crawler" }).click();
   await page.getByRole("form", { name: "Edit policy" }).getByLabel("Policy").selectOption("allow");
   await page.getByRole("button", { name: "Save policy" }).click();
   await page.getByRole("button", { name: "Delete the policy of Model crawler" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("No policy yet.")).toBeVisible();
   await page.getByLabel("Keep the visits for (days)").fill("14");
   await page.getByRole("button", { name: "Save defaults" }).click();

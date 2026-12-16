@@ -1,7 +1,9 @@
+import { confirmAction } from "../confirm";
+import { Table, TableHeader, TableRow, TableHead, TableCell, TableBody } from "@/components/ui/table";
 import { useState } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
-import { Pending } from "../ui";
+import { Pending, EmptyState, TableCard } from "../ui";
 import { dateTime, userPath, type Token } from "./api";
 import { m } from "./messages";
 import { useAction } from "./Reauth";
@@ -20,8 +22,8 @@ export function Tokens({ user, agent, own }: { user: string; agent?: boolean; ow
   // A new key empties the form and the loaded list is refreshed after a creation.
   const [created, setCreated] = useState(0);
   const action = useAction();
-  const revoke = (t: Token) => {
-    if (!window.confirm(m("tokens.revoke.confirm", { name: t.name }))) return;
+  const revoke = async (t: Token) => {
+    if (!(await confirmAction(m("tokens.revoke.confirm", { name: t.name })))) return;
     action.run(async () => {
       await request("DELETE", `/admin/tokens/${encodeURIComponent(t.id)}`);
       load.reload();
@@ -33,28 +35,28 @@ export function Tokens({ user, agent, own }: { user: string; agent?: boolean; ow
       {!load.data ? (
         <Pending load={load} />
       ) : load.data.length === 0 ? (
-        <p className="admin-empty">{m("tokens.empty")}</p>
+        <EmptyState>{m("tokens.empty")}</EmptyState>
       ) : (
-        <div className="admin-table-scroll" tabIndex={0} role="group" aria-labelledby="tokens-title">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{m("tokens.prefix")}</th>
-                <th scope="col">{m("tokens.expires")}</th>
-                <th scope="col">{m("tokens.lastUsed")}</th>
-                <td />
-              </tr>
-            </thead>
-            <tbody>
+        <TableCard tabIndex={0} role="group" aria-labelledby="tokens-title">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{m("tokens.prefix")}</TableHead>
+                <TableHead scope="col">{m("tokens.expires")}</TableHead>
+                <TableHead scope="col">{m("tokens.lastUsed")}</TableHead>
+                <TableCell />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {load.data.map((t) => (
-                <tr key={t.id}>
-                  <th scope="row">
+                <TableRow key={t.id}>
+                  <TableHead scope="row">
                     {t.name}
-                    <span className="admin-data">{t.prefix}…</span>
-                  </th>
-                  <td>{stateOf(t)}</td>
-                  <td>{t.last_used_at ? dateTime(t.last_used_at) : m("tokens.never")}</td>
-                  <td>
+                    <span className="font-mono text-xs font-normal text-muted-foreground">{t.prefix}…</span>
+                  </TableHead>
+                  <TableCell>{stateOf(t)}</TableCell>
+                  <TableCell>{t.last_used_at ? dateTime(t.last_used_at) : m("tokens.never")}</TableCell>
+                  <TableCell>
                     {!t.revoked_at && (
                       <RowButton
                         label={m("tokens.revoke.label", { name: t.name })}
@@ -62,12 +64,12 @@ export function Tokens({ user, agent, own }: { user: string; agent?: boolean; ow
                         text={m("tokens.revoke")}
                       />
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
       {action.feedback}
       {/* One creates one's own tokens and those of agents, never another person's. */}

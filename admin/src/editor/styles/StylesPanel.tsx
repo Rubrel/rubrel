@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { t } from "../../i18n";
 import type { PanelProps } from "./panels";
 import { STYLE_PANEL_MODULES } from "../style-panels-module";
@@ -80,9 +81,9 @@ export function StylesPanel({
           <span>
             {t("editor.styles.stale")} ({stale.length})
           </span>
-          <button type="button" className="rubrel-button-secondary" onClick={removeStale}>
+          <Button variant="outline" type="button" onClick={removeStale}>
             {t("editor.styles.removeStale")}
-          </button>
+          </Button>
         </p>
       )}
       {responsive && (

@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import { format, type Values } from "../../i18n";
 import type { Collection } from "../api";
@@ -79,20 +80,20 @@ export default function TermFilter(props: { listing: Listing; onPage: (listing: 
         {load.data.map(({ field, terms }) => {
           const label = field.label || field.key;
           return (
-            <select
+            <NativeSelect
               key={field.key}
-              className="admin-input"
+              className="w-full"
               aria-label={w("terms.label", { field: label })}
               value={chosen[field.key] ?? ""}
               onChange={(e) => choose(field, e.target.value)}
             >
-              <option value="">{w("terms.all", { field: label })}</option>
+              <NativeSelectOption value="">{w("terms.all", { field: label })}</NativeSelectOption>
               {terms.map((term) => (
-                <option key={term.value} value={term.value}>
+                <NativeSelectOption key={term.value} value={term.value}>
                   {"– ".repeat(term.depth) + term.label}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           );
         })}
       </div>

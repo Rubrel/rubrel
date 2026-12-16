@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import type { Editor } from "@tiptap/core";
 import { useId, useState } from "react";
 import { t } from "../i18n";
@@ -26,12 +28,12 @@ function Field(props: {
   const problem = props.problem(draft);
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <Label htmlFor={id} className="font-medium">
         {props.label}
-      </label>
-      <input
+      </Label>
+      <Input
         id={id}
-        className="rubrel-input"
+
         value={draft}
         aria-invalid={problem ? true : undefined}
         aria-describedby={`${id}-help`}

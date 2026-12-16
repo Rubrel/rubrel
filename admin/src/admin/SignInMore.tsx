@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import { request, type Session } from "./api";
 import { m } from "./access/messages";
@@ -22,9 +23,9 @@ function Passkey({ onSignedIn }: Props) {
   };
   return (
     <>
-      <button type="button" className="admin-button" onClick={signIn}>
+      <Button variant="outline" type="button" onClick={signIn}>
         {m("signIn.passkey")}
-      </button>
+      </Button>
       <Problems error={error} />
     </>
   );
@@ -39,9 +40,9 @@ export default function SignInMore({ onSignedIn }: Props) {
       {withCode ? (
         <RedeemCode onSignedIn={onSignedIn} />
       ) : (
-        <button type="button" className="admin-button" onClick={() => setWithCode(true)}>
+        <Button variant="outline" type="button" onClick={() => setWithCode(true)}>
           {m("signIn.code")}
-        </button>
+        </Button>
       )}
     </>
   );
@@ -65,7 +66,10 @@ function RedeemCode({ onSignedIn }: Props) {
   };
   return (
     <>
-      <form onSubmit={submit} className="admin-form">
+      <form
+        onSubmit={submit}
+        className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+      >
         <TextField
           label={m("code.label")}
           type="password"
@@ -76,9 +80,7 @@ function RedeemCode({ onSignedIn }: Props) {
           onValue={setCode}
         />
         <Problems error={error} />
-        <button type="submit" className="admin-button admin-primary">
-          {m("code.submit")}
-        </button>
+        <Button type="submit">{m("code.submit")}</Button>
       </form>
       {result && (
         <SecretDialog

@@ -1,10 +1,15 @@
+import { confirmAction } from "../confirm";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
 import { dateTime } from "../access/api";
 import { useAction } from "../access/Reauth";
 import { RowButton } from "../access/RowButton";
-import { Pending, TextField } from "../ui";
+import { Pending, TextField, EmptyState, TableCard } from "../ui";
 import { m, reason, type AgentKey } from "./messages";
 
 // Spec: F-SEO-03, ADR 0085: the policy of each agent, and the visits of the agents.
@@ -51,20 +56,20 @@ const BLANK: Rule = {
 
 function PolicyChoice(props: { value: Policy; onChange: (p: Policy) => void; label: string }) {
   return (
-    <label className="admin-field">
+    <Label className="flex flex-col gap-1.5">
       {props.label}
-      <select
-        className="admin-input"
+      <NativeSelect
+        className="w-full"
         value={props.value}
         onChange={(e) => props.onChange(e.target.value as Policy)}
       >
         {(["allow", "limit", "block"] as const).map((p) => (
-          <option key={p} value={p}>
+          <NativeSelectOption key={p} value={p}>
             {m(`agents.policy.${p}`)}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
-    </label>
+      </NativeSelect>
+    </Label>
   );
 }
 
@@ -85,7 +90,11 @@ function RuleForm(props: { rule: Rule; onDone: () => void }) {
     });
   };
   return (
-    <form onSubmit={submit} className="admin-form" aria-labelledby="agent-form">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      aria-labelledby="agent-form"
+    >
       <h3 id="agent-form">{rule.id ? m("agents.edit") : m("agents.add")}</h3>
       <TextField
         label={m("agents.field.name")}
@@ -125,13 +134,13 @@ function RuleForm(props: { rule: Rule; onDone: () => void }) {
         />
       )}
       {action.feedback}
-      <div className="admin-actions">
-        <button type="submit" className="admin-button admin-primary" disabled={action.busy}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={action.busy}>
           {m("agents.save")}
-        </button>
-        <button type="button" className="admin-button" onClick={props.onDone}>
+        </Button>
+        <Button variant="outline" type="button" onClick={props.onDone}>
           {m("agents.cancel")}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -150,7 +159,11 @@ function Defaults({ initial }: { initial: Settings }) {
     });
   };
   return (
-    <form onSubmit={submit} className="admin-form" aria-labelledby="agent-defaults">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
+      aria-labelledby="agent-defaults"
+    >
       <h3 id="agent-defaults">{m("agents.defaults")}</h3>
       <PolicyChoice
         label={m("agents.defaults.policy")}
@@ -177,9 +190,9 @@ function Defaults({ initial }: { initial: Settings }) {
         onValue={(v) => setS({ ...s, retention_days: Number(v) })}
       />
       {action.feedback}
-      <button type="submit" className="admin-button" disabled={action.busy}>
+      <Button variant="outline" type="submit" disabled={action.busy}>
         {m("agents.defaults.save")}
-      </button>
+      </Button>
       <p role="status">{saved && m("agents.defaults.saved")}</p>
     </form>
   );
@@ -219,34 +232,34 @@ function lines(rows: Row[]): Line[] {
 
 function Visits(props: { rows: Row[]; rules: Rule[]; onSet: (agent: string) => void }) {
   const all = lines(props.rows);
-  if (all.length === 0) return <p className="admin-empty">{m("agents.visits.empty")}</p>;
+  if (all.length === 0) return <EmptyState>{m("agents.visits.empty")}</EmptyState>;
   const name = (l: Line) => l.agent || m(l.class === "human" ? "agents.class.human" : "agents.unnamed");
   return (
-    <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={m("agents.visits")}>
-      <table className="admin-table">
-        <thead>
-          <tr>
+    <TableCard tabIndex={0} role="group" aria-label={m("agents.visits")}>
+      <Table>
+        <TableHeader>
+          <TableRow>
             {(["agent", "class", "served", "throttled", "blocked", "seen", "why"] as const).map((c) => (
-              <th key={c} scope="col">
+              <TableHead key={c} scope="col">
                 {m(`agents.${c}`)}
-              </th>
+              </TableHead>
             ))}
-            <th scope="col">
-              <span className="admin-hidden">{m("agents.actions")}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+            <TableHead scope="col">
+              <span className="sr-only">{m("agents.actions")}</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {all.map((l) => (
-            <tr key={`${l.class} ${l.agent}`}>
-              <th scope="row">{name(l) === "other" ? m("agents.other") : name(l)}</th>
-              <td>{m(`agents.class.${l.class}` as AgentKey)}</td>
-              <td>{l.served}</td>
-              <td>{l.throttled}</td>
-              <td>{l.blocked}</td>
-              <td>{dateTime(l.seen)}</td>
-              <td>{[...l.why].join(", ")}</td>
-              <td>
+            <TableRow key={`${l.class} ${l.agent}`}>
+              <TableHead scope="row">{name(l) === "other" ? m("agents.other") : name(l)}</TableHead>
+              <TableCell>{m(`agents.class.${l.class}` as AgentKey)}</TableCell>
+              <TableCell>{l.served}</TableCell>
+              <TableCell>{l.throttled}</TableCell>
+              <TableCell>{l.blocked}</TableCell>
+              <TableCell>{dateTime(l.seen)}</TableCell>
+              <TableCell>{[...l.why].join(", ")}</TableCell>
+              <TableCell>
                 {l.class !== "human" &&
                   l.agent &&
                   !props.rules.some((r) => r.origin === l.agent || r.token === l.agent) && (
@@ -256,12 +269,12 @@ function Visits(props: { rows: Row[]; rules: Rule[]; onSet: (agent: string) => v
                       onClick={() => props.onSet(l.agent)}
                     />
                   )}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableCard>
   );
 }
 
@@ -275,8 +288,8 @@ export default function AgentTraffic() {
     setEditing(null);
     load.reload();
   };
-  const remove = (r: Rule) => {
-    if (!window.confirm(m("agents.delete.confirm", { name: r.name }))) return;
+  const remove = async (r: Rule) => {
+    if (!(await confirmAction(m("agents.delete.confirm", { name: r.name })))) return;
     action.run(async () => {
       await request("DELETE", `${base}/agents/${encodeURIComponent(r.id)}`);
       load.reload();
@@ -285,22 +298,22 @@ export default function AgentTraffic() {
   return (
     <section className="admin-section" aria-labelledby="agent-traffic">
       <h2 id="agent-traffic">{m("agents.title")}</h2>
-      <p className="admin-help">{m("agents.intro")}</p>
+      <p className="text-xs text-muted-foreground">{m("agents.intro")}</p>
       {!data ? (
         <Pending load={load} />
       ) : (
         <>
           {!data.checking && <p role="status">{m("agents.unchecked")}</p>}
-          <label className="admin-field">
+          <Label className="flex flex-col gap-1.5">
             {m("agents.period")}
-            <select className="admin-input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <NativeSelect className="w-full" value={days} onChange={(e) => setDays(Number(e.target.value))}>
               {[1, 7, 30, 90].map((d) => (
-                <option key={d} value={d}>
+                <NativeSelectOption key={d} value={d}>
                   {m(`agents.period.${d}` as AgentKey)}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </label>
+            </NativeSelect>
+          </Label>
           <h3>{m("agents.visits")}</h3>
           <Visits
             rows={data.traffic}
@@ -314,36 +327,38 @@ export default function AgentTraffic() {
             }
           />
           <h3>{m("agents.rules")}</h3>
-          <p className="admin-help">{m("agents.rules.help")}</p>
+          <p className="text-xs text-muted-foreground">{m("agents.rules.help")}</p>
           {data.agents.length === 0 ? (
-            <p className="admin-empty">{m("agents.rules.empty")}</p>
+            <EmptyState>{m("agents.rules.empty")}</EmptyState>
           ) : (
-            <div className="admin-table-scroll" tabIndex={0} role="group" aria-label={m("agents.rules")}>
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{m("agents.name")}</th>
-                    <th scope="col">{m("agents.matches")}</th>
-                    <th scope="col">{m("agents.policy")}</th>
-                    <th scope="col">
-                      <span className="admin-hidden">{m("agents.actions")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+            <TableCard tabIndex={0} role="group" aria-label={m("agents.rules")}>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">{m("agents.name")}</TableHead>
+                    <TableHead scope="col">{m("agents.matches")}</TableHead>
+                    <TableHead scope="col">{m("agents.policy")}</TableHead>
+                    <TableHead scope="col">
+                      <span className="sr-only">{m("agents.actions")}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {data.agents.map((r) => (
-                    <tr key={r.id}>
-                      <th scope="row">{r.name}</th>
-                      <td>
-                        <span className="admin-data">{[r.origin, r.token].filter(Boolean).join(" ")}</span>
-                      </td>
-                      <td>
+                    <TableRow key={r.id}>
+                      <TableHead scope="row">{r.name}</TableHead>
+                      <TableCell>
+                        <span className="font-mono text-xs font-normal text-muted-foreground">
+                          {[r.origin, r.token].filter(Boolean).join(" ")}
+                        </span>
+                      </TableCell>
+                      <TableCell>
                         {r.policy === "limit"
                           ? m("agents.policy.limit.rate", { n: r.rate })
                           : m(`agents.policy.${r.policy}`)}
-                      </td>
-                      <td>
-                        <div className="admin-actions">
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-2">
                           <RowButton
                             text={m("agents.change")}
                             label={m("agents.change.label", { name: r.name })}
@@ -355,20 +370,20 @@ export default function AgentTraffic() {
                             onClick={() => remove(r)}
                           />
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableCard>
           )}
           {action.feedback}
           {editing ? (
             <RuleForm key={editing.id || editing.name} rule={editing} onDone={done} />
           ) : (
-            <button type="button" className="admin-button" onClick={() => setEditing(BLANK)}>
+            <Button variant="outline" type="button" onClick={() => setEditing(BLANK)}>
               {m("agents.add")}
-            </button>
+            </Button>
           )}
           <Defaults initial={data.settings} />
         </>

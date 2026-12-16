@@ -1,3 +1,5 @@
+import { confirmAction } from "../confirm";
+import { Button } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useLoad } from "../load";
@@ -26,7 +28,10 @@ export function NameForm({ user, onSaved }: { user: Account; onSaved: () => void
     });
   };
   return (
-    <form onSubmit={submit} className="admin-form">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+    >
       <TextField
         label={common("common.name")}
         required
@@ -38,9 +43,9 @@ export function NameForm({ user, onSaved }: { user: Account; onSaved: () => void
         }}
       />
       {action.feedback}
-      <button type="submit" className="admin-button" disabled={action.busy}>
+      <Button variant="outline" type="submit" disabled={action.busy}>
         {m("user.save")}
-      </button>
+      </Button>
       <p role="status">{saved && m("user.saved")}</p>
     </form>
   );
@@ -57,16 +62,19 @@ function RolesForm({ user, roles, onSaved }: { user: Account; roles: Role[]; onS
     });
   };
   return (
-    <form onSubmit={submit} className="admin-form">
+    <form
+      onSubmit={submit}
+      className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
+    >
       <RoleChoices
         roles={roles.filter((r) => r.for_agents === user.agent)}
         chosen={chosen}
         onChange={setChosen}
       />
       {action.feedback}
-      <button type="submit" className="admin-button" disabled={action.busy}>
+      <Button variant="outline" type="submit" disabled={action.busy}>
         {m("user.saveRoles")}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -74,8 +82,8 @@ function RolesForm({ user, roles, onSaved }: { user: Account; roles: Role[]; onS
 function Access({ user, onChanged }: { user: Account; onChanged: () => void }) {
   const [code, setCode] = useState("");
   const action = useAction();
-  const setDisabled = (disabled: boolean) => {
-    if (disabled && !window.confirm(m("user.disable.confirm", { name: user.name }))) return;
+  const setDisabled = async (disabled: boolean) => {
+    if (disabled && !(await confirmAction(m("user.disable.confirm", { name: user.name })))) return;
     action.run(async () => {
       await request("POST", `${userPath(user.id)}/${disabled ? "disable" : "enable"}`);
       onChanged();
@@ -88,15 +96,15 @@ function Access({ user, onChanged }: { user: Account; onChanged: () => void }) {
     });
   return (
     <>
-      <div className="admin-actions">
+      <div className="flex flex-wrap gap-2">
         {!user.agent && !user.disabled_at && (
-          <button type="button" className="admin-button" onClick={newCode}>
+          <Button variant="outline" type="button" onClick={newCode}>
             {m("user.code")}
-          </button>
+          </Button>
         )}
-        <button type="button" className="admin-button" onClick={() => setDisabled(!user.disabled_at)}>
+        <Button variant="outline" type="button" onClick={() => setDisabled(!user.disabled_at)}>
           {m(user.disabled_at ? "user.enable" : "user.disable")}
-        </button>
+        </Button>
       </div>
       {action.feedback}
       {code && (
@@ -132,7 +140,8 @@ export default function UserScreen({ id, self }: { id: string; self: string }) {
       ) : (
         <>
           <p>
-            <span className="admin-data">{user.data.email}</span> {statusOf(user.data)}
+            <span className="font-mono text-xs font-normal text-muted-foreground">{user.data.email}</span>{" "}
+            {statusOf(user.data)}
           </p>
           <NameForm user={user.data} onSaved={reload} />
           {/* Nobody changes their own roles or disables their own account. */}

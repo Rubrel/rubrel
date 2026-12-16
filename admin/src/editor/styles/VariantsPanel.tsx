@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { t } from "../../i18n";
 import type { PanelProps } from "./panels";
 import { Section } from "../Section";
@@ -41,13 +42,14 @@ export function VariantsPanel({ config, block, variant, onChange }: PanelProps) 
       {stale && (
         <p className="flex items-center justify-between gap-2 text-sm">
           <span>{t("editor.styles.variants.stale", { name: variant })}</span>
-          <button
+          <Button
+            variant="outline"
             type="button"
-            className="rubrel-button-secondary"
+
             onClick={() => onChange({ variant: null })}
           >
             {t("editor.styles.removeStale")}
-          </button>
+          </Button>
         </p>
       )}
     </Section>

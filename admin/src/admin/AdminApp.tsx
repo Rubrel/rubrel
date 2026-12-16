@@ -1,8 +1,11 @@
-import { Fragment, lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { ApiError, may, onSessionEnd, request, setCsrf, type Session } from "./api";
 import { m } from "./messages";
 import { go, href, mayLeave, useRoute, type Route } from "./router";
 import { SignInForm } from "./SignIn";
+import Shell from "./Shell";
 import { Heading, Loading } from "./ui";
 import "./admin.css";
 
@@ -69,34 +72,22 @@ function useSession() {
 function SignInScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
   return (
     <main className="admin-sign-in">
-      <p className="admin-lettrine" aria-hidden="true">
-        R
-      </p>
-      <Heading>{m("signIn.title")}</Heading>
-      <SignInForm onSignedIn={onSignedIn} />
+      <Card>
+        <CardHeader>
+          <p className="admin-lettrine" aria-hidden="true">
+            R
+          </p>
+          <Heading>{m("signIn.title")}</Heading>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <SignInForm onSignedIn={onSignedIn} />
+        </CardContent>
+      </Card>
     </main>
   );
 }
 
-function ExpiredDialog(props: { onSignedIn: (session: Session) => void; onDiscard: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
-  return (
-    // Escape would only leave a screen that can no longer save.
-    <dialog
-      ref={dialog}
-      className="admin-dialog"
-      aria-labelledby="admin-expired"
-      onCancel={(e) => e.preventDefault()}
-    >
-      <p id="admin-expired">{m("session.expired")}</p>
-      <SignInForm onSignedIn={props.onSignedIn} />
-      <button type="button" className="admin-button" onClick={props.onDiscard}>
-        {m("session.discard")}
-      </button>
-    </dialog>
-  );
-}
+const ExpiredDialog = lazy(() => import("./ExpiredDialog"));
 
 // One navigation: content first, then the site and its people, then oneself. A section the session
 // cannot open is not offered; the server checks every request whatever it says.
@@ -128,56 +119,6 @@ const titled = (title: string, screen: ReactNode) => (
     {later(screen)}
   </>
 );
-
-type ShellProps = { session: Session; onSignOut: () => void; tools: ReactNode; children: ReactNode };
-
-function Shell(props: ShellProps) {
-  return (
-    <div className="admin-shell">
-      {/* Not an anchor: the address holds the route. */}
-      <button
-        type="button"
-        className="admin-skip"
-        onClick={() => document.getElementById("content")?.focus()}
-      >
-        {m("nav.skip")}
-      </button>
-      <header className="admin-sidebar">
-        <a href={href.home} className="admin-brand">
-          rubrel
-        </a>
-        {props.tools}
-        <nav aria-label={m("nav.label")}>
-          {sections(props.session.permissions).map(([to, label, , group], i, all) => (
-            <Fragment key={to}>
-              {group !== all[i - 1]?.[3] && <span className="admin-nav-group">{group && m(group)}</span>}
-              <a
-                href={to}
-                className="admin-nav-link"
-                // The section the address belongs to: it starts with the section's.
-                aria-current={location.hash.startsWith(to) && "page"}
-              >
-                {m(label)}
-              </a>
-            </Fragment>
-          ))}
-        </nav>
-        <div className="admin-user">
-          <span className="admin-avatar" aria-hidden="true">
-            {props.session.user.name.slice(0, 1)}
-          </span>
-          <span>{props.session.user.name}</span>
-          <button type="button" className="admin-button" onClick={props.onSignOut}>
-            {m("session.signOut")}
-          </button>
-        </div>
-      </header>
-      <main id="content" className="admin-main" tabIndex={-1}>
-        {props.children}
-      </main>
-    </div>
-  );
-}
 
 // The screens a permission opens; without it, the address leads nowhere and the list of collections shows.
 function guarded(route: Route, may: Session["permissions"]) {
@@ -237,13 +178,13 @@ export default function AdminApp() {
   if (session === undefined) {
     return (
       <main className="admin-sign-in">
-        <h1 className="admin-title">Rubrel</h1>
+        <h1 className="font-display text-title-2 font-medium wrap-anywhere">Rubrel</h1>
         {unreachable ? (
           <>
             <p role="alert">{m("session.unreachable")}</p>
-            <button type="button" className="admin-button" onClick={retry}>
+            <Button variant="outline" type="button" onClick={retry}>
               {m("common.retry")}
-            </button>
+            </Button>
           </>
         ) : (
           <Loading />
@@ -277,11 +218,15 @@ export default function AdminApp() {
           />
         </Suspense>
       ) : (
-        <Shell session={session} onSignOut={signOut} tools={tools}>
+        <Shell session={session} sections={sections(session.permissions)} onSignOut={signOut} tools={tools}>
           <Screen route={route} session={session} />
         </Shell>
       )}
-      {expired && <ExpiredDialog onSignedIn={signedIn} onDiscard={discard} />}
+      {expired && (
+        <Suspense>
+          <ExpiredDialog onSignedIn={signedIn} onDiscard={discard} />
+        </Suspense>
+      )}
     </>
   );
 }
