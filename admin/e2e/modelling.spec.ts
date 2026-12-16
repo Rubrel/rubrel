@@ -225,11 +225,13 @@ for (const [hash, ready] of [
 }
 
 test("a referenced entry says where it is used before it is deleted", async ({ page }) => {
-  await open(page, "#/collections/talks");
+  const api = await open(page, "#/collections/talks");
   const deleted: string[] = [];
   await page.route("**/api/v1/collections/talks/entries/e1**", (route) => {
     if (route.request().method() === "DELETE") {
       deleted.push(new URL(route.request().url()).search);
+      // The list asks the server again: the entry is no longer there.
+      api.entries = [];
       return route.fulfill({ status: 204 });
     }
     const used = { collection: "people", id: "p1", slug: "ada", title: "Ada" };
