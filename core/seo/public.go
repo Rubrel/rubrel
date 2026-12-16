@@ -182,22 +182,49 @@ func (p *Public) routes(ctx context.Context) (map[string]routed, []string, []str
 }
 
 // address is the path of a listed entry, false when it has no page.
-func address(collections map[string]routed, page Page) (string, bool) {
+func address(collections map[string]routed, languages content.Locales, page Page) (string, bool) {
 	c, ok := collections[page.Collection]
-	if !ok || (!c.pattern.Localized() && page.Locale != content.DefaultLocale) {
+	if !ok || !c.pattern.Serves(languages, page.Locale) {
 		return "", false
 	}
-	return c.pattern.Path(content.Entry{Locale: page.Locale, Slug: page.Slug}), true
+	return c.pattern.PathIn(languages, content.Entry{Locale: page.Locale, Slug: page.Slug}), true
 }
 
 type sitemapURL struct {
 	Loc     string `xml:"loc"`
 	LastMod string `xml:"lastmod,omitempty"`
+	// Links are the page in each language (ADR 0091).
+	Links []alternateLink `xml:"xhtml:link,omitempty"`
+}
+
+type alternateLink struct {
+	Rel      string `xml:"rel,attr"`
+	Hreflang string `xml:"hreflang,attr"`
+	Href     string `xml:"href,attr"`
 }
 
 type urlSet struct {
-	XMLName xml.Name     `xml:"http://www.sitemaps.org/schemas/sitemap/0.9 urlset"`
-	URLs    []sitemapURL `xml:"url"`
+	XMLName xml.Name `xml:"http://www.sitemaps.org/schemas/sitemap/0.9 urlset"`
+	// XHTML declares the namespace of the alternate links, on a sitemap that has some.
+	XHTML string       `xml:"xmlns:xhtml,attr,omitempty"`
+	URLs  []sitemapURL `xml:"url"`
+}
+
+// links are the alternates of a page from its paths by language: none for a page in one language.
+func (p *Public) links(languages content.Locales, paths map[string]string) []alternateLink {
+	if len(paths) < 2 {
+		return nil
+	}
+	var out []alternateLink
+	for _, locale := range languages.All() {
+		if path, ok := paths[locale]; ok {
+			out = append(out, alternateLink{Rel: "alternate", Hreflang: locale, Href: p.SiteURL + path})
+		}
+	}
+	if path, ok := paths[languages.Default]; ok {
+		out = append(out, alternateLink{Rel: "alternate", Hreflang: "x-default", Href: p.SiteURL + path})
+	}
+	return out
 }
 
 type sitemapIndex struct {
@@ -252,21 +279,28 @@ func (p *Public) fileIndex(files int) ([]byte, error) {
 
 // urlFile is one sitemap file of addresses; the first also has the home and index pages.
 func (p *Public) urlFile(ctx context.Context, collections map[string]routed, handles []string, number, perFile int) ([]byte, error) {
+	languages, err := p.Service.languages(ctx)
+	if err != nil {
+		return nil, err
+	}
 	set := urlSet{URLs: []sitemapURL{}}
 	seen := map[string]bool{}
-	add := func(path string, modified time.Time) {
+	add := func(path string, modified time.Time, links []alternateLink) {
 		if seen[path] {
 			return
 		}
 		seen[path] = true
-		u := sitemapURL{Loc: p.SiteURL + path}
+		u := sitemapURL{Loc: p.SiteURL + path, Links: links}
+		if links != nil {
+			set.XHTML = "http://www.w3.org/1999/xhtml"
+		}
 		if !modified.IsZero() {
 			u.LastMod = modified.UTC().Format(time.RFC3339)
 		}
 		set.URLs = append(set.URLs, u)
 	}
 	if number == 1 {
-		if err := p.listPages(ctx, collections, handles, add); err != nil {
+		if err := p.listPages(ctx, collections, languages, handles, add); err != nil {
 			return nil, err
 		}
 	}
@@ -274,18 +308,59 @@ func (p *Public) urlFile(ctx context.Context, collections map[string]routed, han
 	if err != nil {
 		return nil, err
 	}
+	translated, err := p.translations(ctx, collections, languages, handles, pages)
+	if err != nil {
+		return nil, err
+	}
 	for _, page := range pages {
-		if path, ok := address(collections, page); ok {
-			add(path, page.ModifiedAt)
+		if path, ok := address(collections, languages, page); ok {
+			add(path, page.ModifiedAt, p.linksOf(languages, translated[page.Group], page.Locale, path))
 		}
 	}
 	return document(set)
 }
 
-// listPages adds the home page and the index pages.
-func (p *Public) listPages(ctx context.Context, collections map[string]routed, handles []string, add func(string, time.Time)) error {
+// linksOf are the alternates of an entry's page, when it is the one its group has in its language.
+func (p *Public) linksOf(languages content.Locales, paths map[string]string, locale, path string) []alternateLink {
+	if paths[locale] != path {
+		return nil
+	}
+	return p.links(languages, paths)
+}
+
+// translations gives, for each translation group of the pages, its paths by language.
+func (p *Public) translations(ctx context.Context, collections map[string]routed, languages content.Locales, handles []string, pages []Page) (map[string]map[string]string, error) {
+	var groups []string
+	for _, page := range pages {
+		if page.Group != "" {
+			groups = append(groups, page.Group)
+		}
+	}
+	if len(groups) == 0 || !languages.Multiple() {
+		return nil, nil
+	}
+	all, err := p.Service.Store.Alternates(ctx, handles, groups)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]map[string]string{}
+	for _, page := range all {
+		path, ok := address(collections, languages, page)
+		if !ok || !languages.Has(page.Locale) {
+			continue
+		}
+		if out[page.Group] == nil {
+			out[page.Group] = map[string]string{}
+		}
+		out[page.Group][page.Locale] = path
+	}
+	return out, nil
+}
+
+// listPages adds the home page and the index pages, in each language.
+func (p *Public) listPages(ctx context.Context, collections map[string]routed, languages content.Locales, handles []string, add func(string, time.Time, []alternateLink)) error {
 	if p.Manifest.Serves("home") {
-		add("/", time.Time{})
+		p.addInEvery(languages, add, func(locale string) string { return render.HomePath(languages, locale) })
 	}
 	listings, err := p.Service.Store.Listings(ctx, handles)
 	if err != nil {
@@ -295,11 +370,31 @@ func (p *Public) listPages(ctx context.Context, collections map[string]routed, h
 		c := collections[l.Collection]
 		index, ok := c.pattern.Index()
 		_, served := p.Manifest.IndexTemplate(l.Collection)
-		if ok && served && (index.Localized() || l.Locale == content.DefaultLocale) {
-			add(index.Path(content.Entry{Locale: l.Locale}), time.Time{})
+		if !ok || !served {
+			continue
+		}
+		address := func(locale string) string { return index.PathIn(languages, content.Entry{Locale: locale}) }
+		// A collection with entries has an index in every language of a multilingual site.
+		if languages.Multiple() {
+			p.addInEvery(languages, add, address)
+		}
+		if index.Serves(languages, l.Locale) {
+			add(address(l.Locale), time.Time{}, nil)
 		}
 	}
 	return nil
+}
+
+// addInEvery adds a page every language has.
+func (p *Public) addInEvery(languages content.Locales, add func(string, time.Time, []alternateLink), address func(locale string) string) {
+	paths := map[string]string{}
+	for _, locale := range languages.All() {
+		paths[locale] = address(locale)
+	}
+	links := p.links(languages, paths)
+	for _, locale := range languages.All() {
+		add(paths[locale], time.Time{}, links)
+	}
 }
 
 // llms builds llms.txt (https://llmstxt.org): the site's name, what it is, and its pages by
@@ -338,13 +433,17 @@ func (p *Public) llms(ctx context.Context) ([]byte, []string, error) {
 }
 
 func (p *Public) section(ctx context.Context, b *strings.Builder, collections map[string]routed, handle string) error {
+	languages, err := p.Service.languages(ctx)
+	if err != nil {
+		return err
+	}
 	pages, err := p.Service.Store.Pages(ctx, []string{handle}, 0, llmsItems)
 	if err != nil {
 		return err
 	}
 	heading := false
 	for _, page := range pages {
-		path, ok := address(collections, page)
+		path, ok := address(collections, languages, page)
 		if !ok {
 			continue
 		}

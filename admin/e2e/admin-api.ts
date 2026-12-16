@@ -361,6 +361,8 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
     ...initial,
   };
   await page.route("**/api/v1/**", (route) => answer(api, route));
+  // A site with one language; the specs of languages answer for themselves (ADR 0091).
+  await page.route("**/api/v1/locales", (route) => route.fulfill({ json: { default: "en", others: [] } }));
   await page.route("**/media/**", (route) => route.fulfill({ contentType: "image/png", body: PIXEL }));
   await page.route("**/preview/abc", (route) =>
     route.fulfill({ contentType: "text/html", body: "<!doctype html><title>p</title><main>page</main>" }),

@@ -20,6 +20,7 @@ const en = {
   "setting.help": "Help text for editors",
   "setting.required": "Required",
   "setting.indexed": "Used to sort and filter",
+  "setting.shared": "Same in every language",
   "setting.default": "Default value",
   "setting.minLength": "Minimum length",
   "setting.maxLength": "Maximum length",

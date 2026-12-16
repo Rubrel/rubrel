@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:locales",
+  "title": "Languages",
+  "description": "The languages of the site (F-I18N-01, ADR 0091).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["default"],
+  "properties": {
+    "default": {
+      "type": "string",
+      "title": "Default language",
+      "description": "A language tag such as en or fr. Its pages have no language prefix in their address.",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "maxLength": 35
+    },
+    "others": {
+      "type": "array",
+      "title": "Other languages",
+      "description": "Their pages are under /tag, such as /fr.",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$", "maxLength": 35 }
+    }
+  }
+}

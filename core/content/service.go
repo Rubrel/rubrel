@@ -35,9 +35,10 @@ type Service struct {
 	repo    Repository
 	cursors cursorSigner
 
-	onChange func(context.Context, Change)
-	refusals Recorder
-	now      func() time.Time
+	onChange  func(context.Context, Change)
+	onLocales func(context.Context, Locales)
+	refusals  Recorder
+	now       func() time.Time
 
 	// trees serializes the writes that move an entry under another one.
 	trees sync.Mutex
@@ -86,6 +87,9 @@ type Change struct {
 	// Slug and Locale are the entry's, after the write (empty for a delete): a page that looked for
 	// them and found nothing is now wrong.
 	Slug, Locale string
+	// Group is the entry's translation group, "" when it has none: the pages of its translations name
+	// it (ADR 0091).
+	Group string
 	// Listing is set when the entry went online or offline, or its published copy changed: the lists
 	// of the collection are then wrong too.
 	Listing bool
@@ -190,8 +194,13 @@ func (s *Service) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 		return Entry{}, err
 	}
 	if e.Locale == "" {
-		e.Locale = DefaultLocale
+		languages, err := s.Locales(ctx)
+		if err != nil {
+			return Entry{}, err
+		}
+		e.Locale = languages.Default
 	}
+	e.Group = "" // only CreateTranslation puts an entry in a group
 	if err := s.nameSingle(ctx, &e); err != nil {
 		return Entry{}, err
 	}
@@ -265,13 +274,20 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
+	translations, err := s.sharedRewrites(ctx, e, stored, expect)
+	if err != nil {
+		return Entry{}, rules.conceal(err)
+	}
 	unlock, err := s.guardTree(ctx, e, stored.Data)
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
 	defer unlock()
-	updated, err := s.repo.UpdateEntry(ctx, e, reason, expect, event(ctx, action, e.Collection, e.ID, nil))
-	return rules.entry(updated), s.changed(ctx, err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale, Action: action})
+	updated, err := s.repo.UpdateEntry(ctx, e, reason, expect, event(ctx, action, e.Collection, e.ID, nil), translations...)
+	for _, t := range translations {
+		_ = s.changed(ctx, err, Change{Collection: e.Collection, EntryID: t.Entry.ID, Slug: t.Entry.Slug, Locale: t.Entry.Locale, Group: t.Entry.Group, Action: "entries.update"})
+	}
+	return rules.entry(updated), s.changed(ctx, err, Change{Collection: e.Collection, EntryID: e.ID, Slug: updated.Slug, Locale: updated.Locale, Group: updated.Group, Action: action})
 }
 
 func checkEntry(e Entry) error {
@@ -488,5 +504,5 @@ func (s *Service) DeleteEntry(ctx context.Context, collection, id string, option
 		return err
 	}
 	err = s.repo.DeleteEntry(ctx, id, event(ctx, "entries.delete", collection, id, nil))
-	return s.changed(ctx, err, Change{Collection: collection, EntryID: id, Listing: true, Action: "entries.delete"})
+	return s.changed(ctx, err, Change{Collection: collection, EntryID: id, Group: e.Group, Listing: true, Action: "entries.delete"})
 }

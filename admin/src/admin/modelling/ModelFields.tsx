@@ -76,7 +76,14 @@ function Editor({ field, fields, targets, sets, nested, types = TYPES, plain, on
           )}
         </Labelled>
       )}
-      <Settings field={field} siblings={fields} targets={targets} plain={plain} onChange={onChange} />
+      <Settings
+        field={field}
+        siblings={fields}
+        targets={targets}
+        plain={plain}
+        shareable={!nested && !plain}
+        onChange={onChange}
+      />
       {NESTING.has(field.type) && (
         <fieldset className="admin-group">
           <legend>{m("fields.nested", { field: field.label || field.key || m("fields.new") })}</legend>

@@ -784,5 +784,30 @@
     "name": "Admin relative dates, shared by the lists and the home (lazy, brotli)",
     "path": "dist/assets/When-*.js",
     "limit": "350 B"
+  },
+  {
+    "name": "Admin translations of an entry: its versions and how to make one (lazy, fetched with an entry or a menu, brotli)",
+    "path": "dist/assets/Translations-*.js",
+    "limit": "900 B"
+  },
+  {
+    "name": "Admin place of the translations in the screens that edit an entry (lazy, brotli)",
+    "path": "dist/assets/slot-*.js",
+    "limit": "600 B"
+  },
+  {
+    "name": "Admin languages of the site, as the screens read them (lazy, brotli)",
+    "path": "dist/assets/locales-*.js",
+    "limit": "450 B"
+  },
+  {
+    "name": "Admin words of the languages (lazy, brotli)",
+    "path": "dist/assets/language-words-*.js",
+    "limit": "450 B"
+  },
+  {
+    "name": "Admin languages settings form (lazy, fetched with the search and agents screen, brotli)",
+    "path": "dist/assets/LanguagesForm-*.js",
+    "limit": "700 B"
   }
 ]

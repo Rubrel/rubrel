@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import { FieldList } from "../entry/FieldList";
+import { isMultilingual, useLocales } from "../languages/locales";
 import type { Field } from "../model";
 import { Labelled, TextField } from "../ui";
 import { optionsOf, optionsText, type DraftField } from "./draft";
@@ -19,6 +20,8 @@ type Props = {
   targets: Target[];
   // No index and no condition.
   plain?: boolean;
+  // Only a field of the entry itself can be the same in every language.
+  shareable?: boolean;
   onChange: (patch: Partial<DraftField>) => void;
 };
 
@@ -176,6 +179,19 @@ function Indexed({ field, plain, onChange }: Props) {
 
 const number = (value: string) => (value === "" ? undefined : Number(value));
 
+// Offered once the site has a second language, and as long as a field says so (ADR 0091).
+function Shared({ field, shareable, onChange }: Props) {
+  const locales = useLocales();
+  if (!shareable || (!field.shared && !isMultilingual(locales))) return null;
+  return (
+    <Check
+      label="setting.shared"
+      checked={!!field.shared}
+      onChange={(shared) => onChange({ shared: shared || undefined })}
+    />
+  );
+}
+
 export function Settings(props: Props) {
   const { field, onChange } = props;
   const choice = ["select", "reference", "media"].includes(field.type);
@@ -188,6 +204,7 @@ export function Settings(props: Props) {
         onChange={(required) => onChange({ required })}
       />
       <Indexed {...props} />
+      <Shared {...props} />
       {field.type === "select" && <Options {...props} />}
       {field.type === "reference" && <Targets {...props} />}
       {field.type === "media" && (

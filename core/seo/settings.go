@@ -69,6 +69,12 @@ type Service struct {
 	OnChange func()
 }
 
+// languages are the site's.
+func (s *Service) languages(ctx context.Context) (content.Locales, error) {
+	l, err := s.Store.Locales(ctx)
+	return l.OrSingle(), err
+}
+
 // Settings returns the stored settings over the defaults.
 func (s *Service) Settings(ctx context.Context) (Settings, error) {
 	raw, err := s.Store.Settings(ctx)

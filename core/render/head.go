@@ -21,6 +21,10 @@ type pageHead struct {
 	// title replaces the engine's when set.
 	title, description, canonical string
 	noindex                       bool
+	// alternates are the page in each language, with absolute addresses.
+	alternates []Alternate
+	// xDefault is the alternate of the default language, "" without one.
+	xDefault string
 	// data is the page's JSON-LD.
 	data map[string]any
 }
@@ -35,6 +39,22 @@ func (b *Builder) absolute(path string) string {
 
 // headOf reads the head of a view.
 func (b *Builder) headOf(built Built) pageHead {
+	h := b.pageHeadOf(built)
+	// Only a page that is its own canonical address is one of a set of languages.
+	if h.noindex || h.canonical == "" || h.canonical != b.absolute(currentURL(built.View)) {
+		return h
+	}
+	for _, a := range built.Alternates {
+		address := b.absolute(a.URL)
+		h.alternates = append(h.alternates, Alternate{Locale: a.Locale, URL: address})
+		if a.Locale == built.View.Site.DefaultLocale {
+			h.xDefault = address
+		}
+	}
+	return h
+}
+
+func (b *Builder) pageHeadOf(built Built) pageHead {
 	v := built.View
 	switch {
 	case v.Entry != nil:
@@ -125,6 +145,15 @@ func (h pageHead) write(b *strings.Builder, p Head, nonce string) {
 	if h.canonical != "" {
 		b.WriteString(`<link rel="canonical" href="` + html.EscapeString(h.canonical) + `">`)
 		meta("property", "og:url", h.canonical)
+	}
+	alternate := func(locale, address string) {
+		b.WriteString(`<link rel="alternate" hreflang="` + html.EscapeString(locale) + `" href="` + html.EscapeString(address) + `">`)
+	}
+	for _, a := range h.alternates {
+		alternate(a.Locale, a.URL)
+	}
+	if h.xDefault != "" {
+		alternate("x-default", h.xDefault)
 	}
 	if h.data == nil {
 		return

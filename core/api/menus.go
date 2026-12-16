@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/rubrel/rubrel/core/capability"
-	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/problem"
 	"github.com/rubrel/rubrel/core/render"
 )
@@ -33,7 +32,11 @@ func (h *Handlers) GetMenu(ctx context.Context, in *GetMenuInput) (*MenuOutput, 
 	}
 	locale := in.Locale
 	if locale == "" {
-		locale = content.DefaultLocale
+		languages, err := h.content.Locales(ctx)
+		if err != nil {
+			return nil, Problem(ctx, err)
+		}
+		locale = languages.Default
 	}
 	items, found, err := render.Menu(ctx, h.content, render.MenuQuery{
 		Menu: in.Menu, Locale: locale,

@@ -241,7 +241,7 @@
             "description": "The entry's fields, validated against the collection's current JSON Schema."
           },
           "locale": {
-            "description": "BCP 47 tag. Default: en on creation; absent on update keeps it.",
+            "description": "BCP 47 tag. Default on creation: the site's default language; absent on update keeps it.",
             "type": "string"
           },
           "revision": {
@@ -603,6 +603,24 @@
         ],
         "type": "object"
       },
+      "CreateTranslationInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "locale": {
+            "description": "One of the other languages of the site.",
+            "maxLength": 35,
+            "type": "string"
+          },
+          "slug": {
+            "description": "Absent takes the slug of the entry, with a number when it is taken.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "locale"
+        ],
+        "type": "object"
+      },
       "Crop": {
         "additionalProperties": false,
         "properties": {
@@ -734,7 +752,7 @@
             "description": "The entry's fields, validated against the collection's current JSON Schema."
           },
           "locale": {
-            "description": "BCP 47 tag. Default: en on creation; absent on update keeps it.",
+            "description": "BCP 47 tag. Default on creation: the site's default language; absent on update keeps it.",
             "type": "string"
           },
           "slug": {
@@ -863,6 +881,9 @@
           "schema": {},
           "set": {
             "type": "string"
+          },
+          "shared": {
+            "type": "boolean"
           },
           "to": {
             "items": {
@@ -1212,6 +1233,28 @@
         },
         "required": [
           "revisions"
+        ],
+        "type": "object"
+      },
+      "Locales": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "type": "string"
+          },
+          "others": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "default",
+          "others"
         ],
         "type": "object"
       },
@@ -2197,6 +2240,61 @@
         },
         "type": "object"
       },
+      "Translation": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "online": {
+            "description": "A version of it is published.",
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "status",
+          "online",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "TranslationsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/Translation"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "translations"
+        ],
+        "type": "object"
+      },
       "UnpublishInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2267,7 +2365,7 @@
             "description": "The entry's fields, validated against the collection's current JSON Schema."
           },
           "locale": {
-            "description": "BCP 47 tag. Default: en on creation; absent on update keeps it.",
+            "description": "BCP 47 tag. Default on creation: the site's default language; absent on update keeps it.",
             "type": "string"
           },
           "revision": {
@@ -6657,6 +6755,220 @@
         ]
       }
     },
+    "/api/v1/collections/{collection}/entries/{id}/translations": {
+      "get": {
+        "operationId": "listTranslations",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List an entry and its translations",
+        "tags": [
+          "Languages"
+        ]
+      },
+      "post": {
+        "operationId": "createTranslation",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTranslationInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Make a draft translation of an entry",
+        "tags": [
+          "Languages"
+        ]
+      }
+    },
     "/api/v1/collections/{collection}/entries/{id}/unarchive": {
       "post": {
         "operationId": "unarchiveEntry",
@@ -7849,6 +8161,167 @@
         "summary": "Publish a field set and every collection that includes it",
         "tags": [
           "Modelling"
+        ]
+      }
+    },
+    "/api/v1/locales": {
+      "get": {
+        "operationId": "getLocales",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Locales"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get the languages of the site",
+        "tags": [
+          "Languages"
+        ]
+      },
+      "put": {
+        "operationId": "putLocales",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Locales"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Replace the languages of the site",
+        "tags": [
+          "Languages"
         ]
       }
     },

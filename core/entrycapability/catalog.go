@@ -35,6 +35,8 @@ type Content interface {
 	Entry(ctx context.Context, collection, id string) (content.Entry, error)
 	CreateEntry(ctx context.Context, e content.Entry) (content.Entry, error)
 	UpdateEntryIf(ctx context.Context, e content.Entry, expect content.Expect) (content.Entry, error)
+	Locales(ctx context.Context) (content.Locales, error)
+	CreateTranslation(ctx context.Context, collection, id, locale, slug string) (content.Entry, error)
 }
 
 // Catalog builds the registry of the site's content capabilities. It is safe for concurrent use.
@@ -60,14 +62,19 @@ func (c *Catalog) Registry(ctx context.Context) (*capability.Registry, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list the collections: %w", err)
 	}
+	languages, err := c.Content.Locales(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the languages: %w", err)
+	}
 	var key strings.Builder
+	fmt.Fprintf(&key, "%t", languages.Multiple())
 	for _, col := range collections {
 		fmt.Fprintf(&key, "%q%q", col.Handle, col.Name)
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.registry == nil || c.key != key.String() {
-		registry, err := c.build(ctx, collections)
+		registry, err := c.build(ctx, collections, languages)
 		if err != nil {
 			return nil, err
 		}
@@ -76,11 +83,11 @@ func (c *Catalog) Registry(ctx context.Context) (*capability.Registry, error) {
 	return c.registry, nil
 }
 
-func (c *Catalog) build(ctx context.Context, collections []content.Collection) (*capability.Registry, error) {
+func (c *Catalog) build(ctx context.Context, collections []content.Collection, languages content.Locales) (*capability.Registry, error) {
 	registry := capability.NewRegistry()
 	var listed []content.Collection
 	for _, col := range collections {
-		if err := c.register(registry, col); err != nil {
+		if err := c.register(registry, col, languages); err != nil {
 			// A handle no permission can name, or one that collides once written in camelCase, must not
 			// take the other collections down.
 			slog.WarnContext(ctx, "collection left out of the capabilities", "collection", col.Handle, "error", err)
@@ -113,12 +120,15 @@ func (c *Catalog) registerWorkflow(registry *capability.Registry, collection str
 	return publishing.Register(registry, c.Workflow, collection, guard)
 }
 
-// register declares the four capabilities of one collection, all or none: a definition that cannot be
+// register declares the capabilities of one collection, and translating on a multilingual site, all or none: a definition that cannot be
 // registered fails the first call, before anything of the collection is in the registry.
-func (c *Catalog) register(registry *capability.Registry, col content.Collection) error {
+func (c *Catalog) register(registry *capability.Registry, col content.Collection, languages content.Locales) error {
 	definitions := []capability.Definition{
 		define(col, listTool, c.list), define(col, getTool, c.get),
 		define(col, createTool, c.create), define(col, updateTool, c.update),
+	}
+	if languages.Multiple() {
+		definitions = append(definitions, define(col, translateTool, c.translate))
 	}
 	for _, d := range definitions {
 		if err := registry.Register(d); err != nil {

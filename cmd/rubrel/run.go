@@ -131,7 +131,9 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	// The search keeps recent answers for a short time; a change of content forgets them (ADR 0076).
 	searching := &search.Service{DefaultLocale: content.DefaultLocale, Path: render.PathOf}
-	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(contentChanged(cache, searching, hooks.notifyContent)))
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(contentChanged(cache, searching, hooks.notifyContent)),
+		content.WithOnLocales(localesChanged(cache, searching)))
+	searching.Languages = cfg.Content.Locales
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
 		return server.Config{}, nil, err
@@ -154,6 +156,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		return server.Config{}, nil, err
 	}
 	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
+	imports.PathOf = importPaths(cfg.Content)
 	hooks.service.Sessions = cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))

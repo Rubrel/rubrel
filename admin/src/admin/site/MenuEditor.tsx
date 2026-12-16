@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, collectionPath, entryPath, request, type Collection, type Entry } from "../api";
 import { entryChoices } from "../entry/options";
+import { languageTag, versionOf } from "../languages/locales";
+import { TranslationsSlot } from "../languages/slot";
 import { messagesOf, useLoad } from "../load";
 import { m } from "../messages";
 import { guardLeave, href } from "../router";
@@ -233,7 +235,9 @@ const problemsOf = (error: unknown) =>
 
 type Loaded = { collection: Collection; entry?: Entry; links: Link[]; pages: Page[] };
 
-function Workspace({ collection, entry: opened, links: initial, pages }: Loaded) {
+type WorkspaceProps = Loaded & { onOpen: (id: string) => void };
+
+function Workspace({ collection, entry: opened, links: initial, pages, onOpen }: WorkspaceProps) {
   useTitleFocus();
   const [entry, setEntry] = useState(opened);
   const [unsaved, setUnsaved] = useState(false);
@@ -284,6 +288,13 @@ function Workspace({ collection, entry: opened, links: initial, pages }: Loaded)
   return (
     <form ref={form} className="admin-menu" onSubmit={submit} aria-label={t("menu.items")}>
       {!editable && <p className="text-xs text-muted-foreground">{t("menu.readOnly")}</p>}
+      <TranslationsSlot
+        collection={handle}
+        id={entry?.id}
+        canCreate={editable}
+        unsaved={unsaved}
+        open={onOpen}
+      />
       <fieldset className="admin-menu-links" disabled={!editable || busy}>
         {links.length === 0 && <EmptyState>{t("menu.noItems")}</EmptyState>}
         <Rows links={links} all={links} pages={pages} onChange={change} onMove={move} />
@@ -326,29 +337,32 @@ async function linkablePages(): Promise<Page[]> {
   const { collections } = await request<{ collections: Collection[] }>("GET", "/collections");
   const routable = collections.filter((c) => c.url_pattern && !c.kind);
   const lists = await Promise.all(routable.map((c) => entryChoices(c.handle)));
+  const language = languageTag(lists.flatMap((l) => l.entries.map((e) => e.entry)));
   return lists.flatMap(({ collection, entries }) =>
     entries.map(({ entry, name }) => {
-      const full = `${name} (${collection.name})`;
+      const full = `${name} (${collection.name}${language(entry)})`;
       const online = !!entry.published_revision;
       return { id: entry.id, name: online ? full : t("item.offline", { name: full }) };
     }),
   );
 }
 
-async function load(handle: string): Promise<Loaded> {
+// The menu in one language: the one asked for, else the default one.
+async function load(handle: string, id?: string): Promise<Loaded> {
   const path = collectionPath(handle);
   const [collection, { entries }, pages] = await Promise.all([
     request<Collection>("GET", path),
-    request<{ entries: Entry[] }>("GET", `${path}/entries?page%5Bsize%5D=1`),
+    request<{ entries: Entry[] }>("GET", `${path}/entries?page%5Bsize%5D=50`),
     linkablePages(),
   ]);
-  const entry = entries[0];
+  const entry = await versionOf(entries, id);
   const stored = (entry?.data?.items ?? []) as Stored[];
   return { collection, entry, links: stored.map(newLink), pages };
 }
 
 export default function MenuEditor({ handle }: { handle: string }) {
-  const loaded = useLoad(handle, () => load(handle));
+  const [version, setVersion] = useState<string>();
+  const loaded = useLoad(`${handle}/${version ?? ""}`, () => load(handle, version));
   return (
     <>
       <a href={href.menus}>{t("menu.back")}</a>
@@ -357,7 +371,7 @@ export default function MenuEditor({ handle }: { handle: string }) {
       ) : (
         <>
           <Heading>{loaded.data.collection.name}</Heading>
-          <Workspace {...loaded.data} />
+          <Workspace {...loaded.data} onOpen={setVersion} />
         </>
       )}
     </>
