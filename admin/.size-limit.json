@@ -61,7 +61,7 @@
   },
   {
     "name": "Admin field controls, shared by the entry form and the field editor (lazy, brotli)",
-    "path": "dist/assets/fields-*.js",
+    "path": "dist/assets/FieldList-*.js",
     "limit": "3.45 kB"
   },
   {
@@ -107,7 +107,27 @@
   {
     "name": "Admin media library: list, search, filters and resumable upload (lazy, fetched at #/media, brotli)",
     "path": "dist/assets/MediaBrowser-*.js",
-    "limit": "4 kB"
+    "limit": "3 kB"
+  },
+  {
+    "name": "Admin media words, shared by the media screens and the picker (lazy, brotli)",
+    "path": "dist/assets/media-messages-*.js",
+    "limit": "0.95 kB"
+  },
+  {
+    "name": "Admin media screen with libraries, smart collections and the expiry warning (lazy, fetched at #/media, brotli)",
+    "path": "dist/assets/MediaPages-*.js",
+    "limit": "2.6 kB"
+  },
+  {
+    "name": "Admin file page: library, metadata and similar images (lazy, fetched with a file, brotli)",
+    "path": "dist/assets/AssetPage-*.js",
+    "limit": "1.6 kB"
+  },
+  {
+    "name": "Admin media libraries and their metadata blueprints (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/Libraries-*.js",
+    "limit": "1.2 kB"
   },
   {
     "name": "Admin file details: rights, focal point, crops, usage and deletion (lazy, fetched with a file, brotli)",

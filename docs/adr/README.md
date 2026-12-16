@@ -76,6 +76,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0085 | [Web Bot Auth: agent recognition, per-agent policy and traffic counts](0085-web-bot-auth-agent-recognition-policy-and-traffic-counts.md) | Proposed |
 | 0086 | [Admin interface on shadcn/ui, built on Base UI](0086-admin-interface-on-shadcn-ui.md) | Proposed |
 | 0088 | [Events are delivered by a dispatcher of our own, after the pgx commit](0088-events-on-a-dispatcher-of-our-own-after-the-commit.md) | Proposed |
+| 0090 | [Media libraries, smart collections, near-duplicates and rights alerts](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -120,6 +121,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
 | Foundation › Production wiring | [0083](0083-production-wiring-valkey-object-storage-proxies-and-the-image.md) |
 | Content › WordPress import | [0084](0084-wordpress-import.md) |
+| Media › Libraries, smart collections, rights | [0090](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

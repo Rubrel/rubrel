@@ -47,12 +47,14 @@ async function refusal(response: Response): Promise<ApiError> {
   return new ApiError(response.status, text.replace(/^ERR_\w+:\s*/, "") || response.statusText);
 }
 
-async function create(file: File): Promise<string> {
+async function create(file: File, library?: string): Promise<string> {
   const response = await send(ENDPOINT, {
     method: "POST",
     headers: {
       "Upload-Length": String(file.size),
-      "Upload-Metadata": `filename ${base64(file.name)},filetype ${base64(file.type)}`,
+      "Upload-Metadata":
+        `filename ${base64(file.name)},filetype ${base64(file.type)}` +
+        (library ? `,library ${base64(library)}` : ""),
     },
   });
   if (response.status !== 201) throw await refusal(response);
@@ -66,13 +68,13 @@ async function offsetOf(url: string): Promise<number | null> {
   return response.ok ? Number(response.headers.get("Upload-Offset")) : null;
 }
 
-async function resumeOrCreate(file: File, key: string) {
+async function resumeOrCreate(file: File, key: string, library?: string) {
   const url = recall(key);
   if (url) {
     const offset = await offsetOf(url);
     if (offset !== null) return { url, offset };
   }
-  const created = await create(file);
+  const created = await create(file, library);
   remember(key, created);
   return { url: created, offset: 0 };
 }
@@ -102,11 +104,16 @@ async function chunks(file: File, url: string, offset: number, progress: Progres
 }
 
 // Uploads a file and answers the ID of the asset it became.
-export async function upload(file: File, progress: Progress = () => undefined): Promise<string> {
-  const key = memoryKey(file);
+export async function upload(
+  file: File,
+  progress: Progress = () => undefined,
+  library?: string,
+): Promise<string> {
+  // An upload left unfinished goes on into the library it was started for.
+  const key = memoryKey(file) + (library ?? "");
   for (let attempt = 0; ; attempt++) {
     try {
-      const { url, offset } = await resumeOrCreate(file, key);
+      const { url, offset } = await resumeOrCreate(file, key, library);
       const asset = await chunks(file, url, offset, progress);
       remember(key, null);
       return asset;

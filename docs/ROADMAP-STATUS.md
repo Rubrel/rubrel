@@ -16,7 +16,7 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 | --- | --- | --- | --- |
 | Content (F-CONT, 9) | 7 | 2 | 0 |
 | Editing (F-EDIT, 6) | 3 | 2 | 1 |
-| Media (F-MED, 6) | 1 | 4 | 1 |
+| Media (F-MED, 6) | 3 | 2 | 1 |
 | Search (F-RECH, 3) | 0 | 1 | 2 |
 | AI (F-IA, 9) | 0 | 5 | 4 |
 | Agents (F-AGENT, 6) | 0 | 1 | 5 |
@@ -87,12 +87,12 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-MED-01 | Done | tusd resumable upload to 2 GB, sniffed types, decoding before acceptance, drag and drop: `core/media/tus`, `core/media/policy.go`, `admin/src/admin/media/upload.ts`, `e2e/media.spec.ts`, ADRs 0049, 0054 | Storage is `LocalStorage` only: no S3 or Cellar implementation (`core/media/storage.go` names it as the reference hosting) |
-| F-MED-02 | Partial | `assets.library` and `data` columns exist | One library (`DefaultLibrary`); no library list, no metadata blueprint, no validation of `data` |
+| F-MED-01 | Done | tusd resumable upload to 2 GB, sniffed types, decoding before acceptance, drag and drop, local directory or S3-compatible bucket: `core/media/tus`, `core/media/policy.go`, `core/media/s3store`, `admin/src/admin/media/upload.ts`, `e2e/media.spec.ts`, ADRs 0049, 0054, 0083 | |
+| F-MED-02 | Done | Several libraries with a blueprint of content-model fields compiled to JSON Schema, chosen at upload or by moving a file, edited with the field editor: `core/media/library.go`, migration 0022, `/api/v1/asset-libraries`, `admin/src/admin/media/Libraries.tsx`, `e2e/media-libraries.spec.ts`, ADR 0090 | Permissions are not per library; a blueprint takes single plain values only |
 | F-MED-03 | Partial | Focal point, named crops, usage, signed imgproxy URLs with WebP/AVIF: `core/media/imgproxy`, `core/media/public`, `admin/src/admin/media/AssetDetail.tsx`, `e2e/media.spec.ts` | Variants are never verified against a running imgproxy in CI (tests use a fake); imgproxy is optional and unset by default |
 | F-MED-04 | Not started | `Asset.provenance` column only | Any AI analysis (needs the AI layer) |
-| F-MED-05 | Partial | Search on file name, alt and credit, kind and expiring filters: `core/media/media.go` `Query`, `MediaBrowser.tsx` | No natural-language search, no smart collections, no duplicate detection (`sha256` is stored and indexed but never compared) |
-| F-MED-06 | Partial | Credit, licence, expiry date, usage list, "expiring" filter: `AssetDetail.tsx`, `core/media/memory.go` | No alert (no job, no notification, no dashboard) |
+| F-MED-05 | Partial | Search, filters, smart collections (saved searches), identical files by `sha256` and resized or re-encoded copies by difference hash: `core/media` (`library.go`, `perceptual.go`), `admin/src/admin/media/MediaHome.tsx`, `e2e/media-libraries.spec.ts`, ADRs 0078, 0090 | No natural-language search (needs the AI layer); files uploaded before migration 0022 have no hash |
+| F-MED-06 | Done | Credit, licence, expiry date, usage list, "expiring" filter; hourly alert per file and date (audit line, `media.rights_expiring` webhook) and a warning on the media screen: `core/media/expiry.go`, `AssetDetail.tsx`, `MediaHome.tsx`, ADR 0090 | No email (no mail layer yet) |
 
 ## Search and related entries (F-RECH)
 
@@ -340,9 +340,10 @@ leaves (F-IA-05), budget cut-off, per-entry and per-block AI marks (F-IA-04, F-I
 `harness/evals/` (lane A runs them). Everything later depends on it: media analysis, translation, help assistant, agents.
 Review: yes (providers). Owner decisions: provider list, key storage.
 
-**P. Media v1.0 (M).** Migration 0016: media libraries with a metadata blueprint (F-MED-02), perceptual hash and
-duplicate detection (F-MED-05), smart collections, an expiry alert job, C2PA preservation on import. AI analysis and
-natural-language search after O. Review: yes (uploads).
+**P. Media v1.0 (M).** Migration 0022: media libraries with a metadata blueprint (F-MED-02), near-duplicate
+detection and smart collections (F-MED-05), rights alerts (F-MED-06). **Built** (ADR 0090). C2PA manifests survive the
+import because originals are kept byte for byte; reading them goes with the AI Act work. AI analysis (F-MED-04) and
+natural-language search after O. Review: yes (uploads, migration).
 
 **Q. Multilingual, F-I18N-01 (L).** Migration 0017: locales per site, translation group, shared fields copied on save,
 `localizable` in the model (also closes F-CONT-05), locale switcher in the admin, French admin strings (formal "vous"),
