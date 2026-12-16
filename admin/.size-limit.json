@@ -7,7 +7,7 @@
   {
     "name": "Admin screens: sign-in, shell, collections and entry list (lazy, at /admin/, brotli)",
     "path": "dist/assets/AdminApp-*.js",
-    "limit": "9.45 kB"
+    "limit": "9.35 kB"
   },
   {
     "name": "Admin new collection form (lazy, fetched when opened, brotli)",
@@ -607,7 +607,7 @@
   {
     "name": "Admin keys and buttons of the palette and help (lazy, fetched once signed in, brotli)",
     "path": "dist/assets/Tools-*.js",
-    "limit": "2.1 kB"
+    "limit": "2.05 kB"
   },
   {
     "name": "Admin command palette (lazy, fetched when first opened, brotli)",
@@ -632,7 +632,7 @@
   {
     "name": "Admin menus and global content screens (lazy, fetched when opened, brotli)",
     "path": "dist/assets/SiteScreen-*.js",
-    "limit": "4.25 kB"
+    "limit": "4.2 kB"
   },
   {
     "name": "Admin menus and global content stylesheet (lazy, brotli)",
