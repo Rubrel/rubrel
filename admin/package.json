@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "tsc -b && vite build",
+    "build:server": "vite build --config vite.server.config.ts",
     "test": "vitest run",
     "lint": "eslint --max-warnings 0 .",
     "dup": "jscpd --config ../harness/jscpd.json src e2e",

@@ -122,9 +122,11 @@ func register(a huma.API, h *api.Handlers) {
 	huma.Register(a, op("updateCollection", http.MethodPatch, collection, "Update a collection's settings", "Collections", read, 403, 404, 413, 422), h.UpdateCollection)
 	huma.Register(a, op("deleteCollection", http.MethodDelete, collection, "Delete an empty collection", "Collections", http.StatusNoContent, 403, 404, 409), h.DeleteCollection)
 	huma.Register(a, op("reviseSchema", http.MethodPut, collection+"/schema", "Publish a new schema version", "Collections", read, 403, 404, 409, 413, 422), h.ReviseSchema)
+	huma.Register(a, op("getThemeStyles", http.MethodGet, "/theme/styles", "Describe the theme's styles: breakpoints, tokens and the stylesheet", "Theme", read, 404), h.GetThemeStyles)
 	huma.Register(a, op("listEntries", http.MethodGet, collection+"/entries", "List entries", "Entries", read, 404), h.ListEntries)
 	huma.Register(a, op("createEntry", http.MethodPost, collection+"/entries", "Create a draft entry", "Entries", write, 403, 404, 409, 413, 422), h.CreateEntry)
 	huma.Register(a, op("getEntry", http.MethodGet, entry, "Get an entry", "Entries", read, 404), h.GetEntry)
 	huma.Register(a, op("updateEntry", http.MethodPut, entry, "Replace an entry's data", "Entries", read, 403, 404, 409, 413, 422), h.UpdateEntry)
+	huma.Register(a, op("createEntryPreview", http.MethodPost, entry+"/preview", "Create a short-lived link that shows the entry's draft in the theme", "Entries", read, 404), h.CreateEntryPreview)
 	huma.Register(a, op("deleteEntry", http.MethodDelete, entry, "Move an entry to the trash", "Entries", http.StatusNoContent, 403, 404), h.DeleteEntry)
 }

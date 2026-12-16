@@ -1,0 +1,23 @@
+status: 200
+title: empty paragraphs and items
+---
+<main>
+  <article>
+    <h1>
+      "empty paragraphs and items"
+    </h1>
+    <p>
+    </p>
+    <p>
+    </p>
+    <ul>
+      <li>
+        <p>
+        </p>
+      </li>
+    </ul>
+    <p>
+      "x"
+    </p>
+  </article>
+</main>

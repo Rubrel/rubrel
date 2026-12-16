@@ -1,0 +1,15 @@
+status: 200
+title: hard break
+---
+<main>
+  <article>
+    <h1>
+      "hard break"
+    </h1>
+    <p>
+      "a"
+      <br>
+      "b"
+    </p>
+  </article>
+</main>

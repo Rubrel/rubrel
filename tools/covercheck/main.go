@@ -165,8 +165,25 @@ func parsePercent(s string) (float64, error) {
 	return value, nil
 }
 
-// ParseProfile sums statements per package. A block listed several times (one entry per test binary)
-// counts once, as covered if any entry covered it.
+// isGenerated reports a file written by a code generator: templ's *_templ.go and our *_gen.go. Nobody
+// edits them, and most of their statements are error branches no test can reach, so counting them
+// would measure the generator, not the code.
+func isGenerated(file string) bool {
+	base := path.Base(file)
+	return strings.HasSuffix(base, "_templ.go") || strings.HasSuffix(base, "_gen.go")
+}
+
+// skipLine reports a profile line that counts nothing: a blank line, the mode line, a generated file.
+func skipLine(line int, text string) bool {
+	if text == "" || (line == 1 && strings.HasPrefix(text, "mode:")) {
+		return true
+	}
+	file, _, _ := strings.Cut(text, ":")
+	return isGenerated(file)
+}
+
+// ParseProfile sums statements per package, leaving generated files out. A block listed several times
+// (one entry per test binary) counts once, as covered if any entry covered it.
 func ParseProfile(r io.Reader) (Counts, map[string]Counts, error) {
 	type block struct {
 		pkg     string
@@ -177,7 +194,7 @@ func ParseProfile(r io.Reader) (Counts, map[string]Counts, error) {
 	scanner := bufio.NewScanner(r)
 	for line := 1; scanner.Scan(); line++ {
 		text := strings.TrimSpace(scanner.Text())
-		if text == "" || (line == 1 && strings.HasPrefix(text, "mode:")) {
+		if skipLine(line, text) {
 			continue
 		}
 		id, stmts, count, err := parseProfileLine(text)

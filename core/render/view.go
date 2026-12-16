@@ -1,0 +1,257 @@
+package render
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"sort"
+
+	"github.com/rubrel/rubrel/core/content"
+)
+
+// Content is what the view builder reads: the content service's read side. Nothing else reaches the
+// data, so every tag is recorded here (ADR 0012) and engines never query anything (ADR 0038).
+type Content interface {
+	Collections(ctx context.Context) ([]content.Collection, error)
+	Entries(ctx context.Context, collection string, p content.QueryParams) (content.Page, error)
+}
+
+// ErrNotFound reports a path that matches no published entry and no template.
+var ErrNotFound = errors.New("page not found")
+
+// Tags are the cache tags of a page: one per object it read ("entry:<id>"), in a stable order.
+type Tags struct{ set map[string]bool }
+
+// Add records a tag.
+func (t *Tags) Add(tag string) {
+	if t.set == nil {
+		t.set = map[string]bool{}
+	}
+	t.set[tag] = true
+}
+
+// List returns the tags, sorted.
+func (t *Tags) List() []string {
+	out := make([]string, 0, len(t.set))
+	for tag := range t.set {
+		out = append(out, tag)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Built is a resolved view and the tags recorded while resolving it.
+type Built struct {
+	View View
+	Tags Tags
+}
+
+// Builder resolves the view of a request.
+type Builder struct {
+	Content  Content
+	Manifest *Manifest
+	// Styles is the theme's block style configuration (ADR 0042); nil for a theme without one, whose
+	// blocks then carry no resolved classes.
+	Styles *Styles
+}
+
+// Request is what the view builder needs to know about a request.
+type Request struct {
+	Path  string
+	Mode  Mode
+	Nonce string
+}
+
+// Build resolves the view of a path: "/" is the home template, any other path the entry whose
+// collection's URL pattern matches it. In public mode only published entries are visible.
+func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
+	built := Built{View: View{
+		Theme: b.Manifest.Ref(), Locale: content.DefaultLocale, Mode: r.Mode, Nonce: r.Nonce,
+		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
+	}}
+	if r.Path == "/" {
+		if !b.Manifest.HasTemplate("home") {
+			return built, ErrNotFound
+		}
+		built.View.Template = "home"
+		return built, nil
+	}
+	collections, err := b.Content.Collections(ctx)
+	if err != nil {
+		return built, err
+	}
+	built.Tags.Add(TagCollections)
+	for _, c := range collections {
+		pattern, ok := ParsePattern(c.URLPattern)
+		if !ok {
+			continue
+		}
+		params, ok := pattern.Match(r.Path)
+		if !ok {
+			continue
+		}
+		// Every collection the path was looked up in, found or not: a new entry in an earlier one
+		// would take the path.
+		built.Tags.Add("collection:" + c.Handle)
+		built.Tags.Add(lookupTag(c.Handle, params))
+		found, err := b.entryPage(ctx, &built, c.Handle, pattern, params, r.Mode)
+		if err != nil {
+			return built, err
+		}
+		if found {
+			return built, nil
+		}
+	}
+	return built, ErrNotFound
+}
+
+// entryPage fills the view with the entry a path names in one collection. It is false when the
+// collection has no such entry, as another collection may own a path of the same shape.
+func (b *Builder) entryPage(ctx context.Context, built *Built, handle string, pattern Pattern, params map[string]string, mode Mode) (bool, error) {
+	entry, err := b.entry(ctx, handle, params, mode)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	template, ok := b.Manifest.EntryTemplate(handle)
+	if !ok {
+		return false, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, handle)
+	}
+	built.Tags.Add("entry:" + entry.ID)
+	built.View.Template = template
+	built.View.Locale = entry.Locale
+	return true, b.showEntry(&built.View, entry, pattern.Path(entry))
+}
+
+// ForEntry resolves the view of a known entry, whatever its status: the preview of a draft. The entry
+// must belong to a collection with a URL pattern and an entry template, as a published one would.
+func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (Built, error) {
+	built := Built{View: View{
+		Theme: b.Manifest.Ref(), Locale: e.Locale, Mode: Preview, Nonce: nonce,
+		Site: SiteView{DefaultLocale: content.DefaultLocale}, Styles: b.stylesView(),
+	}}
+	collections, err := b.Content.Collections(ctx)
+	if err != nil {
+		return built, err
+	}
+	for _, c := range collections {
+		if c.Handle != e.Collection {
+			continue
+		}
+		pattern, ok := ParsePattern(c.URLPattern)
+		if !ok {
+			return built, fmt.Errorf("%w: the collection %s has no URL pattern, so it has no page", ErrNotFound, c.Handle)
+		}
+		template, ok := b.Manifest.EntryTemplate(c.Handle)
+		if !ok {
+			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
+		}
+		built.View.Template = template
+		if err := b.showEntry(&built.View, e, pattern.Path(e)); err != nil {
+			return built, err
+		}
+		return built, nil
+	}
+	return built, fmt.Errorf("%w: no collection %s", ErrNotFound, e.Collection)
+}
+
+// TagCollections is on every page resolved through the list of collections: a collection created
+// or re-routed can change which one owns a path.
+const TagCollections = "collections"
+
+func lookupTag(collection string, params map[string]string) string {
+	locale := params["locale"]
+	if locale == "" {
+		locale = content.DefaultLocale
+	}
+	return "lookup:" + collection + ":" + locale + ":" + params["slug"]
+}
+
+// ChangeTags are the tags to purge when content changed (ADR 0012): the entry's pages, the pages
+// that looked for its slug and found another entry or none, and, for a collection-wide change, every
+// page of the collection and every page that depended on the list of collections.
+func ChangeTags(c content.Change) []string {
+	var tags []string
+	if c.EntryID != "" {
+		tags = append(tags, "entry:"+c.EntryID)
+	}
+	if c.Slug != "" {
+		tags = append(tags, lookupTag(c.Collection, map[string]string{"slug": c.Slug, "locale": c.Locale}))
+	}
+	if c.EntryID == "" {
+		tags = append(tags, "collection:"+c.Collection, TagCollections)
+	}
+	return tags
+}
+
+// entry finds the entry a matched path names. Draft entries are only visible in preview.
+func (b *Builder) entry(ctx context.Context, collection string, params map[string]string, mode Mode) (content.Entry, error) {
+	filter := map[string]map[string]string{"slug": {"eq": params["slug"]}}
+	locale := params["locale"]
+	if locale == "" {
+		locale = content.DefaultLocale
+	}
+	filter["locale"] = map[string]string{"eq": locale}
+	if mode == Public {
+		filter["status"] = map[string]string{"eq": "published"}
+	}
+	raw, _ := json.Marshal(filter) // a map of strings always encodes
+	page, err := b.Content.Entries(ctx, collection, content.QueryParams{Filter: string(raw), PageSize: 1})
+	switch {
+	case errors.Is(err, content.ErrInvalidQuery):
+		return content.Entry{}, ErrNotFound // a slug or locale outside the grammar names nothing
+	case err != nil:
+		return content.Entry{}, err
+	case len(page.Entries) == 0:
+		return content.Entry{}, ErrNotFound
+	}
+	return page.Entries[0], nil
+}
+
+// showEntry puts an entry in the view, with the styles of its blocks resolved (ADR 0042): the page's
+// public and preview forms go through here, so they print the same classes.
+func (b *Builder) showEntry(v *View, e content.Entry, url string) error {
+	v.Entry = entryView(e, url)
+	fields, custom, err := b.Styles.Resolve(v.Entry.Fields)
+	if err != nil {
+		return fmt.Errorf("resolve the styles of entry %s: %w", e.ID, err)
+	}
+	v.Entry.Fields = fields
+	if v.Styles != nil {
+		v.Styles.Custom = custom
+	}
+	return nil
+}
+
+// stylesView is what every page of the theme shares: its stylesheet.
+func (b *Builder) stylesView() *StylesView {
+	if b.Styles == nil {
+		return nil
+	}
+	return &StylesView{Stylesheet: b.Styles.Sheet.URL()}
+}
+
+func entryView(e content.Entry, url string) *EntryView {
+	fields := e.Data
+	if len(fields) == 0 {
+		fields = json.RawMessage("{}")
+	}
+	return &EntryView{
+		ID: e.ID, Collection: e.Collection, Slug: e.Slug, Locale: e.Locale, Status: e.Status,
+		SchemaVersion: e.SchemaVersion, URL: url, Fields: slices.Clone(fields),
+		CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt,
+	}
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}

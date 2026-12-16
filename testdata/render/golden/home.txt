@@ -1,0 +1,8 @@
+status: 200
+title: Rubrel
+---
+<main>
+  <h1>
+    "Rubrel"
+  </h1>
+</main>

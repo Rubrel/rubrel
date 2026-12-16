@@ -1,0 +1,14 @@
+status: 200
+title: empty code block
+---
+<main>
+  <article>
+    <h1>
+      "empty code block"
+    </h1>
+    <pre>
+      <code class="b` language-a">
+      </code>
+    </pre>
+  </article>
+</main>

@@ -7,7 +7,8 @@ import { NAME_PATTERN } from "./value";
 
 // The TypeScript twin of the view builder's resolver (docs/specs/Block-styles.md section 5): a block's
 // stored attributes become the class list its element carries. Nothing renders as a style attribute.
-// The Go twin (milestone 11) reads the same corpus, testdata/styles/resolve.json.
+// The Go twin, core/styles/resolve.go, reads the same corpus, testdata/styles/resolve.json; the public
+// site prints Go's classes, and this one serves the canvas.
 
 export const CLASS_NAME_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/;
 const MAX_CLASSES = 4;

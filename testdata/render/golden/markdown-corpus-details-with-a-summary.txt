@@ -1,0 +1,18 @@
+status: 200
+title: details with a summary
+---
+<main>
+  <article>
+    <h1>
+      "details with a summary"
+    </h1>
+    <details class="rubrel-block rubrel-block-details" data-block="details">
+      <summary>
+        "More | info"
+      </summary>
+      <p>
+        "Hidden"
+      </p>
+    </details>
+  </article>
+</main>

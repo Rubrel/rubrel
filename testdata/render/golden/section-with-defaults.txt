@@ -1,0 +1,12 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <div class="rubrel-block rubrel-block-section" data-block="section" data-label="Section">
+      <p>
+        "inside"
+      </p>
+    </div>
+  </article>
+</main>

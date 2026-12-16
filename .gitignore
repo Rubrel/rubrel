@@ -16,3 +16,6 @@ admin/playwright-report/
 admin/blob-report/
 admin/.vite/
 admin/report/
+
+# Theme server bundles, built by `npm run build:server` (ADR 0039)
+themes/*/server/

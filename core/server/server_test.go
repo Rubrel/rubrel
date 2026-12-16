@@ -97,3 +97,86 @@ func TestServeShutsDownWhenTheContextEnds(t *testing.T) {
 		t.Fatal("Serve() on a closed listener = nil, want an error")
 	}
 }
+
+// The theme's pages answer every path outside the API, without authentication; the API keeps its
+// problems (rendering plan, milestone 6, ADR 0038).
+func TestSiteServesPathsOutsideTheAPI(t *testing.T) {
+	var authenticated []string
+	authenticate := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			authenticated = append(authenticated, r.URL.Path)
+			next.ServeHTTP(w, r)
+		})
+	}
+	var pages []string
+	site := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pages = append(pages, r.URL.Path)
+		_, _ = io.WriteString(w, "page")
+	})
+	h := Handler(Config{Authenticate: authenticate, Site: site})
+	for _, target := range []string{"/", "/blog/hello", "/api", "/api/v10"} {
+		if rec := serve(h, http.MethodGet, target); rec.Body.String() != "page" || pages[len(pages)-1] != target || rec.Header().Get("Cache-Control") != "private, no-store" {
+			t.Errorf("GET %s = %d %s", target, rec.Code, rec.Body)
+		}
+	}
+	for _, target := range []string{"/api/v1", "/api/v1/nowhere"} {
+		if rec := serve(h, http.MethodGet, target); rec.Header().Get("Content-Type") != "application/problem+json" {
+			t.Errorf("GET %s = %d %s, want an API problem", target, rec.Code, rec.Body)
+		}
+	}
+	if len(authenticated) != 2 {
+		t.Errorf("only API requests are authenticated: %v", authenticated)
+	}
+}
+
+// /ready answers outside authentication and ahead of the site, and tells degraded from down.
+func TestReadyReportsTheChecks(t *testing.T) {
+	result := "ok"
+	site := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	auth := func(http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) })
+	}
+	h := Handler(Config{Site: site, Authenticate: auth, Checks: map[string]func(context.Context) string{
+		"renderer": func(context.Context) string { return result },
+		"always":   func(context.Context) string { return "ok" },
+	}})
+	for r, want := range map[string]struct {
+		code   int
+		status string
+	}{"ok": {200, "ok"}, "degraded": {200, "degraded"}, "down": {503, "down"}, "weird": {503, "down"}} {
+		result = r
+		rec := serve(h, http.MethodGet, "/ready")
+		if rec.Code != want.code || !strings.Contains(rec.Body.String(), `"status":"`+want.status+`"`) || !strings.Contains(rec.Body.String(), `"renderer":"`+r+`"`) {
+			t.Errorf("%s: %d %s", r, rec.Code, rec.Body)
+		}
+	}
+	if rec := serve(Handler(Config{}), http.MethodGet, "/ready"); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"status":"ok"`) {
+		t.Errorf("no checks: %d %s", rec.Code, rec.Body)
+	}
+	if rec := serve(h, http.MethodPost, "/ready"); rec.Code != http.StatusTeapot {
+		t.Errorf("only GET and HEAD: %d", rec.Code)
+	}
+}
+
+// /preview/<token> reaches the preview handler without authentication; everything else is untouched.
+func TestPreviewPagesAreReachedByTheirTokenAlone(t *testing.T) {
+	authenticated := 0
+	authenticate := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			authenticated++
+			next.ServeHTTP(w, r)
+		})
+	}
+	preview := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "draft") })
+	site := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "page") })
+	h := Handler(Config{Authenticate: authenticate, Site: site, Preview: preview})
+	if rec := serve(h, http.MethodGet, "/preview/abc.def"); rec.Body.String() != "draft" || authenticated != 0 {
+		t.Errorf("%d %s, %d authenticated", rec.Code, rec.Body, authenticated)
+	}
+	if rec := serve(h, http.MethodGet, "/blog/x"); rec.Body.String() != "page" {
+		t.Errorf("%s", rec.Body)
+	}
+	if rec := serve(h, http.MethodGet, "/api/v1/nowhere"); authenticated != 1 || rec.Header().Get("Content-Type") != "application/problem+json" {
+		t.Errorf("the API stays authenticated: %d", authenticated)
+	}
+}

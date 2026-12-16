@@ -1,0 +1,22 @@
+status: 200
+title: buttons group
+---
+<main>
+  <article>
+    <h1>
+      "buttons group"
+    </h1>
+    <div class="rubrel-block rubrel-block-buttons" data-block="buttons" data-justification="start" data-label="Buttons" data-orientation="horizontal">
+      <div class="rubrel-block rubrel-block-button" data-block="button">
+        <a href="/a">
+          "One"
+        </a>
+      </div>
+      <div class="rubrel-block rubrel-block-button" data-block="button">
+        <a href="/b">
+          "Two"
+        </a>
+      </div>
+    </div>
+  </article>
+</main>

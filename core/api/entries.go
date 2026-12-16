@@ -7,6 +7,8 @@ import (
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/styles"
 )
 
 // Entry is an entry as the API returns it. With a sparse fieldset (fields=), only the requested
@@ -21,6 +23,14 @@ type Entry struct {
 	Data          json.RawMessage `json:"data,omitempty" doc:"The entry's fields, described by the collection's JSON Schema."`
 	CreatedAt     *time.Time      `json:"created_at,omitempty"`
 	UpdatedAt     *time.Time      `json:"updated_at,omitempty"`
+	Resolved      *ResolvedStyles `json:"resolved,omitempty" doc:"Present with resolve=styles: the classes, ids and CSS values the theme resolves from the data's style attributes. The data itself is always as stored."`
+}
+
+// ResolvedStyles is what resolve=styles adds to an entry (ADR 0042, docs/specs/Block-styles.md section 5).
+type ResolvedStyles struct {
+	Stylesheet string              `json:"stylesheet" doc:"The theme's stylesheet, at a content-hashed URL on this server: it gives the classes their CSS."`
+	CSS        string              `json:"css,omitempty" doc:"The rules of the entry's custom values, each once; the page carries them in a style element with its nonce."`
+	Blocks     []styles.BlockStyle `json:"blocks" doc:"The blocks with a style, in document order."`
 }
 
 func entryOf(e content.Entry, fields content.Fields) Entry {
@@ -56,6 +66,7 @@ type ListEntriesInput struct {
 	Sort     string `query:"sort" doc:"Comma-separated sortable fields (created_at, updated_at, slug), - first for descending. At most 3. Default: -created_at."`
 	Include  string `query:"include" doc:"Comma-separated relation paths, at most 3 levels deep."`
 	Locale   string `query:"locale" doc:"BCP 47 tag: only entries in this locale."`
+	Resolve  string `query:"resolve" doc:"Comma-separated: styles adds each entry's resolved block styles (classes, ids, CSS values) beside its stored data."`
 	PageSize int    `query:"page[size]" doc:"Entries per page, 1 to 100. Default: 20."`
 	After    string `query:"page[after]" doc:"Opaque cursor from the previous page's page.next."`
 }
@@ -79,15 +90,22 @@ func (h *Handlers) ListEntries(ctx context.Context, in *ListEntriesInput) (*List
 		return nil, err
 	}
 	page, err := h.content.Entries(ctx, in.Collection, content.QueryParams{
-		Filter: in.Filter, Fields: in.Fields, Sort: in.Sort, Include: in.Include, Locale: in.Locale, PageSize: in.PageSize, After: in.After,
+		Filter: in.Filter, Fields: in.Fields, Sort: in.Sort, Include: in.Include, Locale: in.Locale, Resolve: in.Resolve, PageSize: in.PageSize, After: in.After,
 	})
 	if err != nil {
 		return nil, Problem(ctx, err)
 	}
+	if page.Resolve.Styles && h.styles == nil {
+		return nil, Problem(ctx, errNoThemeStyles())
+	}
 	out := &ListEntriesOutput{}
 	out.Body.Entries = make([]Entry, 0, len(page.Entries))
 	for _, e := range page.Entries {
-		out.Body.Entries = append(out.Body.Entries, entryOf(e, page.Fields))
+		entry := entryOf(e, page.Fields)
+		if err := h.resolveStyles(ctx, &entry, page.Resolve); err != nil {
+			return nil, err
+		}
+		out.Body.Entries = append(out.Body.Entries, entry)
 	}
 	out.Body.Page.Next = page.Next
 	return out, nil
@@ -102,7 +120,8 @@ type EntryPath struct {
 // GetEntryInput reads one entry.
 type GetEntryInput struct {
 	EntryPath
-	Fields string `query:"fields" doc:"Comma-separated sparse fieldset; id is always returned."`
+	Fields  string `query:"fields" doc:"Comma-separated sparse fieldset; id is always returned."`
+	Resolve string `query:"resolve" doc:"Comma-separated: styles adds the entry's resolved block styles (classes, ids, CSS values) beside its stored data."`
 }
 
 // EntryOutput returns one entry.
@@ -119,11 +138,41 @@ func (h *Handlers) GetEntry(ctx context.Context, in *GetEntryInput) (*EntryOutpu
 	if err != nil {
 		return nil, Problem(ctx, err)
 	}
+	resolve, err := content.ParseResolve(in.Resolve)
+	if err != nil {
+		return nil, Problem(ctx, err)
+	}
 	e, err := h.content.Entry(ctx, in.Collection, in.ID)
 	if err != nil {
 		return nil, Problem(ctx, err)
 	}
-	return &EntryOutput{Body: entryOf(fields.Project(e), fields)}, nil
+	entry := entryOf(fields.Project(e), fields)
+	if err := h.resolveStyles(ctx, &entry, resolve); err != nil {
+		return nil, err
+	}
+	return &EntryOutput{Body: entry}, nil
+}
+
+// A problem carries the request it answers, so each request makes its own.
+func errNoThemeStyles() error {
+	return problem.New(problem.NotFound, "this site has no theme styles to resolve")
+}
+
+// resolveStyles adds the resolved styles of an entry's blocks when the request asked for them. It reads
+// the entry's data as stored, so a sparse fieldset that leaves the documents out resolves nothing.
+func (h *Handlers) resolveStyles(ctx context.Context, e *Entry, resolve content.Resolve) error {
+	if !resolve.Styles {
+		return nil
+	}
+	if h.styles == nil {
+		return Problem(ctx, errNoThemeStyles())
+	}
+	resolved := h.styles.ResolveData(e.Data)
+	e.Resolved = &ResolvedStyles{Stylesheet: h.sheet.URL(), CSS: resolved.CSS, Blocks: resolved.Blocks}
+	if e.Resolved.Blocks == nil {
+		e.Resolved.Blocks = []styles.BlockStyle{}
+	}
+	return nil
 }
 
 // EntryBody is what a client writes.

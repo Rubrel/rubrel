@@ -1,0 +1,15 @@
+status: 200
+title: theme block with an unsafe link and presentation props
+---
+<main>
+  <article>
+    <h1>
+      "theme block with an unsafe link and presentation props"
+    </h1>
+    <section class="hero rubrel-block-hero rubrel-style-ink" data-full-width="false" data-variant="ink">
+      <h2>
+        "Hi"
+      </h2>
+    </section>
+  </article>
+</main>

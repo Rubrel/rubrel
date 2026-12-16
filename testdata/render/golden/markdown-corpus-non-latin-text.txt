@@ -1,0 +1,13 @@
+status: 200
+title: non-Latin text
+---
+<main>
+  <article>
+    <h1>
+      "non-Latin text"
+    </h1>
+    <p>
+      "Élan — 日本語 🌍 et l’été"
+    </p>
+  </article>
+</main>

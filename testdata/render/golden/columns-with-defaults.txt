@@ -1,0 +1,19 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <div class="rubrel-block rubrel-block-columns" data-block="columns" data-label="Columns" data-stack-on-mobile="true">
+      <div class="rubrel-block rubrel-block-column" data-block="column" data-label="Column" data-width="auto">
+        <p>
+          "a"
+        </p>
+      </div>
+      <div class="rubrel-block rubrel-block-column" data-block="column" data-label="Column" data-width="auto">
+        <p>
+          "b"
+        </p>
+      </div>
+    </div>
+  </article>
+</main>

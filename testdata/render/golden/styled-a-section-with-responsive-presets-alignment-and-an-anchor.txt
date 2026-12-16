@@ -1,0 +1,12 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <div class="promo rubrel-align-wide rubrel-bg-ink rubrel-block rubrel-block-section rubrel-color-paper rubrel-gap-space-6 rubrel-lg-padding-top-space-9 rubrel-md-padding-top-space-8 rubrel-padding-top-space-4" data-block="section" data-label="Section" id="offer">
+      <p>
+        "Inside"
+      </p>
+    </div>
+  </article>
+</main>

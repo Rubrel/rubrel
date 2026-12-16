@@ -1,0 +1,16 @@
+status: 200
+title: Two
+---
+<main>
+  <article>
+    <h1>
+      "Two"
+    </h1>
+    <p>
+      "First document."
+    </p>
+    <p>
+      "Second document."
+    </p>
+  </article>
+</main>

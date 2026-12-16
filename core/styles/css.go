@@ -13,6 +13,13 @@ import (
 // defaults, and custom values win. Rules for additional CSS classes are placed by the theme.
 const LayerOrder = "@layer rubrel.theme, rubrel.defaults, rubrel.variants, rubrel.presets, rubrel.custom;"
 
+// URLPrefix is where the generated stylesheet is served: URLPrefix + Stylesheet.Name. The name carries
+// a hash of the content, so the URL is immutable.
+const URLPrefix = "/_rubrel/theme/"
+
+// URL is the path the stylesheet is served at.
+func (s Stylesheet) URL() string { return URLPrefix + s.Name }
+
 // Stylesheet is the generated CSS of a theme and the content-hashed file name it is served under.
 type Stylesheet struct {
 	Name string

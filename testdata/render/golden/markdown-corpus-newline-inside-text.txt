@@ -1,0 +1,13 @@
+status: 200
+title: newline inside text
+---
+<main>
+  <article>
+    <h1>
+      "newline inside text"
+    </h1>
+    <p>
+      "a b"
+    </p>
+  </article>
+</main>

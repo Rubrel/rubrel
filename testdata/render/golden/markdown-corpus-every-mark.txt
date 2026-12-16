@@ -1,0 +1,36 @@
+status: 200
+title: every mark
+---
+<main>
+  <article>
+    <h1>
+      "every mark"
+    </h1>
+    <p>
+      "a"
+      <strong>
+        "bold"
+      </strong>
+      <em>
+        "it"
+      </em>
+      <s>
+        "st"
+      </s>
+      <code>
+        "code"
+      </code>
+      <u>
+        "u"
+      </u>
+      <a href="https://x.test/a">
+        "link"
+      </a>
+      <strong>
+        <em>
+          "both"
+        </em>
+      </strong>
+    </p>
+  </article>
+</main>

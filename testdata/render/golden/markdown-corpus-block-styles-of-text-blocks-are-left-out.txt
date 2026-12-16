@@ -1,0 +1,16 @@
+status: 200
+title: block styles of text blocks are left out
+---
+<main>
+  <article>
+    <h1>
+      "block styles of text blocks are left out"
+    </h1>
+    <h2 class="rubrel-bg-ink rubrel-case-capitalize rubrel-color-paper rubrel-font-size-lg rubrel-lg-padding-top-space-8 rubrel-line-height-tight rubrel-link-cinnabar-soft rubrel-margin-top-space-6 rubrel-md-font-size-xl rubrel-padding-bottom-space-4 rubrel-padding-left-space-2 rubrel-padding-right-space-2 rubrel-padding-top-space-4" id="intro">
+      "Title"
+    </h2>
+    <p class="lead rubrel-bg-ink rubrel-case-capitalize rubrel-color-paper rubrel-font-size-lg rubrel-lg-padding-top-space-8 rubrel-line-height-tight rubrel-link-cinnabar-soft rubrel-margin-top-space-6 rubrel-md-font-size-xl rubrel-padding-bottom-space-4 rubrel-padding-left-space-2 rubrel-padding-right-space-2 rubrel-padding-top-space-4">
+      "Words"
+    </p>
+  </article>
+</main>

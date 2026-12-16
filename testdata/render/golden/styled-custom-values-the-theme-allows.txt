@@ -1,0 +1,17 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <div class="rubrel-block rubrel-block-group rubrel-c-18c3374b rubrel-c-43e1a1c4 rubrel-c-b6be2790" data-block="group" data-label="Group">
+      <p>
+        "a"
+      </p>
+    </div>
+    <div class="rubrel-block rubrel-block-group rubrel-c-b6be2790" data-block="group" data-label="Group">
+      <p>
+        "b"
+      </p>
+    </div>
+  </article>
+</main>

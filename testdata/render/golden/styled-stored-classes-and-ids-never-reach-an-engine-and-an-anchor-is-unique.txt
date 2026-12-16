@@ -1,0 +1,20 @@
+status: 200
+title: 
+---
+<main>
+  <article>
+    <p>
+      "x"
+    </p>
+    <div class="rubrel-block rubrel-block-group" data-block="group" data-label="Group" id="same">
+      <p>
+        "first"
+      </p>
+    </div>
+    <div class="ok rubrel-block rubrel-block-group" data-block="group" data-label="Group">
+      <p>
+        "second"
+      </p>
+    </div>
+  </article>
+</main>

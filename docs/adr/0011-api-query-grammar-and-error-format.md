@@ -26,6 +26,7 @@ The grammar is parsed once into a typed query object by the service layer. REST,
 | `fields` | Comma-separated list | Sparse fieldsets; default: every field the caller may read. |
 | `sort` | Comma-separated list, `-` prefix for descending | At most 3 keys. Only sortable fields: promoted (indexed) fields and system fields. |
 | `include` | Comma-separated relation paths | At most 3 levels deep (`author.avatar`). Each included entry is filtered by the caller's permissions. |
+| `resolve` | Comma-separated, `styles` only | Adds `resolved` beside each entry's `data`: the classes, ids and CSS values the theme resolves from its blocks' style attributes (ADR 0042). The stored data is unchanged. 404 when the site has no theme styles. |
 | `locale` | BCP 47 tag | Falls back to the default locale only when the collection says so. |
 | `page[size]`, `page[after]` | Integer, opaque cursor | Cursor pagination only. Default size 20, maximum 100. |
 

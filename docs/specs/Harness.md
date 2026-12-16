@@ -30,7 +30,7 @@ Timing: **PR** = on every pull request (and locally through `make check`); **Nig
 | Quality | Generated code up to date | go generate and TypeScript client generation, then git diff | No difference: nothing generated is edited by hand | PR | Yes |
 | Quality | Function complexity | gocognit (through golangci-lint), ESLint complexity rule | Cognitive complexity ≤ 15 per function | PR | Yes |
 | Tests | Go unit tests | go test -race | 100% green, zero data races | PR | Yes |
-| Tests | Coverage | go test -cover | ≥ 80% overall, ≥ 90% services, permissions and validation; never decreasing | PR | Yes |
+| Tests | Coverage | go test -cover | ≥ 80% overall, ≥ 90% services, permissions and validation; never decreasing; generated files (`*_templ.go`, `*_gen.go`) are left out | PR | Yes |
 | Tests | Integration | testcontainers-go (PostgreSQL + pgvector, Valkey) | 100% green | PR | Yes |
 | Tests | API contract | Schemathesis on the generated OpenAPI | No response outside the schema, no 500 error | PR | Yes |
 | Tests | Admin end to end | Playwright (persona journeys) | 100% green on Chromium, Firefox, WebKit | PR | Yes |
@@ -46,6 +46,7 @@ Timing: **PR** = on every pull request (and locally through `make check`); **Nig
 | Security | Dynamic testing | OWASP ZAP (baseline scan on the integration environment) | Zero high warnings | Nightly | Yes |
 | Security | Supply chain | SBOM (Syft), signing and provenance (cosign) | Present and verifiable | Release | Yes |
 | Performance | Micro-benchmarks | go test -bench + benchstat | Regression > 10% rejected | PR | Yes |
+| Performance | Render budgets | Go test through the real Node supervisor and the demo theme's bundle (`core/render/react/budget_test.go`) | 200-block page p95 ≤ 50 ms; Node ≤ 64 MB per process and ≤ 128 MB for the pool, after warm-up; 200 kB stdio round trip p95 ≤ 40 ms | PR | Yes |
 | Performance | SQL queries | Query counter in tests, EXPLAIN on key queries | No N+1; no sequential scan on large tables | PR | Yes |
 | Performance | Load | k6 on a dataset of 100,000 entries | Targets from the non-functional requirements | Nightly and Release | Yes |
 | Performance | Public front end | Lighthouse CI | Core Web Vitals "good", performance score ≥ 90 | PR | Yes |

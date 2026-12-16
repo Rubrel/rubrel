@@ -1,0 +1,20 @@
+status: 200
+title: code spans with backticks
+---
+<main>
+  <article>
+    <h1>
+      "code spans with backticks"
+    </h1>
+    <p>
+      <code>
+        "c`d"
+      </code>
+      <strong>
+        <code>
+          "e"
+        </code>
+      </strong>
+    </p>
+  </article>
+</main>

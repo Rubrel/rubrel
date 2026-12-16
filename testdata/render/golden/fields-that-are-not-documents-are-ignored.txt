@@ -1,0 +1,13 @@
+status: 200
+title: Ignored
+---
+<main>
+  <article>
+    <h1>
+      "Ignored"
+    </h1>
+    <p>
+      "kept"
+    </p>
+  </article>
+</main>

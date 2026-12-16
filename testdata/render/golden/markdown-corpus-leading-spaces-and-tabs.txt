@@ -1,0 +1,16 @@
+status: 200
+title: leading spaces and tabs
+---
+<main>
+  <article>
+    <h1>
+      "leading spaces and tabs"
+    </h1>
+    <p>
+      "indented"
+    </p>
+    <p>
+      "tab"
+    </p>
+  </article>
+</main>

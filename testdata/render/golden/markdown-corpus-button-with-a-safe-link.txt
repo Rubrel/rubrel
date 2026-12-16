@@ -1,0 +1,15 @@
+status: 200
+title: button with a safe link
+---
+<main>
+  <article>
+    <h1>
+      "button with a safe link"
+    </h1>
+    <div class="rubrel-block rubrel-block-button" data-block="button">
+      <a href="https://example.test/a">
+        "Join us"
+      </a>
+    </div>
+  </article>
+</main>

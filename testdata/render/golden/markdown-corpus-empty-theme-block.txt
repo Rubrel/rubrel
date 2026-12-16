@@ -1,0 +1,17 @@
+status: 200
+title: empty theme block
+---
+<main>
+  <article>
+    <h1>
+      "empty theme block"
+    </h1>
+    <section class="hero rubrel-block-hero" data-full-width="false">
+      <h2>
+      </h2>
+    </section>
+    <p>
+      "after"
+    </p>
+  </article>
+</main>

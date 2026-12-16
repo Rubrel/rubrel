@@ -1,5 +1,5 @@
 {
-  "description": "Resolved classes of a block (ADR 0042, docs/specs/Block-styles.md section 5), for the demo theme (themes/demo/styles.json). The TypeScript resolver (admin/src/editor/styles/resolve.ts) reads this file; the Go view builder (milestone 11) will too, so both lists stay identical.",
+  "description": "Resolved classes of a block (ADR 0042, docs/specs/Block-styles.md section 5), for the demo theme (themes/demo/styles.json). The TypeScript resolver (admin/src/editor/styles/resolve.ts) reads this file; the Go resolver (core/styles/resolve.go, milestone 11) does too, so both lists stay identical.",
   "theme": "themes/demo/styles.json",
   "cases": [
     { "name": "nothing stored, nothing rendered", "block": "group", "attrs": {}, "classes": [] },
