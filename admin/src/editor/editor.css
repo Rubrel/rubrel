@@ -14,6 +14,11 @@
     background: var(--card);
   }
 
+  /* Without this, the text would keep the ink of the admin's scheme on the light tokens' paper. */
+  .rubrel-canvas[data-theme] {
+    color: var(--foreground);
+  }
+
   .rubrel-page,
   .rubrel-editor-frame,
   .rubrel-editor {

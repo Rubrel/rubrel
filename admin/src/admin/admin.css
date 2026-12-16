@@ -430,7 +430,6 @@
 
 /* A role's grid: what is granted shows, what is not stays out of the way. */
 .admin-wide-form td select:has(option[value=""]:checked) {
-  border-color: var(--border);
   color: var(--muted-foreground);
 }
 
