@@ -75,6 +75,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0084 | [WordPress import from a WXR file or the REST API, as drafts, with a report](0084-wordpress-import.md) | Proposed |
 | 0085 | [Web Bot Auth: agent recognition, per-agent policy and traffic counts](0085-web-bot-auth-agent-recognition-policy-and-traffic-counts.md) | Proposed |
 | 0086 | [Admin interface on shadcn/ui, built on Base UI](0086-admin-interface-on-shadcn-ui.md) | Proposed |
+| 0087 | [Traces are exported to the operator's collector, through the outgoing guard and filtered](0087-traces-exported-to-the-operators-collector.md) | Proposed |
 | 0088 | [Events are delivered by a dispatcher of our own, after the pgx commit](0088-events-on-a-dispatcher-of-our-own-after-the-commit.md) | Proposed |
 | 0091 | [Multilingual content: locales, translation groups, shared fields and URLs](0091-multilingual-content-locales-translation-groups-and-urls.md) | Proposed |
 

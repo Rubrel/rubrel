@@ -32,6 +32,7 @@ may be given as `NAME_FILE=/path` (Docker and Kubernetes secrets); the variable 
 | `RUBREL_S3_ENDPOINT`, `RUBREL_S3_BUCKET`, `RUBREL_S3_ACCESS_KEY`, `RUBREL_S3_SECRET_KEY` | store media in an S3-compatible bucket (path-style: Cellar, MinIO, Garage, AWS); `RUBREL_S3_REGION`, `RUBREL_S3_PREFIX` optional. Needs `RUBREL_MEDIA_DIR` for the staging |
 | `RUBREL_LOG_FORMAT`, `RUBREL_LOG_LEVEL`, `RUBREL_ACCESS_LOG` | `json` or `text`; `debug`..`error`; `off` to drop the access line |
 | `RUBREL_DRAIN_DELAY`, `RUBREL_SHUTDOWN_TIMEOUT` | time `/ready` answers 503 before stopping (image: 5s); time given to requests in flight (30s) |
+| `RUBREL_TRACING_ENDPOINT` | base URL of an OpenTelemetry collector (OTLP over HTTP), such as `https://collector.example.org`. Unset: nothing is traced. Goes through the outgoing guard: an internal address or another port than 80 and 443 needs `RUBREL_OUTBOUND_NETWORKS`, `RUBREL_OUTBOUND_PORTS`, which open them to webhooks and imports too (ADR 0087) |
 
 ## Probes
 
