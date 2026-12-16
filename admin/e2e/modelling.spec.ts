@@ -249,7 +249,7 @@ test("a referenced entry says where it is used before it is deleted", async ({ p
   await page.getByRole("menuitem", { name: "Delete Go" }).click();
   await page.getByRole("button", { name: "Delete anyway" }).click();
   await expect(page.getByRole("button", { name: "Actions for Go" })).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText("Go was moved to the trash");
+  await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Moved to the trash: Go.");
   expect(deleted).toEqual(["?confirm=references"]);
 });
 

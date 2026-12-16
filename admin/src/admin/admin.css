@@ -45,6 +45,7 @@
 .admin-main tbody td > button,
 .admin-main tbody td > div > button {
   position: relative;
+  z-index: 1;
 }
 
 /* Links in running text. */

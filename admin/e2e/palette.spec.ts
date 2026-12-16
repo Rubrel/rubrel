@@ -18,7 +18,7 @@ async function open(page: Page, hash = "#/collections", initial = {}) {
 
 test("F-RECH-01: content, screens and actions are reached from the keyboard", async ({ page }) => {
   await open(page);
-  await expect(page.getByRole("link", { name: "Articles" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Articles" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   await expect(input(page)).toBeFocused();
   await expect(page.getByRole("option", { name: "Open Articles" })).toBeVisible();
@@ -36,12 +36,12 @@ test("F-RECH-01: the arrows move through the results, round the ends", async ({ 
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByRole("option", { name: "Open Articles" })).toBeVisible();
   const selected = page.getByRole("option", { selected: true });
-  await expect(selected).toHaveText("Collections");
+  await expect(selected).toHaveText("Harbour notesArticles");
   await page.keyboard.press("ArrowUp");
   await expect(selected).toHaveText("Sign out");
   await expect(selected).toBeInViewport();
   await page.keyboard.press("ArrowDown");
-  await expect(selected).toHaveText("Collections");
+  await expect(selected).toHaveText("Harbour notesArticles");
 });
 
 test("F-RECH-01: a new entry's title takes the focus", async ({ page }) => {
@@ -62,6 +62,7 @@ test("F-RECH-01: the palette offers only what the session may do", async ({ page
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByRole("option", { name: "Open Articles" })).toBeVisible();
   await expect(page.getByRole("option")).toHaveText([
+    "Harbour notesArticles",
     "Collections",
     "Your profile",
     "Open Articles",

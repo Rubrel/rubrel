@@ -184,6 +184,18 @@ function workflow(api: FakeApi, route: Route, entry: FakeEntry, [action, number,
     entry.has_unpublished_changes = false;
     return json(route, entry);
   }
+  const steps: Record<string, string> = {
+    submit: "in_review",
+    return: "draft",
+    unpublish: "draft",
+    archive: "archived",
+    unarchive: "draft",
+  };
+  const next = steps[action ?? ""];
+  if (next) {
+    Object.assign(entry, { status: next }, next === "in_review" ? {} : { published_revision: undefined });
+    return json(route, entry);
+  }
   if (action === "autosave") {
     api.revisions.set(99, route.request().postDataJSON().data);
     return json(route, { number: 99 });
@@ -208,16 +220,24 @@ function workflow(api: FakeApi, route: Route, entry: FakeEntry, [action, number,
   });
 }
 
-// The one filter the admin sends: {"<field>": {"contains": "<text>"}}, without regard to case.
+// The filters the admin sends: each field of the object either equals a value, is among some, or
+// contains a text, without regard to case.
+type Condition = string | { contains?: string; in?: string[] };
+
+function matches(entry: FakeEntry, field: string, condition: Condition) {
+  const stored = field === "status" ? entry.status : field === "slug" ? entry.slug : entry.data[field];
+  if (typeof condition === "string") return stored === condition;
+  if (condition.in) return condition.in.includes(String(stored));
+  return String(stored)
+    .toLowerCase()
+    .includes((condition.contains ?? "").toLowerCase());
+}
+
 function filtered(entries: FakeEntry[], url: string) {
   const filter = new URL(url).searchParams.get("filter");
   if (!filter) return entries;
-  const [field, { contains }] = Object.entries(JSON.parse(filter))[0] as [string, { contains: string }];
-  return entries.filter((e) =>
-    String(field === "slug" ? e.slug : e.data[field])
-      .toLowerCase()
-      .includes(contains.toLowerCase()),
-  );
+  const conditions = Object.entries(JSON.parse(filter) as Record<string, Condition>);
+  return entries.filter((e) => conditions.every(([field, condition]) => matches(e, field, condition)));
 }
 
 function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
@@ -234,6 +254,10 @@ function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
   const found = api.entries.find((e) => e.id === id);
   if (!found) return refuse(route, 404, "Not found");
   if (rest.length) return workflow(api, route, found, rest);
+  if (method === "DELETE") {
+    api.entries = api.entries.filter((e) => e !== found);
+    return route.fulfill({ status: 204 });
+  }
   return method === "PUT" ? save(api, route, found) : json(route, found);
 }
 

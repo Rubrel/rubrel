@@ -76,6 +76,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0085 | [Web Bot Auth: agent recognition, per-agent policy and traffic counts](0085-web-bot-auth-agent-recognition-policy-and-traffic-counts.md) | Proposed |
 | 0086 | [Admin interface on shadcn/ui, built on Base UI](0086-admin-interface-on-shadcn-ui.md) | Proposed |
 | 0088 | [Events are delivered by a dispatcher of our own, after the pgx commit](0088-events-on-a-dispatcher-of-our-own-after-the-commit.md) | Proposed |
+| 0089 | [Time savers of the admin: list actions, views, toasts](0089-admin-list-actions-and-time-savers.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -115,6 +116,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Admin interface › Logo | [0032](0032-lettrine-logo.md) |
 | Admin interface › Editor panels | [0048](0048-editor-panels-icons-and-controls.md) |
 | Admin interface › Design language | [0086](0086-admin-interface-on-shadcn-ui.md) (supersedes [0060](0060-admin-design-language.md)) |
+| Admin › List actions and time savers | [0089](0089-admin-list-actions-and-time-savers.md) |
 | Content › Indexed fields, order, include, duplicates | [0078](0078-indexed-fields-manual-and-tree-order-include-and-duplicates.md) |
 | Editing › Templates, block locks, soft locking | [0080](0080-entry-templates-block-locks-and-soft-locking.md) |
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |

@@ -65,6 +65,14 @@ export default function Help({ route, onClose }: { route: Route; onClose: () => 
           { label: s("help.results.close"), keys: keys("Escape") },
         ]}
       />
+      <KeyList
+        title={s("help.lists")}
+        rows={[
+          { label: s("help.lists.range"), keys: [s("help.lists.rangeKeys")] },
+          { label: s("help.lists.clear"), keys: keys("Escape") },
+          { label: s("help.lists.another"), keys: keys("Mod-Enter") },
+        ]}
+      />
     </Sheet>
   );
 }
