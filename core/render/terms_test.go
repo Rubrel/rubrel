@@ -202,3 +202,32 @@ func publishedCollection(t *testing.T, service *content.Service, c content.Colle
 	}
 	return ids
 }
+
+// Spec: F-I18N-01, ADR-0091: a translated term lists the entries of its own language, those whose
+// shared field still points to the term in the source language included.
+func TestTheTermPageOfAnotherLanguage(t *testing.T) {
+	s := newTermSite(t)
+	ctx := t.Context()
+	if _, err := s.service.SaveLocales(ctx, json.RawMessage(`{"default": "en", "others": ["fr"]}`)); err != nil {
+		t.Fatal(err)
+	}
+	translate := func(collection, id, slug, data string) {
+		t.Helper()
+		e, err := s.service.CreateTranslation(ctx, collection, id, "fr", slug)
+		if err == nil {
+			_, err = s.service.UpdateEntry(ctx, content.Entry{Collection: collection, ID: e.ID, Data: json.RawMessage(data)})
+		}
+		if err == nil {
+			_, err = s.service.Publish(ctx, collection, e.ID, content.Transition{})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	post := s.create("posts", "story", fmt.Sprintf(`{"title": "Story", "topic": %q}`, s.sport))
+	translate("topics", s.sport, "le-sport", `{"title": "Le sport"}`)
+	translate("posts", post, "recit", fmt.Sprintf(`{"title": "Récit", "topic": %q}`, s.sport))
+	if got := pageBody(s.site, "/fr/topics/le-sport"); !strings.Contains(got, "<p>entry [Récit=/fr/blog/recit]</p>") {
+		t.Errorf("%s", got)
+	}
+}
