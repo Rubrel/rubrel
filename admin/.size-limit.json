@@ -735,7 +735,8 @@
       "dist/assets/useAriaLabelledBy-*.js",
       "dist/assets/native-select-*.js",
       "dist/assets/textarea-*.js",
-      "dist/assets/table-*.js"
+      "dist/assets/table-*.js",
+      "dist/assets/tabs-*.js"
     ],
     "limit": "41.5 kB"
   }
