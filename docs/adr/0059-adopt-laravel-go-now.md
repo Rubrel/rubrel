@@ -38,4 +38,6 @@ What does not change:
 
 - Application, configuration, routing, middleware and the lifecycle of `rubrel serve` are on the framework. The HTTP server itself, the access log and panic recovery stay ours, for the reasons in `docs/LARAVEL-GO.md`.
 - A release may break the build or change a default. It breaks in one package, and the dispatch tests compare what handlers receive with what was sent.
-- The release binary grows from 38 MB to 58 MB: the framework links its Redis, OpenTelemetry and gRPC modules whether they are used or not.
+- The framework links its Redis, OpenTelemetry and gRPC modules whether they are used or not: the binary of `make build` grows from 54 to 83 MB (38 to 58 MB with the release flags), under the 100 MB target.
+- Resident memory grows by 7 to 10 MB. With a full page cache it is 147 MB against the 150 MB target of [0058](0058-server-memory-limit-and-page-cache-budget.md), and 170 MB after API load on it (160 before): `docs/MEASUREMENTS.md`.
+- The framework adds routes of its own (two folders served under `/storage` by default). They are turned off, and a test holds the router to Rubrel's routes.

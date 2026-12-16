@@ -172,7 +172,8 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 ## Non-functional requirements
 
 Measured on 14 December (`docs/MEASUREMENTS.md`, one machine, loopback): cached page p95 under 0.3 ms, uncached 1 to
-21 ms, API 50 entries 24 to 29 ms at 10 clients, binary 29 MB, idle memory 26 MB. **Missed: idle memory after load,
+21 ms, API 50 entries 24 to 29 ms at 10 clients, binary 29 MB, idle memory 26 MB. With Laravel Go (16 December) the
+`make build` binary is 83 MB and resident memory 7 to 10 MB higher. **Missed: idle memory after load,
 157 to 159 MB (232 MB with a full page cache)**; the proposed fix (a default memory limit or a smaller cache) is
 undecided. Not measured: Core Web Vitals, admin timings, 100,000 entries and 50,000 media items, several instances. The admin
 is tested in Chromium only (no Firefox, Safari, Edge). Not started: availability, backups and restore drill,

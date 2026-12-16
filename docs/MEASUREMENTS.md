@@ -102,6 +102,30 @@ alternated. Resident size of the Go binary in MB, 180 s after the load:
 - The price is a smaller cache: about a quarter fewer pages stay in it.
 - The templ engine was not measured again. The Node renderer is unchanged, at 92 to 97 MB.
 
+## Laravel Go (16 December 2026)
+
+Before and after step 1 of [ADR 0059](adr/0059-adopt-laravel-go-now.md): the base is `feat/wave-six-integration`
+(`fbe546f`), the other binary adds Laravel Go v0.3.0.
+
+| Binary | Before | After | Target |
+| --- | --- | --- | --- |
+| `make build` (admin inside) | 53.9 MB | 82.5 MB | < 100 MB |
+| Release flags of the Dockerfile (`-trimpath -s -w`, `CGO_ENABLED=0`) | 38.3 MB | 57.9 MB | < 100 MB |
+
+Resident size of the Go binary in MB (release flags), two runs of each, alternated, on one database of 10,000
+published entries (`harness/load/seed.py`), React engine, read **30 s** after each load (the figures above wait
+180 s, so compare within this table only). Load: every page once as HTML and Markdown with 10 clients, then 10
+clients on lists of 50 entries for 20 s (every request answered 200).
+
+| State | Before | After | Target |
+| --- | --- | --- | --- |
+| Idle, 30 s after start | 34.1 and 34.3 | 42.2 and 42.0 | < 150 |
+| After reading all pages (full cache) | 140.0 and 139.5 | 147.5 and 147.1 | < 150 |
+| Then the API load on the full cache | 160.8 and 160.0 | 170.6 and 168.5 | < 150 (already missed before) |
+
+The framework costs 7 to 10 MB of resident memory, most of the margin ADR 0058 had left on a full cache. Cached
+page throughput and latency did not move beyond the variation between runs.
+
 ## Faults found by these measurements
 
 Both are fixed, with regression tests (ADR 0039):
