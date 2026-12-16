@@ -97,6 +97,11 @@
   color: var(--foreground);
 }
 
+/* A link drawn as an outline button: its variant's border lost to the base class's transparent one. */
+.admin-main a.border-input {
+  border-color: var(--input);
+}
+
 /* Three tiers of paper give the depth: the desk (sidebar, table heads), the page, and what lies on it. */
 .admin-main :is([data-slot="input"], [data-slot="textarea"], [data-slot="native-select"]) {
   background-color: var(--card);
