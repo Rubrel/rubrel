@@ -23,6 +23,7 @@ export const en = {
   "collections.terms": "Terms",
   "collections.empty": "No collections yet. A collection holds one kind of content, such as articles.",
   "entries.count": "{count} entries",
+  "entries.one": "1 entry",
   "entries.more": "Load more",
   "entries.fields": "Edit fields",
   "entries.order": "Order",

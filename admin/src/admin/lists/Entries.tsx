@@ -90,6 +90,12 @@ const ASKED: Partial<Record<Act, ActionKey>> = {
   delete: "ask.delete",
 };
 
+// How many are shown, and that more follow.
+const countOf = ({ entries, next }: Rows) =>
+  entries.length === 1 && !next
+    ? l("entries.one")
+    : l("entries.count", { count: `${entries.length}${next ? "+" : ""}` });
+
 // A short list needs no sifting; a narrowed one keeps the means to widen it.
 const sifted = ({ entries, next }: Rows, view: View) =>
   entries.length > 7 || !!next || !sameView(view, EVERYTHING);
@@ -233,9 +239,7 @@ function Body({ listing }: { listing: Listing }) {
       )}
       <Problems error={error} />
       <Refused shape={shape} failed={actions.failed} />
-      <p className="text-xs text-muted-foreground">
-        {l("entries.count", { count: `${entries.length}${rows.next ? "+" : ""}` })}
-      </p>
+      <p className="text-xs text-muted-foreground">{countOf(rows)}</p>
       {entries.length === 0 ? (
         <EmptyState>{l("entries.none")}</EmptyState>
       ) : (

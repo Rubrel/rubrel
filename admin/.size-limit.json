@@ -678,7 +678,7 @@
   {
     "name": "Admin entries list: search, filters, saved views, selection, row steps, trash (lazy, fetched when opened, brotli)",
     "path": "dist/assets/Entries-*.js",
-    "limit": "25.6 kB"
+    "limit": "25.75 kB"
   },
   {
     "name": "Admin ordering of a collection sorted by hand or as a tree: buttons and keys (lazy, fetched with the Order button, brotli)",
