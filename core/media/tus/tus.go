@@ -37,6 +37,9 @@ const AssetHeader = "Rubrel-Asset-Id"
 // bytes of the one just uploaded. The upload succeeds all the same.
 const DuplicateHeader = "Rubrel-Duplicate-Of"
 
+// LibraryKey is the upload metadata naming the library the file goes to; absent, the default one.
+const LibraryKey = "library"
+
 // ErrForbidden is what an Authorize function returns to refuse a request.
 var ErrForbidden = errors.New("forbidden")
 
@@ -141,6 +144,14 @@ func (h *handler) beforeCreate(ev tusd.HookEvent) (tusd.HTTPResponse, tusd.FileI
 		return tusd.HTTPResponse{}, tusd.FileInfoChanges{}, tusd.NewError("ERR_UNSUPPORTED_TYPE", "this file type is not accepted", http.StatusUnsupportedMediaType)
 	}
 	meta := tusd.MetaData{"filename": media.SanitizeFilename(ev.Upload.MetaData["filename"]), "owner": actor}
+	if library := ev.Upload.MetaData[LibraryKey]; library != "" {
+		if err := h.svc.HasLibrary(ev.Context, library); errors.Is(err, media.ErrInvalid) {
+			return tusd.HTTPResponse{}, tusd.FileInfoChanges{}, tusd.NewError("ERR_UNKNOWN_LIBRARY", "there is no such library", http.StatusUnprocessableEntity)
+		} else if err != nil {
+			return tusd.HTTPResponse{}, tusd.FileInfoChanges{}, refusal(ev.Context, err)
+		}
+		meta[LibraryKey] = library
+	}
 	return tusd.HTTPResponse{}, tusd.FileInfoChanges{MetaData: meta}, nil
 }
 
@@ -152,6 +163,7 @@ func (h *handler) beforeFinish(ev tusd.HookEvent) (tusd.HTTPResponse, error) {
 		Filename:   ev.Upload.MetaData["filename"],
 		Size:       ev.Upload.Size,
 		UploadedBy: ev.Upload.MetaData["owner"],
+		Library:    ev.Upload.MetaData[LibraryKey],
 		Open: func(ctx context.Context) (io.ReadCloser, error) {
 			upload, err := h.store.GetUpload(ctx, id)
 			if err != nil {

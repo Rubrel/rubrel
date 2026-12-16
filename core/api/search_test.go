@@ -40,7 +40,7 @@ func (searchScopes) SearchScopes(context.Context) ([]content.SearchScope, error)
 
 func searchHandlers(index searchIndex) *api.Handlers {
 	service := &search.Service{Index: index, Scopes: searchScopes{}, DefaultLocale: "en",
-		Path: func(pattern, slug, _ string) (string, bool) { return "/blog/" + slug, pattern != "" }}
+		Path: func(_ content.Locales, pattern, slug, _ string) (string, bool) { return "/blog/" + slug, pattern != "" }}
 	return api.NewHandlers(nil, nil, api.WithSearch(service))
 }
 

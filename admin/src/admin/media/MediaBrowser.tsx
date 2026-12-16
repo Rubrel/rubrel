@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "rea
 import { useLoad } from "../load";
 import { Pending, Problems, TextField, Labelled, EmptyState } from "../ui";
 import { getAsset, listAssets, type Asset, type AssetQuery } from "./api";
-import { mm } from "./messages";
+import { mm } from "./media-messages";
 import { isDuplicate, rightsLabel } from "./rights";
 import { Thumbnail } from "./Thumbnail";
 import { useUploads } from "./uploads";
@@ -25,6 +25,9 @@ type BrowserProps = {
   // where a paste belongs to the field it is made in.
   pasteAnywhere?: boolean;
   onUploaded?: (asset: Asset) => void;
+  // The filters to start from, and each change of them: a library or a smart collection.
+  start?: AssetQuery;
+  onQuery?: (query: AssetQuery) => void;
 };
 
 function Filters(props: {
@@ -93,9 +96,9 @@ function Grid({ assets, onSelect }: { assets: Asset[]; onSelect: (asset: Asset) 
   );
 }
 
-export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded }: BrowserProps) {
-  const [query, setQuery] = useState<AssetQuery>({ kind: kind ?? "" });
-  const [search, setSearch] = useState("");
+export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded, start, onQuery }: BrowserProps) {
+  const [query, setQuery] = useState<AssetQuery>({ kind: kind ?? "", ...start });
+  const [search, setSearch] = useState(start?.q ?? "");
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -107,11 +110,17 @@ export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded }: Brow
     return () => clearTimeout(timer);
   }, [search]);
 
-  const uploads = useUploads(async (id) => {
-    const asset = await getAsset(id);
-    load.reload();
-    return asset;
-  }, onUploaded);
+  useEffect(() => onQuery?.(query), [query, onQuery]);
+
+  const uploads = useUploads(
+    async (id) => {
+      const asset = await getAsset(id);
+      load.reload();
+      return asset;
+    },
+    onUploaded,
+    query.library,
+  );
 
   // Wherever the focus is: an image pasted on the screen is uploaded.
   const paste = useEffectEvent((event: ClipboardEvent) =>

@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import { FieldList } from "../entry/FieldList";
+import { isMultilingual, useLocales } from "../languages/locales";
 import type { Field } from "../model";
 import { Labelled, TextField } from "../ui";
 import { optionsOf, optionsText, type DraftField } from "./draft";
@@ -17,6 +18,10 @@ type Props = {
   field: DraftField;
   siblings: DraftField[];
   targets: Target[];
+  // No index and no condition.
+  plain?: boolean;
+  // Only a field of the entry itself can be the same in every language.
+  shareable?: boolean;
   onChange: (patch: Partial<DraftField>) => void;
 };
 
@@ -125,10 +130,10 @@ function Targets({ field, targets, onChange }: Props) {
   );
 }
 
-function When({ field, siblings, onChange }: Props) {
+function When({ field, siblings, plain, onChange }: Props) {
   const comparable = siblings.filter((s) => s.uid !== field.uid && s.key && COMPARABLE.has(s.type));
   const compared = comparable.find((s) => s.key === field.when?.field);
-  if (!comparable.length) return null;
+  if (plain || !comparable.length) return null;
   return (
     <>
       <Labelled label={m("setting.when")}>
@@ -165,7 +170,27 @@ function When({ field, siblings, onChange }: Props) {
   );
 }
 
+function Indexed({ field, plain, onChange }: Props) {
+  if (plain) return null;
+  return (
+    <Check label="setting.indexed" checked={!!field.indexed} onChange={(indexed) => onChange({ indexed })} />
+  );
+}
+
 const number = (value: string) => (value === "" ? undefined : Number(value));
+
+// Offered once the site has a second language, and as long as a field says so (ADR 0091).
+function Shared({ field, shareable, onChange }: Props) {
+  const locales = useLocales();
+  if (!shareable || (!field.shared && !isMultilingual(locales))) return null;
+  return (
+    <Check
+      label="setting.shared"
+      checked={!!field.shared}
+      onChange={(shared) => onChange({ shared: shared || undefined })}
+    />
+  );
+}
 
 export function Settings(props: Props) {
   const { field, onChange } = props;
@@ -178,11 +203,8 @@ export function Settings(props: Props) {
         checked={!!field.required}
         onChange={(required) => onChange({ required })}
       />
-      <Check
-        label="setting.indexed"
-        checked={!!field.indexed}
-        onChange={(indexed) => onChange({ indexed })}
-      />
+      <Indexed {...props} />
+      <Shared {...props} />
       {field.type === "select" && <Options {...props} />}
       {field.type === "reference" && <Targets {...props} />}
       {field.type === "media" && (

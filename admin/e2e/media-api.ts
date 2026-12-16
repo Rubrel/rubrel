@@ -4,6 +4,8 @@ import type { Route } from "@playwright/test";
 
 export type FakeAsset = {
   id: string;
+  library?: string;
+  data?: Record<string, unknown>;
   filename: string;
   mime_type: string;
   size: number;
@@ -57,17 +59,21 @@ function upload(assets: FakeAsset[], route: Route) {
   if (request.method() === "POST") {
     const encoded = /filename ([^,]+)/.exec(request.headers()["upload-metadata"] ?? "")?.[1] ?? "";
     const name = Buffer.from(encoded, "base64").toString();
+    const into = /,library ([^,]+)/.exec(request.headers()["upload-metadata"] ?? "")?.[1] ?? "";
+    const library = Buffer.from(into, "base64").toString();
     return route.fulfill({
       status: 201,
-      headers: { Location: `/api/v1/uploads/${encodeURIComponent(name)}` },
+      headers: { Location: `/api/v1/uploads/${encodeURIComponent(name)}~${library}` },
     });
   }
-  const name = decodeURIComponent(new URL(request.url()).pathname.split("/").pop() ?? "");
+  const [encodedName = "", library] = (new URL(request.url()).pathname.split("/").pop() ?? "").split("~");
+  const name = decodeURIComponent(encodedName);
   if (name.endsWith(".svg")) {
     return route.fulfill({ status: 415, body: "ERR_UNSUPPORTED_TYPE: this file type is not accepted\n" });
   }
   const asset = uploaded(`a${assets.length + 1}`, name);
   if (name.includes("copy")) asset.duplicates = ["a1"];
+  if (library) asset.library = library;
   assets.unshift(asset);
   return route.fulfill({
     status: 204,
@@ -79,6 +85,10 @@ function change(assets: FakeAsset[], route: Route, asset: FakeAsset, [action, na
   const request = route.request();
   const method = request.method();
   if (action === "usages") return json(route, { usages: asset.usages ?? [], hidden: 0 });
+  // Images of the same size stand for lookalikes.
+  if (action === "similar") {
+    return json(route, { assets: assets.filter((a) => a !== asset && a.size === asset.size) });
+  }
   if (action === "focal-point") asset.focal_point = request.postDataJSON();
   else if (action === "crops") {
     const others = Object.entries(asset.crops ?? {}).filter(([ratio]) => ratio !== name);
@@ -97,9 +107,12 @@ function change(assets: FakeAsset[], route: Route, asset: FakeAsset, [action, na
 
 function list(assets: FakeAsset[], route: Route) {
   const query = new URL(route.request().url()).searchParams;
+  const library = query.get("library");
   const found = assets.filter(
     (asset) =>
       asset.filename.includes(query.get("q") ?? "") &&
+      (!library || (asset.library ?? "default") === library) &&
+      (query.get("expiring") !== "true" || asset.rights) &&
       (query.get("duplicates") !== "true" || asset.duplicates?.length),
   );
   return json(route, { assets: found, page: {} });
@@ -111,4 +124,44 @@ export function media(assets: FakeAsset[], route: Route, [root]: (string | undef
   if (!id) return list(assets, route);
   const asset = assets.find((a) => a.id === id);
   return asset ? change(assets, route, asset, rest) : json(route, { detail: "Not found" }, 404);
+}
+
+type Library = { handle: string; name: string; fields: Record<string, unknown>[] };
+
+export type Shelves = {
+  libraries: Library[];
+  searches: { id: string; name: string; filter: Record<string, unknown> }[];
+};
+
+export const newShelves = (): Shelves => ({
+  libraries: [
+    { handle: "default", name: "Main library", fields: [] },
+    { handle: "press", name: "Press", fields: [{ key: "agency", type: "text", label: "Agency" }] },
+  ],
+  searches: [],
+});
+
+// The libraries and smart collections.
+export function shelves(all: Shelves, route: Route, id?: string) {
+  const request = route.request();
+  const method = request.method();
+  const libraries = new URL(request.url()).pathname.includes("/asset-libraries");
+  if (method === "GET") {
+    const body = libraries ? { libraries: all.libraries, can_manage: true } : { searches: all.searches };
+    return json(route, body);
+  }
+  if (method === "DELETE") {
+    all.libraries = all.libraries.filter((l) => l.handle !== id);
+    all.searches = all.searches.filter((s) => s.id !== id);
+    return route.fulfill({ status: 204 });
+  }
+  const body = request.postDataJSON();
+  if (!libraries) {
+    const search = { id: `s${all.searches.length + 1}`, ...body };
+    all.searches.push(search);
+    return json(route, search, 201);
+  }
+  const library = { handle: id, ...body } as Library;
+  all.libraries = [...all.libraries.filter((l) => l.handle !== library.handle), library];
+  return json(route, library, method === "POST" ? 201 : 200);
 }

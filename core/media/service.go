@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"hash"
@@ -44,8 +45,8 @@ func WithClock(now func() time.Time) Option { return func(s *Service) { s.now = 
 // write is committed: pages that show it must be rendered again (ADR 0012).
 func (s *Service) OnChange(f func(id string)) { s.onChange = append(s.onChange, f) }
 
-// OnAction calls f with the audit action ("assets.create", "assets.update", "assets.delete") and the ID
-// of every asset created, changed or deleted, once the write is committed (webhooks, ADR 0077).
+// OnAction calls f with the audit action ("assets.create", "assets.update", "assets.delete",
+// "assets.rights_expiring") and the asset's ID, once the write is committed (webhooks, ADR 0077).
 func (s *Service) OnAction(f func(action, id string)) { s.onAction = append(s.onAction, f) }
 
 func (s *Service) changed(id string) {
@@ -83,6 +84,8 @@ type Upload struct {
 	// Size is the announced length in bytes; the content must match it exactly.
 	Size       int64
 	UploadedBy string
+	// Library is the handle of the library the file goes to, "" for the default one.
+	Library string
 	// Open returns the content from its first byte. Ingest calls it again for each pass: to sniff the
 	// head, to decode an image and to copy the file, so nothing reaches the Storage before it passed
 	// every check.
@@ -101,17 +104,24 @@ func (s *Service) Ingest(ctx context.Context, u Upload) (Asset, error) {
 	case u.Size > s.limits.MaxSize:
 		return Asset{}, fmt.Errorf("%w: %d bytes is over the %d byte limit", ErrTooLarge, u.Size, s.limits.MaxSize)
 	}
+	if u.Library == "" {
+		u.Library = DefaultLibrary
+	}
+	if err := s.HasLibrary(ctx, u.Library); err != nil {
+		return Asset{}, err
+	}
 	p, err := s.probe(ctx, u)
 	if err != nil {
 		return Asset{}, err
 	}
+	var hash *uint64
 	if strings.HasPrefix(p.mimeType, "image/") {
-		if err := s.decode(ctx, u); err != nil {
+		if hash, err = s.decode(ctx, u); err != nil {
 			return Asset{}, err
 		}
 	}
 	a := Asset{
-		Library:    DefaultLibrary,
+		Library:    u.Library,
 		Filename:   SanitizeFilename(u.Filename),
 		MIMEType:   p.mimeType,
 		Size:       u.Size,
@@ -119,6 +129,8 @@ func (s *Service) Ingest(ctx context.Context, u Upload) (Asset, error) {
 		Width:      p.width,
 		Height:     p.height,
 		UploadedBy: u.UploadedBy,
+
+		PerceptualHash: hash,
 	}
 	if a.IsImage() {
 		a.FocalPoint = Center
@@ -149,22 +161,26 @@ func (s *Service) probe(ctx context.Context, u Upload) (probe, error) {
 // a cut file would be accepted and then fail every rendition. The dimensions are already within
 // MaxPixels, which bounds the memory this takes, one image at a time. An animated GIF is checked on
 // its first frame, the one the built-in renderer shows.
-func (s *Service) decode(ctx context.Context, u Upload) error {
+func (s *Service) decode(ctx context.Context, u Upload) (*uint64, error) {
 	select {
 	case s.decoding <- struct{}{}:
 		defer func() { <-s.decoding }()
 	case <-ctx.Done():
-		return ctx.Err()
+		return nil, ctx.Err()
 	}
 	r, err := u.Open(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = r.Close() }()
-	if _, _, err := image.Decode(r); err != nil {
-		return fmt.Errorf("%w: the image cannot be decoded: %w", ErrInvalid, err)
+	img, _, err := image.Decode(r)
+	if err != nil {
+		return nil, fmt.Errorf("%w: the image cannot be decoded: %w", ErrInvalid, err)
 	}
-	return nil
+	if hash, ok := perceptualHash(img); ok {
+		return &hash, nil
+	}
+	return nil, nil
 }
 
 // save streams the upload into the Storage under key and returns its SHA-256. If the content is not
@@ -228,6 +244,8 @@ func (s *Service) Assets(ctx context.Context, q Query) (Page, error) {
 		return Page{}, fmt.Errorf("%w: unknown kind %q", ErrInvalid, q.Kind)
 	case utf8.RuneCountInString(q.Search) > maxSearchLength:
 		return Page{}, fmt.Errorf("%w: the search is over %d characters", ErrInvalid, maxSearchLength)
+	case utf8.RuneCountInString(q.Library) > maxNameLength:
+		return Page{}, fmt.Errorf("%w: no such library", ErrInvalid)
 	case q.Limit < 0 || q.Limit > MaxPageSize:
 		return Page{}, fmt.Errorf("%w: a page holds at most %d files", ErrInvalid, MaxPageSize)
 	}
@@ -297,6 +315,10 @@ type Description struct {
 	Alt, Credit, License *string
 	// ExpiresOn is a day as YYYY-MM-DD, "" for rights that do not end.
 	ExpiresOn *string
+	// Library moves the file to another library; the values of its metadata go with it.
+	Library *string
+	// Data replaces the values of the library's blueprint, as a JSON object.
+	Data json.RawMessage
 }
 
 // Bounds of the metadata, in characters.
@@ -305,9 +327,13 @@ const (
 	maxRightsLength = 300
 )
 
-// Describe changes the alternative text and the usage rights of an asset (F-MED-06).
+// Describe changes the alternative text, the usage rights (F-MED-06), the library and the metadata of an
+// asset (F-MED-02).
 func (s *Service) Describe(ctx context.Context, id string, d Description) (Asset, error) {
 	return s.edit(ctx, id, func(a *Asset) error {
+		if err := s.place(ctx, a, d.Library, d.Data); err != nil {
+			return err
+		}
 		return errors.Join(
 			setText(&a.Alt, d.Alt, "alternative text", maxAltLength),
 			setText(&a.Credit, d.Credit, "credit", maxRightsLength),
@@ -315,6 +341,24 @@ func (s *Service) Describe(ctx context.Context, id string, d Description) (Asset
 			setDay(&a.ExpiresOn, d.ExpiresOn),
 		)
 	})
+}
+
+// place moves a file to another library and sets its metadata, checked against the library it ends in.
+func (s *Service) place(ctx context.Context, a *Asset, library *string, data json.RawMessage) error {
+	if library != nil && *library != a.Library {
+		if err := s.HasLibrary(ctx, *library); err != nil {
+			return err
+		}
+		a.Library = *library
+	}
+	if data == nil {
+		return nil
+	}
+	if err := s.metadata(ctx, a.Library, data); err != nil {
+		return err
+	}
+	a.Data = data
+	return nil
 }
 
 func setText(to, from *string, name string, limit int) error {

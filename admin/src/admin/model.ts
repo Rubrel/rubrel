@@ -13,6 +13,8 @@ export type Field = {
   required?: boolean;
   default?: unknown;
   indexed?: boolean;
+  // The same value in every language of the site (ADR 0091).
+  shared?: boolean;
   when?: Condition;
   min_length?: number;
   max_length?: number;

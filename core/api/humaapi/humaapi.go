@@ -131,6 +131,7 @@ func register(a huma.API, h *api.Handlers) {
 	huma.Register(a, op("deleteEntry", http.MethodDelete, entry, "Move an entry to the trash", "Entries", http.StatusNoContent, 403, 404, 409), h.DeleteEntry)
 	huma.Register(a, op("reorderEntries", http.MethodPost, collection+"/reorder", "Place entries of a manual or tree collection in a given order", "Entries", http.StatusNoContent, 403, 404, 413, 422), h.ReorderEntries)
 	registerWorkflow(a, h, entry)
+	registerTranslations(a, h, entry)
 	huma.Register(a, op("getMenu", http.MethodGet, "/menus/{menu}", "Get a published menu with its links resolved", "Menus", read, 404), h.GetMenu)
 	registerModelling(a, h, collection)
 	registerMedia(a, h)

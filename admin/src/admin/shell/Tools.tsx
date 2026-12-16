@@ -54,7 +54,9 @@ export default function Tools(props: ToolsProps) {
     const asked = askedBy(event);
     if (!asked) return;
     // Another modal dialog, such as the one of an ended session, keeps the screen.
-    if (!open && document.querySelector("[role='dialog'], [role='alertdialog']")) return;
+    // A toast is a dialog that keeps nothing from the screen.
+    const modal = "[role='dialog']:not([aria-modal='false']), [role='alertdialog']:not([aria-modal='false'])";
+    if (!open && document.querySelector(modal)) return;
     event.preventDefault();
     setOpen(open === asked ? null : asked);
   });

@@ -177,6 +177,11 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         initial={initial}
         readOnly={readOnly}
         change={change}
+        translations={{
+          canCreate: !!collection.can_create,
+          // The copy is made of the saved draft: what is typed is saved first.
+          leave: () => session.autosave.flush(),
+        }}
       />
       {shape.document && readOnly.includes(shape.document) && (
         <p className="text-xs text-muted-foreground">{words("editor.readOnly")}</p>

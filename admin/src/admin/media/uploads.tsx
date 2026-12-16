@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ApiError } from "../api";
-import { mm } from "./messages";
+import { mm } from "./media-messages";
 import { upload } from "./upload";
 
 type State = {
@@ -26,6 +26,7 @@ function line({ name, percent, done, failure, duplicates }: State) {
 export function useUploads<T extends { duplicates?: string[] }>(
   uploaded: (id: string) => Promise<T>,
   then?: (result: T) => void,
+  library?: string,
 ) {
   const [states, setStates] = useState<State[]>([]);
   const change = (id: number, state: Partial<State>) =>
@@ -34,9 +35,8 @@ export function useUploads<T extends { duplicates?: string[] }>(
   const one = async (file: File, id: number) => {
     if (file.size === 0) return change(id, { failure: mm("media.failed.empty") });
     try {
-      const asset = await upload(file, (sent) =>
-        change(id, { percent: Math.floor((sent / file.size) * 100) }),
-      );
+      const progress = (sent: number) => change(id, { percent: Math.floor((sent / file.size) * 100) });
+      const asset = await upload(file, progress, library);
       change(id, { percent: 100, done: true });
       // Awaited on its own: `then?.(await …)` would skip the reload when nothing follows it.
       const result = await uploaded(asset);

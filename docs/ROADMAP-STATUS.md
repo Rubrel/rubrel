@@ -16,7 +16,7 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 | --- | --- | --- | --- |
 | Content (F-CONT, 9) | 7 | 2 | 0 |
 | Editing (F-EDIT, 6) | 3 | 2 | 1 |
-| Media (F-MED, 6) | 1 | 4 | 1 |
+| Media (F-MED, 6) | 3 | 2 | 1 |
 | Search (F-RECH, 3) | 0 | 1 | 2 |
 | AI (F-IA, 9) | 0 | 5 | 4 |
 | Agents (F-AGENT, 6) | 0 | 1 | 5 |
@@ -45,7 +45,7 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 | F-CONT-02 | Done | Blueprints: `core/model/model.go`, `core/content/schema_test.go`; the editor chooses one in `admin/src/admin/NewEntry.tsx` | |
 | F-CONT-03 | Done | Field sets, edits flow to every blueprint: `core/content/fieldsets.go`, `fieldsets_test.go`, `e2e/modelling.spec.ts` | |
 | F-CONT-04 | Done | All 16 types in `core/model/model.go`, one control each in `admin/src/admin/entry/FieldList.tsx`; schema derivation tested in `core/model/model_test.go` | Block-document fields reach the editor only through the rich/blocks field, tested by `e2e/editor.spec.ts` |
-| F-CONT-05 | Partial | Required, default, validation, help, conditional display (`Field.When`), per-role visibility through field rules (`core/content/fieldrules.go`) | **`Indexed` is a stored flag with no effect**: no index or generated column is created (migrations 0001 to 0009 have none), and sorting on a data field is always refused (`core/content/query.go`, `CodeNotSortable`). No localizable or shared setting |
+| F-CONT-05 | Partial | Required, default, validation, help, conditional display (`Field.When`), per-role visibility through field rules (`core/content/fieldrules.go`) | **`Indexed` is a stored flag with no effect**: no index or generated column is created (migrations 0001 to 0009 have none), and sorting on a data field is always refused (`core/content/query.go`, `CodeNotSortable`). Shared by all languages is a field setting (ADR 0091) |
 | F-CONT-06 | Done | A classification is a collection with `Classification` set (flat, or a tree through `parent`): `core/content/grants.go`. Terms are entries, so no `terms` table (ADR 0082). Collections report `classification` and `can_reorder`; terms are ordered on the ordering screen; the term picker is the reference field, indented for a tree (`admin/src/admin/entry/Reference.tsx`); the entries list filters by term (`TermFilter.tsx`, the ADR 0011 filter, tested in `core/api/terms_test.go`); a term page lists the entries tagged with it or with a term below it (`core/render/terms.go`, the demo theme, goldens "term page …") | The term page reuses the `entry` template (no `term/<handle>` template), lists 50 entries at most with no pagination, and looks at top-level reference fields only. Terms cannot yet be created from the picker |
 | F-CONT-07 | Done | Global content and menus as collections of a `kind`: `core/content/single.go`, `core/api/menus.go`, `admin/src/admin/site/`, `e2e/admin-site.spec.ts`, ADR 0055 | Menus are only read through `GET /api/v1/menus/{menu}`; writes go through entries |
 | F-CONT-08 | Partial | References, polymorphic `To`, "used in", confirmation before deleting: `core/content/references.go`, `references_test.go`, `admin/src/admin/entry/UsedIn.tsx`, `TrashDialog.tsx` | `include` of related entries is still refused for every path (`checkInclude`): the query grammar of ADR 0011 is half there. References live in `data`, not in an `entry_relations` table, so reverse links are a JSONB containment scan |
@@ -87,12 +87,12 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-MED-01 | Done | tusd resumable upload to 2 GB, sniffed types, decoding before acceptance, drag and drop: `core/media/tus`, `core/media/policy.go`, `admin/src/admin/media/upload.ts`, `e2e/media.spec.ts`, ADRs 0049, 0054 | Storage is `LocalStorage` only: no S3 or Cellar implementation (`core/media/storage.go` names it as the reference hosting) |
-| F-MED-02 | Partial | `assets.library` and `data` columns exist | One library (`DefaultLibrary`); no library list, no metadata blueprint, no validation of `data` |
+| F-MED-01 | Done | tusd resumable upload to 2 GB, sniffed types, decoding before acceptance, drag and drop, local directory or S3-compatible bucket: `core/media/tus`, `core/media/policy.go`, `core/media/s3store`, `admin/src/admin/media/upload.ts`, `e2e/media.spec.ts`, ADRs 0049, 0054, 0083 | |
+| F-MED-02 | Done | Several libraries with a blueprint of content-model fields compiled to JSON Schema, chosen at upload or by moving a file, edited with the field editor: `core/media/library.go`, migration 0022, `/api/v1/asset-libraries`, `admin/src/admin/media/Libraries.tsx`, `e2e/media-libraries.spec.ts`, ADR 0090 | Permissions are not per library; a blueprint takes single plain values only |
 | F-MED-03 | Partial | Focal point, named crops, usage, signed imgproxy URLs with WebP/AVIF: `core/media/imgproxy`, `core/media/public`, `admin/src/admin/media/AssetDetail.tsx`, `e2e/media.spec.ts` | Variants are never verified against a running imgproxy in CI (tests use a fake); imgproxy is optional and unset by default |
 | F-MED-04 | Not started | `Asset.provenance` column only | Any AI analysis (needs the AI layer) |
-| F-MED-05 | Partial | Search on file name, alt and credit, kind and expiring filters: `core/media/media.go` `Query`, `MediaBrowser.tsx` | No natural-language search, no smart collections, no duplicate detection (`sha256` is stored and indexed but never compared) |
-| F-MED-06 | Partial | Credit, licence, expiry date, usage list, "expiring" filter: `AssetDetail.tsx`, `core/media/memory.go` | No alert (no job, no notification, no dashboard) |
+| F-MED-05 | Partial | Search, filters, smart collections (saved searches), identical files by `sha256` and resized or re-encoded copies by difference hash: `core/media` (`library.go`, `perceptual.go`), `admin/src/admin/media/MediaHome.tsx`, `e2e/media-libraries.spec.ts`, ADRs 0078, 0090 | No natural-language search (needs the AI layer); files uploaded before migration 0022 have no hash |
+| F-MED-06 | Done | Credit, licence, expiry date, usage list, "expiring" filter; hourly alert per file and date (audit line, `media.rights_expiring` webhook) and a warning on the media screen: `core/media/expiry.go`, `AssetDetail.tsx`, `MediaHome.tsx`, ADR 0090 | No email (no mail layer yet) |
 
 ## Search and related entries (F-RECH)
 
@@ -144,7 +144,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-I18N-01 | Partial | `entries.locale`, per-locale slugs, `{locale}` in URL patterns, locale filter in the API (no hreflang links): `core/render/list.go`, `core/api/entries.go` | No locales per site, no localizable or shared fields, no translation group, no admin switch, no translation draft. The admin is English only (`admin/src/i18n/en.ts`); French is a v1 option (ADR 0031) |
+| F-I18N-01 | Partial | Locales per site, translation groups, fields shared by all languages, `/<locale>` URLs, hreflang and sitemap alternates, draft copies to translate, language switch in the entry, menu and global screens: `core/content/translations.go`, `core/render/languages.go`, `core/api/translations.go`, `admin/src/admin/languages/`, `cmd/rubrel/multilingual_test.go`, `admin/e2e/admin-languages.spec.ts`, ADR 0091 | The admin is English only. No assisted translation, no "out of date" mark on a translation, no language filter in the entry list (the list, the home and the palette name the language of a version), no language switcher in the themes |
 | F-SEO-01 | Done | Title, description, canonical, noindex, Open Graph, JSON-LD, sitemap, robots, `llms.txt`, redirects with history: `core/seo`, `core/render/head.go`, `admin/src/admin/SeoScreen.tsx`, `SeoPanel.tsx`, `e2e/admin-seo.spec.ts`, `cmd/rubrel/seo_test.go`, ADR 0051 | |
 | F-SEO-02 | Done | `Accept: text/markdown` with `Vary`, rendered from the block tree, Content-Signal lines configurable: `core/render/accept.go`, `core/render/markdown`, `core/seo/public.go`, `cmd/rubrel/site_test.go` | |
 | F-SEO-03 | Done | Web Bot Auth (RFC 9421, Ed25519) verified against key directories fetched through `core/outbound`, verified / claimed / human classes, policy per agent (allow, limit, block) on the public site and in `robots.txt`, privacy-minimal counts with retention, a lazy section of "Search and agents": `core/botauth`, `core/botauth/postgres`, `cmd/rubrel/botauth_test.go`, `admin/src/admin/agents`, `admin/e2e/admin-agents.spec.ts`, ADR 0085 | RSA-PSS, `jwks_uri` and `cimd` discovery, signed directories, nonces and limits shared between instances |
@@ -340,9 +340,10 @@ leaves (F-IA-05), budget cut-off, per-entry and per-block AI marks (F-IA-04, F-I
 `harness/evals/` (lane A runs them). Everything later depends on it: media analysis, translation, help assistant, agents.
 Review: yes (providers). Owner decisions: provider list, key storage.
 
-**P. Media v1.0 (M).** Migration 0016: media libraries with a metadata blueprint (F-MED-02), perceptual hash and
-duplicate detection (F-MED-05), smart collections, an expiry alert job, C2PA preservation on import. AI analysis and
-natural-language search after O. Review: yes (uploads).
+**P. Media v1.0 (M).** Migration 0022: media libraries with a metadata blueprint (F-MED-02), near-duplicate
+detection and smart collections (F-MED-05), rights alerts (F-MED-06). **Built** (ADR 0090). C2PA manifests survive the
+import because originals are kept byte for byte; reading them goes with the AI Act work. AI analysis (F-MED-04) and
+natural-language search after O. Review: yes (uploads, migration).
 
 **Q. Multilingual, F-I18N-01 (L).** Migration 0017: locales per site, translation group, shared fields copied on save,
 `localizable` in the model (also closes F-CONT-05), locale switcher in the admin, French admin strings (formal "vous"),

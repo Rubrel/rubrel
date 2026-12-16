@@ -3,6 +3,13 @@
 # The status each caller gets: 401 not signed in, 403 refused, anything else was let through the authorization
 # (an MCP tool says 200 when it is allowed and 403 when it is refused).
 
+GET    /api/v1/asset-libraries                                                          401 200 200 200 200 200
+POST   /api/v1/asset-libraries                                                          401 403 403 403 403 201
+DELETE /api/v1/asset-libraries/{handle}                                                 401 403 403 403 403 404
+PUT    /api/v1/asset-libraries/{handle}                                                 401 403 403 403 403 422
+GET    /api/v1/asset-searches                                                           401 200 200 200 200 200
+POST   /api/v1/asset-searches                                                           401 403 403 201 201 201
+DELETE /api/v1/asset-searches/{search}                                                  401 403 403 404 404 404
 GET    /api/v1/assets                                                                   401 200 200 200 200 200
 DELETE /api/v1/assets/{asset}                                                           401 403 403 404 404 404
 GET    /api/v1/assets/{asset}                                                           401 404 404 404 404 404
@@ -10,6 +17,7 @@ PATCH  /api/v1/assets/{asset}                                                   
 DELETE /api/v1/assets/{asset}/crops/{name}                                              401 403 404 404 404 404
 PUT    /api/v1/assets/{asset}/crops/{name}                                              401 403 404 404 404 404
 PUT    /api/v1/assets/{asset}/focal-point                                               401 403 404 404 404 404
+GET    /api/v1/assets/{asset}/similar                                                   401 404 404 404 404 404
 GET    /api/v1/assets/{asset}/usages                                                    401 404 404 404 404 404
 GET    /api/v1/collections                                                              401 200 200 200 200 200
 POST   /api/v1/collections                                                              401 403 403 403 403 422
@@ -34,6 +42,8 @@ POST   /api/v1/collections/{collection}/entries/{id}/revisions/{revision}/restor
 DELETE /api/v1/collections/{collection}/entries/{id}/schedule                           401 403 403 409 409 409
 POST   /api/v1/collections/{collection}/entries/{id}/schedule                           401 403 403 200 200 200
 POST   /api/v1/collections/{collection}/entries/{id}/submit                             401 200 404 200 200 200
+GET    /api/v1/collections/{collection}/entries/{id}/translations                       401 200 404 200 200 200
+POST   /api/v1/collections/{collection}/entries/{id}/translations                       401 422 404 422 422 422
 POST   /api/v1/collections/{collection}/entries/{id}/unarchive                          401 409 404 409 409 409
 POST   /api/v1/collections/{collection}/entries/{id}/unpublish                          401 403 403 409 409 409
 PUT    /api/v1/collections/{collection}/model                                           401 403 403 403 403 422
@@ -45,6 +55,8 @@ GET    /api/v1/field-sets                                                       
 POST   /api/v1/field-sets                                                               401 403 403 403 403 201
 DELETE /api/v1/field-sets/{set}                                                         401 403 403 403 403 404
 PUT    /api/v1/field-sets/{set}                                                         401 403 403 403 403 404
+GET    /api/v1/locales                                                                  401 200 200 200 200 200
+PUT    /api/v1/locales                                                                  401 403 403 403 422 422
 GET    /api/v1/menus/{menu}                                                             401 404 404 404 404 404
 GET    /api/v1/palette/capabilities                                                     401 200 200 200 200 200
 POST   /api/v1/palette/run                                                              401 403 403 200 200 200

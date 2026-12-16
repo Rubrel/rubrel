@@ -47,7 +47,9 @@ type Service struct {
 	Scopes Scopes
 	// Path gives the address of an entry under a collection's URL pattern; ok is false when the pattern
 	// has no page for that locale. The public site searches only what has one.
-	Path func(pattern, slug, locale string) (path string, ok bool)
+	Path func(languages content.Locales, pattern, slug, locale string) (path string, ok bool)
+	// Languages are the site's (ADR 0091); nil means DefaultLocale only.
+	Languages func(ctx context.Context) (content.Locales, error)
 	// DefaultLocale is searched when the query names none.
 	DefaultLocale string
 	// Vectors finds entries by meaning; nil keeps the search to words.
@@ -125,11 +127,18 @@ func (s *Service) Clean(q Query) (Query, error) {
 
 // Search answers a query for the caller of ctx, over published entries only.
 func (s *Service) Search(ctx context.Context, q Query) (Result, error) {
-	q, err := s.Clean(q)
+	languages, err := s.languages(ctx)
+	if err != nil {
+		return Result{}, err
+	}
+	if q.Locale == "" {
+		q.Locale = languages.Default
+	}
+	q, err = s.Clean(q)
 	if err != nil || q.Text == "" {
 		return Result{Text: q.Text, Locale: q.Locale, Mode: Keyword, Limit: q.Limit, Offset: q.Offset}, err
 	}
-	scopes, err := s.scopes(ctx, q.Locale)
+	scopes, err := s.scopes(ctx, languages, q.Locale)
 	if err != nil {
 		return Result{}, err
 	}
@@ -137,12 +146,19 @@ func (s *Service) Search(ctx context.Context, q Query) (Result, error) {
 	if res, ok := s.cache.get(key, s.ttl()); ok {
 		return res, nil
 	}
-	res, err := s.find(ctx, q, scopes)
+	res, err := s.find(ctx, languages, q, scopes)
 	if err != nil {
 		return Result{}, err
 	}
 	s.cache.put(key, res, epoch)
 	return res, nil
+}
+
+func (s *Service) languages(ctx context.Context) (content.Locales, error) {
+	if s.Languages != nil {
+		return s.Languages(ctx)
+	}
+	return content.Locales{Default: s.DefaultLocale}, nil
 }
 
 func (s *Service) ttl() time.Duration {
@@ -154,7 +170,7 @@ func (s *Service) ttl() time.Duration {
 
 // scopes lists where the caller searches. The public site, which has no principal, searches only the
 // collections that have a page in the locale: a hit it cannot link to is of no use to a visitor.
-func (s *Service) scopes(ctx context.Context, locale string) ([]Scope, error) {
+func (s *Service) scopes(ctx context.Context, languages content.Locales, locale string) ([]Scope, error) {
 	all, err := s.Scopes.SearchScopes(ctx)
 	if err != nil {
 		return nil, err
@@ -162,7 +178,7 @@ func (s *Service) scopes(ctx context.Context, locale string) ([]Scope, error) {
 	_, known := auth.PrincipalFrom(ctx)
 	var scopes []Scope
 	for _, c := range all {
-		if _, ok := s.Path(c.Collection.URLPattern, "x", locale); !ok && !known {
+		if _, ok := s.Path(languages, c.Collection.URLPattern, "x", locale); !ok && !known {
 			continue
 		}
 		scopes = append(scopes, Scope{
@@ -173,7 +189,7 @@ func (s *Service) scopes(ctx context.Context, locale string) ([]Scope, error) {
 	return scopes, nil
 }
 
-func (s *Service) find(ctx context.Context, q Query, scopes []Scope) (Result, error) {
+func (s *Service) find(ctx context.Context, languages content.Locales, q Query, scopes []Scope) (Result, error) {
 	res := Result{Text: q.Text, Locale: q.Locale, Collection: q.Collection, Mode: Keyword, Limit: q.Limit, Offset: q.Offset}
 	req := Request{Text: q.Text, Locale: q.Locale, Scopes: scopes}
 	counts, err := s.count(ctx, &req, &res)
@@ -191,7 +207,7 @@ func (s *Service) find(ctx context.Context, q Query, scopes []Scope) (Result, er
 	if err := s.hits(ctx, q, req, &res); err != nil {
 		return res, err
 	}
-	s.finish(res.Hits, scopes)
+	s.finish(languages, res.Hits, scopes)
 	return res, nil
 }
 
@@ -271,7 +287,7 @@ func (s *Service) fuse(ctx context.Context, r Request, total int) ([]Hit, int, e
 }
 
 // finish gives each hit its address, and withholds the title of a collection that hides it.
-func (s *Service) finish(hits []Hit, scopes []Scope) {
+func (s *Service) finish(languages content.Locales, hits []Hit, scopes []Scope) {
 	for i := range hits {
 		h := &hits[i]
 		si := slices.IndexFunc(scopes, func(sc Scope) bool { return sc.Collection == h.Collection })
@@ -281,7 +297,7 @@ func (s *Service) finish(hits []Hit, scopes []Scope) {
 		if slices.Contains(scopes[si].Hidden, "title") {
 			h.Title = ""
 		}
-		h.URL, _ = s.Path(scopes[si].Pattern, h.Slug, h.Locale)
+		h.URL, _ = s.Path(languages, scopes[si].Pattern, h.Slug, h.Locale)
 	}
 }
 

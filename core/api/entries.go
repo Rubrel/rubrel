@@ -200,7 +200,7 @@ func (h *Handlers) resolveStyles(ctx context.Context, e *Entry, resolve content.
 // EntryBody is what a client writes.
 type EntryBody struct {
 	Slug   string          `json:"slug,omitempty" doc:"Lowercase slug, unique per collection and locale. Required on creation; absent on update keeps it."`
-	Locale string          `json:"locale,omitempty" doc:"BCP 47 tag. Default: en on creation; absent on update keeps it."`
+	Locale string          `json:"locale,omitempty" doc:"BCP 47 tag. Default on creation: the site's default language; absent on update keeps it."`
 	Data   json.RawMessage `json:"data" doc:"The entry's fields, validated against the collection's current JSON Schema."`
 }
 

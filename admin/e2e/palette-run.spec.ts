@@ -15,6 +15,13 @@ const listed = (id: string, title: string, required: string[], destructive = fal
   destructive,
 });
 
+// The entry's commands come from the server after the palette opens: Enter waits for the one it is for.
+async function runTyped(page: Page, word: string) {
+  await page.getByRole("combobox").fill(word);
+  await expect(page.getByRole("option", { selected: true })).toContainText(new RegExp(word, "i"));
+  await page.keyboard.press("Enter");
+}
+
 async function open(page: Page, answers: Record<string, { status: number; json: unknown }> = {}) {
   await fakeApi(page, { entries: [entryOf("Harbour notes")] });
   const runs: unknown[] = [];
@@ -63,8 +70,7 @@ test("F-RECH-01: the entry's commands are the ones the server lists, and running
   ]);
   await expect(page.getByRole("option", { name: /Schedule|List revisions/ })).toHaveCount(0);
 
-  await page.getByRole("combobox").fill("publish");
-  await page.keyboard.press("Enter");
+  await runTyped(page, "publish");
   await expect(dialog(page).getByRole("status")).toHaveText("Done: Publish.");
   expect(runs).toEqual([
     { capability: "articles.publish", input: { id: "e1", revision: 1 }, confirm: false },
@@ -82,8 +88,7 @@ test("F-RECH-01: a refusal of the server is told, and nothing is reloaded", asyn
       json: { title: "Forbidden", status: 403, code: "forbidden", detail: "You may not do this." },
     },
   });
-  await page.getByRole("combobox").fill("review");
-  await page.keyboard.press("Enter");
+  await runTyped(page, "review");
   await expect(dialog(page).getByRole("status")).toHaveText("You may not do this.");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeHidden();
@@ -92,8 +97,7 @@ test("F-RECH-01: a refusal of the server is told, and nothing is reloaded", asyn
 
 test("F-RECH-01: a destructive command asks first, with the safe choice focused", async ({ page }) => {
   const runs = await open(page);
-  await page.getByRole("combobox").fill("trash");
-  await page.keyboard.press("Enter");
+  await runTyped(page, "trash");
   await expect(dialog(page).getByRole("status")).toHaveText("Move to trash: are you sure?");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   expect(runs).toEqual([]);
@@ -105,8 +109,7 @@ test("F-RECH-01: a destructive command asks first, with the safe choice focused"
 
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByRole("option", { name: /Move to trash/ })).toBeVisible();
-  await page.getByRole("combobox").fill("trash");
-  await page.keyboard.press("Enter");
+  await runTyped(page, "trash");
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(dialog(page).getByRole("status")).toHaveText("Done: Move to trash.");
   expect(runs).toEqual([{ capability: "articles.trash", input: { id: "e1" }, confirm: true }]);
@@ -115,8 +118,7 @@ test("F-RECH-01: a destructive command asks first, with the safe choice focused"
 test("F-RECH-01: the confirmation fits a phone's screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await open(page);
-  await page.getByRole("combobox").fill("trash");
-  await page.keyboard.press("Enter");
+  await runTyped(page, "trash");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeInViewport({ ratio: 1 });
   await noSeriousViolation(page);
 });

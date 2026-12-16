@@ -20,6 +20,7 @@ import (
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/media/tus"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
@@ -142,6 +143,7 @@ func TestUploadingServingAndDeletingAFile(t *testing.T) {
 			t.Errorf("GET %s with a public token = %d %s, want %d", path, status, p.lastRaw, want)
 		}
 	}
+	noMetadataForTheFrontEnd(t, p, id, bearer)
 	heldByAField(t, p, id)
 	p.admin(http.MethodDelete, "/assets/"+id, "", http.StatusNoContent)
 	p.page(thumbnail, http.StatusNotFound)
@@ -270,6 +272,21 @@ func (p *person) tus(method, path, body string, headers map[string]string, want 
 	return res.Header
 }
 
+// F-MED-02, F-USR-01: a library's metadata is served to the people who run the site, not to a public read
+// token, which does not list libraries either.
+func noMetadataForTheFrontEnd(t *testing.T, p *person, id string, bearer map[string]string) {
+	t.Helper()
+	handle := "press" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	p.admin(http.MethodPost, "/asset-libraries", `{"handle": "`+handle+`", "name": "Press", "fields": [{"key": "agency", "type": "text"}]}`, http.StatusCreated)
+	p.admin(http.MethodPatch, "/assets/"+id, `{"library": "`+handle+`", "data": {"agency": "Wire"}}`, http.StatusOK)
+	if status, _, _ := p.send(http.MethodGet, "/api/v1/assets/"+id, "", bearer); status != http.StatusOK || strings.Contains(p.lastRaw, "Wire") {
+		t.Errorf("a public read token got %d %s", status, p.lastRaw)
+	}
+	if status, _, _ := p.send(http.MethodGet, "/api/v1/asset-libraries", "", bearer); status != http.StatusForbidden {
+		t.Errorf("a public read token lists the libraries: %d", status)
+	}
+}
+
 // publicToken makes a public read token, as the holder of secret would.
 func publicToken(t *testing.T, db *database.Pool, secret string) string {
 	t.Helper()
@@ -304,4 +321,16 @@ func heldByAField(t *testing.T, p *person, id string) {
 	entry := p.admin(http.MethodPost, entries, `{"slug": "cover", "data": {"cover": "`+id+`"}}`, http.StatusCreated)
 	p.admin(http.MethodDelete, "/assets/"+id, "", http.StatusConflict)
 	p.admin(http.MethodDelete, entries+"/"+entry["id"].(string), "", http.StatusNoContent)
+}
+
+// F-MED-06: the server looks for ending rights as long as it runs, from its start.
+func TestRightsAlertsAreATick(t *testing.T) {
+	library, err := media.NewService(media.NewMemoryRepository(), nil, media.DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tick := rightsAlerts(library)
+	if tick.Every != media.AlertInterval || !tick.Immediately || tick.Run(t.Context()) != nil {
+		t.Errorf("tick = %+v", tick)
+	}
 }

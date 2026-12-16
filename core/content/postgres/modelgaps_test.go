@@ -599,6 +599,45 @@ func TestIndexSyncReportsDatabaseFailures(t *testing.T) {
 	}
 }
 
+// An instance that waits for the index lock holds nothing the holder's concurrent build waits for: two
+// instances starting together do not deadlock (F-CONT-05, ADR-0078).
+func TestIndexSyncWaitsWithoutBlockingTheHoldersBuild(t *testing.T) {
+	db := testDB(t)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	holder, err := db.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Release()
+	if err := lockIndexes(ctx, holder); err != nil {
+		t.Fatal(err)
+	}
+	waiter := make(chan error, 1)
+	go func() { waiter <- NewRepository(db).SyncIndexes(ctx, nil) }()
+	// Long enough for the second instance to be asking for the lock.
+	time.Sleep(10 * indexLockPoll)
+	_, built := holder.Exec(ctx, `CREATE INDEX CONCURRENTLY entries_waiting_probe ON entries (id)`)
+	if _, err := holder.Exec(ctx, `SELECT pg_advisory_unlock($1)`, indexLock); err != nil {
+		t.Fatal(err)
+	}
+	if built != nil {
+		t.Fatalf("concurrent build while another instance waits = %v", built)
+	}
+	if err := <-waiter; err != nil {
+		t.Fatalf("SyncIndexes() after waiting = %v", err)
+	}
+	canceled, stop := context.WithTimeout(ctx, 2*indexLockPoll)
+	defer stop()
+	if err := lockIndexes(ctx, holder); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = holder.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock($1)`, indexLock) }()
+	if err := NewRepository(db).SyncIndexes(canceled, nil); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("SyncIndexes() that never gets the lock = %v", err)
+	}
+}
+
 // A failing build or drop is reported with the index it concerns.
 func TestIndexSyncReportsFailingStatements(t *testing.T) {
 	s, db := eventService(t)

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { collectionPath, request, type Collection, type Entry, type Session } from "../api";
 import type { Asset } from "../media/api";
 import { m } from "../messages";
+import { goAndFocus } from "../open-screen";
 import { shapeOf, type Model } from "../model";
 import { go, href } from "../router";
 import type { ToolsProps } from "./Tools";
@@ -29,28 +30,6 @@ export async function loadCollections(): Promise<Collection[]> {
   return details.map((found, i) =>
     found.status === "fulfilled" ? found.value : (collections[i] as Collection),
   );
-}
-
-// Goes to a screen, then puts the focus in one of its controls once it is there.
-function goAndFocus(to: string, selector: string) {
-  const here = window.location.hash === to;
-  const stale = here ? null : document.querySelector(selector);
-  const focus = () => {
-    const found = document.querySelector<HTMLElement>(selector);
-    if (!found || found === stale || window.location.hash !== to) return false;
-    found.focus();
-    // The control that opens a dialog opens it: the form is where the person goes next.
-    if (found.hasAttribute("data-open")) found.click();
-    return true;
-  };
-  go(to);
-  // After the dialog has given the focus back.
-  setTimeout(() => {
-    if (focus()) return;
-    const observer = new MutationObserver(() => focus() && observer.disconnect());
-    observer.observe(document.body, { childList: true, subtree: true });
-    setTimeout(() => observer.disconnect(), 5000);
-  });
 }
 
 const command = (id: string, label: string, to: string): Command => ({ id, label, run: () => go(to) });

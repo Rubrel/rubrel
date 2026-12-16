@@ -19,7 +19,7 @@ import {
   type Usage,
 } from "./api";
 import { automaticCrop, fitCrop, RATIOS } from "./geometry";
-import { mm } from "./messages";
+import { mm } from "./media-messages";
 import { isDuplicate, rightsLabel } from "./rights";
 import { Thumbnail } from "./Thumbnail";
 

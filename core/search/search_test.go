@@ -91,7 +91,7 @@ func scope(handle, pattern string, hidden ...string) content.SearchScope {
 	return content.SearchScope{Collection: content.Collection{Handle: handle, Name: strings.ToUpper(handle), URLPattern: pattern}, Hidden: hidden}
 }
 
-func path(pattern, slug, locale string) (string, bool) {
+func path(_ content.Locales, pattern, slug, locale string) (string, bool) {
 	if pattern == "" || (locale != "en" && !strings.Contains(pattern, "{locale}")) {
 		return "", false
 	}

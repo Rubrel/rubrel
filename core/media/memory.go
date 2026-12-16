@@ -1,6 +1,7 @@
 package media
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"slices"
@@ -15,10 +16,13 @@ import (
 // MemoryRepository is a Repository kept in process memory, for tests and examples. The PostgreSQL
 // repository (package postgres) follows the same contract.
 type MemoryRepository struct {
-	mu     sync.Mutex
-	assets map[string]Asset
-	order  []string // creation order, oldest first
-	nextID int
+	mu        sync.Mutex
+	assets    map[string]Asset
+	order     []string // creation order, oldest first
+	nextID    int
+	libraries map[string]Library
+	searches  []SavedSearch
+	alerted   map[string]time.Time
 	// Used lists, per asset ID, the entries a test says refer to it.
 	Used map[string][]Usage
 	// Events is the audit log.
@@ -27,7 +31,11 @@ type MemoryRepository struct {
 
 // NewMemoryRepository returns an empty MemoryRepository.
 func NewMemoryRepository() *MemoryRepository {
-	return &MemoryRepository{assets: map[string]Asset{}}
+	return &MemoryRepository{
+		assets:    map[string]Asset{},
+		libraries: map[string]Library{DefaultLibrary: {Handle: DefaultLibrary, Name: "Main library"}},
+		alerted:   map[string]time.Time{},
+	}
 }
 
 func (m *MemoryRepository) Create(_ context.Context, a Asset, e audit.Event) (Asset, error) {
@@ -85,6 +93,8 @@ func (m *MemoryRepository) Assets(_ context.Context, q Query) (Page, error) {
 func matches(a Asset, q Query) bool {
 	text := strings.ToLower(a.Filename + "\n" + a.Alt + "\n" + a.Credit)
 	switch {
+	case q.Library != "" && a.Library != q.Library:
+		return false
 	case !strings.Contains(text, strings.ToLower(q.Search)):
 		return false
 	case q.Kind != "" && (q.Kind == KindImage) != a.IsImage():
@@ -115,6 +125,7 @@ func (m *MemoryRepository) Update(_ context.Context, a Asset, e audit.Event) (As
 	if !ok {
 		return Asset{}, ErrNotFound
 	}
+	stored.Library = cmp.Or(a.Library, stored.Library)
 	stored.FocalPoint, stored.Crops = a.FocalPoint, maps.Clone(a.Crops)
 	stored.Alt, stored.Credit, stored.License, stored.ExpiresOn = a.Alt, a.Credit, a.License, a.ExpiresOn
 	stored.Data = slices.Clone(a.Data)

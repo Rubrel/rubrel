@@ -84,8 +84,8 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	markdownRequest := s.Markdown != nil && PrefersMarkdown(r.Header.Values("Accept"))
-	if s.searches(r) {
-		s.serveSearch(w, r, nonce, markdownRequest)
+	if languages, locale, ok := s.searches(r); ok {
+		s.serveSearch(w, r, languages, locale, nonce, markdownRequest)
 		return
 	}
 	if s.cacheable(r) {

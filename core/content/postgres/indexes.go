@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -29,6 +30,29 @@ import (
 // indexLock serializes the instances of a site, so that two of them do not build the same index. The
 // value is arbitrary but must stay stable and differ from the other advisory locks.
 const indexLock = 7_301_964_130
+
+// indexLockPoll is how often a waiting instance asks for the lock again.
+const indexLockPoll = 50 * time.Millisecond
+
+// lockIndexes takes the session lock by asking until it is free, never by waiting inside the database:
+// a statement blocked in pg_advisory_lock holds a snapshot, CREATE INDEX CONCURRENTLY run by the holder
+// waits for every older snapshot, and PostgreSQL ends one of the two with a deadlock.
+func lockIndexes(ctx context.Context, conn *pgxpool.Conn) error {
+	for {
+		var locked bool
+		if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, indexLock).Scan(&locked); err != nil {
+			return err
+		}
+		if locked {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(indexLockPoll):
+		}
+	}
+}
 
 // indexPrefix starts the name of every index this file owns; migration 0014 drops them by it.
 const indexPrefix = "entries_ix"
@@ -81,7 +105,7 @@ func (r *Repository) SyncIndexes(ctx context.Context, wanted []content.IndexedFi
 		return err
 	}
 	defer conn.Release()
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, indexLock); err != nil {
+	if err := lockIndexes(ctx, conn); err != nil {
 		return err
 	}
 	// The lock is the session's: it must be released even when the context is canceled.

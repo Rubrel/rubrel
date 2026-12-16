@@ -26,6 +26,9 @@ type ListProps = {
   // Whether these fields are inside a group or a repeater: a document cannot be.
   nested?: boolean;
   onFields: (fields: DraftField[]) => void;
+  // For a blueprint that takes fewer types than a content model, and no index or condition.
+  types?: readonly string[];
+  plain?: boolean;
 };
 
 type RowProps = Omit<ListProps, "onFields"> & {
@@ -34,7 +37,7 @@ type RowProps = Omit<ListProps, "onFields"> & {
 };
 
 // The label, key and type of a field, then what its type lets one set.
-function Editor({ field, fields, targets, sets, nested, onChange }: RowProps) {
+function Editor({ field, fields, targets, sets, nested, types = TYPES, plain, onChange }: RowProps) {
   // The key follows the label of a new field until it is typed.
   const [typed, setTyped] = useState(!!field.key);
   const label = (value: string) => onChange({ label: value, ...(typed ? {} : { key: keyOf(value) }) });
@@ -60,7 +63,7 @@ function Editor({ field, fields, targets, sets, nested, onChange }: RowProps) {
               value={field.type}
               onChange={(e) => onChange({ type: e.target.value, default: undefined, when: undefined })}
             >
-              {TYPES.map((type) => (
+              {types.map((type) => (
                 <NativeSelectOption
                   key={type}
                   value={type}
@@ -73,7 +76,14 @@ function Editor({ field, fields, targets, sets, nested, onChange }: RowProps) {
           )}
         </Labelled>
       )}
-      <Settings field={field} siblings={fields} targets={targets} onChange={onChange} />
+      <Settings
+        field={field}
+        siblings={fields}
+        targets={targets}
+        plain={plain}
+        shareable={!nested && !plain}
+        onChange={onChange}
+      />
       {NESTING.has(field.type) && (
         <fieldset className="admin-group">
           <legend>{m("fields.nested", { field: field.label || field.key || m("fields.new") })}</legend>
@@ -90,7 +100,7 @@ function Editor({ field, fields, targets, sets, nested, onChange }: RowProps) {
   );
 }
 
-export function Fields({ fields, targets, sets = [], nested, onFields }: ListProps) {
+export function Fields({ fields, targets, sets = [], nested, types = TYPES, plain, onFields }: ListProps) {
   const [open, setOpen] = useState<number | null>(null);
   const [type, setType] = useState<string>("text");
   const add = () => {
@@ -159,6 +169,8 @@ export function Fields({ fields, targets, sets = [], nested, onFields }: ListPro
                     targets={targets}
                     sets={sets}
                     nested={nested}
+                    types={types}
+                    plain={plain}
                     onChange={(patch) =>
                       onFields(fields.map((f) => (f.uid === field.uid ? { ...f, ...patch } : f)))
                     }
@@ -178,13 +190,13 @@ export function Fields({ fields, targets, sets = [], nested, onFields }: ListPro
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
-              {TYPES.filter((t) => t !== "blocks" || !(nested || fields.some((f) => f.type === t))).map(
-                (t) => (
+              {types
+                .filter((t) => t !== "blocks" || !(nested || fields.some((f) => f.type === t)))
+                .map((t) => (
                   <NativeSelectOption key={t} value={t}>
                     {typeName(t)}
                   </NativeSelectOption>
-                ),
-              )}
+                ))}
               {sets.map((set) => (
                 <NativeSelectOption key={set.handle} value={`set:${set.handle}`}>
                   {m("type.setNamed", { set: set.name })}

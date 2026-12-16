@@ -1,8 +1,9 @@
 import { AdminDialog } from "./modal";
 import { NativeSelect, NativeSelectOption, NativeSelectOptGroup } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState, type FormEvent } from "react";
-import { format, type Values } from "../i18n";
+import { Kbd } from "@/components/ui/kbd";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ariaShortcut, format, formatShortcut, type Values } from "../i18n";
 import { collectionPath, request, type Collection, type Entry } from "./api";
 import { l } from "./lists/words";
 import { m } from "./messages";
@@ -13,7 +14,11 @@ import { Labelled, Problems, TextField } from "./ui";
 // Spec: F-EDIT-02, ADR 0080. The dialog of the new entry button: a title, an address made from it that
 // can be changed under "Advanced", and what the entry starts from. Creates a draft, then opens it.
 
+// Creates and keeps the dialog open for the next one.
+const ANOTHER = "Mod-Enter";
+
 const words = {
+  "entries.made": "“{title}” was created.",
   "template.start": "Start from",
   "template.blank": "A blank page",
   "template.saved": "Saved by your team",
@@ -54,6 +59,8 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
   const [blueprint, setBlueprint] = useState(blueprints[0]?.key);
   const shape = shapeOf(collection.model as Model, { [BLUEPRINT]: blueprint });
   const slug = typed ?? slugify(title);
+  // What "create and add another" made so far, said in the dialog that stays open.
+  const [made, setMade] = useState("");
   useEffect(() => {
     // Without templates the dialog is the same: a refusal or a failure is not worth telling.
     request<{ templates: Template[] }>("GET", `/admin${collectionPath(collection.handle)}/templates`).then(
@@ -64,9 +71,9 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
   // A ready-made template needs a document to fill; a saved one only what its fields hold.
   const usable = templates.filter((template) => !template.shipped || shape.document);
   const template = usable.find((candidate) => candidate.id === chosen);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const create = (another: boolean) => {
     setBusy(true);
+    setError(undefined);
     const start = applied(template, collection, blueprint);
     const data = {
       ...(blueprints.length > 1 ? { [BLUEPRINT]: blueprint } : {}),
@@ -75,16 +82,42 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
       ...(shape.title ? { [shape.title.key]: title } : {}),
     };
     request<Entry>("POST", `${collectionPath(collection.handle)}/entries`, { slug, data }).then(
-      (created) => go(href.entry(collection.handle, created.id)),
+      (created) => {
+        if (!another) return go(href.entry(collection.handle, created.id));
+        setMade(w("entries.made", { title: title || slug }));
+        setTitle("");
+        setTyped(null);
+        setBusy(false);
+        document.querySelector<HTMLElement>("[data-slot='dialog-content'] input")?.focus();
+        window.dispatchEvent(new Event("rubrel:entries-changed"));
+      },
       (failure) => {
         setError(failure);
         setBusy(false);
       },
     );
   };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    create(false);
+  };
+  // Mod-Enter creates and stays, from any field of the form; the browser's own checks still apply.
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+    event.preventDefault();
+    if (!busy && event.currentTarget.reportValidity()) create(true);
+  };
   return (
     <AdminDialog title={m("entries.new")} open={open} onClose={() => setOpen(false)}>
-      <form onSubmit={submit} aria-label={m("entries.new")} className="flex flex-col gap-4">
+      <form
+        onSubmit={submit}
+        onKeyDown={onKeyDown}
+        aria-label={m("entries.new")}
+        className="flex flex-col gap-4"
+      >
+        <p role="status" className="text-sm text-success empty:hidden">
+          {made}
+        </p>
         {usable.length > 0 && (
           <Labelled label={w("template.start")} help={template?.description}>
             {(control) => (
@@ -151,6 +184,16 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" type="button" onClick={() => setOpen(false)}>
             {l("entries.cancel")}
+          </Button>
+          <Button
+            variant="outline"
+            type="button"
+            disabled={busy}
+            aria-keyshortcuts={ariaShortcut(ANOTHER)}
+            onClick={(e) => e.currentTarget.form?.reportValidity() && create(true)}
+          >
+            {l("entries.another")}
+            <Kbd aria-hidden="true">{formatShortcut(ANOTHER)}</Kbd>
           </Button>
           <Button type="submit" disabled={busy}>
             {m("entries.create")}

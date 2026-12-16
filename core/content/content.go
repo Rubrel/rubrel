@@ -83,6 +83,9 @@ type Entry struct {
 	Publication Publication
 	// Position places the entry in a manual collection, from 1; NoPosition until someone does.
 	Position int
+	// Group is shared by the entries that translate each other (ADR 0091), "" for an entry that was
+	// never translated.
+	Group string
 }
 
 // NoPosition is the position of an entry nobody placed: it comes after the placed ones (F-CONT-01).
@@ -97,8 +100,21 @@ type Expect struct {
 	Revision int
 }
 
+// Event is the audit line of a write.
+type Event = audit.Event
+
 // Repository stores collections, schema revisions and entries. It does not validate: the Service does.
 type Repository interface {
+	// Locales reads the languages of the site, the zero value when none were chosen; SaveLocales stores
+	// them with the audit event.
+	Locales(ctx context.Context) (Locales, error)
+	SaveLocales(ctx context.Context, l Locales, ev audit.Event) error
+	// LocaleUse says in which languages there are entries.
+	LocaleUse(ctx context.Context) (LocaleUse, error)
+	// Translations lists the entries of the translation groups, by language; their published copies
+	// when published is set.
+	Translations(ctx context.Context, groups []string, published bool) ([]Entry, error)
+
 	// CreateCollection stores a collection with its first schema revision (version 1).
 	// The default roles receive their grants and the event is recorded in the same transaction.
 	CreateCollection(ctx context.Context, c Collection, schema json.RawMessage, grants []RoleGrant, ev audit.Event) (Collection, error)
@@ -125,8 +141,12 @@ type Repository interface {
 	// collection's current version, so no entry is written against an outdated schema. They only
 	// write the working copy: the status and the published copy stay. UpdateEntry also returns
 	// ErrConflict when the entry is not as expected.
+	//
+	// CreateEntry puts an entry that has a Group in it, and the entry the group is named after with it.
+	// UpdateEntry also writes the rewrites of its translations, all or none: ErrConflict when one is no
+	// longer at the revision it was read at.
 	CreateEntry(ctx context.Context, e Entry, ev audit.Event) (Entry, error)
-	UpdateEntry(ctx context.Context, e Entry, reason string, expect Expect, ev audit.Event) (Entry, error)
+	UpdateEntry(ctx context.Context, e Entry, reason string, expect Expect, ev audit.Event, translations ...Rewrite) (Entry, error)
 	Entry(ctx context.Context, id string) (Entry, error)
 	// PublishedEntry returns the published copy of an entry, or ErrNotFound while it is offline.
 	PublishedEntry(ctx context.Context, id string) (Entry, error)

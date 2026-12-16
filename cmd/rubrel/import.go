@@ -8,7 +8,6 @@ import (
 
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/outbound"
-	"github.com/rubrel/rubrel/core/render"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/wpimport"
 	importpg "github.com/rubrel/rubrel/core/wpimport/postgres"
@@ -47,7 +46,6 @@ func newImport(db *database.Pool, getenv func(string) string) (*wpimport.Service
 		Fetch:   outbound.New(outbound.Import(policy, max(limits.MaxMedia, limits.MaxPage))),
 		Uploads: &wpimport.Uploads{Dir: dir, Max: limits.MaxFile},
 		Limits:  limits,
-		PathOf:  render.PathOf,
 	}, nil
 }
 

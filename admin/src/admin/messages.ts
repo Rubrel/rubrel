@@ -23,6 +23,7 @@ export const en = {
   "nav.site": "Site",
   "nav.access": "Access",
   "nav.account": "Account",
+  "nav.home": "Home",
   "nav.collections": "Collections",
   "nav.media": "Media",
   "nav.users": "Users",

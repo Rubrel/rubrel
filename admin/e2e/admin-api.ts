@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
-import { media, photoOf, PIXEL, type FakeAsset } from "./media-api";
+import { newShelves, shelves, type Shelves, media, photoOf, PIXEL, type FakeAsset } from "./media-api";
 
 // The server of the admin tests: the API routes the screens call, kept in memory, so the end-to-end
 // gate runs with no server. The Go tests cover the real ones.
@@ -110,6 +110,7 @@ export type FakeApi = {
   // The data of each revision, by number, kept as it was saved.
   revisions: Map<number, Data>;
   assets: FakeAsset[];
+  shelves: Shelves;
   // The help the server serves, by key; the shipped one when a test gives none (F-AIDE-01).
   help: Record<string, unknown>;
   // The tours this person has seen. The first one is seen by default, so that it does not start in
@@ -184,6 +185,18 @@ function workflow(api: FakeApi, route: Route, entry: FakeEntry, [action, number,
     entry.has_unpublished_changes = false;
     return json(route, entry);
   }
+  const steps: Record<string, string> = {
+    submit: "in_review",
+    return: "draft",
+    unpublish: "draft",
+    archive: "archived",
+    unarchive: "draft",
+  };
+  const next = steps[action ?? ""];
+  if (next) {
+    Object.assign(entry, { status: next }, next === "in_review" ? {} : { published_revision: undefined });
+    return json(route, entry);
+  }
   if (action === "autosave") {
     api.revisions.set(99, route.request().postDataJSON().data);
     return json(route, { number: 99 });
@@ -208,16 +221,24 @@ function workflow(api: FakeApi, route: Route, entry: FakeEntry, [action, number,
   });
 }
 
-// The one filter the admin sends: {"<field>": {"contains": "<text>"}}, without regard to case.
+// The filters the admin sends: each field of the object either equals a value, is among some, or
+// contains a text, without regard to case.
+type Condition = string | { contains?: string; in?: string[] };
+
+function matches(entry: FakeEntry, field: string, condition: Condition) {
+  const stored = field === "status" ? entry.status : field === "slug" ? entry.slug : entry.data[field];
+  if (typeof condition === "string") return stored === condition;
+  if (condition.in) return condition.in.includes(String(stored));
+  return String(stored)
+    .toLowerCase()
+    .includes((condition.contains ?? "").toLowerCase());
+}
+
 function filtered(entries: FakeEntry[], url: string) {
   const filter = new URL(url).searchParams.get("filter");
   if (!filter) return entries;
-  const [field, { contains }] = Object.entries(JSON.parse(filter))[0] as [string, { contains: string }];
-  return entries.filter((e) =>
-    String(field === "slug" ? e.slug : e.data[field])
-      .toLowerCase()
-      .includes(contains.toLowerCase()),
-  );
+  const conditions = Object.entries(JSON.parse(filter) as Record<string, Condition>);
+  return entries.filter((e) => conditions.every(([field, condition]) => matches(e, field, condition)));
 }
 
 function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
@@ -234,6 +255,10 @@ function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
   const found = api.entries.find((e) => e.id === id);
   if (!found) return refuse(route, 404, "Not found");
   if (rest.length) return workflow(api, route, found, rest);
+  if (method === "DELETE") {
+    api.entries = api.entries.filter((e) => e !== found);
+    return route.fulfill({ status: 204 });
+  }
   return method === "PUT" ? save(api, route, found) : json(route, found);
 }
 
@@ -284,6 +309,14 @@ function notHere(route: Route, handle: string | undefined, method: string) {
   return refuse(route, 404, "Not found");
 }
 
+// The media library: its files, their uploads, the libraries and the smart collections.
+const FILE_ROUTES = /^(assets|uploads|asset-libraries|asset-searches)$/;
+
+function files(api: FakeApi, route: Route, [root, handle, sub]: (string | undefined)[]) {
+  if (root?.startsWith("asset-")) return shelves(api.shelves, route, handle);
+  return media(api.assets, route, [root, handle, sub]);
+}
+
 function answer(api: FakeApi, route: Route) {
   const request = route.request();
   const method = request.method();
@@ -297,7 +330,7 @@ function answer(api: FakeApi, route: Route) {
   if (method !== "GET" && request.headers()["x-csrf-token"] !== SESSION.csrf_token) {
     return refuse(route, 403, "no CSRF value");
   }
-  if (root === "assets" || root === "uploads") return media(api.assets, route, [root, handle, sub]);
+  if (root && FILE_ROUTES.test(root)) return files(api, route, [root, handle, sub]);
   if (root === "seo") return settings(api, route);
   if (root === "admin" && handle === "help") return help(api, route, [handle, sub, rest[0]]);
   if (root === "redirects") return redirects(api, route, handle);
@@ -314,6 +347,7 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
     failSaves: 0,
     revisions: new Map(),
     assets: [photoOf("a1", "harbour.png")],
+    shelves: newShelves(),
     help: SHIPPED_HELP,
     toursSeen: ["tour.first-article"],
     settings: {
@@ -327,6 +361,8 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
     ...initial,
   };
   await page.route("**/api/v1/**", (route) => answer(api, route));
+  // A site with one language; the specs of languages answer for themselves (ADR 0091).
+  await page.route("**/api/v1/locales", (route) => route.fulfill({ json: { default: "en", others: [] } }));
   await page.route("**/media/**", (route) => route.fulfill({ contentType: "image/png", body: PIXEL }));
   await page.route("**/preview/abc", (route) =>
     route.fulfill({ contentType: "text/html", body: "<!doctype html><title>p</title><main>page</main>" }),

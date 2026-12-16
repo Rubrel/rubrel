@@ -174,8 +174,11 @@ const listed = ` FROM entries e JOIN schema_definitions d ON d.id = e.collection
 
 const (
 	selectPages = `SELECT d.handle, e.published_locale, e.published_slug,
-		coalesce(e.published_data->>'title', ''), jsonb_build_object('seo', e.published_data->'seo'), e.published_at` +
+		coalesce(e.published_data->>'title', ''), jsonb_build_object('seo', e.published_data->'seo'), e.published_at,
+		coalesce(e.translation_group::text, '')` +
 		listed + ` ORDER BY d.handle, e.published_at DESC, e.id OFFSET $2 LIMIT $3`
+	selectAlternates = `SELECT d.handle, e.published_locale, e.published_slug, '', '{}'::jsonb, e.published_at,
+		e.translation_group::text` + listed + ` AND e.translation_group = ANY($2::uuid[])`
 	countPages   = `SELECT count(*)` + listed
 	listListings = `SELECT DISTINCT d.handle, e.published_locale` + listed + ` ORDER BY 1, 2`
 )
@@ -183,14 +186,23 @@ const (
 // Pages implements seo.Store.
 func (s SEO) Pages(ctx context.Context, collections []string, offset, limit int) ([]seo.Page, error) {
 	rows, _ := s.db.Query(ctx, selectPages, collections, offset, limit)
-	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (seo.Page, error) {
-		var p seo.Page
-		var data json.RawMessage
-		err := row.Scan(&p.Collection, &p.Locale, &p.Slug, &p.Title, &data, &p.ModifiedAt)
-		p.SEO = content.SEOOf(data)
-		return p, err
-	})
+	all, err := pgx.CollectRows(rows, scanPage)
 	return all, translate(err)
+}
+
+// Alternates implements seo.Store.
+func (s SEO) Alternates(ctx context.Context, collections, groups []string) ([]seo.Page, error) {
+	rows, _ := s.db.Query(ctx, selectAlternates, collections, groups)
+	all, err := pgx.CollectRows(rows, scanPage)
+	return all, translate(err)
+}
+
+func scanPage(row pgx.CollectableRow) (seo.Page, error) {
+	var p seo.Page
+	var data json.RawMessage
+	err := row.Scan(&p.Collection, &p.Locale, &p.Slug, &p.Title, &data, &p.ModifiedAt, &p.Group)
+	p.SEO = content.SEOOf(data)
+	return p, err
 }
 
 // CountPages implements seo.Store.

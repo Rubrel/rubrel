@@ -61,13 +61,16 @@ func (m *Manifest) IndexTemplate(collection string) (string, bool) {
 	return "index", m.Engine == EngineHeadless
 }
 
-// home fills the view of "/": the latest entries of every collection that has pages.
-func (b *Builder) home(ctx context.Context, built *Built, mode Mode) error {
+// home fills the view of "/": the latest entries of every collection that has pages, in the language
+// of the address.
+func (b *Builder) home(ctx context.Context, built *Built, languages content.Locales, mode Mode) error {
 	if !b.Manifest.Serves("home") {
 		return ErrNotFound
 	}
 	built.View.Template = "home"
-	list := &ListView{URL: "/", Items: []ListItem{}}
+	locale := built.View.Locale
+	list := &ListView{URL: HomePath(languages, locale), Items: []ListItem{}}
+	built.Alternates = pageAlternates(languages, func(in string) string { return HomePath(languages, in) })
 	if b.Info != nil {
 		info, err := b.Info(ctx)
 		if err != nil {
@@ -87,7 +90,7 @@ func (b *Builder) home(ctx context.Context, built *Built, mode Mode) error {
 			continue
 		}
 		built.Tags.Add("collection:" + c.Handle)
-		items, err := b.items(ctx, c.Handle, pattern, content.DefaultLocale, 0, homeItems, latest, mode)
+		items, err := b.items(ctx, c.Handle, pattern, languages, locale, 0, homeItems, latest, mode)
 		if err != nil {
 			return err
 		}
@@ -126,24 +129,21 @@ func pageOf(path string) (string, int) {
 
 // index fills the view with the page of a collection's index that the path names; false when the
 // path names none.
-func (b *Builder) index(ctx context.Context, built *Built, c content.Collection, pattern Pattern, path string, mode Mode) (bool, error) {
+func (b *Builder) index(ctx context.Context, built *Built, languages content.Locales, c content.Collection, pattern Pattern, path string, mode Mode) (bool, error) {
 	at, ok := pattern.Index()
 	template, served := b.Manifest.IndexTemplate(c.Handle)
 	if !ok || !served {
 		return false, nil
 	}
 	base, number := pageOf(path)
-	params, ok := at.Match(base)
+	params, ok := at.Route(languages, base)
 	if !ok {
 		return false, nil
 	}
 	locale := params["locale"]
-	if locale == "" {
-		locale = content.DefaultLocale
-	}
 	built.Tags.Add("collection:" + c.Handle)
 	// One more than a page tells whether there is a next one.
-	items, err := b.items(ctx, c.Handle, pattern, locale, (number-1)*indexItems, indexItems+1, indexOrder(c), mode)
+	items, err := b.items(ctx, c.Handle, pattern, languages, locale, (number-1)*indexItems, indexItems+1, indexOrder(c), mode)
 	if err != nil {
 		return false, err
 	}
@@ -156,6 +156,9 @@ func (b *Builder) index(ctx context.Context, built *Built, c content.Collection,
 			return base
 		}
 		return base + "/page/" + strconv.Itoa(n)
+	}
+	if number == 1 && languages.Has(locale) {
+		built.Alternates = pageAlternates(languages, func(in string) string { return at.PathIn(languages, content.Entry{Locale: in}) })
 	}
 	if number > 1 {
 		list.PreviousURL = pageURL(number - 1)
@@ -183,7 +186,7 @@ func indexOrder(c content.Collection) string {
 }
 
 // items reads the entries of a list in the order given (the collection's own when empty).
-func (b *Builder) items(ctx context.Context, collection string, pattern Pattern, locale string, offset, limit int, sort string, mode Mode) ([]ListItem, error) {
+func (b *Builder) items(ctx context.Context, collection string, pattern Pattern, languages content.Locales, locale string, offset, limit int, sort string, mode Mode) ([]ListItem, error) {
 	filter, _ := json.Marshal(map[string]any{"locale": map[string]string{"eq": locale}}) // always encodes
 	page, err := b.Content.Entries(ctx, collection, content.QueryParams{
 		Filter: string(filter), Sort: sort, PageSize: limit, Offset: offset, Published: mode == Public,
@@ -194,7 +197,7 @@ func (b *Builder) items(ctx context.Context, collection string, pattern Pattern,
 	items := make([]ListItem, 0, len(page.Entries))
 	for _, e := range page.Entries {
 		seo := content.SEOOf(e.Data)
-		items = append(items, ListItem{Title: titleOf(e), URL: pattern.Path(e), Description: seo.Description, UpdatedAt: e.UpdatedAt})
+		items = append(items, ListItem{Title: titleOf(e), URL: pattern.PathIn(languages, e), Description: seo.Description, UpdatedAt: e.UpdatedAt})
 	}
 	return items, nil
 }

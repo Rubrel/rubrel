@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useState, type FormEvent } from "react";
 import { collectionPath, request, type Collection, type Entry } from "../api";
+import { versionOf } from "../languages/locales";
 import { useLoad } from "../load";
 import { m } from "../messages";
 import { slugify } from "../model";
@@ -94,9 +95,9 @@ export function GlobalContent({ handle, canModel }: { handle: string; canModel: 
   const load = useLoad(handle, async () => {
     const [collection, { entries }] = await Promise.all([
       request<Collection>("GET", path),
-      request<{ entries: Entry[] }>("GET", `${path}/entries?page%5Bsize%5D=1`),
+      request<{ entries: Entry[] }>("GET", `${path}/entries?page%5Bsize%5D=50`),
     ]);
-    const entry = entries[0];
+    const entry = await versionOf(entries);
     // Replaced, so that going back does not land here and come straight forward again.
     if (entry) window.location.replace(href.entry(handle, entry.id));
     return { collection, entry };

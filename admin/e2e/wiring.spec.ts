@@ -66,7 +66,7 @@ test("only the sections and actions the session holds are offered", async ({ pag
   );
   await page.goto("/admin/#/collections/articles");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link")).toHaveText(["Collections", "Your profile"]);
+  await expect(nav.getByRole("link")).toHaveText(["Home", "Collections", "Articles", "Your profile"]);
   await expect(page.getByRole("heading", { name: "Articles" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create draft" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(0);

@@ -268,12 +268,14 @@ func (m *memoryRepo) CreateEntry(_ context.Context, e Entry, _ audit.Event) (Ent
 	return e, nil
 }
 
-func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry, _ string, _ Expect, _ audit.Event) (Entry, error) {
+func (m *memoryRepo) UpdateEntry(_ context.Context, e Entry, _ string, _ Expect, _ audit.Event, _ ...Rewrite) (Entry, error) {
 	stored := m.entries[e.ID]
 	stored.Slug, stored.Locale, stored.Data, stored.SchemaVersion = e.Slug, e.Locale, e.Data, e.SchemaVersion
 	m.entries[e.ID] = stored
 	return stored, nil
 }
+
+func (m *memoryRepo) Locales(context.Context) (Locales, error) { return Locales{}, nil }
 
 func (m *memoryRepo) Entry(_ context.Context, id string) (Entry, error) {
 	e, ok := m.entries[id]
