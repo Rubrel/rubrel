@@ -1,5 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -17,6 +18,7 @@ const adminPath: Plugin = {
 export default defineConfig({
   // Relative: the same build answers at / (the demo) and under /admin/ (the Go binary).
   base: "./",
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [react(), tailwindcss(), adminPath],
   build: {
     // Hex hashes: the base64 default puts "-" and "_" in the names of chunks, which are written into
