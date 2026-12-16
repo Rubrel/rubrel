@@ -7,7 +7,7 @@ export type Locales = { default: string; others: string[] };
 
 export const allOf = (l: Locales) => [l.default, ...l.others];
 
-export const isMultilingual = (l: Locales | undefined) => !!l && l.others.length > 0;
+export const isMultilingual = (l: Locales | undefined) => !!l?.others?.length;
 
 export const getLocales = () => request<Locales>("GET", "/locales");
 

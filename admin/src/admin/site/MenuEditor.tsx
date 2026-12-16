@@ -371,7 +371,7 @@ export default function MenuEditor({ handle }: { handle: string }) {
       ) : (
         <>
           <Heading>{loaded.data.collection.name}</Heading>
-          <Workspace key={loaded.data.entry?.id} {...loaded.data} onOpen={setVersion} />
+          <Workspace {...loaded.data} onOpen={setVersion} />
         </>
       )}
     </>
