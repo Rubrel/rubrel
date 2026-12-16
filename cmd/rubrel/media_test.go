@@ -142,6 +142,7 @@ func TestUploadingServingAndDeletingAFile(t *testing.T) {
 			t.Errorf("GET %s with a public token = %d %s, want %d", path, status, p.lastRaw, want)
 		}
 	}
+	noMetadataForTheFrontEnd(t, p, id, bearer)
 	heldByAField(t, p, id)
 	p.admin(http.MethodDelete, "/assets/"+id, "", http.StatusNoContent)
 	p.page(thumbnail, http.StatusNotFound)
@@ -268,6 +269,21 @@ func (p *person) tus(method, path, body string, headers map[string]string, want 
 		p.t.Fatalf("%s %s = %d, want %d", method, path, res.StatusCode, want)
 	}
 	return res.Header
+}
+
+// F-MED-02, F-USR-01: a library's metadata is served to the people who run the site, not to a public read
+// token, which does not list libraries either.
+func noMetadataForTheFrontEnd(t *testing.T, p *person, id string, bearer map[string]string) {
+	t.Helper()
+	handle := "press" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	p.admin(http.MethodPost, "/asset-libraries", `{"handle": "`+handle+`", "name": "Press", "fields": [{"key": "agency", "type": "text"}]}`, http.StatusCreated)
+	p.admin(http.MethodPatch, "/assets/"+id, `{"library": "`+handle+`", "data": {"agency": "Wire"}}`, http.StatusOK)
+	if status, _, _ := p.send(http.MethodGet, "/api/v1/assets/"+id, "", bearer); status != http.StatusOK || strings.Contains(p.lastRaw, "Wire") {
+		t.Errorf("a public read token got %d %s", status, p.lastRaw)
+	}
+	if status, _, _ := p.send(http.MethodGet, "/api/v1/asset-libraries", "", bearer); status != http.StatusForbidden {
+		t.Errorf("a public read token lists the libraries: %d", status)
+	}
 }
 
 // publicToken makes a public read token, as the holder of secret would.

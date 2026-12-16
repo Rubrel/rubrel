@@ -58,3 +58,24 @@ func TestSmartCollectionsAndSimilarImages(t *testing.T) {
 	}
 	f.send("GET", "/assets/none/similar", "", http.StatusNotFound)
 }
+
+// A caller refused by the permissions gets nothing from any of the routes.
+func TestMediaLibraryRoutesRefuseWhoMayNot(t *testing.T) {
+	f := newMediaFixture(t, refuseAll{})
+	for _, route := range [][3]string{
+		{"GET", "/asset-libraries", ""},
+		{"POST", "/asset-libraries", `{"handle":"a","name":"A"}`},
+		{"PUT", "/asset-libraries/a", `{"name":"A"}`},
+		{"DELETE", "/asset-libraries/a", ""},
+		{"GET", "/asset-searches", ""},
+		{"POST", "/asset-searches", `{"name":"A","filter":{}}`},
+		{"DELETE", "/asset-searches/a", ""},
+		{"GET", "/assets/a/similar", ""},
+	} {
+		want := http.StatusForbidden
+		if route[0] == "GET" {
+			want = http.StatusNotFound // a read that is refused does not say the thing exists
+		}
+		f.send(route[0], route[1], route[2], want)
+	}
+}
