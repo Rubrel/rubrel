@@ -93,6 +93,10 @@ func checkConfig(getenv func(string) string) error {
 	}
 	_, err = outbound.PolicyFromEnv(getenv)
 	add(err)
+	if err == nil { // tracing is checked against that policy
+		_, err = readTracing(getenv)
+		add(err)
+	}
 	add(checkOperation(getenv))
 	return errors.Join(problems...)
 }
