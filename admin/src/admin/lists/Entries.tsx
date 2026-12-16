@@ -7,6 +7,7 @@ import { confirmAction } from "../confirm";
 import { useLoad } from "../load";
 import { shapeOf, type EntryShape, type Model } from "../model";
 import { notify } from "../notify";
+import { goAndFocus } from "../open-screen";
 import { href } from "../router";
 import { EmptyState, Loading, Pending, Problems } from "../ui";
 import { a, type ActionKey } from "./action-words";
@@ -223,7 +224,20 @@ function Body({ listing }: { listing: Listing }) {
   if (!rows) return error ? <Problems error={error} /> : <Loading />;
   // Nothing was ever written here: say what to do, without filters over nothing.
   if (entries.length === 0 && !narrowed && !view.query) {
-    return <EmptyState>{l(collection.can_create ? "entries.empty" : "entries.emptyRead")}</EmptyState>;
+    return collection.can_create ? (
+      // Presses the button of the page's head, which owns the dialog, as soon as it is there.
+      <EmptyState
+        action={
+          <Button variant="outline" type="button" onClick={() => goAndFocus(location.hash, "[data-open]")}>
+            {l("entries.first")}
+          </Button>
+        }
+      >
+        {l("entries.empty")}
+      </EmptyState>
+    ) : (
+      <EmptyState>{l("entries.emptyRead")}</EmptyState>
+    );
   }
   return (
     <>

@@ -1,0 +1,71 @@
+import { expect, test, type Page } from "@playwright/test";
+import { entryOf, fakeApi } from "./admin-api";
+import { noSeriousViolation } from "./axe";
+
+// Spec: F-CONT-01, F-MED-01, ADR-0086, ADR-0089: what a screen shows before and after there is content,
+// how states read in both themes, and movement only for those who accept it.
+
+const STATES = ["draft", "in_review", "scheduled", "published", "archived"].map((status, i) => ({
+  ...entryOf(`Entry ${i + 1}`),
+  id: `e${i + 1}`,
+  slug: `entry-${i + 1}`,
+  status,
+}));
+
+const animationOf = (page: Page) =>
+  page
+    .locator(".admin-main > *")
+    .first()
+    .evaluate((node) => getComputedStyle(node).animationName);
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the home, a list of every status and an empty list pass axe (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    const api = await fakeApi(page, { entries: [...STATES] });
+    await page.goto("/admin/#/home");
+    await expect(page.getByText("Here is where your work stands.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Recent work" })).toBeVisible();
+    await noSeriousViolation(page);
+    await page.goto("/admin/#/collections/articles");
+    await page.getByRole("checkbox", { name: "Select Entry 2" }).click();
+    await expect(page.getByRole("region", { name: "Selected entries" })).toBeVisible();
+    await noSeriousViolation(page);
+    api.entries.length = 0;
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Write the first entry" })).toBeVisible();
+    await noSeriousViolation(page);
+  });
+}
+
+test("an empty list offers the step that fills it", async ({ page }) => {
+  await fakeApi(page, { entries: [] });
+  await page.goto("/admin/#/collections/articles");
+  await page.getByRole("button", { name: "Write the first entry" }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "New entry" })).toBeVisible();
+});
+
+test("a search is offered for keeping once there is one", async ({ page }) => {
+  await fakeApi(page);
+  await page.goto("/admin/#/media");
+  await expect(page.getByRole("button", { name: "harbour.png" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save this search" })).toHaveCount(0);
+  await page.getByLabel("Search", { exact: true }).fill("harbour");
+  await expect(page.getByRole("button", { name: "Save this search" })).toBeVisible();
+});
+
+test("screens rise into place, and stay still when motion is reduced", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await fakeApi(page);
+  await page.goto("/admin/#/collections");
+  await expect(page.getByRole("table")).toBeVisible();
+  expect(await animationOf(page)).toBe("admin-rise");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(page)).toBe("none");
+});
+
+test("on a phone a row keeps its menu on the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fakeApi(page, { entries: [...STATES] });
+  await page.goto("/admin/#/collections/articles");
+  await expect(page.getByRole("button", { name: "Actions for Entry 1" })).toBeInViewport({ ratio: 1 });
+});

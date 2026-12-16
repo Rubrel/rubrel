@@ -24,8 +24,11 @@ had not yet set up.
   keeps its WAI-ARIA combobox inside a shadcn dialog.
 - The vendored files are edited for the brand: tokens only, no blur, shadow only on floating surfaces
   (`shadow-overlay`), 36 px controls, the global focus outline, names from the translation files.
-- **No motion.** No animation or transition in the vendored components: nothing to switch off for
-  `prefers-reduced-motion`, and no colour caught half way by an accessibility check.
+- **Motion that only moves** (amended on 2026-12-16; it replaces "no motion"). No animation or transition in
+  the vendored components. The admin's stylesheet adds short entrances (a screen rises a few pixels, a dialog
+  or menu grows from 97%) and a pulse on loading placeholders, all under
+  `prefers-reduced-motion: no-preference`. Text never fades and no colour is animated, so an accessibility
+  check reads nothing half way.
 - **Dark mode** still follows `prefers-color-scheme`: the admin's entry sets the `.dark` class from it, and
   Tailwind's `dark:` variant reads that class. The demo page stays light.
 - A native `<select>` (shadcn `NativeSelect`) stays for lists of values. Confirmations are a shadcn alert

@@ -11,6 +11,7 @@ export const en = {
   "session.discard": "Leave without saving",
   "session.unreachable": "The server cannot be reached.",
   "signIn.title": "Sign in",
+  "signIn.tagline": "A carefully composed CMS.",
   "signIn.token": "API token",
   "signIn.help": "Not kept by the browser. Get a first token with “rubrel admin <email>” on the server.",
   "signIn.submit": "Sign in",

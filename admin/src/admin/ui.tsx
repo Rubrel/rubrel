@@ -72,11 +72,14 @@ export function Heading({ children }: { children: string }) {
   );
 }
 
+// The shape of what comes: a heading, then rows.
 export const Loading = () => (
-  <div role="status" className="flex w-full max-w-md flex-col gap-2">
+  <div role="status" className="flex w-full max-w-xl flex-col gap-2">
     <span className="sr-only">{m("session.loading")}</span>
     <Skeleton className="h-6 w-1/2" />
-    <Skeleton className="h-10 w-full" />
+    {[1, 2, 3].map((row) => (
+      <Skeleton key={row} className="h-10 w-full" />
+    ))}
   </div>
 );
 
@@ -93,13 +96,15 @@ export function Pending<T>({ load }: { load: Loaded<T> }) {
   return <Loading />;
 }
 
-// Nothing to show: a calm panel that says what to do next, opened by the drop cap (design system).
-export function EmptyState({ children }: { children: ReactNode }) {
+// Nothing to show: a calm panel that says what to do next, opened by the drop cap (design system), and
+// the step that does it.
+export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <Empty className="w-full max-w-xl items-start border border-dashed text-left">
+    <Empty className="admin-empty">
       <EmptyDescription className="first-letter:font-display first-letter:text-[56px]/[48px] first-letter:font-bold first-letter:text-lettrine">
         {children}
       </EmptyDescription>
+      {action}
     </Empty>
   );
 }

@@ -72,6 +72,10 @@ function useSession() {
 function SignInScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
   return (
     <main className="admin-sign-in">
+      <p className="admin-brand">
+        <strong>rubrel</strong>
+        {m("signIn.tagline")}
+      </p>
       <Card>
         <CardHeader>
           <p className="admin-lettrine" aria-hidden="true">

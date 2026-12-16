@@ -3,7 +3,9 @@ import { format, type Values } from "../../i18n";
 // The words of the lists and the home screen, a catalog fetched with them: the shell does not carry them.
 export const en = {
   "home.title": "Home",
-  "home.hint": "Where your work stands.",
+  "home.morning": "Good morning, {name}. Here is where your work stands.",
+  "home.afternoon": "Good afternoon, {name}. Here is where your work stands.",
+  "home.evening": "Good evening, {name}. Here is where your work stands.",
   "home.recent": "Recent work",
   "home.drafts": "Drafts in progress",
   "home.review": "Awaiting review",
@@ -21,6 +23,7 @@ export const en = {
   "collections.hint": "Each collection holds one kind of content.",
   "collections.count": "{count} collections",
   "collections.terms": "Terms",
+  "collections.first": "Make the first collection",
   "collections.empty": "No collections yet. A collection holds one kind of content, such as articles.",
   "entries.count": "{count} entries",
   "entries.one": "1 entry",
@@ -33,6 +36,7 @@ export const en = {
   "entries.menu": "Actions for {entry}",
   "entries.empty": "No entries yet. Add the first with “New entry”.",
   "entries.emptyRead": "No entries yet.",
+  "entries.first": "Write the first entry",
   "entries.search": "Find an entry",
   "entries.filters": "Status",
   "entries.all": "All",
