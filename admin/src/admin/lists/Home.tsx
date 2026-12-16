@@ -144,6 +144,7 @@ function Panels({ recent, drafts, review, scheduled }: Work) {
   );
 }
 
+// An account made without a name has its email for one: the greeting keeps what precedes the @.
 const greeting = (hour = new Date().getHours()): ListKey =>
   hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening";
 
@@ -153,7 +154,10 @@ export default function Home({ session }: { session: Session }) {
   const manage = session.permissions.manage_schema;
   return (
     <>
-      <PageHead title={l("home.title")} hint={l(greeting(), { name: session.user.name })} />
+      <PageHead
+        title={l("home.title")}
+        hint={l(greeting(), { name: session.user.name.split("@")[0] ?? "" })}
+      />
       {!work ? (
         <Pending load={load} />
       ) : work.collections.length === 0 ? (

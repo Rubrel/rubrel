@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entryOf, fakeApi } from "./admin-api";
+import { entryOf, fakeApi, SESSION } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
 // Spec: F-CONT-01, F-MED-01, ADR-0086, ADR-0089: what a screen shows before and after there is content,
@@ -68,4 +68,13 @@ test("on a phone a row keeps its menu on the screen", async ({ page }) => {
   await fakeApi(page, { entries: [...STATES] });
   await page.goto("/admin/#/collections/articles");
   await expect(page.getByRole("button", { name: "Actions for Entry 1" })).toBeInViewport({ ratio: 1 });
+});
+
+test("an account named by its email is greeted without the domain", async ({ page }) => {
+  await fakeApi(page);
+  await page.route("**/api/v1/session", (route) =>
+    route.fulfill({ json: { ...SESSION, user: { ...SESSION.user, name: "ada@example.com" } } }),
+  );
+  await page.goto("/admin/#/home");
+  await expect(page.getByText(/^Good (morning|afternoon|evening), ada\./)).toBeVisible();
 });
