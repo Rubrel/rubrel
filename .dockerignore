@@ -1,0 +1,19 @@
+.git
+.github
+.claude
+.idea
+.vscode
+.DS_Store
+bin
+coverage.out
+docs
+e2e
+var
+**/node_modules
+**/test-results
+**/playwright-report
+admin/dist
+themes/*/server
+# The built admin is made in the image; keep the placeholder go:embed needs.
+core/adminui/dist/*
+!core/adminui/dist/.gitkeep

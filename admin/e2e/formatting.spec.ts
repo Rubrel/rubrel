@@ -82,6 +82,11 @@ test("from the keyboard: arrows, Enter, Escape, and the state of every mark", as
   await expect(toolbar(page).getByRole("button", { name: "Italic" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(editor(page).locator("em")).toHaveText("world");
+  // Choosing a mark gives the focus back to the text, where Escape would select the block (K4):
+  // from the toolbar itself, Escape returns to the text with the selection kept.
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.press("Alt+F10");
+  await expect(toolbar(page).getByRole("button", { name: "Italic" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(editor(page)).toBeFocused();
 

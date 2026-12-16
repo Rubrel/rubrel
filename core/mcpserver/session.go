@@ -86,7 +86,7 @@ func (s *session) call(ctx context.Context, req *mcp.CallToolRequest) (result *m
 	defer s.recoverTool(ctx, req.Params.Name, &result)
 	c, _ := s.registry.Lookup(req.Params.Name) // only registered capabilities are tools
 	token, _ := s.principal.Token()
-	if wait := s.server.calls.take(token.ID); wait > 0 {
+	if wait := s.server.limits.call(ctx, token.ID); wait > 0 {
 		return failure(problem.New(problem.RateLimited, "Too many calls with this token: retry in "+strconv.Itoa(int(wait.Seconds())+1)+" seconds.")), nil
 	}
 	arguments := req.Params.Arguments

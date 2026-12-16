@@ -16,7 +16,7 @@ export type TextChord = {
   run: (editor: Editor, registry: BlockRegistry) => boolean;
 };
 
-const HEADING_LABELS: MessageKey[] = [
+export const HEADING_LABELS: MessageKey[] = [
   "editor.transform.heading1",
   "editor.transform.heading2",
   "editor.transform.heading3",
@@ -27,7 +27,12 @@ const HEADING_LABELS: MessageKey[] = [
 
 // A paragraph or a heading becomes a heading of that level, or back to a paragraph (level 0), with
 // its text, formatting, id and caret kept. Other blocks are left alone, as in Gutenberg.
-function setTextLevel(editor: Editor, registry: BlockRegistry, level: number, label: MessageKey): boolean {
+export function setTextLevel(
+  editor: Editor,
+  registry: BlockRegistry,
+  level: number,
+  label: MessageKey,
+): boolean {
   const block = locateBlock(editor.state, registry);
   const node = block && !block.count ? editor.state.doc.nodeAt(block.start) : null;
   if (!block || !node || !["paragraph", "heading"].includes(node.type.name)) return false;

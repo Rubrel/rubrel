@@ -98,6 +98,21 @@ func locations(t *testing.T, body []byte) []string {
 	return append(doc.Locs, doc.Maps...)
 }
 
+// ADR 0085: the agents the administrator blocks by their User-Agent token are refused in robots.txt too.
+func TestRobotsNamesTheBlockedAgents(t *testing.T) {
+	s := newSite(t)
+	s.public.Cache = nil
+	s.public.Blocked = func(context.Context) ([]string, error) { return []string{"GPTBot", "CCBot"}, nil }
+	body := s.get("/robots.txt").Body.String()
+	if !strings.Contains(body, "\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: CCBot\nDisallow: /\n") || !strings.Contains(body, "Sitemap:") {
+		t.Errorf("%s", body)
+	}
+	s.public.Blocked = func(context.Context) ([]string, error) { return nil, errors.New("down") }
+	if rec := s.get("/robots.txt"); rec.Code != http.StatusInternalServerError {
+		t.Errorf("robots.txt when the rules cannot be read = %d", rec.Code)
+	}
+}
+
 func TestRobots(t *testing.T) {
 	s := newSite(t)
 	rec := s.get("/robots.txt")

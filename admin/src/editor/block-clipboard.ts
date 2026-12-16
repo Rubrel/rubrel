@@ -66,7 +66,7 @@ function clipboardParts(editor: Editor, registry: BlockRegistry, from: number, t
 // The editor's status line (BlockEditor) listens to this event on the editor's element.
 export const STATUS_EVENT = "rubrel-status";
 
-export function announce(editor: Editor, message: string) {
+export function announce(editor: { view: { dom: Element } }, message: string) {
   editor.view.dom.dispatchEvent(new CustomEvent(STATUS_EVENT, { detail: message }));
 }
 
@@ -98,6 +98,12 @@ export function copyBlocks(editor: Editor, registry: BlockRegistry, blocks: Sele
 // Every block of the entry, top-level blocks counted (containers bring their content).
 export function allBlocks(state: Pick<EditorState, "doc">): SelectedBlocks {
   return { from: 0, to: state.doc.content.size, count: state.doc.childCount };
+}
+
+// The whole entry as Markdown, for the Markdown view (K9): empty until the Markdown chunk has loaded.
+export function documentMarkdown(editor: Editor, registry: BlockRegistry): string {
+  const all = allBlocks(editor.state);
+  return clipboardParts(editor, registry, all.from, all.to).markdown();
 }
 
 // Every block of the entry (K2, the top bar's options menu), as for a selection of them all: blocks

@@ -48,6 +48,14 @@ func Webhooks(operator Policy) Policy {
 	return operator
 }
 
+// Import is the policy of an import (ADR 0084): the operator's, with a few redirects (a site moves to
+// its www or HTTPS address, and the guard checks each hop), a longer wait, and an answer read up to
+// maxResponse bytes, which the caller sizes for a page of the REST API or for a file.
+func Import(operator Policy, maxResponse int64) Policy {
+	operator.MaxRedirects, operator.Timeout, operator.MaxResponse = 3, 30*time.Second, maxResponse
+	return operator
+}
+
 func split(s string) []string {
 	var out []string
 	for _, part := range strings.Split(s, ",") {
@@ -56,4 +64,13 @@ func split(s string) []string {
 		}
 	}
 	return out
+}
+
+// KeyDirectories is the policy of reading the key directory of an agent that signs its requests (ADR
+// 0085): HTTPS only, no redirect, a short wait and a small answer. The address is a stranger's choice,
+// so the operator's internal-address rules apply as to every request, and an operator who lists the
+// hosts that may be reached limits the agents that can be verified to them.
+func KeyDirectories(operator Policy) Policy {
+	operator.Schemes, operator.MaxRedirects, operator.Timeout, operator.MaxResponse = []string{"https"}, 0, 3*time.Second, 64<<10
+	return operator
 }

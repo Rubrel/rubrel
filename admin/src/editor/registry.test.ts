@@ -27,6 +27,21 @@ describe("parseBlockSchema", () => {
     ["open properties", block("a", {}, { additionalProperties: true }), "additionalProperties"],
     ["an unsupported type", block("a", {}, { properties: { x: { type: "array" } } }), "unsupported type"],
     ["an unsupported keyword", block("a", {}, { properties: { x: { type: "string", oneOf: [] } } }), "oneOf"],
+    [
+      "titles of a prop with no enum",
+      block("a", {}, { properties: { x: { type: "string", "x-rubrel-titles": { a: "A" } } } }),
+      "x-rubrel-titles",
+    ],
+    [
+      "titles that are not texts",
+      block("a", {}, { properties: { x: { type: "string", enum: ["a"], "x-rubrel-titles": { a: 1 } } } }),
+      "x-rubrel-titles",
+    ],
+    [
+      "an empty group",
+      block("a", {}, { properties: { x: { type: "string", "x-rubrel-group": "" } } }),
+      "x-rubrel-group",
+    ],
     ["an undeclared required prop", block("a", {}, { required: ["x"] }), "not declared"],
   ])("rejects %s", (_case, raw, message) => {
     expect(() => parseBlockSchema(raw)).toThrow(message);

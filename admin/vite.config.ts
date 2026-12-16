@@ -18,6 +18,12 @@ export default defineConfig({
   // Relative: the same build answers at / (the demo) and under /admin/ (the Go binary).
   base: "./",
   plugins: [react(), tailwindcss(), adminPath],
+  build: {
+    // Hex hashes: the base64 default puts "-" and "_" in the names of chunks, which are written into
+    // the chunks that import them, so a rebuild moved the compressed size of tiny chunks across their
+    // budgets (admin/.size-limit.json).
+    rolldownOptions: { output: { hashCharacters: "hex" } },
+  },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
     // The demo theme's stylesheets are read as the editor gets them (other CSS stays empty).

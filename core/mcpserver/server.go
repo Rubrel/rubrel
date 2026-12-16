@@ -26,6 +26,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/ratelimit"
 )
 
 // Path is where the server is mounted.
@@ -58,14 +59,15 @@ type Config struct {
 	// request with any other Origin header is refused; a client that is not a browser sends none.
 	AllowedOrigins []string
 	Limits         Limits
-	Version        string
+	// Store counts the limits; nil counts them in this process. Instances that share a store (Valkey,
+	// ADR 0083) share the limits.
+	Store   ratelimit.Store
+	Version string
 }
 
 type server struct {
 	Config
-	addresses *buckets
-	calls     *buckets
-	refused   *lockout
+	limits limiter
 }
 
 // New returns the handler of the MCP endpoint. Behind a proxy, every client shares the proxy's address
@@ -75,13 +77,10 @@ func New(cfg Config) http.Handler {
 }
 
 func newServer(cfg Config, now func() time.Time) *server {
-	limits := cfg.Limits.withDefaults()
-	return &server{
-		Config:    cfg,
-		addresses: newBuckets(limits.AddressPerMinute, limits.AddressBurst, now),
-		calls:     newBuckets(limits.CallsPerMinute, limits.CallsBurst, now),
-		refused:   &lockout{failures: limits.Failures, now: now, of: table[offender]{}},
+	if cfg.Store == nil {
+		cfg.Store = ratelimit.NewMemory(now)
 	}
+	return &server{Config: cfg, limits: limiter{store: cfg.Store, limits: cfg.Limits.withDefaults()}}
 }
 
 // ServeHTTP checks, in order: the origin, the limits of the address, the token, then hands the request
@@ -93,7 +92,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	from := auth.RemoteAddr(r)
 	key := addressKey(from)
-	if wait := max(s.refused.remaining(key), s.addresses.take(key)); wait > 0 {
+	if wait := max(s.limits.lockedOut(r.Context(), key), s.limits.address(r.Context(), key)); wait > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 		refuse(w, r, problem.New(problem.RateLimited, "Too many requests from this address."))
 		return
@@ -135,7 +134,7 @@ func (s *server) authenticate(w http.ResponseWriter, r *http.Request, from netip
 		// A loopback address is a proxy on this host as often as a person: locking it out would let one
 		// wrong token shut every client out. Tokens are 256 random bits, and the request limit still applies.
 		if !from.IsLoopback() {
-			s.refused.fail(key)
+			s.limits.refused(r.Context(), key)
 		}
 		slog.WarnContext(r.Context(), "MCP request with a refused token", "request_id", audit.RequestID(r.Context()))
 		w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)

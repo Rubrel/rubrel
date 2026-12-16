@@ -845,3 +845,69 @@ div.rubrel-control-header {
     white-space: nowrap;
   }
 }
+
+/* The blocks tab of the inserter is 350 px wide, as Gutenberg's; a phone's panel takes the width. */
+@media (width >= 30rem) {
+  .rubrel-side-panel:has(> .rubrel-inserter[data-tab="blocks"]) {
+    inline-size: 350px;
+  }
+}
+
+/* Writing modes and preferences (K9). They are attributes of the workspace, set from preferences.ts. */
+.rubrel-workspace[data-spotlight]
+  .rubrel-editor
+  > :not(:has(.rubrel-current-block, .rubrel-range-block)):not(.rubrel-current-block) {
+  opacity: 0.3;
+  transition: opacity var(--duration-fast, 120ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubrel-workspace[data-spotlight] .rubrel-editor > * {
+    transition: none;
+  }
+}
+
+/* The chrome steps aside; hover over its place or focus inside it brings it back. */
+.rubrel-workspace[data-distraction-free] > .rubrel-top-bar {
+  opacity: 0;
+}
+
+.rubrel-workspace[data-distraction-free] > .rubrel-top-bar:hover,
+.rubrel-workspace[data-distraction-free] > .rubrel-top-bar:focus-within {
+  opacity: 1;
+}
+
+.rubrel-workspace[data-distraction-free] .rubrel-inspector,
+.rubrel-workspace[data-distraction-free] .rubrel-block-path {
+  display: none;
+}
+
+.rubrel-bar-text {
+  display: none;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+@media (width >= 64rem) {
+  .rubrel-bar-button:has(.rubrel-bar-text) {
+    inline-size: auto;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+
+  .rubrel-bar-text {
+    display: inline;
+  }
+}
+
+.rubrel-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.rubrel-source-text {
+  min-block-size: 24rem;
+  font-family: var(--font-mono, monospace);
+  white-space: pre;
+}

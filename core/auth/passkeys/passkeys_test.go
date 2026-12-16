@@ -529,7 +529,7 @@ func TestStoreFailures(t *testing.T) {
 			if err := calls[call](s); err == nil || (method != "broken" && !errors.Is(err, errStore)) {
 				t.Errorf("%s with %s failing = %v", call, method, err)
 			}
-			sessions.Succeeded(from)
+			sessions.Succeeded(ctx, from)
 		}
 	}
 }

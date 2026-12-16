@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/ratelimit"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -38,10 +39,10 @@ func TestRecoverCommand(t *testing.T) {
 	}
 	defer db.Close()
 	cfg := serverConfig(db, "test-cursor-key", false)
-	if err := attachSessions(&cfg, db, "http://example.org"); err == nil {
+	if err := attachSessions(&cfg, db, "http://example.org", ratelimit.NewMemory(nil)); err == nil {
 		t.Fatal("passkeys over plain http")
 	}
-	if err := attachSessions(&cfg, db, "http://localhost:8104"); err != nil {
+	if err := attachSessions(&cfg, db, "http://localhost:8104", ratelimit.NewMemory(nil)); err != nil {
 		t.Fatal(err)
 	}
 	h := server.Handler(cfg)

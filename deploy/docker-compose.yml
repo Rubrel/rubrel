@@ -1,0 +1,96 @@
+# Rubrel with PostgreSQL, and Valkey when you run more than one instance (ADR 0083).
+#
+#   deploy/init-secrets.sh                          # once: writes deploy/secrets/*
+#   RUBREL_SITE_URL=https://example.org docker compose -f deploy/docker-compose.yml up -d
+#   docker compose -f deploy/docker-compose.yml run --rm rubrel admin you@example.org   # prints the first token
+#
+# With Valkey, shared by several instances (the limits and the page cache):
+#   RUBREL_VALKEY_URL=valkey://valkey:6379 docker compose -f deploy/docker-compose.yml --profile valkey up -d
+#
+# The server listens on 127.0.0.1 only: put your reverse proxy (and its TLS) in front, and name it in
+# RUBREL_TRUSTED_PROXIES so that the limits see each visitor, not the proxy. This file is an example of the
+# wiring, not a recommendation for operating the database: backups and upgrades of PostgreSQL are yours.
+name: rubrel
+
+services:
+  rubrel:
+    image: ${RUBREL_IMAGE:-ghcr.io/rubrel/rubrel:latest}
+    build:
+      context: ..
+      target: rubrel
+    restart: unless-stopped
+    # Nothing is written to the image: /data (uploads) is a volume, /tmp is memory.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # The 5 seconds of drain and up to 30 of requests in flight (RUBREL_DRAIN_DELAY, RUBREL_SHUTDOWN_TIMEOUT).
+    stop_grace_period: 45s
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${RUBREL_PORT:-8080}:8080"
+    environment:
+      RUBREL_DATABASE_URL_FILE: /run/secrets/database_url
+      RUBREL_CURSOR_KEY_FILE: /run/secrets/cursor_key
+      RUBREL_PREVIEW_KEY_FILE: /run/secrets/preview_key
+      RUBREL_SITE_URL: ${RUBREL_SITE_URL:-}
+      RUBREL_PASSKEY_ORIGIN: ${RUBREL_PASSKEY_ORIGIN:-}
+      RUBREL_THEME_DIR: /themes/demo
+      RUBREL_RENDER_ENGINE: templ
+      RUBREL_TRUSTED_PROXIES: ${RUBREL_TRUSTED_PROXIES:-}
+      RUBREL_VALKEY_URL: ${RUBREL_VALKEY_URL:-}
+    secrets: [database_url, cursor_key, preview_key]
+    volumes:
+      - media:/data
+
+  db:
+    image: pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rubrel
+      POSTGRES_USER: rubrel
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rubrel -d rubrel"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional: a cache that several instances share. Nothing in it is worth keeping, so nothing is written
+  # to disk. noeviction: a policy that evicts could drop the set that lets a purge find a page, and leave
+  # the page served; when it is full, new pages are not cached until older ones expire (an hour at most).
+  valkey:
+    profiles: [valkey]
+    image: valkey/valkey:8@sha256:d7fbb828d41b0d6859be1f33d53f65b5f7c3f07a4052e6b83b3b3664d2f147cd
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    # Already the image's own unprivileged user, so that its entrypoint has no privileges to drop.
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  media:
+  pgdata:
+
+secrets:
+  database_url:
+    file: ./secrets/database_url
+  db_password:
+    file: ./secrets/db_password
+  cursor_key:
+    file: ./secrets/cursor_key
+  preview_key:
+    file: ./secrets/preview_key

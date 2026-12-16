@@ -35,7 +35,7 @@ func NewInviteCode() (Secret, []byte) {
 // the sign-in rate limit and are audited.
 func (s *Sessions) Redeem(ctx context.Context, code string, from netip.Addr) (Secret, error) {
 	now := s.tokens.now()
-	if wait := s.attempts.take(from, now); wait > 0 {
+	if wait := s.attempts.take(ctx, from); wait > 0 {
 		return Secret{}, RateLimitError{RetryAfter: wait}
 	}
 	secret := newSecret(Personal)
@@ -57,6 +57,6 @@ func (s *Sessions) Redeem(ctx context.Context, code string, from netip.Addr) (Se
 	if err != nil {
 		return Secret{}, err
 	}
-	s.attempts.giveBack(from)
+	s.attempts.giveBack(ctx, from)
 	return secret, nil
 }

@@ -46,6 +46,7 @@ export const SESSION = {
     read_users: true,
     read_audit: true,
     manage_webhooks: true,
+    manage_imports: true,
     read_media: true,
     delete_media: true,
   },
@@ -267,13 +268,29 @@ function help(api: FakeApi, route: Route, [, key, tour]: (string | undefined)[])
   return json(route, { locale: "en", entries: api.help, seen: api.toursSeen });
 }
 
+// No agent has visited: the agent traffic section of "Search and agents" (ADR 0085). The specs of that
+// section answer for it themselves.
+const NO_AGENT_TRAFFIC = {
+  agents: [],
+  traffic: [],
+  checking: true,
+  days: 7,
+  settings: { default_policy: "allow", default_rate: 60, retention_days: 30 },
+};
+
+// The admin routes this fake does not serve: not found, but for the section that is always asked for.
+function notHere(route: Route, handle: string | undefined, method: string) {
+  if (handle === "agent-traffic" && method === "GET") return json(route, NO_AGENT_TRAFFIC);
+  return refuse(route, 404, "Not found");
+}
+
 function answer(api: FakeApi, route: Route) {
   const request = route.request();
   const method = request.method();
   const [root, handle, sub, ...rest] = new URL(request.url()).pathname.split("/").slice(3);
   // What helps people edit together (locks, templates, ADR 0080) is not content, and is not here: the
   // specs that test it answer for it (the help is served here). Opening an entry still writes nothing to the content.
-  if (root === "admin" && handle !== "help") return refuse(route, 404, "Not found");
+  if (root === "admin" && handle !== "help") return notHere(route, handle, method);
   if (method !== "GET") api.writes.push(`${method} ${new URL(request.url()).pathname.slice(7)}`);
   if (root === "session") return session(api, route);
   if (!api.signedIn) return refuse(route, 401, "no session");

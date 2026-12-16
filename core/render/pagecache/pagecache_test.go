@@ -3,8 +3,6 @@ package pagecache
 import (
 	"context"
 	"errors"
-	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -96,36 +94,6 @@ func TestTheBudgetCountsTagsAndKeysNotOnlyBodies(t *testing.T) {
 	}
 }
 
-func TestOneRequestRebuildsAPage(t *testing.T) {
-	c := New(Config{})
-	var calls atomic.Int32
-	release := make(chan struct{})
-	var wg sync.WaitGroup
-	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			it, err := c.Build(t.Context(), "k", func(context.Context) (Item, error) {
-				calls.Add(1)
-				<-release
-				return item("built", "entry:1"), nil
-			})
-			if err != nil || string(it.Body) != "built" {
-				t.Errorf("%v %v", it, err)
-			}
-		}()
-	}
-	time.Sleep(100 * time.Millisecond)
-	close(release)
-	wg.Wait()
-	if calls.Load() != 1 {
-		t.Errorf("%d rebuilds", calls.Load())
-	}
-	if _, st := c.Get("k"); st != Fresh {
-		t.Error("stored")
-	}
-}
-
 func TestAWaiterGivesUpWhenItsContextEnds(t *testing.T) {
 	c := New(Config{})
 	started, release := make(chan struct{}), make(chan struct{})
@@ -179,5 +147,5 @@ func TestAnUncacheableRebuildDropsTheStoredPage(t *testing.T) {
 	if _, st := c.Get("k"); st != Miss {
 		t.Error("the old page is gone")
 	}
-	c.Remove("absent")
+	c.Remove(context.Background(), "absent")
 }

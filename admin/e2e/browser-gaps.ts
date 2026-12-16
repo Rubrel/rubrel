@@ -24,6 +24,18 @@ export const reasons = {
 
 export const gaps: Gap[] = [
   {
+    file: "editor-modes.spec.ts",
+    title: "the Markdown and JSON views show the entry, read-only, and lead back",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "inserter-parity.spec.ts",
+    title: "a pattern is dragged onto the page as well; the panel fits a phone and has no violation",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
     file: "block-actions.spec.ts",
     title: "a copied block pastes as a new block with new ids",
     engines: ["firefox", "webkit"],
@@ -254,6 +266,18 @@ export const gaps: Gap[] = [
   {
     file: "styles-dimensions.spec.ts",
     title: "padding per screen size: the switcher, the inherited value, markers and the canvas",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-agents.spec.ts",
+    title: "the agent traffic section has no serious or critical axe violation (light)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-agents.spec.ts",
+    title: "the agent traffic section has no serious or critical axe violation (dark)",
     engines: ["firefox"],
     why: "axe-crash",
   },

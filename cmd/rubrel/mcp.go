@@ -12,6 +12,7 @@ import (
 	"github.com/rubrel/rubrel/core/entrycapability"
 	"github.com/rubrel/rubrel/core/mcpserver"
 	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/ratelimit"
 	"github.com/rubrel/rubrel/core/render/markdown"
 	"github.com/rubrel/rubrel/core/server"
 	"github.com/rubrel/rubrel/core/version"
@@ -28,17 +29,17 @@ const (
 
 // attachCapabilities declares the capabilities of the site's collections, then serves them: to the palette
 // (F-RECH-01), and to MCP when it is on.
-func attachCapabilities(cfg *server.Config, getenv func(string) string, db *database.Pool, pages site, open bool) error {
+func attachCapabilities(cfg *server.Config, getenv func(string) string, db *database.Pool, pages site, open bool, limits ratelimit.Store) error {
 	catalog, err := newCatalog(cfg, pages)
 	if err != nil {
 		return err
 	}
 	cfg.Capabilities = catalog
-	return attachMCP(cfg, getenv, db, catalog, open)
+	return attachMCP(cfg, getenv, db, catalog, open, limits)
 }
 
 // attachMCP mounts the MCP server on the server's content, with the API tokens of the database.
-func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool, catalog *entrycapability.Catalog, open bool) error {
+func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool, catalog *entrycapability.Catalog, open bool, limits ratelimit.Store) error {
 	switch getenv(mcpEnv) {
 	case "":
 		return nil
@@ -55,6 +56,7 @@ func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool
 		Audit:          store,
 		Capabilities:   catalog,
 		AllowedOrigins: splitOrigins(getenv(mcpOriginsEnv)),
+		Store:          limits,
 		Version:        version.String(),
 	})
 	slog.Info("serving MCP", "path", mcpserver.Path)

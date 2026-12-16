@@ -72,17 +72,17 @@ func TestOnlyPublicSuccessfulPagesAreCached(t *testing.T) {
 	site, _ := cachedSite(t, engine)
 	get(site, http.MethodGet, "/nowhere")
 	get(site, http.MethodGet, "/nowhere")
-	if site.Cache.Stats().Items != 0 {
+	if site.Cache.(*pagecache.Cache).Stats().Items != 0 {
 		t.Error("a 404 is not cached")
 	}
 	preview := &Site{Builder: site.Builder, Engine: engine, Mode: Preview, Cache: site.Cache}
 	get(preview, http.MethodGet, "/blog/hello")
 	get(preview, http.MethodGet, "/blog/hello")
-	if calls.Load() != 4 || site.Cache.Stats().Items != 0 { // two 404s, two previews
-		t.Errorf("previews are never shared: %d renders, %+v", calls.Load(), site.Cache.Stats())
+	if calls.Load() != 4 || site.Cache.(*pagecache.Cache).Stats().Items != 0 { // two 404s, two previews
+		t.Errorf("previews are never shared: %d renders, %+v", calls.Load(), site.Cache.(*pagecache.Cache).Stats())
 	}
 	get(site, http.MethodGet, "/blog/"+strings.Repeat("a", maxCachedPath))
-	if site.Cache.Stats().Items != 0 {
+	if site.Cache.(*pagecache.Cache).Stats().Items != 0 {
 		t.Error("a path too long to be a page is not a key")
 	}
 }
@@ -161,7 +161,7 @@ func TestARefreshThatFindsTheEntryGoneDropsTheStalePage(t *testing.T) {
 	clock.now = clock.now.Add(2 * time.Minute)
 	get(site, http.MethodGet, "/blog/hello") // stale, refreshes
 	deadline := time.Now().Add(5 * time.Second)
-	for site.Cache.Stats().Items != 0 {
+	for site.Cache.(*pagecache.Cache).Stats().Items != 0 {
 		if time.Now().After(deadline) {
 			t.Fatal("the stale page stayed")
 		}
@@ -212,8 +212,8 @@ func TestMarkdownAndHTMLAreCachedApart(t *testing.T) {
 
 func TestACacheFailureThatIsNotAnOutageIsAnError(t *testing.T) {
 	site, _ := cachedSite(t, EngineFunc(func(context.Context, View) (Page, error) { return Page{}, errors.New("bug") }))
-	if rec := get(site, http.MethodGet, "/blog/hello"); rec.Code != 500 || site.Cache.Stats().Items != 0 {
-		t.Errorf("%d %+v", rec.Code, site.Cache.Stats())
+	if rec := get(site, http.MethodGet, "/blog/hello"); rec.Code != 500 || site.Cache.(*pagecache.Cache).Stats().Items != 0 {
+		t.Errorf("%d %+v", rec.Code, site.Cache.(*pagecache.Cache).Stats())
 	}
 }
 

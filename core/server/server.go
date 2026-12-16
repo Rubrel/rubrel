@@ -63,6 +63,13 @@ type Config struct {
 	Search *search.Service
 	// SearchLimit limits how often a client searches, by the API or the page; nil limits nothing.
 	SearchLimit *RateLimiter
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For is believed (RUBREL_TRUSTED_PROXIES): the
+	// address of every limit, lockout and audit entry is then the client's, not the proxy's.
+	TrustedProxies TrustedProxies
+	// Lifecycle turns /ready to 503 while the instance stops; nil never does.
+	Lifecycle *Lifecycle
+	// AccessLog writes a structured line per request (path, status, duration, request ID).
+	AccessLog bool
 	// HTTPS says the site is served over https: responses then ask browsers to keep to it.
 	HTTPS bool
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
@@ -120,8 +127,14 @@ func Handler(cfg Config) http.Handler {
 	if cfg.MCP != nil {
 		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it
 	}
-	routes = withRateLimit(routes, cfg.SearchLimit) // outermost of the routes: a refused search reaches nothing
-	return api.WithRequestID(recovering(withHeaders(withReady(routes, ready(cfg.Checks)), cfg.HTTPS)))
+	routes = withRateLimit(routes, cfg.SearchLimit)    // outermost of the routes: a refused search reaches nothing
+	routes = behindProxies(routes, cfg.TrustedProxies) // before everything that reads the client's address
+	routes = withDraining(withReady(routes, ready(cfg.Checks)), cfg.Lifecycle)
+	handler := recovering(withHeaders(withHealth(routes), cfg.HTTPS))
+	if cfg.AccessLog {
+		handler = withAccessLog(handler)
+	}
+	return api.WithRequestID(handler)
 }
 
 // withPreview sends /preview/<token> to the preview handler, before authentication: a preview page is
@@ -277,8 +290,13 @@ const (
 	shutdownTimeout   = 15 * time.Second
 )
 
-// Serve serves h on the listener until ctx is done, then shuts down gracefully.
-func Serve(ctx context.Context, listener net.Listener, h http.Handler) error {
+// Serve serves h on the listener until ctx is done, then shuts down gracefully (see WithDrain and
+// WithShutdownTimeout).
+func Serve(ctx context.Context, listener net.Listener, h http.Handler, options ...ServeOption) error {
+	opts := serveOptions{timeout: shutdownTimeout}
+	for _, option := range options {
+		option(&opts)
+	}
 	srv := &http.Server{
 		Handler:           h,
 		ReadHeaderTimeout: readHeaderTimeout,
@@ -294,9 +312,7 @@ func Serve(ctx context.Context, listener net.Listener, h http.Handler) error {
 		return err
 	case <-ctx.Done():
 	}
-	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-	defer cancel()
-	if err := srv.Shutdown(shutdown); err != nil {
+	if err := opts.stop(ctx, srv); err != nil {
 		return err
 	}
 	if err := <-served; !errors.Is(err, http.ErrServerClosed) {

@@ -195,6 +195,11 @@
     "limit": "150 kB"
   },
   {
+    "name": "Editor payload: block editor chunk and the shared ProseMirror and Tiptap chunk, together (lazy, brotli)",
+    "path": ["dist/assets/BlockEditor-*.js", "dist/assets/floating-*.js"],
+    "limit": "150 kB"
+  },
+  {
     "name": "Demo editor setup: block registry, theme blocks and patterns (lazy, brotli)",
     "path": "dist/assets/DemoEditor-*.js",
     "limit": "2 kB"
@@ -283,6 +288,11 @@
     "name": "Block inserter chunk (lazy, brotli)",
     "path": "dist/assets/Inserter-*.js",
     "limit": "1.6 kB"
+  },
+  {
+    "name": "Inserter: most used blocks and dragging onto the page (lazy, fetched with the inserter, brotli)",
+    "path": "dist/assets/most-used-*.js",
+    "limit": "0.65 kB"
   },
   {
     "name": "Inserter search list: tiles, rows and cards with their keyboard (lazy, brotli)",
@@ -530,6 +540,11 @@
     "limit": "2.4 kB"
   },
   {
+    "name": "Admin WordPress import screen: source, options, run and report (lazy, brotli)",
+    "path": "dist/assets/ImportScreen-*.js",
+    "limit": "2.6 kB"
+  },
+  {
     "name": "Admin sign-in by passkey or code (lazy, brotli)",
     "path": "dist/assets/SignInMore-*.js",
     "limit": "0.9 kB"
@@ -563,6 +578,11 @@
     "name": "Admin search and agents stylesheet (lazy, brotli)",
     "path": "dist/assets/SeoScreen-*.css",
     "limit": "0.25 kB"
+  },
+  {
+    "name": "Admin agent traffic: visits, policies, defaults (lazy, fetched with the search and agents screen, brotli)",
+    "path": "dist/assets/AgentTraffic-*.js",
+    "limit": "3.1 kB"
   },
   {
     "name": "Admin keys and buttons of the palette and help (lazy, fetched once signed in, brotli)",

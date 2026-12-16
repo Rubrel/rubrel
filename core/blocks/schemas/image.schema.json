@@ -12,13 +12,15 @@
       "description": "What the picture shows, for readers who cannot see it. Needed unless it is decorative.",
       "maxLength": 1000,
       "default": "",
-      "x-rubrel-widget": "textarea"
+      "x-rubrel-widget": "textarea",
+      "x-rubrel-group": "Accessibility"
     },
     "decorative": {
       "type": "boolean",
       "title": "Decorative",
       "description": "The picture adds nothing to the text: screen readers skip it.",
-      "default": false
+      "default": false,
+      "x-rubrel-group": "Accessibility"
     },
     "caption": {
       "type": "string",
@@ -31,6 +33,7 @@
       "type": "string",
       "title": "Format",
       "enum": ["original", "square", "wide", "portrait"],
+      "x-rubrel-titles": { "square": "Square, 1:1", "wide": "Wide, 16:9", "portrait": "Portrait, 3:4" },
       "default": "original"
     }
   },

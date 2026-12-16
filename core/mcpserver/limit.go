@@ -1,14 +1,15 @@
 package mcpserver
 
 // Rate limits per address and per token, and the progressive lockout of addresses that present refused
-// tokens (ADR 0013). They live in the process: several instances each count their own.
+// tokens (ADR 0013). They are counted in a ratelimit.Store: in the process, or, when several instances
+// run, in the one they share (ADR 0083).
 
 import (
+	"context"
 	"net/netip"
-	"sync"
 	"time"
 
-	"golang.org/x/time/rate"
+	"github.com/rubrel/rubrel/core/ratelimit"
 )
 
 // Limits bounds what one client can ask. A zero field takes its default.
@@ -37,102 +38,41 @@ func (l Limits) withDefaults() Limits {
 	return l
 }
 
+// The lockout of an address that presents refused tokens: each lockout doubles the previous one.
 const (
 	failureWindow = 15 * time.Minute
 	firstLockout  = time.Minute
 	maxLockout    = time.Hour
-	// maxTracked bounds the memory a flood of addresses can take.
-	maxTracked = 10_000
 )
 
-// table is a bounded map of per-client state.
-type table[V any] map[string]*V
-
-// of returns the state of key, making it if needed. A full table forgets one client: the memory stays
-// bounded, at the price of that client starting again.
-func (t table[V]) of(key string, fresh func() *V) *V {
-	if v, ok := t[key]; ok {
-		return v
-	}
-	if len(t) >= maxTracked {
-		for old := range t {
-			delete(t, old)
-			break
-		}
-	}
-	v := fresh()
-	t[key] = v
-	return v
+// limiter counts the requests of addresses and the calls of tokens. A store that cannot answer lets the
+// request through: Fallback is what keeps a store that is down from being one.
+type limiter struct {
+	store  ratelimit.Store
+	limits Limits
 }
 
-type buckets struct {
-	mu        sync.Mutex
-	perSecond rate.Limit
-	burst     int
-	now       func() time.Time
-	of        table[rate.Limiter]
-}
-
-func newBuckets(perMinute, burst int, now func() time.Time) *buckets {
-	return &buckets{perSecond: rate.Limit(float64(perMinute) / 60), burst: burst, now: now, of: table[rate.Limiter]{}}
-}
-
-// take takes one unit for key; when none is left it returns how long until there is.
-func (b *buckets) take(key string) time.Duration {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	limiter := b.of.of(key, func() *rate.Limiter { return rate.NewLimiter(b.perSecond, b.burst) })
-	now := b.now()
-	reservation := limiter.ReserveN(now, 1)
-	wait := reservation.DelayFrom(now)
-	if wait > 0 {
-		reservation.CancelAt(now)
-	}
+// address takes one request of an address; when none is left it returns how long until there is.
+func (l limiter) address(ctx context.Context, key string) time.Duration {
+	wait, _ := l.store.Bucket(ctx, "mcp:address:"+key, l.limits.AddressPerMinute, l.limits.AddressBurst)
 	return wait
 }
 
-type offender struct {
-	count, lockouts int
-	last, until     time.Time
+// call takes one tool call of a token.
+func (l limiter) call(ctx context.Context, tokenID string) time.Duration {
+	wait, _ := l.store.Bucket(ctx, "mcp:token:"+tokenID, l.limits.CallsPerMinute, l.limits.CallsBurst)
+	return wait
 }
 
-type lockout struct {
-	mu       sync.Mutex
-	failures int
-	now      func() time.Time
-	of       table[offender]
+// lockedOut returns how long an address is still shut out.
+func (l limiter) lockedOut(ctx context.Context, key string) time.Duration {
+	left, _ := l.store.LockedOut(ctx, "mcp:"+key)
+	return left
 }
 
-// remaining returns how long key is still locked out.
-func (l *lockout) remaining(key string) time.Duration {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	o, ok := l.of[key]
-	if !ok {
-		return 0
-	}
-	return max(o.until.Sub(l.now()), 0)
-}
-
-// fail counts a refused token. Each lockout doubles the previous one; a quiet hour forgets them.
-func (l *lockout) fail(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := l.now()
-	o := l.of.of(key, func() *offender { return &offender{} })
-	if quiet := now.Sub(o.last); quiet > failureWindow {
-		o.count = 0
-		if quiet > maxLockout {
-			o.lockouts = 0
-		}
-	}
-	o.count++
-	o.last = now
-	if o.count >= l.failures {
-		o.until = now.Add(min(firstLockout<<min(o.lockouts, 10), maxLockout))
-		o.count = 0
-		o.lockouts++
-	}
+// refused counts a refused token of an address.
+func (l limiter) refused(ctx context.Context, key string) {
+	_ = l.store.Fail(ctx, "mcp:"+key, ratelimit.Lockout{Failures: l.limits.Failures, Window: failureWindow, First: firstLockout, Max: maxLockout})
 }
 
 // addressKey groups an IPv6 client's addresses: one /64 is one client.

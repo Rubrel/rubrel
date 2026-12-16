@@ -23,7 +23,7 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 | Help (F-AIDE, 3) | 2 | 0 | 1 |
 | Users (F-USR, 3) | 2 | 1 | 0 |
 | I18N, SEO (F-I18N 1, F-SEO 3) | 2 | 1 | 1 |
-| Extensions, import (F-EXT 3, F-IMP 2) | 0 | 0 | 5 |
+| Extensions, import (F-EXT 3, F-IMP 2) | 2 | 0 | 3 |
 
 The core of the **MVP content path is built**: model, entries, workflow, revisions, block editor, media, SEO and agent
 reading, roles, passkeys, audit log, MCP drafts, menus and global content, palette. What the MVP scope table still lacks:
@@ -62,12 +62,14 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 | F-EDIT-05 | Done | Soft lock per entry in the database, claimed and refreshed by one call, expiring after 45 s, taken over on purpose, never read by a save: `core/entrylock`, `core/entrylock/postgres` (concurrent claims), `admin/src/admin/entry/EntryTools.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | Presence is per entry, not per block; no list of who has what open |
 | F-EDIT-06 | Done | Device preview at one width per breakpoint, in a sandboxed iframe, token link: `core/preview`, `core/render/preview.go`, `admin/src/editor/PreviewPanel.tsx`, `e2e/device-preview.spec.ts`, ADR 0041 | The "side-by-side live preview" row of the v1.0 scope (preview next to the editor) is not built |
 
-Editor parity (`Editor-Gutenberg-parity.md`): the feature matrix is sound except the chrome table above. Batches K0,
-K1, K2, K3, K7, K10 (palette, without cmdk) and K11 are merged; **K4** (Esc and screen regions), **K5** (partly: tabs,
-sections and anchor done, block card and enum titles not), **K6** (toolbar order, level picker), **K8** (inserter tiles,
-"most used", drag from the inserter) and **K9** (top toolbar, spotlight, distraction free, Markdown and JSON views,
-preferences dialog) are not. Open *Later* rows: block locking, rename, notes, synced patterns, zoom out, `[[` links,
-bindings, welcome tour. The editor chunk sits at about 149.7 of 150 kB, so each needs a lazy chunk first.
+Editor parity (`Editor-Gutenberg-parity.md`): batches K0 to K11 are merged except what is listed here. K4 (Escape, arrows
+between blocks, labelled regions), K5 (heading level, `x-rubrel-titles`, `x-rubrel-group`), K6 (level picker, list type and
+indent, table menu, sideways movers), K8 (most used, drag from the inserter, 350 px) and K9 (top toolbar, spotlight,
+distraction free, read-only Markdown and JSON views, preferences) are done. Still open: stacked movers, column vertical
+alignment, the inserter's rendered `examples`, the caret-in-block preference, editable Markdown and JSON views, and the
+*Later* rows (block locking, rename, notes, synced patterns, zoom out, `[[` links, bindings, welcome tour). The editor
+chunk alone is 52 kB of 150, but the gate only reads that file: the editor really costs it plus the shared `floating`
+chunk (about 146 kB brotli together).
 
 Block styles (`Block-styles.md`): milestones 1 to 11 are merged (supports, `styles.json`, responsive values, colour,
 typography, border, shadow, block styles, anchor and classes, custom values with `styles.manage`, copy and paste
@@ -111,7 +113,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | F-IA-05 | Not started | The MCP doc warns that enabling it exposes content to the client's provider | No provider configuration or consent exists to enforce |
 | F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | The API, MCP, Agents and Palette surfaces are served (the palette through `/api/v1/palette/*`). WebMCP is declared but nothing reads it, no module can register capabilities |
 | F-IA-07 | Not started | | Site skills (storage, admin, MCP resources) |
-| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | The module and WordPress skills say that `core/extension` and the importer do not exist yet and must be revised when they do; no skill for a field type, an AI task or an ADR |
+| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | The module skill says that `core/extension` does not exist yet and must be revised when it does (the WordPress skill was, with the importer, ADR 0084); no skill for a field type, an AI task or an ADR |
 | F-IA-09 | Not started | Asset `provenance` column and `author_kind` only | Per-block marks, notice, C2PA handling, tests of the Harness gate |
 
 ## Site agents (F-AGENT)
@@ -145,9 +147,9 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | F-I18N-01 | Partial | `entries.locale`, per-locale slugs, `{locale}` in URL patterns, locale filter in the API (no hreflang links): `core/render/list.go`, `core/api/entries.go` | No locales per site, no localizable or shared fields, no translation group, no admin switch, no translation draft. The admin is English only (`admin/src/i18n/en.ts`); French is a v1 option (ADR 0031) |
 | F-SEO-01 | Done | Title, description, canonical, noindex, Open Graph, JSON-LD, sitemap, robots, `llms.txt`, redirects with history: `core/seo`, `core/render/head.go`, `admin/src/admin/SeoScreen.tsx`, `SeoPanel.tsx`, `e2e/admin-seo.spec.ts`, `cmd/rubrel/seo_test.go`, ADR 0051 | |
 | F-SEO-02 | Done | `Accept: text/markdown` with `Vary`, rendered from the block tree, Content-Signal lines configurable: `core/render/accept.go`, `core/render/markdown`, `core/seo/public.go`, `cmd/rubrel/site_test.go` | |
-| F-SEO-03 | Not started | | Web Bot Auth verification, per-agent policy, statistics |
+| F-SEO-03 | Done | Web Bot Auth (RFC 9421, Ed25519) verified against key directories fetched through `core/outbound`, verified / claimed / human classes, policy per agent (allow, limit, block) on the public site and in `robots.txt`, privacy-minimal counts with retention, a lazy section of "Search and agents": `core/botauth`, `core/botauth/postgres`, `cmd/rubrel/botauth_test.go`, `admin/src/admin/agents`, `admin/e2e/admin-agents.spec.ts`, ADR 0085 | RSA-PSS, `jwks_uri` and `cimd` discovery, signed directories, nonces and limits shared between instances |
 | F-EXT-01 to 03 | Not started | The capability registry is the only extension-shaped code | Module registration, manifest, events, filters, interceptors, the catalog, capability acceptance. `core/` is not yet written as modules |
-| F-IMP-01, 02 | Not started | | WXR and REST import, report |
+| F-IMP-01, 02 | Done | WXR and REST readers, Gutenberg and classic HTML to blocks with flagged placeholders, ACF fields, taxonomies, media through `core/outbound` and the media service, redirects, drafts only, idempotent runs, dry run and report, permission `imports.manage`: `core/wpimport`, `core/wpimport/postgres`, `cmd/rubrel/import.go`, `admin/src/admin/wpimport/ImportScreen.tsx`, `admin/e2e/admin-import.spec.ts`, migration 0020, ADR 0084 | WordPress authors are kept as text (no account is made); PHP-serialized ACF values are listed for hand rework; the REST reader reads public data only; no redirects for terms or files |
 
 ## Technical specification (`Technical.md`)
 
@@ -242,7 +244,7 @@ ADR changes are protected zones too.
 | P Media v1.0 | v1.0 | M | 0016 | none | Yes (uploads) | O for analysis |
 | Q Multilingual | v1.0 | L | 0017 | 0070 | No | O for translation |
 | R Skills, agents, AI Act | v1.0 | L | 0018 | 0071 | Yes | O |
-| S Web Bot Auth | v1.0 | M | 0019 | 0072 | Yes (auth) | none |
+| S Web Bot Auth | v1.0 | M | 0019 | 0085 | Yes (auth) | none |
 | T WordPress import | v1.0 | L | 0020 | 0073 | Yes (outgoing, uploads) | C (outgoing guard) |
 | U Schema files, SDK, MCP Apps | v1.0 | M | none | 0074 | Yes (MCP) | none |
 | V Related entries | v1.0 | M | 0021 | none | No | B, O |
@@ -356,7 +358,7 @@ statistics screen. Review: yes (auth). Independent.
 
 **T. WordPress import, F-IMP-01 and 02 (L).** Migration 0020 for import runs. WXR and REST readers, ACF fields, taxonomies,
 media through the upload pipeline, redirects, shortcodes reported not converted, the report; fuzz target on the
-parser. Needs the outgoing guard of lane C. Review: yes.
+parser. Needs the outgoing guard of lane C. Review: yes. **Built** (ADR 0084): see F-IMP-01, 02.
 
 **U. Schema files, SDK, MCP Apps (M).** Schema export and import as files for Git (ADR 0003), TypeScript SDK generated
 from OpenAPI, media and classification MCP tools (F-IA-03), MCP Apps for approving a draft, WebMCP tools declared by the

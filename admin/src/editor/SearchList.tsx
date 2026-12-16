@@ -11,6 +11,8 @@ export type Entry = {
   icon?: string;
   choose: () => void;
   preview?: ReactNode;
+  // Dragging the entry onto the page (inserter-drag.ts).
+  drag?: { start: (data: DataTransfer) => void; end: () => void };
 };
 
 // Tiles per row (inserter.css draws the same number).
@@ -136,6 +138,7 @@ export function SearchList(props: {
                     description={entry.description}
                     icon={entry.icon}
                     onChoose={entry.choose}
+                    drag={entry.drag}
                     onPoint={() => setActive(position)}
                   >
                     {entry.preview}

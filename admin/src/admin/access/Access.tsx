@@ -9,6 +9,7 @@ const Users = lazy(() => import("./UsersScreen"));
 const User = lazy(() => import("./UserScreen"));
 const Roles = lazy(() => import("./RolesScreen"));
 const Role = lazy(() => import("./RoleScreen"));
+const Import = lazy(() => import("../wpimport/ImportScreen"));
 const Single = lazy(() => import("./Single"));
 const Ungranted = lazy(() => import("./Ungranted"));
 
@@ -25,6 +26,7 @@ function Page({ page, id, session }: Props) {
         <Ungranted />
       </>
     );
+  if (page === "import") return <Import />;
   return <Single page={page} />;
 }
 

@@ -40,7 +40,7 @@ type Site struct {
 	Deadline time.Duration
 	// Cache holds the rendered public pages (ADR 0012); nil renders every request. Only public pages
 	// are cached, never a preview.
-	Cache *pagecache.Cache
+	Cache pagecache.Store
 	// Redirects answers the paths that have no page any more; nil answers 404.
 	Redirects Redirector
 	// Search answers the search page at SearchPath; nil serves none, and a theme without a "search"
