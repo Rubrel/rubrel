@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChevronDownIcon, EllipsisIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Collection, Entry } from "../api";
+import { isMultilingual, languageName, useLocales } from "../languages/locales";
 import type { EntryShape } from "../model";
 import { go, href } from "../router";
 import { StatusBadge } from "../StatusBadge";
@@ -106,6 +107,8 @@ function RowMenu({
 export default function EntryTable(props: Props) {
   const { collection, shape, entries, selected, onSelect } = props;
   const [now] = useState(Date.now);
+  // Translations are rows of their own, often under one title: a multilingual site says which is which.
+  const multilingual = isMultilingual(useLocales());
   // The row last ticked: Shift extends from it to the row clicked.
   const anchor = useRef("");
   const tick = (id: string, on: boolean, range: boolean) => {
@@ -143,7 +146,10 @@ export default function EntryTable(props: Props) {
         </TableHeader>
         <TableBody>
           {entries.map((entry) => {
-            const name = nameOf(shape, entry);
+            const title = nameOf(shape, entry);
+            const language = multilingual ? entry.locale : undefined;
+            // What the row's controls call it: two versions of a page must not share a name.
+            const name = language ? `${title}, ${language}` : title;
             const acts = actsFor(collection, entry);
             const to = href.entry(collection.handle, entry.id);
             return (
@@ -158,9 +164,10 @@ export default function EntryTable(props: Props) {
                   />
                 </TableCell>
                 <TableHead scope="row" className="w-full whitespace-normal">
-                  <a href={to}>{name}</a>
+                  <a href={to}>{title}</a>
                   <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
                     /{entry.slug}
+                    {language && ` · ${languageName(language)}`}
                   </span>
                 </TableHead>
                 <TableCell>

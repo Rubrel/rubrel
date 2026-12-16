@@ -96,3 +96,16 @@ test("a menu has one version a language", async ({ page }) => {
   await expect(label).toHaveValue("Accueil");
   await noSeriousViolation(page);
 });
+
+// ADR 0089 with ADR 0091: translations are rows of their own, often under one title.
+test("the list and the home say which language a version is in", async ({ page }) => {
+  const version = (id: string, locale: string) => ({ ...entryOf("Hello"), id, locale });
+  await fakeApi(page, { collections: [ARTICLES], entries: [version("e1", "en"), version("e2", "fr")] });
+  await languages(page, ["fr"]);
+  await page.goto("/admin/#/collections/articles");
+  await expect(page.getByText("French (fr)")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Select Hello, fr" })).toBeVisible();
+  await noSeriousViolation(page);
+  await page.goto("/admin/#/");
+  await expect(page.getByRole("link", { name: "Hello, fr" }).first()).toBeVisible();
+});

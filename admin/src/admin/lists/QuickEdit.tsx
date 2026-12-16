@@ -13,6 +13,7 @@ import { Pending, Problems, TextField } from "../ui";
 
 const words = {
   "quick.title": "Quick edit: {entry}",
+  "quick.shared": "The title is the same in every language: saving changes the other versions too.",
   "quick.online": "What is online changes when the entry is published again.",
   "quick.save": "Save",
   "quick.cancel": "Cancel",
@@ -49,7 +50,13 @@ function Form({ collection, shape, entry, onClose }: Props) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       {key && !collection.read_only_fields?.includes(key) && (
-        <TextField label={m("entries.title")} required value={title} onValue={setTitle} />
+        <TextField
+          label={m("entries.title")}
+          help={shape.title?.shared ? w("quick.shared") : undefined}
+          required
+          value={title}
+          onValue={setTitle}
+        />
       )}
       <TextField
         label={m("common.slug")}

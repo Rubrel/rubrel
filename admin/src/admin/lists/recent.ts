@@ -1,4 +1,5 @@
 import { collectionPath, request, type Collection, type Entry } from "../api";
+import { languageTag } from "../languages/locales";
 import { shapeOf, type EntryShape, type Model } from "../model";
 import { nameOf } from "./name";
 
@@ -29,7 +30,7 @@ export async function latest(of: Shaped[], size: number, filter?: object): Promi
   const found = await Promise.all(
     of.map(async ({ collection, shape }) => {
       const query = new URLSearchParams({
-        fields: ["slug", "status", "updated_at", ...(shape.title ? ["title"] : [])].join(","),
+        fields: ["slug", "locale", "status", "updated_at", ...(shape.title ? ["title"] : [])].join(","),
         sort: "-updated_at",
         "page[size]": String(size),
         ...(filter ? { filter: JSON.stringify(filter) } : {}),
@@ -41,5 +42,8 @@ export async function latest(of: Shaped[], size: number, filter?: object): Promi
       return entries.map((entry) => ({ collection, entry, name: nameOf(shape, entry) }));
     }),
   );
-  return found.flat().sort(byUpdate).slice(0, size);
+  const shown = found.flat().sort(byUpdate).slice(0, size);
+  // The versions of a page in two languages often have one title: the language then follows it.
+  const language = languageTag(shown.map((r) => r.entry));
+  return shown.map((r) => ({ ...r, name: r.name + language(r.entry) }));
 }

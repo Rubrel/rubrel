@@ -16,7 +16,7 @@ export function pageOf(
   shape: EntryShape,
   { after, filter, sort }: PageQuery = {},
 ): Promise<Page> {
-  const fields = ["slug", "status", "updated_at", ...(shape.title ? ["title"] : [])];
+  const fields = ["slug", "locale", "status", "updated_at", ...(shape.title ? ["title"] : [])];
   const order = sort ?? (mode === "date" ? "-updated_at" : "");
   const query = new URLSearchParams({
     fields: fields.join(","),
