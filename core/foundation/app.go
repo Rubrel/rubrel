@@ -59,15 +59,18 @@ type App struct {
 func New(cfg Config) (*App, error) {
 	a := &App{}
 	options := a.options(cfg)
+	stopTracing := func() {}
 	if cfg.Tracing != nil {
 		provider, err := cfg.Tracing.provider()
 		if err != nil {
 			return nil, err
 		}
 		options.TracerProvider = provider // Close exports what is left and shuts it down
+		stopTracing = func() { _ = provider.Shutdown(context.Background()) }
 	}
 	app, err := laravel.New(options)
 	if err != nil {
+		stopTracing() // the framework never took the provider over
 		return nil, err
 	}
 	a.app, a.handler = app, enter(app)

@@ -81,7 +81,8 @@ func TestASpanIsNamedByItsRouteAndProbesAreLeftOut(t *testing.T) {
 	}
 }
 
-func TestACollectorThatCannotBeNamedStopsTheStart(t *testing.T) {
+// An application that cannot start stops the tracer it had built.
+func TestAnApplicationThatCannotStartWithTracingIsRefused(t *testing.T) {
 	app, err := foundation.New(foundation.Config{Tracing: &foundation.Tracing{
 		Endpoint: "https://collector.example/v1/traces", Client: outbound.New(outbound.Policy{}),
 	}, Routes: []foundation.Route{{Pattern: "/a", Handler: http.NotFoundHandler()}, {Pattern: "/a", Handler: http.NotFoundHandler()}}})
