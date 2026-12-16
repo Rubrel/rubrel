@@ -24,33 +24,13 @@ func (l *Lifecycle) Drain() { l.draining.Store(true) }
 // Draining reports whether Drain was called.
 func (l *Lifecycle) Draining() bool { return l != nil && l.draining.Load() }
 
-// withHealth answers /health, before authentication and before the site. It is liveness: it checks nothing
+// health answers /health, before authentication and before the site. It is liveness: it checks nothing
 // but that the process answers, so that a database that is down does not get the instances restarted in a
 // loop, which would not bring it back. It answers while draining too, for the same reason.
-func withHealth(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/health" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"status":"ok"}`))
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-// withDraining answers /ready with 503 while the instance drains, whatever its checks say.
-func withDraining(next http.Handler, l *Lifecycle) http.Handler {
-	if l == nil {
-		return next
-	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if l.Draining() && r.URL.Path == "/ready" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"status":"draining","checks":{}}`))
-			return
-		}
-		next.ServeHTTP(w, r)
+func health() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 }
 

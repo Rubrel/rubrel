@@ -385,25 +385,20 @@ func TestChangesNameWhatTheyDid(t *testing.T) {
 	}
 }
 
-func TestTheSchedulerRunsUntilStopped(t *testing.T) {
+func TestPublishDueAppliesWhatIsDueAndSurvivesAFailure(t *testing.T) {
 	f := newFlow(t)
 	ctx := t.Context()
 	e := f.create(ctx, "a", "A")
 	f.must(f.service.Schedule(ctx, "news", e.ID, content.Transition{PublishAt: f.now.Add(time.Minute)}))
 	f.now = f.now.Add(time.Hour)
-	stop := f.service.StartScheduler(ctx, time.Millisecond)
-	defer stop()
-	deadline := time.Now().Add(10 * time.Second)
-	for f.online(e.ID) == "" {
-		if time.Now().After(deadline) {
-			t.Fatal("the scheduler published nothing")
-		}
-		time.Sleep(5 * time.Millisecond)
+	if err := f.service.PublishDue(ctx); err != nil || f.online(e.ID) == "" {
+		t.Fatalf("PublishDue() = %v, the entry is online as %q", err, f.online(e.ID))
 	}
-	stop()
 	// A database that is gone is logged, not fatal.
 	f.db.Close()
-	f.service.StartScheduler(ctx, time.Millisecond)()
+	if err := f.service.PublishDue(ctx); err != nil {
+		t.Fatalf("PublishDue() without a database = %v, want it logged", err)
+	}
 	if _, err := f.service.RunDue(ctx); err == nil {
 		t.Fatal("RunDue() without a database succeeded")
 	}

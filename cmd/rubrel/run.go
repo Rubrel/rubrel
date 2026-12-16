@@ -22,6 +22,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/help"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/preview"
@@ -111,7 +112,7 @@ func flags(command string, args []string) (help bool, err error) {
 	return command == "help", err
 }
 
-func serve(ctx context.Context, getenv func(string) string) error {
+func serve(ctx context.Context, getenv func(string) string) (err error) {
 	if err := checkConfig(getenv); err != nil {
 		return fmt.Errorf("the configuration is not valid:\n%w", err)
 	}
@@ -135,7 +136,6 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	defer closeSite()
-	defer cfg.Content.StartScheduler(ctx, content.SchedulerInterval)() // scheduled publishing (ADR 0044)
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return err
@@ -144,8 +144,23 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	cfg.Lifecycle, cfg.AccessLog = life, getenv(accessLogEnv) != "off"
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
+	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
+	app, err := server.Application(cfg)
+	if err != nil {
+		return errors.Join(err, listener.Close())
+	}
+	defer func() { err = errors.Join(err, app.Close()) }()
 	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix, "version", version.String())
-	return server.Serve(ctx, listener, server.Handler(cfg), server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
+	return app.Run(ctx, func(ctx context.Context) error {
+		return server.Serve(ctx, listener, app, server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
+	})
+}
+
+// publishing applies scheduled publications and unpublications as they come due (ADR 0044). Several
+// instances may run it: what is due is applied once.
+func publishing(service *content.Service) foundation.Tick {
+	return foundation.Tick{Name: "publish-due", Every: content.SchedulerInterval, Immediately: true,
+		Run: service.PublishDue}
 }
 
 // assemble wires everything the server serves: the API on its services, the theme's pages and the

@@ -1,6 +1,6 @@
-// Package server assembles the HTTP server: the API routes and the middleware every request goes
-// through. It uses net/http only; the seams below are where authentication (ADR 0013) and, later,
-// Laravel Go routing (ADR 0001) plug in.
+// Package server assembles the HTTP server: the areas of the site and the middleware every request goes
+// through, on the application that core/foundation builds with Laravel Go (ADR 0001, 0059). The handlers
+// are plain net/http; the seams below are where authentication (ADR 0013) plugs in.
 package server
 
 import (
@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/api"
@@ -19,7 +18,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
-	"github.com/rubrel/rubrel/core/mcpserver"
+	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/problem"
 	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
@@ -75,11 +74,40 @@ type Config struct {
 	// Checks are the parts of the system other than the API whose health /ready reports, by name:
 	// each returns "ok", "degraded" (still serving, with less) or "down".
 	Checks map[string]func(context.Context) string
+	// Ticks are the work repeated while the process serves (foundation.App.Run).
+	Ticks []foundation.Tick
+	// ShutdownTimeout bounds how long a tick in progress may take once the server has stopped.
+	ShutdownTimeout time.Duration
 }
 
-// Handler returns the HTTP handler of the whole server. Every request gets, in order: a request ID,
-// panic recovery, security and cache headers, then authentication, then its route.
+// Handler returns the HTTP handler of the whole server, on the application Application builds. Like
+// http.ServeMux, it panics on a route table that cannot be served, which is a programming error.
 func Handler(cfg Config) http.Handler {
+	app, err := Application(cfg)
+	if err != nil {
+		panic(err)
+	}
+	return app
+}
+
+// Application builds the server as a Laravel Go application. Every request gets, in order: a request ID,
+// panic recovery, security and cache headers, then its area, which authenticates it when it is the API.
+func Application(cfg Config) (*foundation.App, error) {
+	around := []func(http.Handler) http.Handler{api.WithRequestID}
+	if cfg.AccessLog {
+		around = append(around, withAccessLog)
+	}
+	return foundation.New(foundation.Config{
+		Routes:          routes(cfg),
+		Headers:         securityHeaders(cfg.HTTPS),
+		Around:          append(around, recovering),
+		Ticks:           cfg.Ticks,
+		ShutdownTimeout: cfg.ShutdownTimeout,
+	})
+}
+
+// apiHandler is the API with what guards it: signing in, sessions, tokens, then the routes.
+func apiHandler(cfg Config) http.Handler {
 	mux := http.NewServeMux()
 	options := []api.HandlerOption{api.WithStyles(cfg.Styles)}
 	if cfg.Previews != nil {
@@ -112,92 +140,20 @@ func Handler(cfg Config) http.Handler {
 	if cfg.Accounts != nil {
 		routes = withPrefix(routes, accountshttp.PublicPrefix, cfg.Accounts) // signing in: ahead of the sessions
 	}
-	if cfg.Site != nil {
-		routes = withSite(routes, cfg.Site)
-	}
-	if cfg.Preview != nil {
-		routes = withPreview(routes, cfg.Preview) // ahead of the site, whose catch-all would take it
-	}
-	if cfg.Admin != nil {
-		routes = withAdmin(routes, cfg.Admin) // ahead of the site too
-	}
-	if cfg.Media != nil {
-		routes = withFiles(routes, cfg.Media.Files) // ahead of the site too
-	}
-	if cfg.MCP != nil {
-		routes = withMCP(routes, cfg.MCP) // ahead of the site, whose catch-all would take it
-	}
-	routes = withRateLimit(routes, cfg.SearchLimit)    // outermost of the routes: a refused search reaches nothing
-	routes = behindProxies(routes, cfg.TrustedProxies) // before everything that reads the client's address
-	routes = withDraining(withReady(routes, ready(cfg.Checks)), cfg.Lifecycle)
-	handler := recovering(withHeaders(withHealth(routes), cfg.HTTPS))
-	if cfg.AccessLog {
-		handler = withAccessLog(handler)
-	}
-	return api.WithRequestID(handler)
-}
-
-// withPreview sends /preview/<token> to the preview handler, before authentication: a preview page is
-// reached with its token alone, and the session cookie a browser may still send is ignored.
-func withPreview(next, preview http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/preview/") {
-			preview.ServeHTTP(w, r)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-// withAdmin sends /admin and /admin/… to the admin app: its files are public, its data is not.
-func withAdmin(next, admin http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/admin" || strings.HasPrefix(r.URL.Path, "/admin/") {
-			admin.ServeHTTP(w, r)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-// withMCP sends /mcp to the MCP server, before authentication: it accepts tokens only, never the open
-// mode of local development.
-func withMCP(next, mcp http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == mcpserver.Path {
-			mcp.ServeHTTP(w, r)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-// withSite sends every path outside the API prefix to the site.
-func withSite(apiRoutes, site http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == humaapi.Prefix || strings.HasPrefix(r.URL.Path, humaapi.Prefix+"/") {
-			apiRoutes.ServeHTTP(w, r)
-			return
-		}
-		site.ServeHTTP(w, r)
-	})
-}
-
-// withReady answers /ready before authentication and before the site: a load balancer carries no token.
-func withReady(next, readiness http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/ready" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-			readiness.ServeHTTP(w, r)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	return routes
 }
 
 // ready reports whether this instance can serve: 200 with "ok" or "degraded" (cached pages and the
-// API still work), 503 when a part is down. A page at /ready is not reachable: the path is reserved.
-func ready(checks map[string]func(context.Context) string) http.Handler {
+// API still work), 503 when a part is down, or while the instance drains whatever its checks say. A page
+// at /ready is not reachable: the path is reserved, and no token is asked for, a load balancer has none.
+func ready(lifecycle *Lifecycle, checks map[string]func(context.Context) string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if lifecycle.Draining() {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"status":"draining","checks":{}}`))
+			return
+		}
 		status := "ok"
 		results := map[string]string{}
 		for name, check := range checks {
@@ -223,23 +179,21 @@ func ready(checks map[string]func(context.Context) string) http.Handler {
 // hsts keeps browsers on https for a year once they have seen the site over it.
 const hsts = "max-age=31536000"
 
-// withHeaders sets the headers every response carries. Nothing is cached in a shared layer until the
+// securityHeaders are the headers every response carries. Nothing is cached in a shared layer until the
 // cache lot (ADR 0012) can tell public responses from private ones.
-func withHeaders(next http.Handler, https bool) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("Cache-Control", "private, no-store")
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "no-referrer")
-		// The admin frames its own preview, so framing is the site's own, never none.
-		h.Set("X-Frame-Options", "SAMEORIGIN")
-		h.Set("Cross-Origin-Opener-Policy", "same-origin")
-		h.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=(), payment=(), usb=()")
-		if https {
-			h.Set("Strict-Transport-Security", hsts)
-		}
-		next.ServeHTTP(w, r)
-	})
+func securityHeaders(https bool) http.Header {
+	h := http.Header{}
+	h.Set("Cache-Control", "private, no-store")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	// The admin frames its own preview, so framing is the site's own, never none.
+	h.Set("X-Frame-Options", "SAMEORIGIN")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=(), payment=(), usb=()")
+	if https {
+		h.Set("Strict-Transport-Security", hsts)
+	}
+	return h
 }
 
 // problemsForUnknownRoutes answers an unknown path or method with a 404 problem rather than the plain
