@@ -48,6 +48,9 @@ test("revisions are compared and restored", async ({ page }) => {
   const api = await open(page);
   await title(page).fill("Second title");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // "Saved" is also what the page says before the edit is sent: wait for the server to hold the new title,
+  // or the comparison below can run against the old revision.
+  await expect.poll(() => api.entries[0]?.data.title).toBe("Second title");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Show revisions" }).press("Enter");
