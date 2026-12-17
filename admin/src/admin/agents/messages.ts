@@ -1,6 +1,6 @@
 import { format, type Values } from "../../i18n";
 
-// The agent traffic section of "Search and agents" (ADR 0085): a catalog of its own, loaded with it.
+// The agent traffic screen (ADR 0085): a catalog of its own, loaded with it.
 export const en = {
   "agents.title": "Agent traffic",
   "agents.intro":

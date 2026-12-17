@@ -41,7 +41,13 @@ const screenOf = (c: Collection) => (c.kind ? href.single(c.kind, c.handle) : hr
 export function screenCommands({ screens }: ToolsProps, collections: Collection[]): Command[] {
   return [
     ...screens.map(([to, label]) => command(to, m(label), to)),
-    ...collections.map((c) => command(`open:${c.handle}`, s("palette.open", { name: c.name }), screenOf(c))),
+    ...collections.map((c) =>
+      command(
+        `open:${c.handle}`,
+        s(c.classification ? "palette.openTerms" : "palette.open", { name: c.name }),
+        screenOf(c),
+      ),
+    ),
   ];
 }
 
@@ -50,7 +56,7 @@ function collectionCommands(may: Session["permissions"], c: Collection): Command
   if (c.can_create && !c.kind) {
     list.push({
       id: `new:${c.handle}`,
-      label: s("palette.newEntry", { name: c.name }),
+      label: s(c.classification ? "palette.newTerm" : "palette.newEntry", { name: c.name }),
       run: () => goAndFocus(href.entries(c.handle), "[data-open]"),
     });
   }

@@ -294,7 +294,7 @@ test("a hierarchical classification is created with a parent for each term", asy
     return route.fulfill({ status: 201, json: collection("topics", "Topics", []) });
   });
   await page.getByLabel("Name", { exact: true }).fill("Topics");
-  await page.getByLabel("Kind").selectOption({ label: "Hierarchical classification" });
+  await page.getByRole("radio", { name: /Hierarchical classification/ }).click();
   await page.getByRole("button", { name: "Create collection" }).click();
   await expect.poll(() => sent.length).toBe(1);
   expect(JSON.stringify(sent[0]?.model)).toContain('"key":"parent","type":"reference"');

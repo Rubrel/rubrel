@@ -590,17 +590,42 @@
     "limit": "0.95 kB"
   },
   {
-    "name": "Admin search and agents screen: settings and redirects (lazy, fetched when opened, brotli)",
-    "path": "dist/assets/SeoScreen-*.js",
-    "limit": "2.8 kB"
+    "name": "Admin general settings: site name, description and languages, one save (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/GeneralScreen-*.js",
+    "limit": "0.9 kB"
   },
   {
-    "name": "Admin search and agents stylesheet (lazy, brotli)",
-    "path": "dist/assets/SeoScreen-*.css",
-    "limit": "0.25 kB"
+    "name": "Admin redirects screen (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/RedirectsScreen-*.js",
+    "limit": "1.1 kB"
   },
   {
-    "name": "Admin agent traffic: visits, policies, defaults (lazy, fetched with the search and agents screen, brotli)",
+    "name": "Admin AI usage screen: llms.txt and usage preferences (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/AiScreen-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin AI usage stylesheet (lazy, brotli)",
+    "path": "dist/assets/AiScreen-*.css",
+    "limit": "150 B"
+  },
+  {
+    "name": "Admin form that adds a term to a classification (lazy, fetched with a list of terms, brotli)",
+    "path": "dist/assets/TermAdd-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin term form stylesheet (lazy, brotli)",
+    "path": "dist/assets/TermAdd-*.css",
+    "limit": "150 B"
+  },
+  {
+    "name": "Admin shadcn radio group for the kind of a new collection (lazy, fetched with the new collection form, brotli)",
+    "path": "dist/assets/radio-group-*.js",
+    "limit": "2.85 kB"
+  },
+  {
+    "name": "Admin agent traffic screen: visits, policies, defaults (lazy, fetched when opened, brotli)",
     "path": "dist/assets/AgentTraffic-*.js",
     "limit": "3.3 kB"
   },
@@ -804,10 +829,5 @@
     "name": "Admin words of the languages (lazy, brotli)",
     "path": "dist/assets/language-words-*.js",
     "limit": "450 B"
-  },
-  {
-    "name": "Admin languages settings form (lazy, fetched with the search and agents screen, brotli)",
-    "path": "dist/assets/LanguagesForm-*.js",
-    "limit": "700 B"
   }
 ]

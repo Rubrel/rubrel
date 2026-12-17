@@ -29,8 +29,17 @@
   "screen.media": {
     "panel": "The files of the site. Drop files to upload them, and open one to set its alternative text, rights and focal point."
   },
-  "screen.seo": {
-    "panel": "What the site tells search engines and AI agents, and the addresses that redirect."
+  "screen.settings.general": {
+    "panel": "The site's name and description, which search results and llms.txt show, and the languages it is written in."
+  },
+  "screen.settings.redirects": {
+    "panel": "The old addresses of the site and where they lead. Renaming a published entry adds one by itself."
+  },
+  "screen.settings.ai": {
+    "panel": "What the site tells AI agents: its llms.txt, and the uses of its content that it allows. These are wishes, not blocks."
+  },
+  "screen.settings.traffic": {
+    "panel": "Which agents visit, and the policy for each: allow, slow down or turn away."
   },
   "screen.users": {
     "panel": "The people who can sign in, their roles and their access tokens."

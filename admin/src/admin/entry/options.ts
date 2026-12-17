@@ -6,7 +6,7 @@ import { collectionPath, request, type Collection, type Entry } from "../api";
 const LIMIT = 100;
 
 // How many terms lie above one, in a classification sorted as a tree (F-CONT-06).
-function depthsOf(entries: Entry[]) {
+export function depthsOf(entries: Entry[]) {
   const parents = new Map(entries.map((e) => [e.id, String(e.data?.parent ?? "")]));
   return (id: string) => {
     let depth = 0;

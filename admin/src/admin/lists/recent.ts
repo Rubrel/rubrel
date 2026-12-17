@@ -12,12 +12,13 @@ const byUpdate = (a: Recent, b: Recent) => (b.entry.updated_at ?? "").localeComp
 
 export type Shaped = { collection: Collection; shape: EntryShape };
 
-// The collections of entries, menus and global content left aside, each with its fields.
+// The collections of content, menus, global content and classifications left aside (terms are not work in
+// progress), each with its fields.
 export async function shapedCollections(): Promise<Shaped[]> {
   const { collections } = await request<{ collections: Collection[] }>("GET", "/collections");
   return Promise.all(
     collections
-      .filter((c) => !c.kind)
+      .filter((c) => !c.kind && !c.classification)
       .slice(0, 6)
       .map(async (c) => {
         const collection = await request<Collection>("GET", collectionPath(c.handle));
@@ -46,4 +47,10 @@ export async function latest(of: Shaped[], size: number, filter?: object): Promi
   // The versions of a page in two languages often have one title: the language then follows it.
   const language = languageTag(shown.map((r) => r.entry));
   return shown.map((r) => ({ ...r, name: r.name + language(r.entry) }));
+}
+
+// The classifications, whose terms are added from the home screen too.
+export async function termCollections(): Promise<Collection[]> {
+  const { collections } = await request<{ collections: Collection[] }>("GET", "/collections");
+  return collections.filter((c) => !c.kind && c.classification);
 }

@@ -19,7 +19,13 @@ const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
 const MediaScreen = lazy(() => import("./media/MediaScreen"));
 const Access = lazy(() => import("./access/Access"));
-const SeoScreen = lazy(() => import("./SeoScreen"));
+// One screen for each part of the site's settings, each its own chunk.
+const SETTINGS = {
+  general: lazy(() => import("./site-settings/GeneralScreen")),
+  redirects: lazy(() => import("./site-settings/RedirectsScreen")),
+  ai: lazy(() => import("./site-settings/AiScreen")),
+  traffic: lazy(() => import("./agents/AgentTraffic")),
+};
 const NewCollection = lazy(() => import("./NewCollection"));
 // The command palette and the help, with their keys (F-RECH-01, F-AIDE-01).
 const Tools = lazy(() => import("./shell/Tools"));
@@ -103,7 +109,10 @@ const sections = (may: Session["permissions"]) =>
       [href.menus, "nav.menus", may.manage_settings, "nav.content"],
       [href.globals, "nav.globals", may.manage_settings, "nav.content"],
       [href.media, "nav.media", may.read_media, "nav.content"],
-      [href.seo, "nav.seo", may.manage_settings, "nav.site"],
+      [href.settings("general"), "nav.general", may.manage_settings, "nav.site"],
+      [href.settings("redirects"), "nav.redirects", may.manage_settings, "nav.site"],
+      [href.settings("ai"), "nav.ai", may.manage_settings, "nav.site"],
+      [href.settings("traffic"), "nav.traffic", may.manage_settings, "nav.site"],
       [href.access("help"), "nav.help", may.manage_help, "nav.site"],
       [href.access("users"), "nav.users", may.read_users, "nav.access"],
       [href.access("audit"), "nav.audit", may.read_audit, "nav.access"],
@@ -128,7 +137,10 @@ const titled = (title: string, screen: ReactNode) => (
 function guarded(route: Route, may: Session["permissions"]) {
   const manage = may.manage_schema;
   if (route.screen === "newCollection" && manage) return titled(m("collections.new"), <NewCollection />);
-  if (route.screen === "seo" && may.manage_settings) return titled(m("nav.seo"), <SeoScreen />);
+  if (route.screen === "settings" && may.manage_settings) {
+    const Page = SETTINGS[route.page];
+    return titled(m(`nav.${route.page}`), <Page />);
+  }
   if (route.screen === "media" && may.read_media) {
     return later(<MediaScreen id={route.id} canDelete={may.delete_media} />);
   }

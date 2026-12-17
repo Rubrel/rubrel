@@ -12,7 +12,15 @@ const screens = [
   { name: "new collection", hash: "#/new-collection", signedIn: true, ready: "URL pattern" },
   { name: "entry list", hash: "#/collections/articles", signedIn: true, ready: "Hello" },
   { name: "entry editor", hash: "#/collections/articles/e1", signedIn: true, ready: "First words" },
-  { name: "search and agents", hash: "#/seo", signedIn: true, ready: "/articles/first" },
+  { name: "general settings", hash: "#/settings/general", signedIn: true, ready: "Default language" },
+  { name: "redirects", hash: "#/settings/redirects", signedIn: true, ready: "/articles/first" },
+  { name: "AI usage", hash: "#/settings/ai", signedIn: true, ready: "Publish llms.txt" },
+  {
+    name: "agent traffic",
+    hash: "#/settings/traffic",
+    signedIn: true,
+    ready: "No visit of an agent in this period.",
+  },
 ];
 
 for (const screen of screens) {

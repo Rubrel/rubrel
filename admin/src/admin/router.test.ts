@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guardLeave, href, mayLeave, routeOf } from "./router";
+import { canonical, guardLeave, href, mayLeave, routeOf } from "./router";
 
 // Spec: ADR-0046: the admin's screens are hash routes.
 describe("admin routes", () => {
@@ -15,6 +15,18 @@ describe("admin routes", () => {
       collection: "articles",
       id: "42",
     });
+  });
+
+  // The site's settings are four screens; the old "Search and agents" address still opens the first.
+  it("reads the settings screens, and the old address", () => {
+    for (const page of ["general", "redirects", "ai", "traffic"] as const) {
+      expect(routeOf(href.settings(page))).toEqual({ screen: "settings", page });
+    }
+    expect(routeOf("#/seo")).toEqual({ screen: "settings", page: "general" });
+    expect(routeOf("#/settings")).toEqual({ screen: "settings", page: "general" });
+    expect(routeOf("#/settings/nowhere")).toEqual({ screen: "settings", page: "general" });
+    expect(canonical("#/seo")).toBe("#/settings/general");
+    expect(canonical("#/settings/ai")).toBe("#/settings/ai");
   });
 
   it("asks the screen with unsaved work before leaving it", async () => {

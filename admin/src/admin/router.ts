@@ -7,7 +7,7 @@ export type Route =
   | { screen: "collections" }
   | { screen: "newCollection" }
   | { screen: "media"; id?: string }
-  | { screen: "seo" }
+  | { screen: "settings"; page: SettingsPage }
   | { screen: "site"; kind: "menu" | "global"; handle?: string }
   | { screen: "entries"; collection: string }
   | { screen: "fields"; collection: string }
@@ -15,18 +15,29 @@ export type Route =
   | { screen: "entry"; collection: string; id: string }
   | { screen: "access"; page: string; id?: string };
 
+// The site's settings, one screen each (what was once a single "Search and agents" screen).
+export const SETTINGS_PAGES = ["general", "redirects", "ai", "traffic"] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number];
+
+// Addresses that were and still lead somewhere: the old screen is now the general settings.
+const ALIASES: Record<string, string> = { "#/seo": "#/settings/general", "#/settings": "#/settings/general" };
+export const canonical = (hash: string) => ALIASES[hash] ?? hash;
+
 const SCREENS: Record<string, Route> = {
   "": { screen: "home" },
   home: { screen: "home" },
   "new-collection": { screen: "newCollection" },
   "field-sets": { screen: "fieldSets" },
-  seo: { screen: "seo" },
 };
 
 export function routeOf(hash: string): Route {
   const [first = "", collection, id] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const plain = SCREENS[first];
   if (plain) return plain;
+  if (first === "seo" || first === "settings") {
+    const page = SETTINGS_PAGES.find((name) => name === collection);
+    return { screen: "settings", page: page ?? "general" };
+  }
   if (first === "fields" && collection) return { screen: "fields", collection };
   if (first === "media") return { screen: "media", id: collection };
   if (/^(users|roles|audit|webhooks|import|help|profile)$/.test(first))
@@ -45,7 +56,7 @@ export const href = {
   media: "#/media",
   asset: (id: string) => `#/media/${encodeURIComponent(id)}`,
   access: (page: string, id?: string) => `#/${page}${id ? `/${encodeURIComponent(id)}` : ""}`,
-  seo: "#/seo",
+  settings: (page: SettingsPage) => `#/settings/${page}`,
   menus: "#/menus",
   globals: "#/globals",
   single: (kind: "menu" | "global", handle: string) => `#/${kind}s/${encodeURIComponent(handle)}`,
@@ -71,11 +82,16 @@ export function guardLeave(next: () => Promise<boolean>) {
 export const mayLeave = () => guard?.() ?? Promise.resolve(true);
 
 export function useRoute(): Route {
-  const [hash, setHash] = useState(() => window.location.hash);
+  const [hash, setHash] = useState(() => canonical(window.location.hash));
   useEffect(() => {
+    // The old address is replaced by the new, so that the navigation marks the screen and Back is not trapped.
+    if (canonical(window.location.hash) !== window.location.hash) {
+      window.history.replaceState(null, "", canonical(window.location.hash));
+    }
     let current = window.location.hash;
     const onChange = async () => {
-      const next = window.location.hash;
+      const next = canonical(window.location.hash);
+      if (next !== window.location.hash) window.history.replaceState(null, "", next);
       if (next === current) return;
       if (await mayLeave()) {
         current = next;

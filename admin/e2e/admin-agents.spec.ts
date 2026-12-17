@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
-// Spec: F-SEO-03, ADR-0085: the agent traffic section of "Search and agents": visits, policies, defaults.
+// Spec: F-SEO-03, ADR-0085: the agent traffic screen: visits, policies, defaults.
 // The Go tests cover the real routes; this fakes them in memory.
 
 const AT = "2026-12-15T09:00:00Z";
@@ -60,8 +60,8 @@ async function open(page: Page, checking = true) {
     if (request.method() === "DELETE") rules.length = 0;
     return route.fulfill(request.method() === "DELETE" ? { status: 204 } : { json: { id: "r2" } });
   });
-  await page.goto("/admin/#/seo");
-  await expect(page.getByRole("heading", { name: "Agent traffic" })).toBeVisible();
+  await page.goto("/admin/#/settings/traffic");
+  await expect(page.getByRole("heading", { name: "Agent traffic", level: 1 })).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "Model crawler" })).toBeVisible();
   return writes;
 }
