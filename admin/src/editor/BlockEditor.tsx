@@ -380,7 +380,13 @@ export default function BlockEditor({
           />
         )}
         {/* The canvas scrolls; the page in it keeps one width whatever panel is open. */}
-        <div className="rubrel-canvas" role="region" {...regionAttributes("region.canvas", "page")}>
+        <div
+          className="rubrel-canvas"
+          role="region"
+          // A theme's paper is light in both schemes (ADR 0047): all that is drawn on it keeps to the light tokens.
+          data-theme={loadTheme && "light"}
+          {...regionAttributes("region.canvas", "page")}
+        >
           <div className="rubrel-page" ref={pageRef} data-breakpoint={breakpoint} hidden={view !== "visual"}>
             {header}
             <EditorContent editor={editor} className="rubrel-editor-frame" />

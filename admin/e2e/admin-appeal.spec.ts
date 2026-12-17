@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { fakeAccess } from "./admin-access-api";
 import { entryOf, fakeApi, SESSION } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 import { photoOf } from "./media-api";
@@ -120,5 +121,26 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByRole("menuitem", { name: "Publish" }).click();
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await noSeriousViolation(page);
+  });
+}
+
+for (const width of [1280, 1920]) {
+  test(`every screen starts at one left edge, title and content alike, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await fakeApi(page, { collections: [MENU] as never });
+    await fakeAccess(page);
+    const edges = new Set<number>();
+    for (const hash of ["#/users", "#/roles", "#/profile", "#/menus"]) {
+      await page.goto(`/admin/${hash}`);
+      const title = page.locator("[data-screen-title]").first();
+      await expect(title).toBeVisible();
+      const content = page.locator("main :is(form, [data-slot=table-container], .admin-singles)").first();
+      await expect(content).toBeVisible();
+      const x = async (node: Locator) => Math.round((await node.boundingBox())?.x ?? Number.NaN);
+      // A table's own rule sits a pixel outside its first cell.
+      expect(Math.abs((await x(content)) - (await x(title))), `content of ${hash}`).toBeLessThanOrEqual(1);
+      edges.add(await x(title));
+    }
+    expect([...edges], "left edges").toHaveLength(1);
   });
 }

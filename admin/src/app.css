@@ -3,12 +3,24 @@
 @import "../theme/rubrel.css";
 @import "./shadcn.css";
 
-/* The Ink theme is the `dark` class, switched by the system's colour scheme (main.tsx). */
-@custom-variant dark (&:where(.dark, .dark *));
+/* The Ink theme is the `dark` class, switched by the system's colour scheme (main.tsx). Its variants
+   stop where a part keeps the light tokens (a theme's paper). */
+@custom-variant dark (&:where(.dark, .dark *):where(:not([data-theme="light"], [data-theme="light"] *)));
 
 /* Native controls, scrollbars and form fields follow the Ink theme. */
 .dark {
   color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* A tint alone marks the item in hand at 1.1:1 against its menu; the ring carries it (WCAG 1.4.11). */
+[role^="menuitem"]:focus,
+[role="option"][aria-selected="true"]:not([class*="rubrel-"]) {
+  outline: var(--rule-width) solid var(--ring);
+  outline-offset: -1px;
 }
 
 /* A border takes the rule colour unless it names another, outside the editor's canvas: the theme's
