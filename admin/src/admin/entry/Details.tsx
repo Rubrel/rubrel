@@ -89,10 +89,8 @@ export default function Details({
       {panel && <Unplaced shape={shape} problems={problems} />}
       <TranslationsSlot {...entry} {...translations} fields={shape.fields} />
       {panel ? (
-        <section className="admin-fields" aria-labelledby="entry-fields-title">
-          <h3 id="entry-fields-title" className="admin-fields-title">
-            {m("editor.details")}
-          </h3>
+        <section className="admin-fields" aria-label={m("editor.details")}>
+          <h3 className="admin-fields-title">{m("editor.details")}</h3>
           {content}
         </section>
       ) : (
