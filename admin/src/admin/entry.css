@@ -108,3 +108,48 @@
     display: none;
   }
 }
+
+/* In the editor's sidebar the sections stack in a narrow column, each its own summary. */
+.rubrel-entry-panel .admin-fields {
+  margin-block-start: 0;
+  padding-block-end: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--border);
+}
+
+.rubrel-entry-panel .admin-fields:last-child {
+  border-block-end: 0;
+}
+
+section.admin-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-fields-title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.rubrel-entry-panel .admin-fields summary {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* What the server refused in a field: said under it, in the destructive colour, and not by colour alone. */
+.admin-field-problem {
+  margin: 0;
+  color: var(--destructive);
+  font-size: var(--text-caption);
+}
+
+.admin-field-problem::before {
+  content: "! ";
+  font-weight: 600;
+}
+
+ul.admin-field-problem {
+  padding: 0;
+  list-style: none;
+}

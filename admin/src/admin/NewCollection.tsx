@@ -1,6 +1,9 @@
+import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { FileTextIcon, ListTreeIcon, TagIcon, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { format, type Values } from "../i18n";
 import { request, type Collection } from "./api";
@@ -9,6 +12,7 @@ import { go, href } from "./router";
 import { SORTS } from "./sorts";
 import { defaultModel, slugify, type Model } from "./model";
 import { Labelled, Problems, TextField } from "./ui";
+import "./new-collection.css";
 
 // A chunk of its own: collections are read far more often than they are made.
 
@@ -25,9 +29,12 @@ const words = {
     "Where entries are published, with {slug}. Without it, entries have no page and no preview.",
   "collections.icon": "Icon",
   "collections.icon.help": "Name of a Lucide icon, optional.",
-  "collections.kind": "Kind",
-  "collections.kind.help":
-    "A classification holds terms that other collections point to with a reference field.",
+  "collections.kind": "What does it hold?",
+  "collections.kind.content.about": "Entries written in the block editor, such as articles or pages.",
+  "collections.kind.flat.about":
+    "A list of terms that content points to with a reference field, such as tags.",
+  "collections.kind.hierarchical.about":
+    "Terms that each have a parent, such as themes or categories. Content points to them like tags.",
   "collections.fields": "New entries have a title and a content field written with the block editor.",
   "collections.create": "Create collection",
 };
@@ -35,11 +42,26 @@ const words = {
 const w = (key: keyof typeof words, values?: Values) => format(words[key], values);
 
 // F-CONT-06: a classification is a collection of terms; a hierarchical one gives each a parent.
-const KINDS: Record<string, keyof typeof words> = {
-  content: "collections.kind.content",
-  flat: "collections.kind.flat",
-  tree: "collections.kind.hierarchical",
-};
+const KINDS: { value: string; label: keyof typeof words; about: keyof typeof words; icon: LucideIcon }[] = [
+  {
+    value: "content",
+    label: "collections.kind.content",
+    about: "collections.kind.content.about",
+    icon: FileTextIcon,
+  },
+  {
+    value: "flat",
+    label: "collections.kind.flat",
+    about: "collections.kind.flat.about",
+    icon: TagIcon,
+  },
+  {
+    value: "tree",
+    label: "collections.kind.hierarchical",
+    about: "collections.kind.hierarchical.about",
+    icon: ListTreeIcon,
+  },
+];
 
 function modelFor(kind: string, handle: string): Model {
   const model = defaultModel(w("schema.title"), m("schema.content"));
@@ -101,6 +123,29 @@ export default function NewCollection() {
         onSubmit={submit}
         className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full"
       >
+        <RadioGroup
+          aria-label={w("collections.kind")}
+          value={form.kind}
+          onValueChange={(kind) => {
+            form.set("kind")(kind as string);
+            // Terms are placed by hand, a tree of them as a tree, unless a sort was chosen.
+            if (form.sort === "date" && kind !== "content") {
+              form.set("sort")(kind === "tree" ? "tree" : "manual");
+            }
+          }}
+        >
+          <span className="text-sm font-medium">{w("collections.kind")}</span>
+          {KINDS.map(({ value, label, about, icon: Icon }) => (
+            <Label key={value} className="admin-kind">
+              <RadioGroupItem value={value} />
+              <Icon aria-hidden="true" className="size-5 text-muted-foreground" />
+              <span className="flex flex-col gap-0.5">
+                <span className="font-medium">{w(label)}</span>
+                <span className="text-xs font-normal text-muted-foreground">{w(about)}</span>
+              </span>
+            </Label>
+          ))}
+        </RadioGroup>
         <TextField label={m("common.name")} required value={form.name} onValue={form.set("name")} />
         <TextField
           label={w("collections.handle")}
@@ -133,28 +178,6 @@ export default function NewCollection() {
               {Object.entries(SORTS).map(([value, label]) => (
                 <NativeSelectOption key={value} value={value}>
                   {m(label)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          )}
-        </Labelled>
-        <Labelled label={w("collections.kind")} help={w("collections.kind.help")}>
-          {(control) => (
-            <NativeSelect
-              {...control}
-              className="w-full"
-              value={form.kind}
-              onChange={(event) => {
-                form.set("kind")(event.target.value);
-                // Terms are placed by hand, a tree of them as a tree, unless a sort was chosen.
-                if (form.sort === "date" && event.target.value !== "content") {
-                  form.set("sort")(event.target.value === "tree" ? "tree" : "manual");
-                }
-              }}
-            >
-              {Object.entries(KINDS).map(([value, label]) => (
-                <NativeSelectOption key={value} value={value}>
-                  {w(label)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>

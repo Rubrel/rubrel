@@ -95,7 +95,7 @@ function RuleForm(props: { rule: Rule; onDone: () => void }) {
       className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
       aria-labelledby="agent-form"
     >
-      <h3 id="agent-form">{rule.id ? m("agents.edit") : m("agents.add")}</h3>
+      <h2 id="agent-form">{rule.id ? m("agents.edit") : m("agents.add")}</h2>
       <TextField
         label={m("agents.field.name")}
         required
@@ -164,7 +164,7 @@ function Defaults({ initial }: { initial: Settings }) {
       className="flex w-full max-w-md flex-col items-start gap-4 *:data-[slot=field]:w-full [&>div]:w-full rounded-md border bg-card p-5"
       aria-labelledby="agent-defaults"
     >
-      <h3 id="agent-defaults">{m("agents.defaults")}</h3>
+      <h2 id="agent-defaults">{m("agents.defaults")}</h2>
       <PolicyChoice
         label={m("agents.defaults.policy")}
         value={s.default_policy}
@@ -296,9 +296,8 @@ export default function AgentTraffic() {
     });
   };
   return (
-    <section className="admin-section" aria-labelledby="agent-traffic">
-      <h2 id="agent-traffic">{m("agents.title")}</h2>
-      <p className="text-xs text-muted-foreground">{m("agents.intro")}</p>
+    <section className="admin-section" aria-label={m("agents.title")}>
+      <p className="text-muted-foreground">{m("agents.intro")}</p>
       {!data ? (
         <Pending load={load} />
       ) : (
@@ -314,7 +313,7 @@ export default function AgentTraffic() {
               ))}
             </NativeSelect>
           </Label>
-          <h3>{m("agents.visits")}</h3>
+          <h2>{m("agents.visits")}</h2>
           <Visits
             rows={data.traffic}
             rules={data.agents}
@@ -326,7 +325,7 @@ export default function AgentTraffic() {
               })
             }
           />
-          <h3>{m("agents.rules")}</h3>
+          <h2>{m("agents.rules")}</h2>
           <p className="text-xs text-muted-foreground">{m("agents.rules.help")}</p>
           {data.agents.length === 0 ? (
             <EmptyState>{m("agents.rules.empty")}</EmptyState>

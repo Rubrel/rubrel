@@ -15,7 +15,15 @@ const screens = [
   { name: "collections", hash: "#/collections", signedIn: true, ready: "Articles" },
   { name: "entry-list", hash: "#/collections/articles", signedIn: true, ready: "Hello" },
   { name: "entry-editor", hash: "#/collections/articles/e1", signedIn: true, ready: "First words" },
-  { name: "search-and-agents", hash: "#/seo", signedIn: true, ready: "No visit of an agent in this period." },
+  { name: "settings-general", hash: "#/settings/general", signedIn: true, ready: "Default language" },
+  { name: "settings-redirects", hash: "#/settings/redirects", signedIn: true, ready: "/articles/first" },
+  { name: "settings-ai", hash: "#/settings/ai", signedIn: true, ready: "Publish llms.txt" },
+  {
+    name: "settings-traffic",
+    hash: "#/settings/traffic",
+    signedIn: true,
+    ready: "No visit of an agent in this period.",
+  },
 ];
 const sizes = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 

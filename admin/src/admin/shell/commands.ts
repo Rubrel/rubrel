@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { OPEN_ENTRY_EVENT } from "../../editor/editor-chords";
 import { collectionPath, request, type Collection, type Entry, type Session } from "../api";
 import type { Asset } from "../media/api";
 import { m } from "../messages";
@@ -40,7 +41,13 @@ const screenOf = (c: Collection) => (c.kind ? href.single(c.kind, c.handle) : hr
 export function screenCommands({ screens }: ToolsProps, collections: Collection[]): Command[] {
   return [
     ...screens.map(([to, label]) => command(to, m(label), to)),
-    ...collections.map((c) => command(`open:${c.handle}`, s("palette.open", { name: c.name }), screenOf(c))),
+    ...collections.map((c) =>
+      command(
+        `open:${c.handle}`,
+        s(c.classification ? "palette.openTerms" : "palette.open", { name: c.name }),
+        screenOf(c),
+      ),
+    ),
   ];
 }
 
@@ -49,7 +56,7 @@ function collectionCommands(may: Session["permissions"], c: Collection): Command
   if (c.can_create && !c.kind) {
     list.push({
       id: `new:${c.handle}`,
-      label: s("palette.newEntry", { name: c.name }),
+      label: s(c.classification ? "palette.newTerm" : "palette.newEntry", { name: c.name }),
       run: () => goAndFocus(href.entries(c.handle), "[data-open]"),
     });
   }
@@ -63,6 +70,7 @@ function collectionCommands(may: Session["permissions"], c: Collection): Command
 export function actionCommands(
   props: ToolsProps & { onHelp: () => void },
   collections: Collection[],
+  hash = globalThis.location?.hash ?? "",
 ): Command[] {
   const may = props.session.permissions;
   const manage = may.manage_schema
@@ -80,7 +88,19 @@ export function actionCommands(
         },
       ]
     : [];
+  // On an entry's own screen: the sidebar's tab for the document. The palette gives the focus back as it
+  // closes, so the request comes after.
+  const editing = /^#\/(collections\/[^/]+\/[^/]+|globals\/[^/]+)/.test(hash)
+    ? [
+        {
+          id: "entrySettings",
+          label: s("palette.entrySettings"),
+          run: () => void setTimeout(() => window.dispatchEvent(new CustomEvent(OPEN_ENTRY_EVENT)), 80),
+        },
+      ]
+    : [];
   return [
+    ...editing,
     ...collections.flatMap((c) => collectionCommands(may, c)),
     ...manage,
     ...upload,

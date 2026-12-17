@@ -20,12 +20,10 @@ async function languages(page: Page, others: string[]) {
 test("a second language is added from the settings", async ({ page }) => {
   await fakeApi(page, { collections: [ARTICLES] });
   const saved = await languages(page, []);
-  await page.route("**/api/v1/seo/settings", (route) => route.fulfill({ json: { content_signals: {} } }));
-  await page.route("**/api/v1/seo/redirects", (route) => route.fulfill({ json: { redirects: [] } }));
-  await page.goto("/admin/#/seo");
+  await page.goto("/admin/#/settings/general");
   await page.getByLabel("Other languages").fill("fr, de");
-  await page.getByRole("button", { name: "Save languages" }).press("Enter");
-  await expect(page.getByText("Languages saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Save general settings" }).press("Enter");
+  await expect(page.getByText("General settings saved.")).toBeVisible();
   expect(saved).toEqual([{ default: "en", others: ["fr", "de"] }]);
   // axe runs on this screen, this form included, in admin.spec.ts.
 });

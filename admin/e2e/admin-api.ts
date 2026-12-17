@@ -293,7 +293,7 @@ function help(api: FakeApi, route: Route, [, key, tour]: (string | undefined)[])
   return json(route, { locale: "en", entries: api.help, seen: api.toursSeen });
 }
 
-// No agent has visited: the agent traffic section of "Search and agents" (ADR 0085). The specs of that
+// No agent has visited: the agent traffic screen (ADR 0085). The specs of that
 // section answer for it themselves.
 const NO_AGENT_TRAFFIC = {
   agents: [],

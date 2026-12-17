@@ -1,7 +1,7 @@
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, TagsIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { Collection, Session } from "../api";
 import { useLoad } from "../load";
@@ -11,7 +11,7 @@ import { href } from "../router";
 import { StatusBadge } from "../StatusBadge";
 import { EmptyState, Pending } from "../ui";
 import { PageHead } from "./PageHead";
-import { latest, shapedCollections, type Recent } from "./recent";
+import { latest, shapedCollections, termCollections, type Recent } from "./recent";
 import { When } from "./When";
 import { l, type ListKey } from "./words";
 
@@ -20,6 +20,8 @@ import { l, type ListKey } from "./words";
 
 type Work = {
   collections: Collection[];
+  // The classifications: not work in progress, but terms that content points to.
+  terms: Collection[];
   recent: Recent[];
   drafts: Recent[];
   review: Recent[];
@@ -27,7 +29,7 @@ type Work = {
 };
 
 async function workOf(): Promise<Work> {
-  const shaped = await shapedCollections();
+  const [shaped, terms] = await Promise.all([shapedCollections(), termCollections()]);
   // Each panel asks for its own: many newer drafts must not hide an old review.
   const [recent, drafts, review, scheduled] = await Promise.all([
     latest(shaped, 6),
@@ -35,7 +37,7 @@ async function workOf(): Promise<Work> {
     latest(shaped, 6, { status: "in_review" }),
     latest(shaped, 6, { status: "scheduled" }),
   ]);
-  return { collections: shaped.map((s) => s.collection), recent, drafts, review, scheduled };
+  return { collections: shaped.map((s) => s.collection), terms, recent, drafts, review, scheduled };
 }
 
 function List({ items }: { items: Recent[] }) {
@@ -105,6 +107,27 @@ function QuickCreate({ collections }: { collections: Collection[] }) {
   );
 }
 
+// One button per classification one may add to: its terms, with the form that adds one in reach.
+function QuickTerms({ collections }: { collections: Collection[] }) {
+  const open = collections.filter((c) => c.can_create).slice(0, 4);
+  if (open.length === 0) return null;
+  return (
+    <div role="group" aria-label={l("collections.classifications")} className="admin-quick -mt-2">
+      {open.map((c) => (
+        <Button
+          key={c.handle}
+          type="button"
+          variant="outline"
+          onClick={() => goAndFocus(href.entries(c.handle), "[data-open]")}
+        >
+          <TagsIcon aria-hidden="true" />
+          {l("terms.newIn", { name: c.name })}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function FirstSteps() {
   return (
     <div className="admin-empty flex flex-col rounded-lg">
@@ -160,7 +183,7 @@ export default function Home({ session }: { session: Session }) {
       />
       {!work ? (
         <Pending load={load} />
-      ) : work.collections.length === 0 ? (
+      ) : work.collections.length + work.terms.length === 0 ? (
         manage ? (
           <FirstSteps />
         ) : (
@@ -169,6 +192,7 @@ export default function Home({ session }: { session: Session }) {
       ) : (
         <>
           <QuickCreate collections={work.collections} />
+          <QuickTerms collections={work.terms} />
           {work.recent.length > 0 && <Panels {...work} />}
         </>
       )}

@@ -68,7 +68,7 @@ func TestADeclarationIsRefusedWhole(t *testing.T) {
 func TestTheShippedHelp(t *testing.T) {
 	r := NewCoreRegistry()
 	for _, screen := range []string{"home", "collections", "newCollection", "entries", "entry", "fields", "menus", "globals",
-		"fieldSets", "media", "seo", "users", "roles", "audit", "webhooks", "profile", "help"} {
+		"fieldSets", "media", "settings.general", "settings.redirects", "settings.ai", "settings.traffic", "users", "roles", "audit", "webhooks", "profile", "help"} {
 		if e, _, ok := r.Declared(DefaultLocale, ScreenKey(screen)); !ok || e.Panel == "" {
 			t.Errorf("screen %s has no panel", screen)
 		}

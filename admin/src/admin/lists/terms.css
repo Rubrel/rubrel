@@ -1,0 +1,15 @@
+/* The form that adds a term where the terms are: name, parent and a button on one line when there is room. */
+.admin-term-add {
+  display: flex;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.admin-term-add > [data-slot="field"],
+.admin-term-add > div {
+  flex: 1 1 14rem;
+  max-inline-size: 22rem;
+}

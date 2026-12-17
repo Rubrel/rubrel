@@ -9,6 +9,7 @@ import { shown, type Field } from "../model";
 import { Labelled } from "../ui";
 import { m } from "./entry-messages";
 import { Reference } from "./Reference";
+import { useProblem } from "./problems";
 import { RichText } from "./RichText";
 
 // The library is fetched with the first field that holds files.
@@ -26,7 +27,7 @@ export type ControlProps<T = unknown> = {
   value: T | undefined;
   onValue: (value: unknown) => void;
   // The control's id and help, from Labelled.
-  control: { id: string; "aria-describedby"?: string };
+  control: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
 };
 
 const text = (value: unknown) =>
@@ -377,6 +378,7 @@ const BLOCKS: Record<string, (props: OneProps) => React.ReactNode> = {
 const KEPT = new Set(["blocks", "custom"]);
 
 function One({ field, value, onValue }: OneProps) {
+  const problem = useProblem(field.key);
   const block = BLOCKS[field.type === "select" && field.multiple ? "selectMany" : field.type];
   if (block) return block({ field, value, onValue });
   const control = CONTROLS[field.type];
@@ -385,13 +387,23 @@ function One({ field, value, onValue }: OneProps) {
     return <p className="text-xs text-muted-foreground">{m("field.kept", { field: label })}</p>;
   const labelled = (
     <Labelled label={field.required ? m("field.required", { field: label }) : label} help={field.help}>
-      {(id) => control({ field, value, onValue, control: id })}
+      {(id) => control({ field, value, onValue, control: problem ? { ...id, "aria-invalid": true } : id })}
     </Labelled>
   );
-  if (!field.tip) return labelled;
+  const marked = problem ? (
+    <>
+      {labelled}
+      <p role="alert" className="admin-field-problem">
+        {problem}
+      </p>
+    </>
+  ) : (
+    labelled
+  );
+  if (!field.tip) return marked;
   return (
     <div className="help-host">
-      {labelled}
+      {marked}
       <Suspense fallback={null}>
         <HelpTip field={label} text={field.tip} />
       </Suspense>

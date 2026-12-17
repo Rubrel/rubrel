@@ -292,14 +292,22 @@
 
 /* A list and the form that adds to it stand side by side when there is room. */
 @media (min-width: 70rem) {
-  .admin-main:has(> [aria-labelledby="new-single"], > [aria-labelledby="add-account"]) {
+  .admin-main:has(
+    > [aria-labelledby="new-single"],
+    > [aria-labelledby="add-account"],
+    > [aria-labelledby="add-redirect"]
+  ) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 22rem;
     align-content: start;
     align-items: start;
   }
 
-  .admin-main:has(> [aria-labelledby="new-single"], > [aria-labelledby="add-account"])
+  .admin-main:has(
+      > [aria-labelledby="new-single"],
+      > [aria-labelledby="add-account"],
+      > [aria-labelledby="add-redirect"]
+    )
     > :not(form, ul, [role="group"], .admin-empty) {
     grid-column: 1 / -1;
   }

@@ -54,8 +54,11 @@ export function useHelp(): HelpCatalog | undefined {
 }
 
 // The name of the screen a route is on: the key `screen.<name>`.
-export const screenName = (route: Route) =>
-  route.screen === "access" ? route.page : route.screen === "site" ? `${route.kind}s` : route.screen;
+export function screenName(route: Route) {
+  if (route.screen === "access") return route.page;
+  if (route.screen === "settings") return `settings.${route.page}`;
+  return route.screen === "site" ? `${route.kind}s` : route.screen;
+}
 
 // A tour is remembered for the person once finished or dismissed, and can be had again.
 export async function setSeen(name: string, seen: boolean) {

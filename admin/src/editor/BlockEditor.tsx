@@ -43,7 +43,8 @@ import { currentBlockExtension } from "./current-block";
 import { blockTypes, editingExtensions } from "./extensions";
 import { FormatToolbar } from "./FormatToolbar";
 import { Formatting } from "./formatting";
-import { SETTINGS_SHORTCUT } from "./editor-chords";
+import { ENTRY_SHORTCUT, SETTINGS_SHORTCUT } from "./editor-chords";
+import { useSide, type Side } from "./use-side";
 import { keyboardParityExtension } from "./keyboard-parity";
 import { mediaExtension } from "./media";
 import { preloadWhenIdle } from "./lazy-module";
@@ -140,6 +141,10 @@ function Source(props: { editor: Editor | null; registry: BlockRegistry; view: V
   );
 }
 
+// The host's section with the tab on show, as the inspector takes it.
+const sideOf = (entry: BlockEditorProps["entry"], side: Side, onSide: (side: Side) => void) =>
+  entry && { panel: entry.panel, issues: entry.issues ?? 0, side, onSide };
+
 const WIDE = "(min-width: 48rem)";
 const INSPECTOR_KEY = "rubrel.editor.inspector";
 
@@ -206,6 +211,7 @@ export default function BlockEditor({
   canLock,
   preview,
   header,
+  entry,
   actions: hostActions,
   onContentError,
   readOnly,
@@ -300,6 +306,10 @@ export default function BlockEditor({
     toggleSettings();
     editor?.commands.focus();
   };
+  const { side, chooseSide, openEntry } = useSide(editor, !!entry, settings, (open) => {
+    setSettings(open);
+    rememberInspector(open);
+  });
   const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
   const close = () => {
     setOpen(null);
@@ -309,13 +319,18 @@ export default function BlockEditor({
     const step = regionStep(event);
     if (editor && step) {
       event.preventDefault();
-      goToRegion(event.currentTarget as HTMLElement, step, () => editor.commands.focus());
+      // The page takes the focus at once: the command's own focus waits for a frame and could land after the next key.
+      goToRegion(event.currentTarget as HTMLElement, step, () => editor.view.focus());
       return;
     }
     const panel = PANELS.find((p) => actionShortcuts(p).some((key) => matchesShortcut(event, key)));
     if (panel) {
       event.preventDefault();
       toggle(panel.id);
+    }
+    if (matchesShortcut(event, ENTRY_SHORTCUT)) {
+      event.preventDefault();
+      openEntry(false);
     }
     if (matchesShortcut(event, SETTINGS_SHORTCUT)) {
       event.preventDefault();
@@ -411,6 +426,7 @@ export default function BlockEditor({
               styles={styles}
               breakpoint={breakpoint}
               onBreakpoint={setBreakpointState}
+              entry={sideOf(entry, side, chooseSide)}
               header={(title, titleId, short) =>
                 panelHeader(topBar, title, t("editor.inspector.close"), closeSettings, titleId, short)
               }

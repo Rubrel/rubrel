@@ -7,7 +7,7 @@ import { GROUP_BLOCK_ACTIONS } from "./block-group";
 import { RANGE_BLOCK_ACTIONS } from "./block-range";
 import { CORE_BLOCK_ACTIONS } from "./block-actions";
 import { TRANSFORM_BLOCK_ACTIONS } from "./block-transform";
-import { COLLAPSE_OTHERS, SETTINGS_SHORTCUT } from "./editor-chords";
+import { COLLAPSE_OTHERS, ENTRY_SHORTCUT, SETTINGS_SHORTCUT } from "./editor-chords";
 import { coreExtensions } from "./extensions";
 import { SELECT_ALL, selectBlockText, TEXT_CHORDS } from "./keyboard-parity";
 import { PANELS } from "./panels";
@@ -88,6 +88,7 @@ describe.each(["MacIntel", "Linux x86_64"])("K1 chords on %s", (platform) => {
     ...PANELS.flatMap((panel) => actionShortcuts(panel, platform).map((key) => [panel.id, key] as const)),
     ...HELP_SHORTCUTS.map((key) => ["help", key] as const),
     ["settings", SETTINGS_SHORTCUT] as const,
+    ["entry", ENTRY_SHORTCUT] as const,
     ["selectAll", SELECT_ALL] as const,
     ["collapse", COLLAPSE_OTHERS] as const,
   ];

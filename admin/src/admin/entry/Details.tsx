@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import type { Draft } from "../entry-session";
+import { FieldProblems } from "./problems";
 import { TranslationsSlot } from "../languages/slot";
 import { m } from "../messages";
 import type { EntryShape } from "../model";
@@ -17,45 +18,89 @@ const EntryTools = lazy(() => import("./EntryTools"));
 type Props = {
   shape: EntryShape;
   entry: { collection: string; id: string };
-  initial: Draft;
+  // The draft as it stands when this mounts: the sidebar's tab comes and goes while the entry is edited.
+  read: () => Draft;
+  // Fields the server refused, by key, with what it said.
+  problems?: Record<string, string>;
+  // In the editor's sidebar, where the sections open and the problems of what has no field are listed.
+  panel?: boolean;
   readOnly: string[];
   change: (patch: Draft["data"], slug?: string) => void;
   translations: { canCreate: boolean; leave: () => Promise<boolean> };
 };
 
-export default function Details({ shape, entry, initial, readOnly, change, translations }: Props) {
-  const [slug, setSlug] = useState(initial.slug);
+// What the server refused where no field of this list shows it: the slug, the search and sharing.
+function Unplaced({ shape, problems }: { shape: EntryShape; problems: Record<string, string> }) {
+  const keys = new Set(shape.fields.map((field) => field.key));
+  const rest = Object.entries(problems).filter(([key]) => !keys.has(key));
+  if (rest.length === 0) return null;
   return (
+    <ul role="alert" className="admin-field-problem">
+      {rest.map(([key, detail]) => (
+        <li key={key}>
+          {key}: {detail}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function Details({
+  shape,
+  entry,
+  read,
+  problems = {},
+  panel,
+  readOnly,
+  change,
+  translations,
+}: Props) {
+  const [initial] = useState(read);
+  const [slug, setSlug] = useState(initial.slug);
+  const content = (
     <>
-      <TranslationsSlot {...entry} {...translations} fields={shape.fields} />
-      <details className="admin-fields" open={!shape.document}>
-        <summary>{m("editor.details")}</summary>
-        {!shape.single && (
-          <TextField
-            label={m("common.slug")}
-            help={m("common.slug.help")}
-            value={slug}
-            onValue={(value) => {
-              setSlug(value);
-              change({}, value);
-            }}
+      {!shape.single && (
+        <TextField
+          label={m("common.slug")}
+          help={m("common.slug.help")}
+          value={slug}
+          onValue={(value) => {
+            setSlug(value);
+            change({}, value);
+          }}
+        />
+      )}
+      <Suspense fallback={<Loading />}>
+        {shape.fields.length > 0 && (
+          <EntryFields
+            collection={entry.collection}
+            fields={shape.fields}
+            initial={initial.data}
+            readOnly={readOnly}
+            onValue={(key, value) => change({ [key]: value })}
           />
         )}
-        <Suspense fallback={<Loading />}>
-          {shape.fields.length > 0 && (
-            <EntryFields
-              collection={entry.collection}
-              fields={shape.fields}
-              initial={initial.data}
-              readOnly={readOnly}
-              onValue={(key, value) => change({ [key]: value })}
-            />
-          )}
-          <UsedIn {...entry} />
-        </Suspense>
-      </details>
+        <UsedIn {...entry} />
+      </Suspense>
+    </>
+  );
+  return (
+    <FieldProblems value={problems}>
+      {panel && <Unplaced shape={shape} problems={problems} />}
+      <TranslationsSlot {...entry} {...translations} fields={shape.fields} />
+      {panel ? (
+        <section className="admin-fields" aria-label={m("editor.details")}>
+          <h3 className="admin-fields-title">{m("editor.details")}</h3>
+          {content}
+        </section>
+      ) : (
+        <details className="admin-fields" open>
+          <summary>{m("editor.details")}</summary>
+          {content}
+        </details>
+      )}
       <Suspense>
-        <EntryTools {...entry} templates={!shape.single} />
+        <EntryTools {...entry} lock={!panel} templates={!shape.single} />
         {shape.seo && (
           <SeoPanel
             initial={initial.data.seo}
@@ -64,6 +109,6 @@ export default function Details({ shape, entry, initial, readOnly, change, trans
           />
         )}
       </Suspense>
-    </>
+    </FieldProblems>
   );
 }

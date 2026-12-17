@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDownIcon, EllipsisIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Collection, Entry } from "../api";
 import { isMultilingual, languageName, useLocales } from "../languages/locales";
 import type { EntryShape } from "../model";
@@ -19,6 +19,7 @@ import { TableCard } from "../ui";
 import { a } from "./action-words";
 import { actsFor, type Act } from "./actions";
 import { nameOf } from "./name";
+import type { TermsView } from "./term-rows";
 import { When } from "./When";
 import { l, statusName } from "./words";
 
@@ -33,6 +34,8 @@ type Props = RowHandlers & {
   entries: Entry[];
   selected: ReadonlySet<string>;
   onSelect: (next: ReadonlySet<string>) => void;
+  // For a classification: the depth of each term, its parent and its usage.
+  terms?: TermsView;
 };
 
 // The status, and behind it the steps the entry can take from there.
@@ -104,8 +107,36 @@ function RowMenu({
   );
 }
 
+// A term lies under its parents: each level steps in, with a rule to follow it down.
+function TermIndent({ depth, children }: { depth: number; children: ReactNode }) {
+  if (depth === 0) return children;
+  return (
+    <div
+      className="border-l border-border pl-3"
+      style={{ marginInlineStart: `${(depth - 1) * 1.25}rem` }}
+      data-depth={depth}
+    >
+      {children}
+    </div>
+  );
+}
+
+// How many entries point to a term, once counted.
+function Used({ count }: { count?: number }) {
+  if (count === undefined) {
+    return (
+      <span className="text-muted-foreground">
+        <span aria-hidden="true">–</span>
+        <span className="sr-only">{l("terms.usedUnknown")}</span>
+      </span>
+    );
+  }
+  if (count === 0) return <span className="text-muted-foreground">{l("terms.usedNone")}</span>;
+  return <>{count === 1 ? l("terms.usedOne") : l("terms.usedCount", { count })}</>;
+}
+
 export default function EntryTable(props: Props) {
-  const { collection, shape, entries, selected, onSelect } = props;
+  const { collection, shape, entries, selected, onSelect, terms } = props;
   const [now] = useState(Date.now);
   // Translations are rows of their own, often under one title: a multilingual site says which is which.
   const multilingual = isMultilingual(useLocales());
@@ -136,9 +167,9 @@ export default function EntryTable(props: Props) {
                 onCheckedChange={(on) => onSelect(new Set(on ? entries.map((e) => e.id) : []))}
               />
             </TableHead>
-            <TableHead scope="col">{l("entries.title")}</TableHead>
+            <TableHead scope="col">{l(terms ? "terms.term" : "entries.title")}</TableHead>
             <TableHead scope="col">{l("entries.status")}</TableHead>
-            <TableHead scope="col">{l("entries.updated")}</TableHead>
+            <TableHead scope="col">{l(terms ? "terms.used" : "entries.updated")}</TableHead>
             <TableHead scope="col" className="w-px">
               <span className="sr-only">{l("entries.actions")}</span>
             </TableHead>
@@ -164,17 +195,25 @@ export default function EntryTable(props: Props) {
                   />
                 </TableCell>
                 <TableHead scope="row" className="w-full whitespace-normal">
-                  <a href={to}>{title}</a>
-                  <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
-                    /{entry.slug}
-                    {language && ` · ${languageName(language)}`}
-                  </span>
+                  <TermIndent depth={terms?.depth(entry.id) ?? 0}>
+                    <a href={to}>{title}</a>
+                    <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
+                      /{entry.slug}
+                      {language && ` · ${languageName(language)}`}
+                      {terms?.parent(entry.id) &&
+                        ` · ${l("terms.childOf", { parent: terms.parent(entry.id) ?? "" })}`}
+                    </span>
+                  </TermIndent>
                 </TableHead>
                 <TableCell>
                   <Status name={name} acts={acts} {...props} entry={entry} />
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
-                  <When at={entry.updated_at} now={now} />
+                  {terms ? (
+                    <Used count={terms.usage.get(entry.id)} />
+                  ) : (
+                    <When at={entry.updated_at} now={now} />
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   <RowMenu name={name} acts={acts} {...props} entry={entry} />

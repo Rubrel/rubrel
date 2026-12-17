@@ -42,6 +42,7 @@ export function Inspector({
   breakpoint,
   onBreakpoint,
   header,
+  entry,
 }: {
   id: string;
   editor: Editor;
@@ -53,6 +54,8 @@ export function Inspector({
   onBreakpoint: (name: string) => void;
   // The panel header with its close button (from the top bar's chunk); a plain title without it.
   header?: (title: string, titleId: string, short?: string) => ReactNode | null;
+  // The host's own section, for what belongs to the whole document and not to a block: a second tab.
+  entry?: EntrySide;
 }) {
   // The chosen tab stays while other blocks are selected.
   const [tab, setTab] = useState<Tab>("settings");
@@ -70,8 +73,10 @@ export function Inspector({
     selector: ({ editor: current }) =>
       editingStarted(current.state) ? (locateBlock(current.state, registry)?.count ?? 0) : 0,
   });
-  const title =
-    selected && !range
+  const onEntry = !!entry && entry.side === "entry";
+  const title = onEntry
+    ? t("editor.side.entryTitle")
+    : selected && !range
       ? t("editor.inspector.for", { block: blockLabel(selected.type, registry) })
       : t("editor.inspector.title");
   const body =
@@ -100,13 +105,57 @@ export function Inspector({
       tabIndex={-1}
       className="rubrel-inspector"
     >
-      {header?.(title, "rubrel-inspector-title", shortTitle(selected, range)) ?? (
+      {header?.(title, "rubrel-inspector-title", onEntry ? undefined : shortTitle(selected, range)) ?? (
         <h2 id="rubrel-inspector-title" className="rubrel-panel-header rubrel-panel-title">
           {title}
         </h2>
       )}
-      {body}
+      {entry ? <SideTabs entry={entry} block={body} /> : body}
     </aside>
+  );
+}
+
+// What the host gives the sidebar for its document: the section, the tab on show and how it changes.
+export type EntrySide = {
+  panel: ReactNode;
+  side: "entry" | "block";
+  onSide: (side: "entry" | "block") => void;
+  // Fields that need attention: a count on the tab, so that none is lost behind it.
+  issues: number;
+};
+
+// The sidebar's two tabs: the document (the host's) and the selected block. Both stay mounted, so that
+// what is typed in the entry's fields is not lost when the block tab is on show.
+function SideTabs({ entry, block }: { entry: EntrySide; block: ReactNode }) {
+  return (
+    <Tabs
+      className="rubrel-side-tabs"
+      value={entry.side}
+      onValueChange={(value) => entry.onSide(value === "block" ? "block" : "entry")}
+    >
+      <TabsList aria-label={t("editor.side.tabs")}>
+        <TabsTrigger value="entry" data-side-tab="entry">
+          <Icon name="file-text" size={16} />
+          {t("editor.side.entry")}
+          {entry.issues > 0 && (
+            <span className="rubrel-side-badge">
+              <span aria-hidden="true">{entry.issues}</span>
+              <span className="sr-only">{plural("editor.side.issues", entry.issues)}</span>
+            </span>
+          )}
+        </TabsTrigger>
+        <TabsTrigger value="block" data-side-tab="block">
+          <Icon name="square-dashed" size={16} />
+          {t("editor.side.block")}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="entry" keepMounted className="rubrel-entry-panel" tabIndex={-1}>
+        {entry.panel}
+      </TabsContent>
+      <TabsContent value="block" tabIndex={-1}>
+        {block}
+      </TabsContent>
+    </Tabs>
   );
 }
 

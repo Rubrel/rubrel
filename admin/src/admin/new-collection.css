@@ -1,0 +1,21 @@
+/* The kind of a new collection: three choices, each a tile with its icon and what it is for. */
+.admin-kind {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--rule-width) solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.admin-kind:has([data-checked]) {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+
+.admin-kind:has([data-slot="radio-group-item"]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

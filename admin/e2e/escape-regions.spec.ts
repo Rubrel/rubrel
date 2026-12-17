@@ -65,6 +65,8 @@ test("Control+backquote walks the regions forward and Shift goes back", async ({
       const region = document.activeElement?.closest("[data-region]");
       return region?.className.split(" ")[0] ?? "none";
     });
+  // The sidebar loads on its own: the walk starts once it is there.
+  await expect(page.locator(".rubrel-inspector")).toBeVisible();
   await page.keyboard.press("Control+Backquote");
   // After the page: the settings sidebar (or the block path when it is closed).
   expect(await focused()).toBe("rubrel-inspector");

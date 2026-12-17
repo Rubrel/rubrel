@@ -142,7 +142,8 @@ addresses, `/sitemap.xml`, `llms.txt` and structured data are written with it, n
 browsers to stay on https (HSTS).
 
 The site's name and description, `llms.txt`, the Content Signals of `robots.txt` and the redirects are
-set in the admin, under "Search and agents" (ADR 0051). Each entry has its own title, description,
+set in the admin, under "Site": General, Redirects and AI usage (ADR 0051), and the agents' policy and visits under
+"Agent traffic" (ADR 0085). Each entry has its own title, description,
 canonical address and "hide from search engines" switch.
 
 | Location | Role |

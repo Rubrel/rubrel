@@ -13,7 +13,14 @@ const AltWarning = lazy(() => import("./AltWarning"));
 // Spec: F-EDIT-03, ADR-0044: what a person may do with an entry from where it stands. The server checks
 // every action again, with the revision on screen.
 
-type Props = { session: EntrySession; canPublish: boolean; onClose: () => void; onReload: () => void };
+type Props = {
+  session: EntrySession;
+  canPublish: boolean;
+  onClose: () => void;
+  onReload: () => void;
+  // What a step the server refused said: the page may show the fields it names.
+  onProblem?: (error: unknown) => void;
+};
 
 const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
@@ -71,7 +78,7 @@ function Standing({ session }: { session: EntrySession }) {
   );
 }
 
-export default function PublishDialog({ session, canPublish, onClose, onReload }: Props) {
+export default function PublishDialog({ session, canPublish, onClose, onReload, onProblem }: Props) {
   const { entry, theirs } = useSyncExternalStore(session.subscribe, session.view);
   const [at, setAt] = useState("");
   const [error, setError] = useState<unknown>(null);
@@ -88,7 +95,13 @@ export default function PublishDialog({ session, canPublish, onClose, onReload }
     const body = method === "POST" ? (revision?: number) => ({ revision, ...extra }) : undefined;
     session
       .act(method, path, body)
-      .then((done) => setMessage(w(done ? "publish.done" : "publish.unsaved")), setError)
+      .then(
+        (done) => setMessage(w(done ? "publish.done" : "publish.unsaved")),
+        (failure) => {
+          setError(failure);
+          onProblem?.(failure);
+        },
+      )
       .finally(() => setBusy(false));
   };
   return (

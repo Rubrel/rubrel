@@ -18,6 +18,8 @@ import Filters from "./Filters";
 import { EVERYTHING, filterOf, lastView, rememberView, sameView, type View } from "./list-view";
 import { nameOf } from "./name";
 import { PageHead } from "./PageHead";
+import { useTermsView } from "./term-rows";
+import { isTerms } from "./terms";
 import { l } from "./words";
 
 const NewEntry = lazy(() => import("../NewEntry"));
@@ -26,6 +28,7 @@ const Order = lazy(() => import("./Order"));
 const TermFilter = lazy(() => import("./TermFilter"));
 const BulkBar = lazy(() => import("./BulkBar"));
 const QuickEdit = lazy(() => import("./QuickEdit"));
+const TermAdd = lazy(() => import("./TermAdd"));
 
 export type Listing = { collection: Collection; shape: EntryShape };
 
@@ -92,10 +95,10 @@ const ASKED: Partial<Record<Act, ActionKey>> = {
 };
 
 // How many are shown, and that more follow.
-const countOf = ({ entries, next }: Rows) =>
+const countOf = ({ entries, next }: Rows, terms: boolean) =>
   entries.length === 1 && !next
-    ? l("entries.one")
-    : l("entries.count", { count: `${entries.length}${next ? "+" : ""}` });
+    ? l(terms ? "terms.one" : "entries.one")
+    : l(terms ? "terms.count" : "entries.count", { count: `${entries.length}${next ? "+" : ""}` });
 
 // A short list needs no sifting; a narrowed one keeps the means to widen it.
 const sifted = ({ entries, next }: Rows, view: View) =>
@@ -195,6 +198,65 @@ function RowDialogs(props: {
   );
 }
 
+// What comes before the table: the form that adds a term, the filters and the terms to filter by.
+function Toolbar(props: {
+  listing: Listing;
+  rows: Rows;
+  view: View;
+  onView: (view: View) => void;
+  terms?: ReturnType<typeof useTermsView>;
+}) {
+  const { listing, rows, view, onView, terms: termsView } = props;
+  const { collection, shape } = listing;
+  const entries = rows.entries;
+  const show = onView;
+  return (
+    <>
+      {termsView && collection.can_create && (
+        <Suspense fallback={null}>
+          <TermAdd collection={collection} shape={shape} entries={entries} view={termsView} />
+        </Suspense>
+      )}
+      {sifted(rows, view) && <Filters collection={collection} shape={shape} view={view} onView={show} />}
+      {!termsView && shape.fields.some((f) => f.type === "reference") && (
+        <Suspense fallback={null}>
+          <TermFilter
+            collection={collection}
+            chosen={view.terms}
+            onChoose={(terms) => show({ ...view, terms })}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+// A list with nothing in it: what to do first. For terms the form that adds one is right there.
+function Nothing({ listing, terms }: { listing: Listing; terms?: ReturnType<typeof useTermsView> }) {
+  const { collection, shape } = listing;
+  if (!collection.can_create)
+    return <EmptyState>{l(terms ? "terms.emptyRead" : "entries.emptyRead")}</EmptyState>;
+  // Presses the button of the page's head, which owns the dialog, as soon as it is there.
+  return (
+    <>
+      {terms && (
+        <Suspense fallback={null}>
+          <TermAdd collection={collection} shape={shape} entries={[]} view={terms} />
+        </Suspense>
+      )}
+      <EmptyState
+        action={
+          <Button variant="outline" type="button" onClick={() => goAndFocus(location.hash, "[data-open]")}>
+            {l(terms ? "terms.first" : "entries.first")}
+          </Button>
+        }
+      >
+        {l(terms ? "terms.empty" : "entries.empty")}
+      </EmptyState>
+    </>
+  );
+}
+
 function Body({ listing }: { listing: Listing }) {
   const { collection, shape } = listing;
   const [view, setView] = useState(() => lastView(collection.handle));
@@ -209,6 +271,7 @@ function Body({ listing }: { listing: Listing }) {
     setSelected(new Set());
   };
   const entries = rows?.entries ?? [];
+  const termsView = useTermsView(collection, shape, entries);
   const ticked = entries.filter((e) => selected.has(e.id));
   const narrowed = !sameView({ ...view, sort: "" }, EVERYTHING);
   // One entry on its way to the trash is first shown where it is used (F-CONT-08).
@@ -224,38 +287,16 @@ function Body({ listing }: { listing: Listing }) {
   if (!rows) return error ? <Problems error={error} /> : <Loading />;
   // Nothing was ever written here: say what to do, without filters over nothing.
   if (entries.length === 0 && !narrowed && !view.query) {
-    return collection.can_create ? (
-      // Presses the button of the page's head, which owns the dialog, as soon as it is there.
-      <EmptyState
-        action={
-          <Button variant="outline" type="button" onClick={() => goAndFocus(location.hash, "[data-open]")}>
-            {l("entries.first")}
-          </Button>
-        }
-      >
-        {l("entries.empty")}
-      </EmptyState>
-    ) : (
-      <EmptyState>{l("entries.emptyRead")}</EmptyState>
-    );
+    return <Nothing listing={listing} terms={termsView} />;
   }
   return (
     <>
-      {sifted(rows, view) && <Filters collection={collection} shape={shape} view={view} onView={show} />}
-      {shape.fields.some((f) => f.type === "reference") && (
-        <Suspense fallback={null}>
-          <TermFilter
-            collection={collection}
-            chosen={view.terms}
-            onChoose={(terms) => show({ ...view, terms })}
-          />
-        </Suspense>
-      )}
+      <Toolbar listing={listing} rows={rows} view={view} onView={show} terms={termsView} />
       <Problems error={error} />
       <Refused shape={shape} failed={actions.failed} />
-      <p className="text-xs text-muted-foreground">{countOf(rows)}</p>
+      <p className="text-xs text-muted-foreground">{countOf(rows, !!termsView)}</p>
       {entries.length === 0 ? (
-        <EmptyState>{l("entries.none")}</EmptyState>
+        <EmptyState>{l(termsView ? "terms.none" : "entries.none")}</EmptyState>
       ) : (
         <div
           className="w-full"
@@ -269,6 +310,7 @@ function Body({ listing }: { listing: Listing }) {
             onSelect={setSelected}
             onAct={onAct}
             onQuickEdit={setEditing}
+            terms={termsView}
           />
         </div>
       )}
@@ -304,6 +346,22 @@ function Body({ listing }: { listing: Listing }) {
   );
 }
 
+const hintOf = (c?: Collection) =>
+  c && isTerms(c) ? l(c.sort === "tree" ? "terms.hint.tree" : "terms.hint.flat") : c?.url_pattern;
+
+// The form comes with the list: the focus waits for it when the button is pressed before it is there.
+function focusTermForm() {
+  const focus = () => {
+    const found = document.querySelector<HTMLElement>("[data-term-name]");
+    found?.focus();
+    return !!found;
+  };
+  if (focus()) return;
+  const watch = new MutationObserver(() => focus() && watch.disconnect());
+  watch.observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => watch.disconnect(), 5000);
+}
+
 export default function Entries({ collection, canModel }: { collection: string; canModel: boolean }) {
   const load = useLoad(collection, () => listingOf(collection));
   const [ordering, setOrdering] = useState(false);
@@ -316,7 +374,7 @@ export default function Entries({ collection, canModel }: { collection: string; 
   };
   return (
     <>
-      <PageHead title={listing?.collection.name ?? collection} hint={listing?.collection.url_pattern}>
+      <PageHead title={listing?.collection.name ?? collection} hint={hintOf(listing?.collection)}>
         {listing?.collection.can_reorder && !ordering && (
           <Button variant="outline" type="button" onClick={() => setOrdering(true)}>
             {l("entries.order")}
@@ -327,11 +385,17 @@ export default function Entries({ collection, canModel }: { collection: string; 
             {l("entries.fields")}
           </a>
         )}
-        {listing?.collection.can_create && (
-          <Suspense fallback={null}>
-            <NewEntry key={collection} listing={listing} />
-          </Suspense>
-        )}
+        {listing?.collection.can_create &&
+          (isTerms(listing.collection) ? (
+            // A term is added in the form on the page: its button takes the focus there.
+            <Button type="button" data-open onClick={focusTermForm}>
+              {l("terms.new")}
+            </Button>
+          ) : (
+            <Suspense fallback={null}>
+              <NewEntry key={collection} listing={listing} />
+            </Suspense>
+          ))}
       </PageHead>
       {!listing ? (
         <Pending load={load} />

@@ -7,3 +7,4 @@ export type { BlockSchema, PropertySchema } from "./schema";
 export type { Pattern } from "./patterns";
 export type { PreviewLink, PreviewMint } from "./preview-session";
 export { safeUrl } from "./safe-url";
+export { OPEN_ENTRY_EVENT } from "./editor-chords";

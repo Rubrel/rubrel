@@ -160,11 +160,17 @@ function SaveTemplate({ collection, id }: { collection: string; id: string }) {
   );
 }
 
-export default function EntryTools(props: { collection: string; id: string; templates: boolean }) {
+// The warning stays under the title, where it is seen; the template goes with the entry's other settings.
+export default function EntryTools(props: {
+  collection: string;
+  id: string;
+  lock: boolean;
+  templates: boolean;
+}) {
   const { collection, id } = props;
   return (
     <>
-      <LockNotice path={entryPath(collection, id)} />
+      {props.lock && <LockNotice path={entryPath(collection, id)} />}
       {may.templates && props.templates && <SaveTemplate collection={collection} id={id} />}
     </>
   );

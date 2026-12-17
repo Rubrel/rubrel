@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openEntryTab } from "./entry-tab";
 import { ARTICLES, doc, entryOf, fakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
@@ -11,7 +12,15 @@ const screens = [
   { name: "new collection", hash: "#/new-collection", signedIn: true, ready: "URL pattern" },
   { name: "entry list", hash: "#/collections/articles", signedIn: true, ready: "Hello" },
   { name: "entry editor", hash: "#/collections/articles/e1", signedIn: true, ready: "First words" },
-  { name: "search and agents", hash: "#/seo", signedIn: true, ready: "/articles/first" },
+  { name: "general settings", hash: "#/settings/general", signedIn: true, ready: "Default language" },
+  { name: "redirects", hash: "#/settings/redirects", signedIn: true, ready: "/articles/first" },
+  { name: "AI usage", hash: "#/settings/ai", signedIn: true, ready: "Publish llms.txt" },
+  {
+    name: "agent traffic",
+    hash: "#/settings/traffic",
+    signedIn: true,
+    ready: "No visit of an agent in this period.",
+  },
 ];
 
 for (const screen of screens) {
@@ -104,7 +113,7 @@ test("opening an entry writes nothing", async ({ page }) => {
 test("a failed save says so, keeps the text and can be retried", async ({ page }) => {
   const api = await fakeApi(page, { entries: [entryOf("Hello")], failSaves: 500 });
   await page.goto("/admin/#/collections/articles/e1");
-  await page.getByText("Entry fields").click();
+  await openEntryTab(page);
   await page.getByLabel("Summary").fill("Short");
   await expect(page.getByText("Not saved")).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("The server refused the draft.");

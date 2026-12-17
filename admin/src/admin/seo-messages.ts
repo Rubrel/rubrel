@@ -1,17 +1,25 @@
 import { format, type Values } from "../i18n";
 
-// The words of the "Search and agents" screen, in a catalog fetched with it. The settings' own words
-// come from their JSON Schema.
+// The words of the site settings screens (general, AI usage, redirects), in a catalog fetched with them.
+// The settings' own words come from their JSON Schema.
 export const en = {
-  "seo.title": "Search and agents",
-  "seo.save": "Save settings",
-  "seo.saved": "Settings saved.",
+  "general.title": "General",
+  "general.intro":
+    "What the site is called and says of itself, in search results, in llms.txt and in the title of its home page, and the languages it is written in.",
+  "general.site": "Site",
+  "general.save": "Save general settings",
+  "general.saved": "General settings saved.",
+  "ai.title": "AI usage",
+  "ai.intro":
+    "What the site tells AI agents: a llms.txt file that lists its pages, and the uses of its content that it allows. These are wishes that well-behaved agents follow; the policy that turns an agent away is on the agent traffic screen.",
+  "ai.save": "Save AI usage",
+  "ai.saved": "AI usage saved.",
   "signal.none": "No preference",
   "signal.yes": "Allowed",
   "signal.no": "Refused",
   "redirects.title": "Redirects",
   "redirects.help":
-    "An old address of the site sends visitors to a new one. Renaming a published entry adds one by itself.",
+    "An old address of the site sends visitors, and search engines, to a new one. Renaming a published entry adds one by itself.",
   "redirects.empty": "No redirect yet.",
   "redirects.from": "Old address",
   "redirects.from.help": "A path of this site, such as /old-page.",
