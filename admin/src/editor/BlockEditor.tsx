@@ -319,7 +319,8 @@ export default function BlockEditor({
     const step = regionStep(event);
     if (editor && step) {
       event.preventDefault();
-      goToRegion(event.currentTarget as HTMLElement, step, () => editor.commands.focus());
+      // The page takes the focus at once: the command's own focus waits for a frame and could land after the next key.
+      goToRegion(event.currentTarget as HTMLElement, step, () => editor.view.focus());
       return;
     }
     const panel = PANELS.find((p) => actionShortcuts(p).some((key) => matchesShortcut(event, key)));
