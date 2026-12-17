@@ -100,10 +100,14 @@ test("what is typed while the library closes is kept with the chosen image", asy
     .click();
   // In one step with the choice, ahead of the dialog's close event, which is queued.
   await page.getByRole("dialog").getByRole("button", { name: "harbour.png" }).waitFor();
+  // The block's own tab of the sidebar is the one on show, with the field the text goes to.
+  await expect(page.locator("[data-side-tab=block]")).toHaveAttribute("aria-selected", "true");
   await page.evaluate(() => {
     const dialog = document.querySelector("[role=dialog]") as HTMLElement;
     [...dialog.querySelectorAll("button")].find((b) => b.textContent?.includes("harbour.png"))?.click();
-    const field = document.querySelector(".rubrel-inspector textarea") as HTMLTextAreaElement;
+    const field = document.querySelector(
+      ".rubrel-inspector [role=tabpanel]:not([hidden]) textarea",
+    ) as HTMLTextAreaElement;
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "A sunrise");
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
