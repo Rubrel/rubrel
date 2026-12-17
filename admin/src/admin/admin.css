@@ -21,6 +21,13 @@
   }
 }
 
+/* One left edge for every screen, the sidebar's: the title, the forms and the tables start there. A form
+   is a sheet of 40 rem under its title, a table or a list takes the page (up to --content-max), a line of
+   text stays readable. The editor and the media browser fill their own space. */
+.admin-main > p {
+  max-inline-size: 70ch;
+}
+
 /* Type scale: the screen's title leads, a section's title follows. */
 .admin-main [data-screen-title] {
   font-size: var(--text-title-1);
@@ -130,10 +137,6 @@
 
 .admin-main tbody tr[data-state="selected"] {
   background: var(--accent);
-}
-
-.admin-main tbody tr[data-state="selected"] span {
-  color: var(--foreground);
 }
 
 /* A status is a tinted label with its dot and its word. */
@@ -287,19 +290,6 @@
   color: var(--foreground);
 }
 
-/* Screens made of forms keep to a column in the middle, instead of leaving half the page bare. */
-.admin-main:has(> form.max-w-md, > div > form.max-w-md, > form.max-w-xl, > .admin-modelling):not(
-    :has(> div > [data-slot="table-container"])
-  ) {
-  max-inline-size: 52rem;
-  margin-inline: auto;
-}
-
-.admin-main:has(> form.max-w-md, > form.max-w-xl):not(:has(> div > [data-slot="table-container"]))
-  form:is(.max-w-md, .max-w-xl) {
-  max-inline-size: none;
-}
-
 /* A list and the form that adds to it stand side by side when there is room. */
 @media (min-width: 70rem) {
   .admin-main:has(> [aria-labelledby="new-single"], > [aria-labelledby="add-account"]) {
@@ -389,10 +379,6 @@
 }
 
 /* The content model: each field a line of its sheet, its kind a label. */
-.admin-main .admin-modelling {
-  max-inline-size: none;
-}
-
 .admin-main .admin-field-row {
   inline-size: 100%;
   border-radius: var(--radius-lg);

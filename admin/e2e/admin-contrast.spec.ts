@@ -5,7 +5,7 @@ import { entryOf, fakeApi, SESSION } from "./admin-api";
 // Spec: ADR-0047, ADR-0086: what the admin draws stays readable in both schemes (WCAG 2.2, 1.4.3 and
 // 1.4.11), where axe is silent: admin parts on a theme's paper, selection marks and control edges.
 
-type Part = "text" | "border" | "outline";
+type Part = "text" | "border" | "borderBottom" | "outline";
 
 // The contrast of one colour of an element against what is painted behind it. Text is compared with the
 // element's own background, a border or an outline with the background around the element.
@@ -36,7 +36,12 @@ const contrast = (target: Locator, part: Part) =>
     const style = getComputedStyle(node);
     const under = behind(part === "text" ? node : node.parentElement);
     if (part === "outline" && style.outlineStyle === "none") return 1;
-    const color = { text: style.color, border: style.borderTopColor, outline: style.outlineColor }[part];
+    const color = {
+      text: style.color,
+      border: style.borderTopColor,
+      borderBottom: style.borderBottomColor,
+      outline: style.outlineColor,
+    }[part];
     const [high, low] = [luminance(paint([...under, color])), luminance(paint(under))].sort(
       (a, b) => b - a,
     ) as [number, number];
@@ -45,6 +50,7 @@ const contrast = (target: Locator, part: Part) =>
 
 const atLeast = async (target: Locator, part: Part, minimum: number, what: string) => {
   await expect(target, what).toBeVisible();
+  if (part === "outline") await expect(target, what).toHaveCSS("outline-style", "solid");
   expect.soft(await contrast(target, part), what).toBeGreaterThanOrEqual(minimum);
 };
 
@@ -67,6 +73,7 @@ for (const scheme of ["dark", "light"] as const) {
     test("what the admin draws on a theme's paper can be read", async ({ page }) => {
       await themedEntry(page);
       await atLeast(page.locator(".admin-title-input"), "text", 4.5, "entry title");
+      await atLeast(page.locator(".admin-title-input"), "borderBottom", 3, "edge of the title field");
       await atLeast(page.getByText("Entry fields"), "text", 4.5, "fields disclosure");
       await atLeast(page.getByRole("button", { name: "Take over editing" }), "text", 4.5, "lock button");
       await atLeast(page.getByText(/open in another window/), "text", 4.5, "lock warning");
@@ -99,6 +106,30 @@ for (const scheme of ["dark", "light"] as const) {
       await page.goto("/admin/#/roles/editor");
       const refused = page.locator('.admin-wide-form td select:has(option[value=""]:checked)').first();
       await atLeast(refused, "border", 3, "role grid select set to No");
+    });
+  });
+}
+
+for (const scheme of ["dark", "light"] as const) {
+  test.describe(`${scheme}, controls`, () => {
+    test.use({ colorScheme: scheme, contextOptions: { reducedMotion: "reduce" } });
+
+    test("the tick of a checked box reads against its fill", async ({ page }) => {
+      await fakeApi(page, { entries: [entryOf("Hello")] });
+      await page.goto("/admin/#/collections/articles");
+      await page.getByRole("checkbox", { name: "Select Hello" }).click();
+      await atLeast(
+        page.getByRole("checkbox", { name: "Select Hello" }).locator("svg"),
+        "text",
+        4.5,
+        "tick of the box",
+      );
+    });
+
+    test("the size choices of the inspector have an edge", async ({ page }) => {
+      await themedEntry(page);
+      await page.getByText("First words").click();
+      await atLeast(page.locator(".rubrel-segments").first(), "border", 3, "edge of a group of choices");
     });
   });
 }
