@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { OPEN_ENTRY_EVENT } from "../../editor/editor-chords";
 import { collectionPath, request, type Collection, type Entry, type Session } from "../api";
 import type { Asset } from "../media/api";
 import { m } from "../messages";
@@ -63,6 +64,7 @@ function collectionCommands(may: Session["permissions"], c: Collection): Command
 export function actionCommands(
   props: ToolsProps & { onHelp: () => void },
   collections: Collection[],
+  hash = globalThis.location?.hash ?? "",
 ): Command[] {
   const may = props.session.permissions;
   const manage = may.manage_schema
@@ -80,7 +82,19 @@ export function actionCommands(
         },
       ]
     : [];
+  // On an entry's own screen: the sidebar's tab for the document. The palette gives the focus back as it
+  // closes, so the request comes after.
+  const editing = /^#\/(collections\/[^/]+\/[^/]+|globals\/[^/]+)/.test(hash)
+    ? [
+        {
+          id: "entrySettings",
+          label: s("palette.entrySettings"),
+          run: () => void setTimeout(() => window.dispatchEvent(new CustomEvent(OPEN_ENTRY_EVENT)), 80),
+        },
+      ]
+    : [];
   return [
+    ...editing,
     ...collections.flatMap((c) => collectionCommands(may, c)),
     ...manage,
     ...upload,

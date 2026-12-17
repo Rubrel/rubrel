@@ -22,6 +22,7 @@ export const en = {
   "palette.fields": "Edit the fields of {name}",
   "palette.fieldSets": "Field sets",
   "palette.upload": "Upload media",
+  "palette.entrySettings": "Open the entry's settings",
   "palette.shortcuts": "Keyboard shortcuts and help",
   "palette.file": "Media file",
   "palette.thisEntry": "This entry",

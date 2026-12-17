@@ -2,8 +2,8 @@ import { confirmAction } from "./confirm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { LazyBlockEditor, type BlockDocument, type PreviewLink } from "../editor";
-import { collectionPath, entryPath, may, request, type Collection, type Entry } from "./api";
+import { LazyBlockEditor, OPEN_ENTRY_EVENT, type BlockDocument, type PreviewLink } from "../editor";
+import { ApiError, collectionPath, entryPath, may, request, type Collection, type Entry } from "./api";
 import type { Autosave } from "./autosave";
 import type { createEntrySession, Draft, EntrySession } from "./entry-session";
 import { useLoad, messagesOf } from "./load";
@@ -13,7 +13,7 @@ import { guardLeave, href } from "./router";
 import { emptyDocument, shapeOf, type EntryShape, type Model } from "./model";
 import { siteTheme, type SiteTheme } from "./site-theme";
 import { StatusBadge } from "./StatusBadge";
-import { Heading, Pending } from "./ui";
+import { Heading, Pending, Problems } from "./ui";
 import "./entry.css";
 
 // Spec: F-EDIT-01, F-EDIT-04, F-EDIT-06, ADR-0037, ADR-0046: one entry, edited with the block editor,
@@ -22,6 +22,7 @@ import "./entry.css";
 // Publishing, history and the conflict notice are chunks of their own, fetched when first needed.
 const PublishDialog = lazy(() => import("./PublishDialog"));
 const ConflictNotice = lazy(() => import("./ConflictNotice"));
+const EntryTools = lazy(() => import("./entry/EntryTools"));
 type Loaded = {
   collection: Collection;
   entry: Entry;
@@ -127,6 +128,50 @@ function SaveProblem({ session, onReload }: { session: EntrySession; onReload: (
   );
 }
 
+// The fields of the sidebar's tab that the server refused, by key: the title and the document have their
+// own place, and what the server said of them shows under the title.
+function refused(error: unknown, own: (string | undefined)[]): Record<string, string> {
+  if (!(error instanceof ApiError)) return {};
+  const found: Record<string, string> = {};
+  for (const { pointer, detail } of error.fields) {
+    const key = pointer.replace(/^\/(data\/)?/, "").split("/")[0] ?? "";
+    if (key && !own.includes(key) && !(key in found)) found[key] = detail;
+  }
+  return found;
+}
+
+// Someone else having the entry open concerns the whole page: it is not kept in the sidebar.
+function LockWarning(props: { show: boolean; collection: string; id: string }) {
+  if (!props.show) return null;
+  return (
+    <Suspense>
+      <EntryTools collection={props.collection} id={props.id} lock templates={false} />
+    </Suspense>
+  );
+}
+
+// What the server refused, by the draft's save or by a publish: the fields of the sidebar's tab among them.
+function useRefusals(autosave: Autosave<Draft>, own: (string | undefined)[]) {
+  // What a publish refused, until the next attempt.
+  const [publishError, setPublishError] = useState<unknown>(null);
+  const saving = useSaveState(autosave);
+  const problems = {
+    ...refused(publishError, own),
+    ...(saving.status === "failed" ? refused(saving.error, own) : {}),
+  };
+  // True when a field of the sidebar's tab is behind it: the tab opens on the first one.
+  const onProblem = (error: unknown) => {
+    setPublishError(error);
+    if (Object.keys(refused(error, own)).length === 0) return false;
+    setTimeout(
+      () => window.dispatchEvent(new CustomEvent(OPEN_ENTRY_EVENT, { detail: { invalid: true } })),
+      100,
+    );
+    return true;
+  };
+  return { publishError, setPublishError, problems, onProblem };
+}
+
 // Enter in the title moves on to the content, as in a document.
 function toContent(event: KeyboardEvent) {
   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -142,9 +187,14 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
   const [publishing, setPublishing] = useState(false);
   const [initial] = useState(() => autosave.value());
   const readOnly = collection.read_only_fields ?? [];
+  const locked = (key: string | undefined) => !!key && readOnly.includes(key);
   const titleKey = shape.title?.key;
   const [title, setTitle] = useState(() => String((titleKey && initial.data[titleKey]) ?? ""));
   const [unsupported, setUnsupported] = useState(false);
+  const { publishError, setPublishError, problems, onProblem } = useRefusals(autosave, [
+    titleKey,
+    shape.document,
+  ]);
   // The editor reports its own tidying (block ids) as a change: opening an entry writes nothing.
   const touched = useRef(false);
   const touch = () => {
@@ -154,6 +204,23 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
     href: loaded.back,
     label: words("editor.back", { collection: collection.name }),
   };
+  const details = (panel: boolean) => (
+    <Details
+      shape={shape}
+      entry={{ collection: collection.handle, id: entry.id }}
+      read={() => autosave.value()}
+      problems={problems}
+      readOnly={readOnly}
+      change={change}
+      panel={panel}
+      translations={{
+        canCreate: !!collection.can_create,
+        // The copy is made of the saved draft: what is typed is saved first.
+        leave: () => session.autosave.flush(),
+      }}
+    />
+  );
+  const inline = !shape.document;
   const header = (
     <div className="admin-entry-head">
       {titleKey && (
@@ -163,7 +230,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
           aria-label={shape.title?.label}
           placeholder={shape.title?.label}
           value={title}
-          readOnly={readOnly.includes(titleKey)}
+          readOnly={locked(titleKey)}
           onKeyDown={toContent}
           onChange={(event) => {
             setTitle(event.target.value);
@@ -171,26 +238,23 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
           }}
         />
       )}
-      <Details
-        shape={shape}
-        entry={{ collection: collection.handle, id: entry.id }}
-        initial={initial}
-        readOnly={readOnly}
-        change={change}
-        translations={{
-          canCreate: !!collection.can_create,
-          // The copy is made of the saved draft: what is typed is saved first.
-          leave: () => session.autosave.flush(),
-        }}
-      />
-      {shape.document && readOnly.includes(shape.document) && (
-        <p className="text-xs text-muted-foreground">{words("editor.readOnly")}</p>
-      )}
+      {inline && details(false)}
+      {locked(shape.document) && <p className="text-xs text-muted-foreground">{words("editor.readOnly")}</p>}
+      <LockWarning show={!inline} collection={collection.handle} id={entry.id} />
       <SaveProblem session={session} onReload={onReload} />
+      <Problems error={publishError} />
     </div>
   );
   const heading = title || entry.slug || m("entries.untitled");
-  const actions = <EntryActions session={session} onPublish={() => setPublishing(true)} />;
+  const actions = (
+    <EntryActions
+      session={session}
+      onPublish={() => {
+        setPublishError(null);
+        setPublishing(true);
+      }}
+    />
+  );
   const dialog = publishing && (
     <Suspense>
       <PublishDialog
@@ -198,6 +262,9 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         canPublish={!!collection.can_publish}
         onClose={() => setPublishing(false)}
         onReload={onReload}
+        onProblem={(error) => {
+          if (onProblem(error)) setPublishing(false);
+        }}
       />
     </Suspense>
   );
@@ -237,7 +304,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
           if (touched.current) change({ [documentKey]: value });
         }}
         onContentError={() => setUnsupported(true)}
-        readOnly={readOnly.includes(documentKey)}
+        readOnly={locked(documentKey)}
         label={m("schema.content")}
         registry={theme.registry}
         loadStyles={theme.loadStyles}
@@ -246,6 +313,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         title={heading}
         back={back}
         header={header}
+        entry={{ panel: details(true), issues: Object.keys(problems).length }}
         actions={actions}
         canManageStyles={canManageStyles}
         canLock={may.templates}

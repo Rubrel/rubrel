@@ -49,6 +49,9 @@ export type BlockEditorProps = {
   title?: string;
   // What the host shows at the head of the page, above the content (an entry's title and fields).
   header?: ReactNode;
+  // What belongs to the document and not to a block (an entry's fields, its search and sharing): a tab of
+  // the sidebar beside the block's. `issues` counts the fields that need attention.
+  entry?: { panel: ReactNode; issues?: number };
   // The host's controls at the end of the top bar (save state, publish actions).
   actions?: ReactNode;
   // Called when `value` holds content this editor cannot show (an unknown block): it would be lost on

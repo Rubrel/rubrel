@@ -12,7 +12,7 @@
     "panel": "The entries of this collection, last modified first. A draft is visible here only; publishing it puts it online."
   },
   "screen.entry": {
-    "panel": "What you write is saved as you type, as a draft. Publish puts it online. In the text, type / to add a block."
+    "panel": "What you write is saved as you type, as a draft. Publish puts it online. In the text, type / to add a block. The sidebar has two tabs: Entry for the fields, search and sharing, and Block for the selected block."
   },
   "screen.fields": {
     "panel": "The fields every entry of this collection has. A change that would lose stored content is refused until you say what becomes of it."

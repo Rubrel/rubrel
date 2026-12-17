@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openEntryTab } from "./entry-tab";
 import { ARTICLES, doc, fakeApi, SESSION, type FakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
@@ -31,7 +32,7 @@ test("a media field holds a file chosen in the library, and lets it go", async (
     },
   ] as FakeApi["entries"];
   await page.goto("/admin/#/collections/albums/e1");
-  await page.getByText("Entry fields").click();
+  await openEntryTab(page);
   await page.getByRole("button", { name: "Choose an image for Cover" }).click();
   await page.getByRole("button", { name: "harbour.png" }).click();
   await expect(page.getByRole("button", { name: "Remove harbour.png" })).toBeVisible();

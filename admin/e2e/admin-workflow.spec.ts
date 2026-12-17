@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openEntryTab } from "./entry-tab";
 import { ARTICLES, entryOf, fakeApi, saveElsewhere, type FakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 import { photoOf } from "./media-api";
@@ -101,7 +102,7 @@ test("a read-only field and a read-only text cannot be changed, and are not sent
   const api = await open(page, {
     collections: [{ ...ARTICLES, read_only_fields: ["summary", "body"] }],
   });
-  await page.getByText("Entry fields").click();
+  await openEntryTab(page);
   await expect(page.getByLabel("Summary")).toBeDisabled();
   await expect(page.getByRole("textbox", { name: "Content" })).toHaveAttribute("contenteditable", "false");
   await expect(page.getByRole("button", { name: "Block inserter" })).toHaveCount(0);

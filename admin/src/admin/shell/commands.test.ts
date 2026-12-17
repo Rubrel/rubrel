@@ -38,6 +38,16 @@ const props = (may: boolean, canCreate: boolean) => {
 const ids = (may: boolean, canCreate: boolean) => actionCommands(...props(may, canCreate)).map((c) => c.id);
 
 describe("F-RECH-01: the palette offers what the session may do", () => {
+  // ADR-0037: the entry's tab of the editor's sidebar is offered on an entry's own screen, and only there.
+  it("offers the entry's settings on an entry's screen only", () => {
+    const [given, listed] = props(true, true);
+    const on = (hash: string) => actionCommands(given, listed, hash).map((c) => c.id);
+    expect(on("#/collections/articles/e1")).toContain("entrySettings");
+    expect(on("#/globals/site")).toContain("entrySettings");
+    expect(on("#/collections/articles")).not.toContain("entrySettings");
+    expect(on("#/home")).not.toContain("entrySettings");
+  });
+
   it("leaves out what it may not", () => {
     expect(ids(false, false)).toEqual(["help", "signOut"]);
     expect(ids(true, true)).toEqual([

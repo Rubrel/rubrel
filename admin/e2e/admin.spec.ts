@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openEntryTab } from "./entry-tab";
 import { ARTICLES, doc, entryOf, fakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
@@ -104,7 +105,7 @@ test("opening an entry writes nothing", async ({ page }) => {
 test("a failed save says so, keeps the text and can be retried", async ({ page }) => {
   const api = await fakeApi(page, { entries: [entryOf("Hello")], failSaves: 500 });
   await page.goto("/admin/#/collections/articles/e1");
-  await page.getByText("Entry fields").click();
+  await openEntryTab(page);
   await page.getByLabel("Summary").fill("Short");
   await expect(page.getByText("Not saved")).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("The server refused the draft.");

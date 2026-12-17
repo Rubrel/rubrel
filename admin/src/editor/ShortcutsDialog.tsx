@@ -3,7 +3,7 @@ import { actionLabel, actionShortcuts, formatShortcut, type BlockActions } from 
 import { Kbd } from "@/components/ui/kbd";
 import { KeyList, Sheet } from "./Modal";
 import { PANELS } from "./panels";
-import { COLLAPSE_OTHERS, SETTINGS_SHORTCUT } from "./editor-chords";
+import { COLLAPSE_OTHERS, ENTRY_SHORTCUT, SETTINGS_SHORTCUT } from "./editor-chords";
 import { SELECT_ALL, TEXT_CHORDS } from "./keyboard-parity";
 import { words } from "./words";
 
@@ -75,6 +75,7 @@ function sections(actions: BlockActions): { title: MessageKey; rows: Row[] }[] {
     { label: t("editor.topBar.redo"), keys: ["Mod-Shift-z"] },
     { label: t("editor.shortcuts.selectAll"), keys: [SELECT_ALL] },
     { label: t("editor.topBar.settings"), keys: [SETTINGS_SHORTCUT] },
+    { label: t("editor.side.entryTitle"), keys: [ENTRY_SHORTCUT] },
     ...PANELS.filter((panel) => panel.shortcut).map((panel) => ({
       label: t(panel.label),
       keys: actionShortcuts(panel),

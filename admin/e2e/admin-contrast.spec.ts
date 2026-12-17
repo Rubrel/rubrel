@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openEntryTab } from "./entry-tab";
 import { fakeAccess } from "./admin-access-api";
 import { entryOf, fakeApi, SESSION } from "./admin-api";
 
@@ -74,13 +75,11 @@ for (const scheme of ["dark", "light"] as const) {
       await themedEntry(page);
       await atLeast(page.locator(".admin-title-input"), "text", 4.5, "entry title");
       await atLeast(page.locator(".admin-title-input"), "borderBottom", 3, "edge of the title field");
-      await atLeast(page.getByText("Entry fields"), "text", 4.5, "fields disclosure");
+      await atLeast(page.getByRole("heading", { name: "Entry fields" }), "text", 4.5, "fields heading");
       await atLeast(page.getByRole("button", { name: "Take over editing" }), "text", 4.5, "lock button");
       await atLeast(page.getByText(/open in another window/), "text", 4.5, "lock warning");
-      await page.getByText("Entry fields").click();
+      await openEntryTab(page);
       await atLeast(page.getByText(/Lowercase letters/), "text", 4.5, "field help");
-      // A field on the paper is filled like one of the light theme, not with the Ink variant's grey.
-      await expect(page.getByLabel("Slug")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await page.getByRole("button", { name: "Editor options" }).click();
       await page.getByRole("menuitemradio", { name: "Markdown" }).click();
       await atLeast(page.locator(".rubrel-source > p"), "text", 4.5, "source view note");

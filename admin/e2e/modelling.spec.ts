@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openEntryTab } from "./entry-tab";
 import { doc, fakeApi, type FakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
@@ -66,7 +67,7 @@ async function open(page: Page, hash: string, list: unknown[] = [talk()]) {
 for (const theme of ["light", "dark"] as const) {
   test(`the entry form of every field type has no serious axe violation (${theme})`, async ({ page }) => {
     await open(page, "#/collections/talks/e1", [{ ...talk(), data: { title: "Go", body: doc("Words") } }]);
-    await page.getByText("Entry fields").click();
+    await openEntryTab(page);
     await expect(page.getByRole("group", { name: "Coordinates" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Pitch" })).toBeVisible();
     if (theme === "dark") await page.evaluate(() => document.documentElement.classList.add("dark"));
@@ -87,7 +88,7 @@ test("an entry is filled with the fields of its model", async ({ page }) => {
     { ...talk(), data: { title: "Go", online: true } },
     { id: "p1", slug: "ada", status: "draft", data: { title: "Ada" } },
   ]);
-  await page.getByText("Entry fields").click();
+  await openEntryTab(page);
   await expect(page.getByLabel("Venue")).toHaveCount(0);
   await page.getByLabel("Online").uncheck();
   await page.getByLabel("Venue").fill("Hall");
@@ -211,12 +212,13 @@ test("a blueprint is added and chosen for a new entry", async ({ page }) => {
 // WCAG 1.4.10: no horizontal scrolling down to 320 px.
 for (const [hash, ready] of [
   ["#/fields/talks", "Level"],
-  ["#/collections/talks/e1", "Entry fields"],
+  ["#/collections/talks/e1", ""],
 ] as const) {
   test(`${hash} reflows on a narrow phone`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page, hash);
-    await page.getByText(ready).first().click();
+    if (ready) await page.getByText(ready).first().click();
+    else await openEntryTab(page);
     await page.waitForLoadState("networkidle");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
@@ -305,7 +307,7 @@ test("an entry's detail view shows where it is used", async ({ page }) => {
   await page.route("**/api/v1/collections/talks/entries/e1/references", (route) =>
     route.fulfill({ json: { entries: [used], others: 0 } }),
   );
-  await page.getByText("Entry fields").click();
+  await openEntryTab(page);
   await page.getByText("Used in", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Ada" })).toBeVisible();
   await expect(page.getByText("Used in 1 other entries.")).toBeVisible();

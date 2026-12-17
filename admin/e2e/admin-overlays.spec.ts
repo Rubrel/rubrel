@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openEntryTab } from "./entry-tab";
 import { entryOf, fakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
@@ -25,7 +26,7 @@ const overlays: { name: string; only?: number; open: (page: Page) => Promise<voi
     name: "leave confirmation",
     open: async (page) => {
       await page.getByRole("link", { name: "Hello" }).click();
-      await page.getByText("Entry fields").click();
+      await openEntryTab(page);
       await page.getByLabel("Summary").fill("Short");
       await expect(page.getByText("Not saved")).toBeVisible();
       await page.getByRole("link", { name: "Back to Articles" }).click();

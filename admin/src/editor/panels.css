@@ -379,7 +379,7 @@
   padding: 0;
 }
 
-.rubrel-inspector > p.rubrel-panel-body,
+.rubrel-inspector p.rubrel-panel-body,
 .rubrel-inspector .rubrel-settings {
   padding: var(--space-4);
 }
@@ -855,4 +855,54 @@ div.rubrel-control-header {
   min-block-size: 24rem;
   font-family: var(--font-mono, monospace);
   white-space: pre;
+}
+
+/* The sidebar's two tabs, the entry's and the block's: the tab strip stays under the header while the
+   sections scroll. Both sections keep their own padding. */
+.rubrel-inspector > .rubrel-side-tabs {
+  padding: 0;
+}
+
+.rubrel-side-tabs [data-slot="tabs-list"] {
+  position: sticky;
+  inset-block-start: var(--topbar-height);
+  z-index: 1;
+  margin: 0;
+  padding-inline: var(--space-2);
+  background: var(--background);
+}
+
+.rubrel-side-tabs [data-slot="tabs-trigger"] {
+  gap: var(--space-2);
+}
+
+.rubrel-side-tabs [data-slot="tabs-content"]:focus-visible {
+  outline: none;
+}
+
+.rubrel-entry-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+/* A count of the fields that need attention, on the entry's tab. */
+.rubrel-side-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--destructive);
+  color: var(--primary-foreground);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+/* A block's tab keeps its own rule between the block card and what follows. */
+.rubrel-side-tabs .rubrel-block-card {
+  border-block-end: 0;
 }
