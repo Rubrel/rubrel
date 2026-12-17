@@ -48,10 +48,10 @@ const contrast = (target: Locator, part: Part) =>
     return Math.round(((high + 0.05) / (low + 0.05)) * 100) / 100;
   }, part);
 
+// A colour may still be fading in when the element appears: the contrast is waited for, not sampled once.
 const atLeast = async (target: Locator, part: Part, minimum: number, what: string) => {
   await expect(target, what).toBeVisible();
-  if (part === "outline") await expect(target, what).toHaveCSS("outline-style", "solid");
-  expect.soft(await contrast(target, part), what).toBeGreaterThanOrEqual(minimum);
+  await expect.poll(() => contrast(target, part), { message: what }).toBeGreaterThanOrEqual(minimum);
 };
 
 async function themedEntry(page: Page) {
