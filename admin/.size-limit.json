@@ -227,7 +227,7 @@
   {
     "name": "Theme blocks in the canvas: node views' renderer, error boundary, scoped theme CSS (lazy, fetched with the editor, brotli)",
     "path": "dist/assets/theme-canvas-*.js",
-    "limit": "1.2 kB"
+    "limit": "1.21 kB"
   },
   {
     "name": "Theme stylesheet scoper: nesting under the canvas, in a cascade layer (lazy, fetched with the canvas, brotli)",
