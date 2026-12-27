@@ -37,9 +37,15 @@ type SchemaChange struct {
 	Kind   DefinitionKind
 	Handle string
 	// Name, when set, renames the definition.
-	Name    string
+	Name string
+	// BasedOn is the version the change was made from; 0 creates the definition.
 	BasedOn int
-	Schema  json.RawMessage
+	// Schema is the next version; nil changes the settings only.
+	Schema json.RawMessage
+	// Settings, when set, replace those of a collection.
+	Settings *Collection
+	// Grants are what the default roles receive on a collection the change creates.
+	Grants  []RoleGrant
 	Renames []Rename
 	Event   audit.Event
 	// Review is called with every stored copy of the collection's entries; what it returns replaces

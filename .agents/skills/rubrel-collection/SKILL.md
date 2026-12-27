@@ -47,6 +47,29 @@ help all derive from that schema: never write a validation rule or a field list 
    draft. Publishing is a separate, permissioned step (`POST .../publish` with the `revision` you read).
 7. If the collection has a `url_pattern`, its pages come from the theme's templates: see `rubrel-theme`.
 
+## Keep the schema in Git
+
+`GET /api/v1/schema/files` returns every collection and field set as files whose bytes depend on the model alone
+(ADR 0094). Write them to a folder and commit it:
+
+```sh
+rm -rf schema && curl -sS -H "Authorization: Bearer $RUBREL_TOKEN" "$RUBREL_URL/api/v1/schema/files" |
+  jq -r '.files[] | [.path, (.content | @base64)] | @tsv' |
+  while read -r file content; do
+    mkdir -p "schema/$(dirname "$file")" && printf %s "$content" | base64 -d >"schema/$file"
+  done
+```
+
+Import them on another site, first with `dry_run`. A change that would lose stored data is refused until
+`migrations`, by collection, says what becomes of it; nothing is ever deleted.
+
+```sh
+(cd schema && for f in */*.json; do jq -Rs --arg path "$f" '{path: $path, content: .}' "$f"; done) |
+  jq -s '{dry_run: true, files: .}' |
+  curl -sS -X POST "$RUBREL_URL/api/v1/schema/files" -H "Authorization: Bearer $RUBREL_TOKEN" \
+    -H "Content-Type: application/json" -d @-
+```
+
 ## Check
 
 - `GET /api/v1/collections/<handle>` returns the model and the compiled schema.
