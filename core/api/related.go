@@ -24,6 +24,7 @@ type RelatedEntry struct {
 	Title       string `json:"title,omitempty"`
 	Online      bool   `json:"online" doc:"A version of it is published."`
 	Reason      string `json:"reason" enum:"pinned,terms,similar" doc:"Why it is here: an editor pinned it, it shares classification terms, or it resembles the entry."`
+	PinnedID    string `json:"pinned_id,omitempty" doc:"The ID under _related.pinned that led here, when that is the reason: this entry may be a translation of it."`
 	SharedTerms int    `json:"shared_terms,omitempty" doc:"How many classification terms both entries have, when that is the reason."`
 }
 
@@ -52,7 +53,7 @@ func (h *Handlers) ListRelated(ctx context.Context, in *ListRelatedInput) (*List
 		_ = json.Unmarshal(r.Entry.Data, &fields) // a title that is not a string is not shown
 		out.Body.Entries = append(out.Body.Entries, RelatedEntry{
 			Collection: r.Entry.Collection, ID: r.Entry.ID, Slug: r.Entry.Slug, Locale: r.Entry.Locale, Title: fields.Title,
-			Online: r.Entry.Publication.PublishedRevision > 0, Reason: string(r.Reason), SharedTerms: r.SharedTerms,
+			Online: r.Entry.Publication.PublishedRevision > 0, Reason: string(r.Reason), PinnedID: r.PinnedID, SharedTerms: r.SharedTerms,
 		})
 	}
 	return out, nil

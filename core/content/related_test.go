@@ -308,6 +308,9 @@ func TestRelatedEntriesAreInTheLanguageOfTheEntry(t *testing.T) {
 	voisin := french(m.add("posts", "neighbour", ``), "voisin")
 	m.write("posts", voisin.ID, `{"title": "voisin"`+about(goFR)+`}`)
 	list := m.expect(ctx, "in French", debut, 6, "epingle/pinned", "page/pinned", "voisin/terms")
+	if list.Entries[0].PinnedID != pin.ID || list.Entries[1].PinnedID != page.ID {
+		t.Errorf("pinned IDs = %q, %q; want those the editor pinned", list.Entries[0].PinnedID, list.Entries[1].PinnedID)
+	}
 	if list.Entries[2].SharedTerms != 1 {
 		t.Errorf("shared terms = %+v", list.Entries[2])
 	}

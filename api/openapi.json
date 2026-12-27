@@ -1615,6 +1615,10 @@
             "description": "A version of it is published.",
             "type": "boolean"
           },
+          "pinned_id": {
+            "description": "The ID under _related.pinned that led here, when that is the reason: this entry may be a translation of it.",
+            "type": "string"
+          },
           "reason": {
             "description": "Why it is here: an editor pinned it, it shares classification terms, or it resembles the entry.",
             "enum": [
