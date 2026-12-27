@@ -16,6 +16,7 @@ admin/playwright-report/
 admin/blob-report/
 admin/.vite/
 admin/report/
+sdk/typescript/dist/
 
 # The built admin, copied in by `make build` to be embedded in the binary (ADR 0046)
 core/adminui/dist/*

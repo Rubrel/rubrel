@@ -158,7 +158,8 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | Laravel Go foundation (ADR 0001, 0059) | Partial | v0.3.0, behind `core/foundation`: application, configuration, routing, security headers, the lifecycle of `rubrel serve` and the scheduler. Sessions, cache, migrations, queues and the HTTP server itself are not on the framework yet; the plan by lanes is in `docs/LARAVEL-GO.md` |
 | Service layer for every surface, one query grammar, Problem Details | Done | `core/content`, `core/problem`, `core/api`, ADR 0011. Grammar gap: `include` |
 | REST, OpenAPI 3.1, `v1` | Done | `api/openapi.json` generated and checked by `make generate-check` |
-| Signed webhooks, TypeScript SDK, MCP client | Not started | MVP scope row "REST + OpenAPI, webhooks" is half met |
+| TypeScript SDK | Done, not published | `sdk/typescript`, generated from `api/openapi.json` by `tools/tsclient`, gates `make front-sdk` and `generate-check`, ADR 0095 |
+| Signed webhooks, MCP client | Not started | MVP scope row "REST + OpenAPI, webhooks" is half met |
 | JSONB entries, revisions, audit, tokens, assets, redirects | Done | migrations 0001 to 0009 |
 | `entry_relations`, `embeddings`, `ai_jobs`, `help_entries`, `extensions`, `agents`, `agent_runs` tables | Not started | None exists |
 | Full-page cache in Valkey | Partial | In-memory page cache with stale and hard TTL (`core/render/pagecache`); Valkey is named in the code as "later". ADR 0018 is not implemented |
