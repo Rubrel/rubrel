@@ -21,28 +21,32 @@ None of the three layers moves at v0.3.0. No code of Rubrel changes; a test now 
 - **Memory.** `cache.MemoryStore` has no bound: it forgets expired entries once a minute. Counting sign-in attempts over 15 minutes, a million addresses hold 250 MB, against a limit of 128 MiB for the process (ADR 0058). Ours stops at 10,000 clients per table.
 - **Lockouts and sign-in.** `rate` has no lockout that doubles, and no way to give back one attempt: `Clear` forgets them all, and `Check` followed by `Hit` lets guesses sent together through.
 - **Shared counts.** `rate` reads the instance's clock, where ours reads Valkey's, and counts with a read then a compare-and-swap that is tried again when another request wins. One script does it in ours: 68 µs against 138 µs, and 12 against 154 µs when all requests count one client.
-- **Locks.** `cache.Lock` ends after a delay, whether the work did or not. What runs once today holds an advisory lock or a row lock, which end with the work.
+- **Locks.** `cache.Lock` ends after a delay, whether the work did or not. Migrations, schema changes and index builds hold a PostgreSQL advisory lock, which ends with the work. Webhook deliveries do have a timed lease, on their row (lane 7).
 - **Client.** The framework's Redis client could replace `valkey-go` (4.4 MB of the binary), but reaches a single server or a cluster: `docs/DEPLOYMENT.md` promises Sentinel. It also refuses the `valkey://` addresses operators have set, which a bridge could translate.
+- **Rejected: a `cache.Store` of ours over `core/shared`.** It could bound the memory, keep Sentinel and the addresses. What is missing from `rate` itself would remain (clock, compare-and-swap, lockouts, giving back), so `core/ratelimit` would stay beside it: two limiters for one job.
+- **What stays in the process:** the limits, the key directory fetches and the replay nonces of `core/botauth` (ADR 0085), and the answers kept by the site search. They are bounded; the nonces refuse when full, and the search forgets everything at a purge: `cache.MemoryStore` does neither. Sharing them between instances would be a new feature, on Valkey directly.
 
 ### Lane 6: the migrator stays
 
 - **All or nothing.** Rubrel applies every pending migration in one transaction. The framework commits each one: when the second of two failed, the first stayed. It refuses to run inside a transaction, so a bridge cannot restore this.
 - **Rolling deployment.** Its history is a table named `migrations`, and its lock is another one. An old and a new version of Rubrel starting together would not wait for each other, and an old version started again after an upgrade would read a history that is no longer written.
-- **No `down`**, and a second pool (`database/sql`, two connections or more) beside `pgxpool`.
+- **No `down`.**
+- **One pool looks possible**, through a `db.Driver` of ours over `stdlib.OpenDBFromPool` (pgx); not tried, since it answers none of the points above. No way was found to have the framework join a `pgx.Tx`.
 - **Rejected:** all our migrations as a single one of the framework's. That is our runner inside theirs, with two histories.
 
 `core/database/upgrade_test.go` holds the names, the history table and the lock of databases in service, written out by hand. From each version it checks that nothing is applied or recorded twice, that content stays and that `down` still works. A future runner must pass it unchanged.
 
 ### Lane 7: `webhook_deliveries` stays the queue
 
-- One row is the job, its log and what the admin shows, written by one statement that also finds the receivers. On the framework a delivery would be a job and a log line, written through two pools that cannot share a transaction.
-- Without Valkey, the framework's queue needs its `jobs` tables and that second pool. With the Redis driver, deliveries would last only as long as Valkey's own persistence, in a server ADR 0083 lets evict keys.
+- One row is the job, its log and what the admin shows, written by one statement that also finds the receivers. With the framework's drivers a delivery would be a job and a log line, written apart: its transactions and ours cannot be joined.
+- Without Valkey, the framework's queue needs its `jobs` tables. With the Redis driver, deliveries would last only as long as Valkey's own persistence, in a server ADR 0083 lets evict keys.
+- **Rejected: a `queue.Driver` of ours over `webhook_deliveries`.** The table, the claim, the log and the sending would stay ours; the framework would only count the attempts and run the loop.
 - What the framework does better is not needed yet: it renews a reservation while the job runs. Ours lasts two minutes, for a round of at most two waves of ten seconds.
 - Scheduled publishing is already a framework tick, and what is due is read from the entries: a queue adds nothing to it.
 
 ## When to look again
 
-At each upgrade of the framework, and in any case when one of these appears: a bound on `cache.MemoryStore`; Sentinel in `config.RedisConnection`; a migrator that accepts a transaction, a table name and a `down`; a `db.DB` opened on a `pgxpool.Pool`. A feature with many kinds of jobs (renditions, AI calls) also reopens lane 7: it would be new work, with no guarantee to lose.
+At each upgrade of the framework, and in any case when one of these appears: a bound on `cache.MemoryStore`; Sentinel in `config.RedisConnection`; a migrator that accepts a transaction, a table name and a `down`; a way to join a `pgx.Tx`. A feature with many kinds of jobs (renditions, AI calls) also reopens lane 7: it would be new work, with no guarantee to lose.
 
 ## Consequences
 

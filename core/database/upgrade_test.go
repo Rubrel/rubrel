@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -99,14 +100,18 @@ func checkUpgrade(t *testing.T, names []string) {
 // for each other only while both take the same lock.
 func TestMigrateWaitsForAnInstanceInService(t *testing.T) {
 	db := databasetest.Open(t)
+	// Nothing is left to apply, so only the lock can hold the next call.
+	if err := Migrate(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
 	err := pgx.BeginFunc(t.Context(), db, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(t.Context(), `SELECT pg_advisory_xact_lock($1)`, int64(deployedLock)); err != nil {
 			return err
 		}
 		ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
 		defer cancel()
-		if err := Migrate(ctx, db); err == nil {
-			t.Error("Migrate() did not wait for the instance that is migrating")
+		if err := Migrate(ctx, db); !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("Migrate() = %v while another instance is migrating, want it to wait", err)
 		}
 		return nil
 	})
