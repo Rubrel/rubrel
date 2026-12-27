@@ -41,5 +41,7 @@ Node's own test runner. TypeScript and Prettier are the admin's, already locked 
   document, for every client at once.
 - The fields of an entry are `Record<string, unknown>`: they belong to each site. Types for a site's own collections
   could be generated from its schema files later.
+- Not included: the `View` types that `docs/specs/Rendering.md` (section 4) wants published with the SDK for headless
+  front ends. They belong to the theme contract and not to the REST API, so they need their own source.
 - **Owner decisions**: the name and owner of the npm package (`@rubrel/client`, marked `private` until then), and when
   to publish it. Nothing is published by this change.
