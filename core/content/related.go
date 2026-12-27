@@ -59,6 +59,8 @@ const (
 type RelatedEntry struct {
 	Entry  Entry
 	Reason RelatedReason
+	// PinnedID is the ID an editor pinned, for RelatedPinned: Entry may be its translation.
+	PinnedID string
 	// SharedTerms is how many classification terms both have, for RelatedTerms.
 	SharedTerms int
 }
@@ -151,6 +153,10 @@ func (s *Service) related(ctx context.Context, e Entry, limit int, published boo
 	leave := append([]string{groupOf(e)}, append(slices.Clone(pinned), groupsOf(groups, choices.Excluded)...)...)
 	if list.Entries, err = s.pinned(ctx, e, choices.Pinned, pinned, published); err != nil {
 		return RelatedList{}, err
+	}
+	for i, p := range list.Entries {
+		at := slices.IndexFunc(choices.Pinned, func(id string) bool { return groups[id] == groupOf(p.Entry) })
+		list.Entries[i].PinnedID = choices.Pinned[at]
 	}
 	q := RelatedQuery{Entry: e, Terms: terms, TermFields: fields, Leave: leave, Published: published, AuthorID: ownReads(ctx, e.Collection)}
 	if err := s.ranked(ctx, &list, q, limit); err != nil {

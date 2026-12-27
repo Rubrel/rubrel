@@ -39,7 +39,7 @@ func TestRelatedEntriesRoute(t *testing.T) {
 			t.Fatalf("%s: %d %v %v", change, r.status, r.body, r.problem)
 		}
 	}
-	expectRelated(t, h, related)
+	expectRelated(t, h, related, pinned)
 	if r := call(t, h, http.MethodGet, related+"?limit=1", ""); len(r.body["entries"].([]any)) != 1 {
 		t.Errorf("limit: %v", r.body)
 	}
@@ -52,7 +52,7 @@ func TestRelatedEntriesRoute(t *testing.T) {
 }
 
 // expectRelated wants the pinned entry, then the one that shares the term.
-func expectRelated(t *testing.T, h http.Handler, related string) {
+func expectRelated(t *testing.T, h http.Handler, related, pinned string) {
 	t.Helper()
 	r := call(t, h, http.MethodGet, related, "")
 	entries, _ := r.body["entries"].([]any)
@@ -60,7 +60,7 @@ func expectRelated(t *testing.T, h http.Handler, related string) {
 		t.Fatalf("%d %v", r.status, r.body)
 	}
 	first, second := entries[0].(map[string]any), entries[1].(map[string]any)
-	if first["title"] != "Pinned" || first["reason"] != "pinned" || first["online"] != false || first["collection"] != "posts" {
+	if first["title"] != "Pinned" || first["reason"] != "pinned" || first["pinned_id"] != pinned || first["online"] != false || first["collection"] != "posts" {
 		t.Errorf("first = %v", first)
 	}
 	if second["slug"] != "near" || second["reason"] != "terms" || second["shared_terms"] != 1.0 {
