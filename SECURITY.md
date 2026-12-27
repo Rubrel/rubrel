@@ -4,7 +4,7 @@
 
 Report it privately through GitHub:
 **[Report a vulnerability](https://github.com/Rubrel/rubrel/security/advisories/new)** (the "Security" tab of the
-repository). Only you and the maintainer can read the report.
+repository). The report is not public: only you and the maintainers of the repository can read it.
 
 Please do not open a public issue, a pull request or a discussion about it before a fix is published.
 

@@ -1,8 +1,9 @@
 # Roadmap status
 
-State of `main` at commit `17fe1f2` (checked on 27 December 2026) against `docs/specs/`. Every status was checked
-against the code and the tests of that commit, whose CI run is green, not against PR descriptions. A comment, an ADR or
-a spec table that says "done" was not taken as evidence; where a spec or doc is wrong today, this file says so.
+State of `main` at commit `17fe1f2` (checked on 27 December 2026) against `docs/specs/`. Every status was compared
+with the code and the tests of that commit, not with PR descriptions. The tests were read, not run again: the CI run of
+that commit is green. A comment, an ADR or a spec table that says "done" was not taken as evidence; where a spec or doc
+is wrong today, this file says so.
 
 - **Done**: the requirement works end to end and has a test. Limits that matter are listed in the last column.
 - **Partial**: a real part exists; the last column says what is missing.
@@ -81,7 +82,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | F-MED-03 | Partial | Focal point, named crops, usage, signed imgproxy URLs with WebP/AVIF: `core/media/imgproxy`, `core/media/public`, `admin/src/admin/media/AssetDetail.tsx`, `e2e/media.spec.ts` | Variants are never verified against a running imgproxy in CI (tests use a fake); imgproxy is optional and unset by default |
 | F-MED-04 | Not started | `Asset.provenance` column only | Any AI analysis (needs the AI layer) |
 | F-MED-05 | Partial | Search, filters, smart collections (saved searches), identical files by `sha256` and resized or re-encoded copies by difference hash: `core/media` (`library.go`, `perceptual.go`), `admin/src/admin/media/MediaHome.tsx`, `e2e/media-libraries.spec.ts`, ADRs 0078, 0090 | Listing 50 of 50,000 files misses its 100 ms target on some nights (see "Non-functional requirements"). No natural-language search (needs the AI layer); files uploaded before migration 0022 have no hash |
-| F-MED-06 | Done | Credit, licence, expiry date, usage list, "expiring" filter; hourly alert per file and date (audit line, `media.rights_expiring` webhook) and a warning on the media screen: `core/media/expiry.go`, `AssetDetail.tsx`, `MediaHome.tsx`, ADR 0090 | No email (no mail layer yet) |
+| F-MED-06 | Done | Credit, licence, expiry date, usage list, "expiring" filter; hourly alert per file and date (audit line, `media.rights_expiring` webhook) and a warning on the media screen: `core/media/expiry.go`, `core/media/library_test.go`, `e2e/media-libraries.spec.ts`, `AssetDetail.tsx`, `MediaHome.tsx`, ADR 0090 | No email (no mail layer yet) |
 
 ## Search and related entries (F-RECH)
 
@@ -151,7 +152,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | Signed webhooks | Done | HMAC signature, retries, delivery log, secrets sealed in the database, several instances: `core/webhooks`, migration 0011, `cmd/rubrel/webhooks_test.go`, `e2e/admin-webhooks.spec.ts`, ADR 0077 |
 | TypeScript SDK, MCP client | Not started | Lane U |
 | Tables: entries, revisions, audit, tokens, assets, redirects, `help_entries` | Done | Migrations 0001 to 0014, 0019, 0020, 0022, 0023, each with its `down` (`core/database/migrate_test.go`) |
-| Tables: `embeddings`, `ai_jobs`, `extensions`, `agents`, `agent_runs` | Not started | None exists. `entry_relations` and `terms` were replaced by decisions (ADR 0078, 0082) |
+| Tables: `embeddings`, `ai_jobs`, `extensions`, `agents`, `agent_runs` | Not started | None exists. `entry_relations` is not built either, and is still an open question (ADR 0082); a `terms` table is not needed (ADR 0082) |
 | Full-page cache | Done | In memory, or shared through Valkey, purged by tag: `core/render/pagecache` (`store_test.go` runs both stores), `cmd/rubrel/shared_test.go`, ADR 0083 |
 | Rate limiting per token and IP | Done | One contract for memory and Valkey, counted locally when Valkey is down: `core/ratelimit`, `ratelimit_test.go` |
 | Queues | Not started | Webhook deliveries are a PostgreSQL table read by a loop; nothing runs on Laravel Go's queue (lane N) |
@@ -159,7 +160,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | Files: sniffed, decoded, never executed, SVG | Partial | `core/media`, `core/media/decode_test.go`, ADR 0054; SVG is refused outright (`core/media/policy.go`), not sanitised |
 | Observability | Partial | `/health` and `/ready` with named checks, structured logs, OpenTelemetry **traces** to the operator's collector (`core/foundation/tracing.go`, `core/server/tracing_test.go`, ADR 0087). **No metrics**, dashboards or alerts |
 | Single binary, image, supply chain | Partial | `Dockerfile` (two images) and `deploy/docker-compose.yml`; Trivy and an SPDX SBOM on every PR (`make image-check`). Publishing, cosign signature and provenance are in `.github/workflows/release.yml`, which runs on a version tag: **no tag exists, so it has never run** |
-| `SECURITY.md`, code of conduct, contributing guide | Done | At the root of the repository, with this refresh |
+| `SECURITY.md`, code of conduct, contributing guide | Done | Texts at the root of the repository; nothing to test |
 | CLA | Not started | Announced by the Vision (Governance); no text, no owner decision |
 
 ## Non-functional requirements
@@ -335,7 +336,8 @@ Lanes A, L, M, N and Q were built in part (ADR 0075, 0048, 0083 and 0087, 0059 a
 ## W. Owner actions (now)
 
 1. **Protect `main`.** The repository is public and `main` has neither branch protection nor a ruleset: a red gate does
-   not block a merge. Require a pull request, the eleven checks and a code-owner review.
+   not block a merge. Require a pull request and the eleven checks. Leave the code-owner review for when
+   agents push from an account of their own: today every pull request is opened by the owner, who cannot approve it.
 2. **`.github/CODEOWNERS`** lists the harness, migrations, dependencies and ADRs, not the sensitive code that now
    exists. Add `core/auth/`, `core/permission/`, `core/capability/`, `core/entrycapability/`, `core/mcpserver/`,
    `core/publishing/`, `core/media/`, `core/outbound/`, `core/webhooks/`, `core/botauth/`, `core/wpimport/` and

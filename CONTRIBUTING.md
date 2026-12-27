@@ -48,4 +48,4 @@ make format   # format the admin; run gofmt on Go files
 
 Code written with an AI agent is welcome under the same rules. You answer for it: read it, understand it and test it.
 
-By contributing, you agree that your work is published under the [MIT license](LICENSE) of the project.
+The project is under the [MIT license](LICENSE).
