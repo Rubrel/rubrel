@@ -38,6 +38,7 @@ const words = {
   entry: "Entry to pin",
   choose: "Choose an entry",
   pin: "Pin {name}",
+  "pin.chosen": "Pin this entry",
   hide: "Hide {name}",
   up: "Move {name} up",
   down: "Move {name} down",
@@ -55,7 +56,6 @@ const w = (key: keyof typeof words, values?: Values) => format(words[key], value
 const RELATED = "_related";
 
 const SAID = {
-  pick: "said.pin",
   pin: "said.pin",
   hide: "said.hide",
   up: "said.move",
@@ -135,7 +135,9 @@ function Picker(props: { from: string; taken: string[]; onPin: (id: string, name
   const [handle, setHandle] = useState(props.from);
   const all = useLoad("collections", collections);
   const load = useLoad(handle, () => entryChoices(handle));
-  const entries = load.data?.entries;
+  const [chosen, setChosen] = useState("");
+  const entries = load.data?.entries.filter(({ entry }) => !props.taken.includes(entry.id));
+  const picked = entries?.find(({ entry }) => entry.id === chosen);
   return (
     <>
       <Labelled label={w("collection")}>
@@ -160,23 +162,32 @@ function Picker(props: { from: string; taken: string[]; onPin: (id: string, name
             <NativeSelect
               {...control}
               className="w-full"
-              value=""
-              onChange={(e) => props.onPin(e.target.value, e.target.selectedOptions[0]?.text ?? "")}
+              value={picked ? chosen : ""}
+              onChange={(e) => setChosen(e.target.value)}
             >
               <NativeSelectOption value="">{w("choose")}</NativeSelectOption>
-              {entries
-                .filter(({ entry }) => !props.taken.includes(entry.id))
-                .map(({ entry, name }) => (
-                  <NativeSelectOption key={entry.id} value={entry.id}>
-                    {name}
-                  </NativeSelectOption>
-                ))}
+              {entries.map(({ entry, name }) => (
+                <NativeSelectOption key={entry.id} value={entry.id}>
+                  {name}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           )}
         </Labelled>
       ) : (
         <Pending load={load} />
       )}
+      {/* Pinned by a button: arrow keys change a closed list at each press on some systems. */}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="self-start"
+        disabled={!picked}
+        onClick={() => picked && props.onPin(picked.entry.id, picked.name)}
+      >
+        {w("pin.chosen")}
+      </Button>
     </>
   );
 }
@@ -197,7 +208,7 @@ function Panel({ collection, id, titled, data, readOnly, change: write }: Props)
   const [names, setNames] = useState<Names>({});
   const [said, setSaid] = useState("");
   const body = useRef<HTMLDivElement>(null);
-  const used = useRef<{ id: string; action: Action["key"] | "pick" }>(undefined);
+  const used = useRef<{ id: string; action: Action["key"] }>(undefined);
   const load = useLoad(`${collection}/${id}`, async () => {
     const found = await find(collection, id, choices.excluded, titled);
     setNames((known) => ({ ...known, ...found.names }));
@@ -208,14 +219,14 @@ function Panel({ collection, id, titled, data, readOnly, change: write }: Props)
   useEffect(() => {
     const last = used.current;
     used.current = undefined;
-    if (!last || (last.action === "pick" && document.activeElement !== document.body)) return;
+    if (!last) return;
     const row = body.current?.querySelector(`[data-id="${CSS.escape(last.id)}"]`);
     const button = (which: string) => row?.querySelector<HTMLElement>(`button${which}:enabled`);
     (button(`[data-action="${last.action}"]`) ?? button("") ?? body.current)?.focus();
   }, [choices]);
 
   const nameOf = (other: string) => names[other] ?? w("unknown");
-  const change = (next: Choices, other: string, action: Action["key"] | "pick", name = nameOf(other)) => {
+  const change = (next: Choices, other: string, action: Action["key"], name = nameOf(other)) => {
     used.current = { id: other, action };
     setChoices(next);
     write({ [RELATED]: stored(next) });
@@ -223,7 +234,7 @@ function Panel({ collection, id, titled, data, readOnly, change: write }: Props)
   };
   const pick = (other: string, name: string) => {
     setNames((known) => ({ ...known, [other]: name }));
-    change(put(choices, "pinned", other), other, "pick", name);
+    change(put(choices, "pinned", other), other, "pin", name);
   };
   const { pinned, excluded } = choices;
   const suggestions = load.data?.filter((e) => !pinned.includes(e.id) && !excluded.includes(e.id));

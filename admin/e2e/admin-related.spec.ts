@@ -47,6 +47,9 @@ test("an editor pins, orders, hides and restores", async ({ page }) => {
   await panel(page).getByRole("button", { name: "Pin Third" }).click();
   await expect(panel(page).getByRole("status")).toHaveText("Third is pinned.");
   await panel(page).getByLabel("Entry to pin").selectOption("Second");
+  await expect(list(page, "Pinned").getByText("Second")).toHaveCount(0); // choosing is not pinning yet
+  await panel(page).getByRole("button", { name: "Pin this entry" }).click();
+  await expect(panel(page).getByRole("button", { name: "Move Second up" })).toBeFocused();
   await saved(api).toEqual({ pinned: [id(3), id(2)] });
 
   // The keys alone: the focus follows the row that moved.
