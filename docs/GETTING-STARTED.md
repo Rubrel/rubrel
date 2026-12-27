@@ -32,7 +32,7 @@ Status: half met. Every gate runs on each PR and on `main`. But a red gate is no
 
 Criterion: a collection is created from the admin, an article is entered in it with the block editor (Tiptap), and it is read through the API and through MCP.
 
-Status: met, and covered end to end by a test (`cmd/rubrel/journey_test.go`). To try it: `docs/MCP.md`, and "Trying the admin" in the `README.md`. This file does not record a review by the maintainer.
+Status: met. One test follows the server's side, from the admin's session to the public page, the API and MCP (`cmd/rubrel/journey_test.go`); the screens and the editor have their own (`admin/e2e/admin.spec.ts`, against a simulated API). To try it: `docs/MCP.md`, and "Trying the admin" in the `README.md`. This file does not record a review by the maintainer.
 
 - [x] Laravel Go + PostgreSQL: collections and entries in JSONB, versioned JSON Schema (F-CONT-01, F-CONT-09).
   - The server is a Laravel Go application ([ADR 0059](adr/0059-adopt-laravel-go-now.md)); the layers still to move are in [`LARAVEL-GO.md`](LARAVEL-GO.md), section 3.

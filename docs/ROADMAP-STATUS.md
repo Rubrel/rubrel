@@ -204,8 +204,9 @@ Gaps:
 6. Not built: mutation testing (Gremlins), AI evaluations and agent guardrails (with lane O), log-content tests, the
    upgrade scenario, SLO monitoring, the extension-point catalog. imgproxy is tested against a fake.
 
-Milestones: the POC criterion of `GETTING-STARTED.md` step 2 is met and covered by one test
-(`cmd/rubrel/journey_test.go`), without a recorded review by the maintainer. **Alpha** (MVP scope with the full harness)
+Milestones: the POC criterion of `GETTING-STARTED.md` step 2 is met. One test follows the server's
+side of it (`cmd/rubrel/journey_test.go`) and the browser tests cover the screens against a simulated API: no test joins
+the two, and no review by the maintainer is recorded. **Alpha** (MVP scope with the full harness)
 is not met: lanes E and F, and the gaps above. Beta (three pilot sites) and the v1.0 readiness list are open.
 
 ## Documents still stale
