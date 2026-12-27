@@ -22,14 +22,7 @@ import (
 func relatedSite(t *testing.T) *termSite {
 	t.Helper()
 	s := newTermSite(t)
-	posts, err := s.service.Collection(t.Context(), "posts")
-	if err == nil {
-		posts.Related = true
-		_, err = s.service.UpdateCollection(t.Context(), posts)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
+	s.turn(t, true)
 	s.site.Engine = render.EngineFunc(func(_ context.Context, v render.View) (render.Page, error) {
 		var items []string
 		for _, i := range v.Related {
@@ -39,6 +32,19 @@ func relatedSite(t *testing.T) *termSite {
 	})
 	s.site.Markdown = &markdown.Writer{}
 	return s
+}
+
+// turn shows related entries on the pages of the posts, or stops.
+func (s *termSite) turn(t *testing.T, on bool) {
+	t.Helper()
+	posts, err := s.service.Collection(t.Context(), "posts")
+	if err == nil {
+		posts.Related = on
+		_, err = s.service.UpdateCollection(t.Context(), posts)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 // draft creates an entry without publishing it.
@@ -71,7 +77,7 @@ func TestAPageFollowsItsRelatedEntries(t *testing.T) {
 	note := s.create("notes", "note", `{"title": "Note"}`) // no page: never shown
 	s.create("posts", "start", fmt.Sprintf(`{"title": "Start", "topic": %q, "_related": {"pinned": [%q, %q]}}`, s.sport, note, pin.ID))
 	s.shows(t, "alone", "")
-	close1 := s.create("posts", "close", fmt.Sprintf(`{"title": "Close", "topic": %q, "seo": {"description": "Why"}}`, s.sport))
+	s.create("posts", "close", fmt.Sprintf(`{"title": "Close", "topic": %q, "seo": {"description": "Why"}}`, s.sport))
 	s.shows(t, "a new entry shares the term", "Close=/blog/close")
 	must(s.service.Publish(ctx, "topics", pin.ID, content.Transition{}))
 	s.shows(t, "a pin goes online", "Pin=/topics/pin Close=/blog/close")
@@ -86,20 +92,14 @@ func TestAPageFollowsItsRelatedEntries(t *testing.T) {
 
 	must(s.service.Unpublish(ctx, "topics", pin.ID, content.Transition{}))
 	s.shows(t, "a pin goes offline", "Close=/blog/close")
+	s.turn(t, false)
+	s.shows(t, "turned off", "")
+	s.turn(t, true)
+	s.shows(t, "turned on again", "Close=/blog/close")
 	if err := s.service.DeleteEntry(ctx, "topics", s.sport, content.Confirmed()); err != nil {
 		t.Fatal(err)
 	}
 	s.shows(t, "the term is deleted", "")
-	must(s.service.UpdateEntry(ctx, content.Entry{Collection: "posts", ID: close1, Data: json.RawMessage(`{"title": "Closer"}`)}))
-	posts, err := s.service.Collection(ctx, "posts")
-	if err != nil {
-		t.Fatal(err)
-	}
-	posts.Related = false
-	if _, err := s.service.UpdateCollection(ctx, posts); err != nil {
-		t.Fatal(err)
-	}
-	s.shows(t, "turned off", "")
 }
 
 func TestAPageShowsAFewRelatedEntries(t *testing.T) {
