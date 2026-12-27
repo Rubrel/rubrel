@@ -39,10 +39,12 @@ type collectionSettings struct {
 	Classification bool `json:"classification,omitempty"`
 	// Kind is "global" or "menu" for those (F-CONT-07).
 	Kind content.Kind `json:"kind,omitempty"`
+	// Related turns on related entries (F-RECH-03).
+	Related bool `json:"related,omitempty"`
 }
 
 func settingsOf(c content.Collection) collectionSettings {
-	return collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Classification: c.Classification, Kind: c.Kind}
+	return collectionSettings{URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Classification: c.Classification, Kind: c.Kind, Related: c.Related}
 }
 
 const selectCollections = `SELECT handle, name, settings, current_version, created_at, updated_at
@@ -137,7 +139,7 @@ func scanCollection(row pgx.CollectableRow) (content.Collection, error) {
 	var c content.Collection
 	var s collectionSettings
 	err := row.Scan(&c.Handle, &c.Name, &s, &c.SchemaVersion, &c.CreatedAt, &c.UpdatedAt)
-	c.URLPattern, c.Icon, c.Sort, c.Classification, c.Kind = s.URLPattern, s.Icon, s.Sort, s.Classification, s.Kind
+	c.URLPattern, c.Icon, c.Sort, c.Classification, c.Kind, c.Related = s.URLPattern, s.Icon, s.Sort, s.Classification, s.Kind, s.Related
 	return c, err
 }
 

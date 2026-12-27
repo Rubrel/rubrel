@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:entry-related",
+  "title": "Related entries",
+  "description": "What an editor decides about the entries shown as related to this one (F-RECH-03). Stored under data._related, so it is published with the content.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "pinned": {
+      "type": "array",
+      "title": "Pinned entries",
+      "description": "IDs of entries of any collection, shown first, in this order.",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      }
+    },
+    "excluded": {
+      "type": "array",
+      "title": "Hidden entries",
+      "description": "IDs of entries never shown as related to this one.",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      }
+    }
+  }
+}

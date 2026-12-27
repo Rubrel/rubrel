@@ -17,7 +17,7 @@ taken as evidence; where a spec or doc is wrong today, the row says so.
 | Content (F-CONT, 9) | 7 | 2 | 0 |
 | Editing (F-EDIT, 6) | 3 | 2 | 1 |
 | Media (F-MED, 6) | 3 | 2 | 1 |
-| Search (F-RECH, 3) | 0 | 1 | 2 |
+| Search (F-RECH, 3) | 0 | 2 | 1 |
 | AI (F-IA, 9) | 0 | 5 | 4 |
 | Agents (F-AGENT, 6) | 0 | 1 | 5 |
 | Help (F-AIDE, 3) | 2 | 0 | 1 |
@@ -35,7 +35,7 @@ Stale documents, to correct in a docs lane (they must not be used as status): `d
 media, passkeys, the palette and the access screens are unmerged), the "Editor chrome" table of
 `Editor-Gutenberg-parity.md` (device preview, revisions, autosave, save and publish are marked *Later* but exist),
 `Rendering.md` ("no entry screen passes the editor its link minter": `EntryEditor.tsx` does, and
-`admin/e2e/device-preview.spec.ts` covers it), the comment above `checkInclude` in `core/content/query.go`.
+`admin/e2e/device-preview.spec.ts` covers it).
 
 ## Content model (F-CONT)
 
@@ -48,7 +48,7 @@ media, passkeys, the palette and the access screens are unmerged), the "Editor c
 | F-CONT-05 | Partial | Required, default, validation, help, conditional display (`Field.When`), per-role visibility through field rules (`core/content/fieldrules.go`) | **`Indexed` is a stored flag with no effect**: no index or generated column is created (migrations 0001 to 0009 have none), and sorting on a data field is always refused (`core/content/query.go`, `CodeNotSortable`). Shared by all languages is a field setting (ADR 0091) |
 | F-CONT-06 | Done | A classification is a collection with `Classification` set (flat, or a tree through `parent`): `core/content/grants.go`. Terms are entries, so no `terms` table (ADR 0082). Collections report `classification` and `can_reorder`; terms are ordered on the ordering screen; the term picker is the reference field, indented for a tree (`admin/src/admin/entry/Reference.tsx`); a classification has its own sidebar group, a kind and term count in the list of collections, and its entries screen reads as terms (a tree, parents, usage, "New term" and a form that adds one: `admin/src/admin/lists/terms.ts`, `term-rows.ts`, `TermAdd.tsx`, `e2e/admin-classifications.spec.ts`); the entries list filters by term (`TermFilter.tsx`, the ADR 0011 filter, tested in `core/api/terms_test.go`); a term page lists the entries tagged with it or with a term below it (`core/render/terms.go`, the demo theme, goldens "term page …") | The term page reuses the `entry` template (no `term/<handle>` template), lists 50 entries at most with no pagination, and looks at top-level reference fields only. Terms cannot yet be created from the picker |
 | F-CONT-07 | Done | Global content and menus as collections of a `kind`: `core/content/single.go`, `core/api/menus.go`, `admin/src/admin/site/`, `e2e/admin-site.spec.ts`, ADR 0055 | Menus are only read through `GET /api/v1/menus/{menu}`; writes go through entries |
-| F-CONT-08 | Partial | References, polymorphic `To`, "used in", confirmation before deleting: `core/content/references.go`, `references_test.go`, `admin/src/admin/entry/UsedIn.tsx`, `TrashDialog.tsx` | `include` of related entries is still refused for every path (`checkInclude`): the query grammar of ADR 0011 is half there. References live in `data`, not in an `entry_relations` table, so reverse links are a JSONB containment scan |
+| F-CONT-08 | Partial | References, polymorphic `To`, "used in", confirmation before deleting: `core/content/references.go`, `references_test.go`, `admin/src/admin/entry/UsedIn.tsx`, `TrashDialog.tsx` | `include` works in the API, three levels deep (ADR 0078, `include.go`, `include_test.go`); the `include` of a theme's templates is still refused. References live in `data`, not in an `entry_relations` table, so reverse links are a JSONB containment scan |
 | F-CONT-09 | Done | Schema revisions, revert, refusal of lossy changes with an explicit migration: `core/content/migration.go`, `schema_test.go`, `e2e/modelling.spec.ts`; migrations reversible, `core/database/migrate_test.go` | Export and import of the schema as files (v1.0 scope) is not started |
 
 ## Editing and publishing (F-EDIT)
@@ -100,7 +100,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | --- | --- | --- | --- |
 | F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per-permission, global keys, screen help, and the capabilities of the open entry: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `entryCommands.ts`, `e2e/palette.spec.ts`, `e2e/palette-run.spec.ts`, ADR 0056 | Content search is one request per collection, titles only. Built without cmdk (licence allowlist). The palette runs the registry's capabilities on the open entry (`core/api/palette.go`, ADR 0056); commands that need other input than the entry (a date to schedule) are not offered |
 | F-RECH-02 | Not started | No `tsvector`, no pgvector, no search route or page (`grep` finds none outside ADR 0027) | All of it; it is an MVP row ("search on the site") |
-| F-RECH-03 | Not started | | All of it (needs search and embeddings; v1.0) |
+| F-RECH-03 | Partial | Pins, exclusions and ranking by shared terms, per collection (ADR 0093): `core/content/related.go`, `related_test.go`, `GET .../entries/{id}/related` | Similarity: `content.RelatedRanker` is its place, embeddings are lane O |
 
 ## AI (F-IA)
 
@@ -364,8 +364,8 @@ parser. Needs the outgoing guard of lane C. Review: yes. **Built** (ADR 0084): s
 from OpenAPI, media and classification MCP tools (F-IA-03), MCP Apps for approving a draft, WebMCP tools declared by the
 theme, an MCP client for the admin. Review: yes (MCP).
 
-**V. Related entries, F-RECH-03 (M).** Migration 0021: `embeddings` (`halfvec`, HNSW). Manual links, shared terms, then
-similarity; pinning and exclusion. After B and O.
+**V. Related entries, F-RECH-03 (M).** Pins, exclusions and shared terms are built and need no migration (ADR 0093).
+Left, after O: a `content.RelatedRanker` on embeddings (`halfvec`, HNSW).
 
 Also v1.0, not laned: the side-by-side live preview, the second rendering engine in other themes, usage-rights alerts
 (in P), the French documentation. *Later*: multisite, premium workflow, WASM plugins and registry, agentic commerce,

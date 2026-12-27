@@ -387,6 +387,10 @@
               "null"
             ]
           },
+          "related": {
+            "description": "Its entries show related entries (F-RECH-03).",
+            "type": "boolean"
+          },
           "schema": {
             "description": "Current JSON Schema of the entries' data (single collection only)."
           },
@@ -534,6 +538,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "related": {
+            "description": "Show related entries: those pinned by editors, then those sharing classification terms.",
+            "type": "boolean"
           },
           "schema": {
             "description": "JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model."
@@ -1196,6 +1204,25 @@
         ],
         "type": "object"
       },
+      "ListRelatedOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "description": "The entries pinned under _related come first, in their order; none that _related excludes. Empty when the collection does not show related entries.",
+            "items": {
+              "$ref": "#/components/schemas/RelatedEntry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
       "ListRevisionsOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1568,6 +1595,53 @@
           "slug",
           "copy",
           "field",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "RelatedEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "online": {
+            "description": "A version of it is published.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why it is here: an editor pinned it, it shares classification terms, or it resembles the entry.",
+            "enum": [
+              "pinned",
+              "terms",
+              "similar"
+            ],
+            "type": "string"
+          },
+          "shared_terms": {
+            "description": "How many classification terms both entries have, when that is the reason.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "collection",
+          "id",
+          "slug",
+          "locale",
+          "online",
           "reason"
         ],
         "type": "object"
@@ -2348,6 +2422,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "related": {
+            "description": "Show related entries: those pinned by editors, then those sharing classification terms.",
+            "type": "boolean"
           },
           "sort": {
             "type": "string"
@@ -5773,6 +5851,123 @@
           }
         },
         "summary": "List where an entry is used",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/collections/{collection}/entries/{id}/related": {
+      "get": {
+        "operationId": "listRelatedEntries",
+        "parameters": [
+          {
+            "description": "Handle of the collection.",
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "description": "Handle of the collection.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entry ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Entry ID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many to return at most.",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 6,
+              "description": "How many to return at most.",
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListRelatedOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List the entries related to an entry",
         "tags": [
           "Entries"
         ]

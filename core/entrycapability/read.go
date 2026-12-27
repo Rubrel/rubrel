@@ -106,14 +106,26 @@ func (c *Catalog) describe(ctx context.Context, handle string, r rules) (collect
 		return collectionInfo{}, err
 	}
 	schema, err := r.schema(revision.Schema)
-	// Menus and global content have no page to describe (ADR 0055).
-	if err == nil && !col.Kind.Single() && !r.hidden(content.SEOField) {
-		schema = content.SchemaWithSEO(schema)
+	if err == nil {
+		schema = content.SchemaWithCoreFields(schema, coreFields(col, r)...)
 	}
 	return collectionInfo{
 		Handle: col.Handle, Name: col.Name, Kind: col.Kind, ToolPrefix: Prefix(col.Handle),
 		SchemaVersion: revision.Version, Schema: schema, ReadOnlyFields: r.readOnly(),
 	}, err
+}
+
+// coreFields names the fields of the core that the entries of a collection take beside their own, without
+// those hidden from the caller. Menus and global content have no page to describe (ADR 0055).
+func coreFields(col content.Collection, r rules) []string {
+	var names []string
+	if !col.Kind.Single() && !r.hidden(content.SEOField) {
+		names = append(names, content.SEOField)
+	}
+	if col.Related && !r.hidden(content.RelatedField) {
+		names = append(names, content.RelatedField)
+	}
+	return names
 }
 
 // summary is an entry without its fields.
