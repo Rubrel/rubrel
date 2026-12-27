@@ -120,3 +120,17 @@ func TestAnAgentNeverDeletes(t *testing.T) {
 		t.Fatalf("an agent deleting = %v, want ErrForbidden", err)
 	}
 }
+
+// F-MED-06: what a file says of the right to use it.
+func TestRights(t *testing.T) {
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	for days, want := range map[int]string{-1: RightsExpired, 5: RightsExpiring, 40: ""} {
+		day := now.AddDate(0, 0, days)
+		if got := (Asset{ExpiresOn: &day}).Rights(now); got != want {
+			t.Errorf("rights ending in %d days = %q, want %q", days, got, want)
+		}
+	}
+	if got := (Asset{}).Rights(now); got != "" {
+		t.Errorf("rights without an end = %q", got)
+	}
+}

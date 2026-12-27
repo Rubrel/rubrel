@@ -11,6 +11,26 @@ import (
 // ExpiryNotice is how long before the right to use a file ends the library warns (F-MED-06).
 const ExpiryNotice = 30 * 24 * time.Hour
 
+// What Rights says of a file whose right to use it is ending.
+const (
+	RightsExpiring = "expiring"
+	RightsExpired  = "expired"
+)
+
+// Rights is RightsExpired once the right to use the file has ended, RightsExpiring within ExpiryNotice of
+// its end, and "" otherwise.
+func (a Asset) Rights(now time.Time) string {
+	switch {
+	case a.ExpiresOn == nil:
+		return ""
+	case a.ExpiresOn.Before(now):
+		return RightsExpired
+	case a.ExpiresOn.Before(now.Add(ExpiryNotice)):
+		return RightsExpiring
+	}
+	return ""
+}
+
 // AlertInterval is how often the server looks for rights that are ending.
 const AlertInterval = time.Hour
 
