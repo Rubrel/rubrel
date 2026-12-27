@@ -13,6 +13,7 @@ import { Loading, TextField } from "../ui";
 const EntryFields = lazy(() => import("./EntryFields"));
 const UsedIn = lazy(() => import("./UsedIn"));
 const SeoPanel = lazy(() => import("../SeoPanel"));
+const RelatedPanel = lazy(() => import("./RelatedPanel"));
 const EntryTools = lazy(() => import("./EntryTools"));
 
 type Props = {
@@ -57,6 +58,7 @@ export default function Details({
 }: Props) {
   const [initial] = useState(read);
   const [slug, setSlug] = useState(initial.slug);
+  const section = { data: initial.data, readOnly, change };
   const content = (
     <>
       {!shape.single && (
@@ -72,13 +74,7 @@ export default function Details({
       )}
       <Suspense fallback={<Loading />}>
         {shape.fields.length > 0 && (
-          <EntryFields
-            collection={entry.collection}
-            fields={shape.fields}
-            initial={initial.data}
-            readOnly={readOnly}
-            onValue={(key, value) => change({ [key]: value })}
-          />
+          <EntryFields collection={entry.collection} fields={shape.fields} {...section} />
         )}
         <UsedIn {...entry} />
       </Suspense>
@@ -101,13 +97,8 @@ export default function Details({
       )}
       <Suspense>
         <EntryTools {...entry} lock={!panel} templates={!shape.single} />
-        {shape.seo && (
-          <SeoPanel
-            initial={initial.data.seo}
-            disabled={readOnly.includes("seo")}
-            onChange={(seo) => change({ seo })}
-          />
-        )}
+        {shape.related && <RelatedPanel {...entry} {...section} titled={!!shape.title} />}
+        {shape.seo && <SeoPanel {...section} />}
       </Suspense>
     </FieldProblems>
   );

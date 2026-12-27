@@ -100,7 +100,7 @@ theme packaging, the Inertia label, harness changes), all owner decisions.
 | --- | --- | --- | --- |
 | F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per-permission, global keys, screen help, and the capabilities of the open entry: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `entryCommands.ts`, `e2e/palette.spec.ts`, `e2e/palette-run.spec.ts`, ADR 0056 | Content search is one request per collection, titles only. Built without cmdk (licence allowlist). The palette runs the registry's capabilities on the open entry (`core/api/palette.go`, ADR 0056); commands that need other input than the entry (a date to schedule) are not offered |
 | F-RECH-02 | Not started | No `tsvector`, no pgvector, no search route or page (`grep` finds none outside ADR 0027) | All of it; it is an MVP row ("search on the site") |
-| F-RECH-03 | Partial | Pins, exclusions and ranking by shared terms, per collection (ADR 0093): `core/content/related.go`, `related_test.go`, `GET .../entries/{id}/related`; `related` in the page's view, both demo templates and the Markdown: `core/render/related.go`, `related_test.go` | Similarity: `content.RelatedRanker` is its place, embeddings are lane O |
+| F-RECH-03 | Partial | Pins, exclusions and ranking by shared terms, per collection (ADR 0093): `core/content/related.go`, `related_test.go`, `GET .../entries/{id}/related`; `related` in the page's view, both demo templates and the Markdown: `core/render/related.go`, `related_test.go`; pinning, order and hiding in the Entry tab: `admin/src/admin/entry/RelatedPanel.tsx`, `e2e/admin-related.spec.ts` | Similarity: `content.RelatedRanker` is its place, embeddings are lane O |
 
 ## AI (F-IA)
 

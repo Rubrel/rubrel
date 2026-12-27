@@ -8,11 +8,11 @@ import "./fields.css";
 export default function EntryFields(props: {
   collection: string;
   fields: Field[];
-  initial: Record<string, unknown>;
+  data: Record<string, unknown>;
   readOnly: string[];
-  onValue: (key: string, value: unknown) => void;
+  change: (patch: Record<string, unknown>) => void;
 }) {
-  const [data, setData] = useState(props.initial);
+  const [data, setData] = useState(props.data);
   const fields = useHelpedFields(props.collection, props.fields);
   return (
     <FieldList
@@ -21,7 +21,7 @@ export default function EntryFields(props: {
       readOnly={props.readOnly}
       onData={(next, key) => {
         setData(next);
-        props.onValue(key, next[key]);
+        props.change({ [key]: next[key] });
       }}
     />
   );

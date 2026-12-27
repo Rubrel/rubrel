@@ -35,6 +35,8 @@ export type Collection = {
   kind?: "global" | "menu";
   // A collection of terms others point to (F-CONT-06).
   classification?: boolean;
+  // Its entries show related entries (ADR 0093).
+  related?: boolean;
   schema?: unknown;
   schema_version?: number;
   // The fields of the schema; the definition is what whoever manages the schema edits.

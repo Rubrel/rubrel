@@ -28,6 +28,8 @@ type FakeCollection = {
   name: string;
   url_pattern?: string;
   sort: string;
+  related?: boolean;
+  definition?: unknown;
   schema?: unknown;
   model?: unknown;
   can_publish?: boolean;
@@ -226,7 +228,7 @@ function workflow(api: FakeApi, route: Route, entry: FakeEntry, [action, number,
 type Condition = string | { contains?: string; in?: string[] };
 
 function matches(entry: FakeEntry, field: string, condition: Condition) {
-  const stored = field === "status" ? entry.status : field === "slug" ? entry.slug : entry.data[field];
+  const stored = ["id", "status", "slug"].includes(field) ? entry[field as "id"] : entry.data[field];
   if (typeof condition === "string") return stored === condition;
   if (condition.in) return condition.in.includes(String(stored));
   return String(stored)

@@ -8,18 +8,22 @@ import { SchemaControl } from "./SchemaControl";
 
 type Seo = Record<string, unknown>;
 
-type Props = { initial: unknown; disabled: boolean; onChange: (seo: Seo) => void };
+type Props = {
+  data: Record<string, unknown>;
+  readOnly: string[];
+  change: (patch: { seo: Seo }) => void;
+};
 
 const fields = Object.entries(schema.properties).map(([key, property]) => fieldOf(key, property));
 
-export default function SeoPanel({ initial, disabled, onChange }: Props) {
-  const [seo, setSeo] = useState<Seo>({ ...(initial as Seo | undefined) });
+export default function SeoPanel({ data, readOnly, change }: Props) {
+  const [seo, setSeo] = useState<Seo>({ ...(data.seo as Seo | undefined) });
   // An empty value means the default, so it is not stored.
   const set = (key: string, value: unknown) => {
     const rest = Object.fromEntries(Object.entries(seo).filter(([name]) => name !== key));
     const next = value ? { ...rest, [key]: value } : rest;
     setSeo(next);
-    onChange(next);
+    change({ seo: next });
   };
   return (
     <details className="admin-fields">
@@ -29,7 +33,7 @@ export default function SeoPanel({ initial, disabled, onChange }: Props) {
           key={field.key}
           field={field}
           initial={seo[field.key]}
-          disabled={disabled}
+          disabled={readOnly.includes("seo")}
           onValue={(value) => set(field.key, value)}
         />
       ))}
