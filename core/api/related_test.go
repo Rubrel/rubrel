@@ -39,6 +39,12 @@ func TestRelatedEntriesRoute(t *testing.T) {
 			t.Fatalf("%s: %d %v %v", change, r.status, r.body, r.problem)
 		}
 	}
+	// The fields screen saves the model after the setting, still based on the version it loaded.
+	model := `{"based_on": 1, "model": {"blueprints": [{"key": "post", "fields": [{"key": "title", "type": "text"},
+		{"key": "intro", "type": "text"}, {"key": "topics", "type": "reference", "to": ["topics"], "multiple": true}]}]}}`
+	if r := call(t, h, http.MethodPut, "/api/v1/collections/posts/model", model); r.status != http.StatusOK || r.body["collection"].(map[string]any)["related"] != true {
+		t.Fatalf("saving the model: %d %v %v", r.status, r.body, r.problem)
+	}
 	expectRelated(t, h, related, pinned)
 	if r := call(t, h, http.MethodGet, related+"?limit=1", ""); len(r.body["entries"].([]any)) != 1 {
 		t.Errorf("limit: %v", r.body)
