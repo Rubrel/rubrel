@@ -80,6 +80,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0089 | [Time savers of the admin: list actions, views, toasts](0089-admin-list-actions-and-time-savers.md) | Proposed |
 | 0090 | [Media libraries, smart collections, near-duplicates and rights alerts](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) | Proposed |
 | 0091 | [Multilingual content: locales, translation groups, shared fields and URLs](0091-multilingual-content-locales-translation-groups-and-urls.md) | Proposed |
+| 0092 | [Rate limits, migrations and the webhook queue stay Rubrel's on Laravel Go 0.3](0092-limits-migrations-and-webhook-queue-stay-rubrels-on-laravel-go-0-3.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

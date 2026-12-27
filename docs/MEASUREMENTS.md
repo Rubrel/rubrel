@@ -126,6 +126,29 @@ clients on lists of 50 entries for 20 s (every request answered 200).
 The framework costs 7 to 10 MB of resident memory, most of the margin ADR 0058 had left on a full cache. Cached
 page throughput and latency did not move beyond the variation between runs.
 
+### Limits and migrations, compared with ours (27 December 2026)
+
+What decided [ADR 0092](adr/0092-limits-migrations-and-webhook-queue-stay-rubrels-on-laravel-go-0-3.md). Laravel Go
+v0.3.0 and `core/ratelimit`, Go 1.27.5, Valkey 8 in a container on the same machine, one run each, from a program that
+was not kept.
+
+| Counting one request | Laravel Go `rate` | `core/ratelimit` |
+| --- | --- | --- |
+| In memory, 5,000 clients, one at a time | 0.55 µs | 0.07 µs |
+| In memory, one client, 15 at once | 0.95 µs | 0.14 µs |
+| Valkey, 5,000 clients, one at a time | 138 µs | 68 µs |
+| Valkey, one client, 15 at once | 154 µs | 12 µs |
+| Memory held after a flood of new addresses, 15 minute window | 250 MB for 1,000,000 | 1.1 MB, bounded at 10,000 |
+| In memory, each new address during that flood | 0.8 µs | **78 µs** |
+
+The last line is a weakness of ours: with 10,000 clients in the table and none to forget, each new one reads the whole
+table under its lock.
+
+Migrator: of two migrations of which the second fails, the framework keeps the first; ours keeps none.
+
+Nothing moved, so the binary is the same before and after: 56.7 MB with the release flags, without the admin's files. It
+takes 42 MB of resident memory 30 s after start, on an empty database and without a theme.
+
 ## Faults found by these measurements
 
 Both are fixed, with regression tests (ADR 0039):
