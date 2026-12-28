@@ -43,7 +43,7 @@ PLAYWRIGHT_INSTALL_FLAGS ?=
         sec-secrets sec-deps sec-sast \
         go-build go-test go-lint go-vuln go-licenses \
         front-node front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y \
-        format tools clean
+        front-sdk sdk format tools clean
 
 check: go-check front-check browsers-check sec-check contract-check site-check generate-check ci-lint image-check ## All pull-request gates
 	@echo "make check: all gates are green."
@@ -118,7 +118,7 @@ theme-server: $(ADMIN)/node_modules/.package-lock.json
 
 # --- Front (admin) ---
 
-front-check: front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y
+front-check: front-build front-test front-lint front-format front-dup front-licenses front-size front-a11y front-sdk
 
 front-node:
 	@want="$$(cat .nvmrc)"; have="$$(node -p 'process.versions.node.split(".")[0]')"; \
@@ -158,6 +158,16 @@ front-a11y: front-build
 	cd $(ADMIN) && npx playwright install $(PLAYWRIGHT_INSTALL_FLAGS) chromium
 	# Chromium only: Firefox and WebKit run in the browsers job (their own image).
 	cd $(ADMIN) && npx playwright test --project=chromium
+
+# The TypeScript client of the API (sdk/typescript, ADR 0095): types, formatting and tests. It has no
+# dependency, so it borrows the admin's tools. `make generate` writes src/generated.ts, `generate-check` checks it.
+front-sdk: $(ADMIN)/node_modules/.package-lock.json
+	$(ADMIN)/node_modules/.bin/tsc -p sdk/typescript/tsconfig.test.json
+	$(ADMIN)/node_modules/.bin/prettier --config harness/prettier.json --check sdk/typescript/src/index.ts sdk/typescript/test "sdk/typescript/*.json"
+	node --test "sdk/typescript/test/*.test.ts"
+
+sdk: $(ADMIN)/node_modules/.package-lock.json ## Build the TypeScript client into sdk/typescript/dist
+	$(ADMIN)/node_modules/.bin/tsc -p sdk/typescript/tsconfig.json
 
 # The server binary with the admin inside (ADR 0046): the built app is copied where Go embeds it.
 build: $(ADMIN)/node_modules/.package-lock.json
