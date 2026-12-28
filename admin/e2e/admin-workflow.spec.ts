@@ -55,6 +55,8 @@ test("revisions are compared and restored", async ({ page }) => {
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Show revisions" }).press("Enter");
+  // The button is gone: the focus is on the list, not back at the top of the dialog.
+  await expect(dialog.getByRole("list", { name: "Revision history" })).toBeFocused();
   await dialog.getByRole("button", { name: "Compare revision 1 with the current one" }).press("Enter");
   await expect(dialog.getByRole("row", { name: "title Hello Second title" })).toBeVisible();
   await noSeriousViolation(page);

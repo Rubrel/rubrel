@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { confirmAction } from "./confirm";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { request } from "./api";
 import { Comparison } from "./Comparison";
 import type { EntrySession } from "./entry-session";
@@ -77,10 +77,13 @@ export function History(props: Props) {
   const [revisions, setRevisions] = useState<Revision[]>();
   const [next, setNext] = useState<string>();
   const [error, setError] = useState<unknown>(null);
+  const list = useRef<HTMLOListElement>(null);
   const load = (after?: string) => {
     setError(null);
     const query = after ? `?page%5Bafter%5D=${after}` : "";
     request<Page>("GET", `${props.session.path}/revisions${query}`).then((found) => {
+      // The button just used goes away: without this the dialog takes the focus back to its top.
+      if (!after || !found.page.next) list.current?.focus();
       setRevisions((known) => (after ? [...(known ?? []), ...found.revisions] : found.revisions));
       setNext(found.page.next);
     }, setError);
@@ -93,7 +96,7 @@ export function History(props: Props) {
           {w("history.show")}
         </Button>
       )}
-      <ol className="admin-history">
+      <ol ref={list} tabIndex={-1} aria-labelledby="admin-history" className="admin-history">
         {revisions?.map((revision) => (
           <Row key={revision.number} revision={revision} {...props} />
         ))}
