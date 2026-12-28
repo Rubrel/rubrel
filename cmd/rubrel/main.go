@@ -10,6 +10,7 @@
 package main
 
 //go:generate sh -c "go run . openapi > ../../api/openapi.json"
+//go:generate sh -c "go run ../../tools/tsclient < ../../api/openapi.json > ../../sdk/typescript/src/generated.ts"
 
 import (
 	"context"

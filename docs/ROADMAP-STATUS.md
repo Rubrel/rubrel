@@ -150,7 +150,8 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | Service layer for every surface, one query grammar, Problem Details | Done | `core/content`, `core/problem`, `core/api`, ADR 0011; `core/content/query_test.go`, `core/problem/problem_test.go` |
 | REST, OpenAPI 3.1, `v1` | Done | `api/openapi.json` is generated, checked by `make generate-check`, and gated by Schemathesis and oasdiff (`make contract-check`). Known findings, not gated: `harness/contract/KNOWN.md` |
 | Signed webhooks | Done | HMAC signature, retries, delivery log, secrets sealed in the database, several instances: `core/webhooks`, migration 0011, `cmd/rubrel/webhooks_test.go`, `e2e/admin-webhooks.spec.ts`, ADR 0077 |
-| TypeScript SDK, MCP client | Not started | Lane U |
+| TypeScript SDK | REST client done, not published; `View` types not started | `sdk/typescript`, generated from `api/openapi.json` by `tools/tsclient`, gates `make front-sdk` and `generate-check`, ADR 0095 |
+| MCP client | Not started | Lane U |
 | Tables: entries, revisions, audit, tokens, assets, redirects, `help_entries` | Done | Migrations 0001 to 0014, 0019, 0020, 0022, 0023, each with its `down` (`core/database/migrate_test.go`) |
 | Tables: `embeddings`, `ai_jobs`, `extensions`, `agents`, `agent_runs` | Not started | None exists. `entry_relations` is not built either, and is still an open question (ADR 0082); a `terms` table is not needed (ADR 0082) |
 | Full-page cache | Done | In memory, or shared through Valkey, purged by tag: `core/render/pagecache` (`store_test.go` runs both stores), `cmd/rubrel/shared_test.go`, ADR 0083 |
@@ -298,8 +299,8 @@ prompts, the agent templates, the "To rework" queue, triggers, run log with repl
 and the transparency tests. After O and F. Multi-step agents, A2A and commerce stay *Later*.
 
 **U. Schema files, SDK, MCP (M).** Schema export and import as files for Git (ADR 0003), TypeScript SDK generated from
-OpenAPI, media MCP tools (F-IA-03), MCP Apps for approving a draft, WebMCP tools declared by the theme, an MCP client for
-the admin.
+OpenAPI (REST client done, ADR 0095; `View` types left), media MCP tools (F-IA-03), MCP Apps for approving a draft, WebMCP
+tools declared by the theme, an MCP client for the admin.
 
 **V. Related entries, F-RECH-03, and search by meaning, F-RECH-02 (M).** `embeddings` (`halfvec`, HNSW) behind the
 existing `VectorSource`. Manual links, shared terms, then similarity; pinning and exclusion. Manual links and shared
