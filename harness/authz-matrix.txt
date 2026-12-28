@@ -77,4 +77,8 @@ MCP    articles.list                                                            
 MCP    articles.listRevisions                                                           401 200 200 200 200 200
 MCP    articles.submit                                                                  401 200 200 200 200 200
 MCP    articles.updateDraft                                                             401 200 200 200 200 200
+MCP    site.getMedia                                                                    401 200 200 200 200 200
 MCP    site.listCollections                                                             401 200 200 200 200 200
+MCP    site.listMedia                                                                   401 200 200 200 200 200
+MCP    site.listMediaLibraries                                                          401 200 200 200 200 200
+MCP    site.listMediaUsages                                                             401 200 200 200 200 200

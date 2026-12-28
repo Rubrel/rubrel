@@ -17,6 +17,7 @@ type collectionInfo struct {
 	Handle         string              `json:"handle"`
 	Name           string              `json:"name"`
 	Kind           content.Kind        `json:"kind,omitempty"`
+	Classification bool                `json:"classification,omitempty"`
 	ToolPrefix     string              `json:"toolPrefix"`
 	Actions        []capability.Action `json:"actions"`
 	SchemaVersion  int                 `json:"schemaVersion"`
@@ -111,18 +112,20 @@ func (c *Catalog) describe(ctx context.Context, handle string, r rules) (collect
 		schema = content.SchemaWithSEO(schema)
 	}
 	return collectionInfo{
-		Handle: col.Handle, Name: col.Name, Kind: col.Kind, ToolPrefix: Prefix(col.Handle),
+		Handle: col.Handle, Name: col.Name, Kind: col.Kind, Classification: col.Classification, ToolPrefix: Prefix(col.Handle),
 		SchemaVersion: revision.Version, Schema: schema, ReadOnlyFields: r.readOnly(),
 	}, err
 }
 
 // summary is an entry without its fields.
 type summary struct {
-	ID        string `json:"id"`
-	Slug      string `json:"slug"`
-	Locale    string `json:"locale"`
-	Status    string `json:"status"`
-	Title     string `json:"title,omitempty"`
+	ID     string `json:"id"`
+	Slug   string `json:"slug"`
+	Locale string `json:"locale"`
+	Status string `json:"status"`
+	Title  string `json:"title,omitempty"`
+	// Parent is set in the list of a collection sorted as a tree.
+	Parent    string `json:"parent,omitempty"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
 }
@@ -159,7 +162,15 @@ var listTool = tool{
 	title: "List %s", description: "List the entries of the %s collection, without their fields.",
 }
 
-func (c *Catalog) list(ctx context.Context, collection string, in listArguments) (entryList, error) {
+// lister lists the entries of a collection; those of a tree come with their parent, so that a caller
+// can choose a term by its place (F-CONT-06).
+func (c *Catalog) lister(col content.Collection) func(context.Context, string, listArguments) (entryList, error) {
+	return func(ctx context.Context, collection string, in listArguments) (entryList, error) {
+		return c.list(ctx, collection, in, col.Sort == content.SortAsTree)
+	}
+}
+
+func (c *Catalog) list(ctx context.Context, collection string, in listArguments, tree bool) (entryList, error) {
 	out := entryList{Entries: []summary{}}
 	r, err := rulesFor(ctx, collection, capability.Read)
 	if err != nil {
@@ -172,7 +183,11 @@ func (c *Catalog) list(ctx context.Context, collection string, in listArguments)
 		return out, err
 	}
 	for _, e := range page.Entries {
-		out.Entries = append(out.Entries, summaryOf(e, r))
+		listed := summaryOf(e, r)
+		if tree && !r.hidden(content.ParentField) {
+			listed.Parent = content.ParentOf(e)
+		}
+		out.Entries = append(out.Entries, listed)
 	}
 	out.Next = page.Next
 	return out, nil

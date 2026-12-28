@@ -98,7 +98,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | --- | --- | --- | --- |
 | F-IA-01 | Not started | | `TaskRunner`, profiles, provider keys |
 | F-IA-02 | Partial | MCP writes are drafts only, publish and delete are refused to tokens and agents: `core/entrycapability/write.go`, `core/publishing`, `core/mcpserver`, `cmd/rubrel/mcp_test.go`; revisions comparison tool | No suggestion record and no approve-a-diff flow (no AI producer exists yet) |
-| F-IA-03 | Partial | MCP at `/mcp`, stateless, token permissions, field rules, rate limits, audit: `core/mcpserver`, `core/entrycapability/catalog.go`, `docs/MCP.md`, `cmd/rubrel/mcp_test.go`. Terms are entries (ADR 0082), so they are read and drafted with the tools of their collection. On a multilingual site, `createTranslation` copies an entry to translate (`core/entrycapability/translate_test.go`) | **No media tools**, no resources or prompts; the collection list does not say which collections are classifications. OAuth-only clients cannot connect. `docs/MCP.md` does not list `createTranslation` |
+| F-IA-03 | Partial | MCP at `/mcp`, stateless, token permissions, field rules, rate limits, audit: `core/mcpserver`, `core/entrycapability/catalog.go`, `docs/MCP.md`, `cmd/rubrel/mcp_test.go`. Terms are entries (ADR 0082), so they are read and drafted with the tools of their collection. On a multilingual site, `createTranslation` copies an entry to translate (`core/entrycapability/translate_test.go`). Media library (read-only), the uses of a term, and the classification mark of a collection: `core/entrycapability/media.go`, `terms.go`, `media_test.go`, ADR 0074 | AI does not describe or upload files (a file has no draft); no resources or prompts. OAuth-only clients cannot connect. `docs/MCP.md` does not list `createTranslation` |
 | F-IA-04 | Partial | Every MCP call is audited (token, tool, entry, field names): `core/audit`, `docs/MCP.md`; revisions carry `author_kind` `agent` | No budget, no `ai_jobs`, no "AI-generated" mark per entry |
 | F-IA-05 | Not started | The MCP doc warns that enabling it exposes content to the client's provider | No provider configuration or consent exists to enforce |
 | F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | The MCP surface and the palette (`/api/v1/palette/*`) read the registry; the Agents surface is declared, and no agent exists to read it. WebMCP is declared but nothing reads it, no module can register capabilities |
@@ -299,8 +299,8 @@ prompts, the agent templates, the "To rework" queue, triggers, run log with repl
 and the transparency tests. After O and F. Multi-step agents, A2A and commerce stay *Later*.
 
 **U. Schema files, SDK, MCP (M).** Schema export and import as files for Git (done, ADR 0094), TypeScript SDK generated from
-OpenAPI (REST client done, ADR 0095; `View` types left), media MCP tools (F-IA-03), MCP Apps for approving a draft, WebMCP
-tools declared by the theme, an MCP client for the admin.
+OpenAPI (REST client done, ADR 0095; `View` types left), media MCP tools (F-IA-03; reading
+done, ADR 0074), MCP Apps for approving a draft, WebMCP tools declared by the theme, an MCP client for the admin.
 
 **V. Related entries, F-RECH-03, and search by meaning, F-RECH-02 (M).** `embeddings` (`halfvec`, HNSW) behind the
 existing `VectorSource`. Manual links, shared terms, then similarity; pinning and exclusion. Manual links and shared

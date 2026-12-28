@@ -170,7 +170,7 @@ func newMatrix(t *testing.T) *matrix {
 	store := authpg.NewStore(db)
 	cfg.MCP = mcpserver.New(mcpserver.Config{
 		Tokens: auth.NewService(store, permission.NewService(store)), Audit: store,
-		Capabilities: &entrycapability.Catalog{Content: cfg.Content, Markdown: markdown.Writer{Blocks: core}, Styles: cfg.Styles, Workflow: cfg.Content},
+		Capabilities: &entrycapability.Catalog{Content: cfg.Content, Markdown: markdown.Writer{Blocks: core}, Styles: cfg.Styles, Workflow: cfg.Content, Media: cfg.Media.Service},
 		Limits:       mcpserver.Limits{AddressPerMinute: 1e6, AddressBurst: 1e6, CallsPerMinute: 1e6, CallsBurst: 1e6},
 	})
 	site := httptest.NewServer(server.Handler(cfg))
