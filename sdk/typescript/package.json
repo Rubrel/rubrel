@@ -1,0 +1,21 @@
+{
+  "name": "@rubrel/client",
+  "private": true,
+  "version": "0.0.0",
+  "description": "TypeScript client of the Rubrel REST API, generated from its OpenAPI document.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

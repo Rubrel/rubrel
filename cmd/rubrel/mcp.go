@@ -74,7 +74,11 @@ func newCatalog(cfg *server.Config, pages site) (*entrycapability.Catalog, error
 		}
 		writer = &markdown.Writer{Blocks: core}
 	}
-	return &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content}, nil
+	catalog := &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content}
+	if cfg.Media != nil {
+		catalog.Media = cfg.Media.Service
+	}
+	return catalog, nil
 }
 
 func splitOrigins(raw string) []string {

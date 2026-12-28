@@ -792,6 +792,25 @@
         ],
         "type": "object"
       },
+      "ExportSchemaOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "description": "Sorted by path. The same schema always gives the same bytes.",
+            "items": {
+              "$ref": "#/components/schemas/SchemaFile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "type": "object"
+      },
       "Facet": {
         "additionalProperties": false,
         "properties": {
@@ -1011,6 +1030,96 @@
           "rewritten",
           "incomplete",
           "refused"
+        ],
+        "type": "object"
+      },
+      "ImportReport": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "description": "With the collections that take a changed field set, in the files or not.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "created": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "impact": {
+            "$ref": "#/components/schemas/Impact"
+          },
+          "missing": {
+            "description": "Definitions of the site that no file describes. They are left as they are: an import deletes nothing.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "unchanged": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "created",
+          "changed",
+          "unchanged",
+          "missing",
+          "impact"
+        ],
+        "type": "object"
+      },
+      "ImportSchemaInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Only report what the import would do. Problems are in the impact, and nothing is written.",
+            "type": "boolean"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaFile"
+            },
+            "maxItems": 2000,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "migrations": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/Migration"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "By collection, what becomes of the stored data the change would lose.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "files"
         ],
         "type": "object"
       },
@@ -1959,6 +2068,24 @@
         "required": [
           "publish_at",
           "revision"
+        ],
+        "type": "object"
+      },
+      "SchemaFile": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "description": "The definition, as JSON text to be kept byte for byte.",
+            "type": "string"
+          },
+          "path": {
+            "description": "collections/\u003chandle\u003e.json or field-sets/\u003chandle\u003e.json.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
         ],
         "type": "object"
       },
@@ -9066,6 +9193,166 @@
         "summary": "Delete a redirect",
         "tags": [
           "Search and agents"
+        ]
+      }
+    },
+    "/api/v1/schema/files": {
+      "get": {
+        "operationId": "exportSchema",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportSchemaOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Export the collections and field sets as files",
+        "tags": [
+          "Modelling"
+        ]
+      },
+      "post": {
+        "operationId": "importSchema",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportSchemaInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Import the collections and field sets from files, or preview what it would do",
+        "tags": [
+          "Modelling"
         ]
       }
     },
