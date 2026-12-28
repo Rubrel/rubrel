@@ -255,6 +255,11 @@ export type EntryPreview = {
   url: string;
 };
 
+export type ExportSchemaOutputBody = {
+  /** Sorted by path. The same schema always gives the same bytes. */
+  files: Array<SchemaFile> | null;
+};
+
 export type Facet = {
   collection: string;
   count: number;
@@ -310,6 +315,24 @@ export type Impact = {
   problems?: Array<Refusal> | null;
   refused: number;
   rewritten: number;
+};
+
+export type ImportReport = {
+  /** With the collections that take a changed field set, in the files or not. */
+  changed: Array<string> | null;
+  created: Array<string> | null;
+  impact: Impact;
+  /** Definitions of the site that no file describes. They are left as they are: an import deletes nothing. */
+  missing: Array<string> | null;
+  unchanged: Array<string> | null;
+};
+
+export type ImportSchemaInputBody = {
+  /** Only report what the import would do. Problems are in the impact, and nothing is written. */
+  dry_run?: boolean;
+  files: Array<SchemaFile> | null;
+  /** By collection, what becomes of the stored data the change would lose. */
+  migrations?: Record<string, Array<Migration> | null>;
 };
 
 export type InvalidField = {
@@ -570,6 +593,13 @@ export type ScheduleInputBody = {
   revision: number;
   /** Take the entry offline at this time. Absent keeps what was planned. */
   unpublish_at?: string;
+};
+
+export type SchemaFile = {
+  /** The definition, as JSON text to be kept byte for byte. */
+  content: string;
+  /** collections/<handle>.json or field-sets/<handle>.json. */
+  path: string;
 };
 
 export type SchemaVersion = {
@@ -1321,6 +1351,19 @@ export interface Operations {
     };
     output: void;
   };
+  /** Export the collections and field sets as files */
+  exportSchema: {
+    input: {
+    };
+    output: ExportSchemaOutputBody;
+  };
+  /** Import the collections and field sets from files, or preview what it would do */
+  importSchema: {
+    input: {
+      body: ImportSchemaInputBody;
+    };
+    output: ImportReport;
+  };
   /** Search the published entries */
   search: {
     input: {
@@ -1420,6 +1463,8 @@ export const operations = {
   listRedirects: { method: "GET", path: "/api/v1/redirects", query: [] },
   createRedirect: { method: "POST", path: "/api/v1/redirects", query: [] },
   deleteRedirect: { method: "DELETE", path: "/api/v1/redirects/{id}", query: [] },
+  exportSchema: { method: "GET", path: "/api/v1/schema/files", query: [] },
+  importSchema: { method: "POST", path: "/api/v1/schema/files", query: [] },
   search: { method: "GET", path: "/api/v1/search", query: ["q", "collection", "locale", "mode", "limit", "offset"] },
   getSeoSettings: { method: "GET", path: "/api/v1/seo/settings", query: [] },
   putSeoSettings: { method: "PUT", path: "/api/v1/seo/settings", query: [] },

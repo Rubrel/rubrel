@@ -80,6 +80,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0089 | [Time savers of the admin: list actions, views, toasts](0089-admin-list-actions-and-time-savers.md) | Proposed |
 | 0090 | [Media libraries, smart collections, near-duplicates and rights alerts](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) | Proposed |
 | 0091 | [Multilingual content: locales, translation groups, shared fields and URLs](0091-multilingual-content-locales-translation-groups-and-urls.md) | Proposed |
+| 0094 | [Schema files: export and import](0094-schema-files-export-and-import.md) | Proposed |
 | 0095 | [TypeScript client generated from the OpenAPI document](0095-typescript-client-generated-from-openapi.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
