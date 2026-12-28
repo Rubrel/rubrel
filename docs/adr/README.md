@@ -65,6 +65,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0058 | [Memory limit of the server and budget of the page cache](0058-server-memory-limit-and-page-cache-budget.md) | Proposed |
 | 0059 | [Adopt Laravel Go now, on its 0.x releases](0059-adopt-laravel-go-now.md) | Accepted |
 | 0060 | [Admin design language: one coherent finish on the existing tokens](0060-admin-design-language.md) | Superseded by 0086 |
+| 0074 | [Media library and classifications for MCP and agents](0074-media-and-classifications-for-mcp-and-agents.md) | Proposed |
 | 0075 | [Harness gates: contract, browsers and looks, nightly](0075-harness-gates-contract-browsers-nightly.md) | Proposed |
 | 0076 | [Site search on PostgreSQL full text, with a vector hook that is off by default](0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) | Proposed |
 | 0077 | [Signed webhooks and the outgoing request guard](0077-signed-webhooks-and-the-outgoing-request-guard.md) | Proposed |
@@ -81,6 +82,8 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0090 | [Media libraries, smart collections, near-duplicates and rights alerts](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) | Proposed |
 | 0091 | [Multilingual content: locales, translation groups, shared fields and URLs](0091-multilingual-content-locales-translation-groups-and-urls.md) | Proposed |
 | 0093 | [Related entries: pins, shared terms, and a place for likeness](0093-related-entries-pins-shared-terms-and-a-place-for-likeness.md) | Proposed |
+| 0094 | [Schema files: export and import](0094-schema-files-export-and-import.md) | Proposed |
+| 0095 | [TypeScript client generated from the OpenAPI document](0095-typescript-client-generated-from-openapi.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

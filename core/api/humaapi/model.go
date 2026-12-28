@@ -8,6 +8,9 @@ import (
 	"github.com/rubrel/rubrel/core/api"
 )
 
+// maxSchemaBytes caps an import of the schema, which holds every definition of the site at once.
+const maxSchemaBytes = 8 << 20
+
 // registerModelling registers the content model of the collections (F-CONT-05, F-CONT-09).
 func registerModelling(a huma.API, h *api.Handlers, collection string) {
 	const tag, read = "Modelling", http.StatusOK
@@ -16,6 +19,10 @@ func registerModelling(a huma.API, h *api.Handlers, collection string) {
 	huma.Register(a, op("revertSchema", http.MethodPost, collection+"/schema/revert", "Publish an earlier schema version again", tag, read, 403, 404, 409, 413, 422), h.RevertSchema)
 	huma.Register(a, op("listEntryReferrers", http.MethodGet, collection+"/entries/{id}/references", "List where an entry is used", "Entries", read, 403, 404), h.UsedIn)
 	huma.Register(a, op("listRelatedEntries", http.MethodGet, collection+"/entries/{id}/related", "List the entries related to an entry", "Entries", read, 400, 403, 404), h.ListRelated)
+	huma.Register(a, op("exportSchema", http.MethodGet, "/schema/files", "Export the collections and field sets as files", tag, read, 403), h.ExportSchema)
+	files := op("importSchema", http.MethodPost, "/schema/files", "Import the collections and field sets from files, or preview what it would do", tag, read, 403, 409, 413, 422)
+	files.MaxBodyBytes = maxSchemaBytes
+	huma.Register(a, files, h.ImportSchema)
 	const sets = "/field-sets"
 	huma.Register(a, op("listFieldSets", http.MethodGet, sets, "List the field sets", tag, read, 403), h.ListFieldSets)
 	huma.Register(a, op("createFieldSet", http.MethodPost, sets, "Create a field set", tag, http.StatusCreated, 403, 409, 413, 422), h.CreateFieldSet)
