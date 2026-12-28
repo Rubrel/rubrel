@@ -74,13 +74,7 @@ func (h *Handlers) assetOf(a media.Asset) Asset {
 		_ = json.Unmarshal(a.Data, &out.Data) // an object was checked against the blueprint
 	}
 	if a.ExpiresOn != nil {
-		out.ExpiresOn = a.ExpiresOn.Format(time.DateOnly)
-		switch left := time.Until(*a.ExpiresOn); {
-		case left < 0:
-			out.Rights = "expired"
-		case left < media.ExpiryNotice:
-			out.Rights = "expiring"
-		}
+		out.ExpiresOn, out.Rights = a.ExpiresOn.Format(time.DateOnly), a.Rights(time.Now())
 	}
 	if !a.IsImage() {
 		out.Download = h.delivery.Download(a)

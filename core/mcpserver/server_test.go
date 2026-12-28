@@ -26,6 +26,7 @@ import (
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/database/databasetest"
 	"github.com/rubrel/rubrel/core/entrycapability"
+	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/render/markdown"
 )
@@ -248,6 +249,36 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if got := tools(t, session); !strings.Contains(got, "pages.createDraft") {
 		t.Errorf("tools = %q", got)
+	}
+}
+
+// F-IA-03, ADR 0074: the media library is offered to who may read it, and a read of a file is in the log.
+func TestMediaTools(t *testing.T) {
+	s := newSite(t, Limits{})
+	repo := media.NewMemoryRepository()
+	library, err := media.NewService(repo, nil, media.DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.cfg.Capabilities.(*entrycapability.Catalog).Media = library
+	file, err := repo.Create(t.Context(), media.Asset{Filename: "a.pdf", Library: media.DefaultLibrary, MIMEType: "application/pdf"}, audit.Event{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := s.connect(s.token("reader@example.com", role("reader", permission.All, capability.Read), auth.Personal))
+	if got := tools(t, reader); strings.Contains(got, "Media") {
+		t.Errorf("tools without assets.read = %q", got)
+	}
+	session := s.connect(s.token("admin@example.com", permission.Role{}, auth.Personal))
+	s.audit.take()
+	if got, failed := call(t, session, "site.getMedia", map[string]any{"id": file.ID}); failed || got["filename"] != "a.pdf" {
+		t.Fatalf("file = %v", got)
+	}
+	if events := s.audit.take(); len(events) != 1 || events[0].Action != "site.getMedia" || events[0].Target != file.ID {
+		t.Fatalf("audit = %+v", events)
+	}
+	if got, failed := call(t, session, "site.getMedia", map[string]any{"id": "nope"}); !failed || got["code"] != "not_found" {
+		t.Errorf("no such file: %v", got)
 	}
 }
 

@@ -1,6 +1,6 @@
 // Package entrycapability declares the content capabilities in the registry (ADR 0014, F-IA-06): listing
 // collections, listing and reading entries, creating and updating drafts, plus those of the publication
-// workflow (core/publishing). It knows no surface: the MCP
+// workflow (core/publishing), and reading the media library. It knows no surface: the MCP
 // server, agents and whatever comes next are generated from what it registers.
 //
 // Permissions are per collection, so the capabilities are generated per collection and follow the
@@ -37,6 +37,7 @@ type Content interface {
 	UpdateEntryIf(ctx context.Context, e content.Entry, expect content.Expect) (content.Entry, error)
 	Locales(ctx context.Context) (content.Locales, error)
 	CreateTranslation(ctx context.Context, collection, id, locale, slug string) (content.Entry, error)
+	UsedIn(ctx context.Context, collection, id string) (content.Usage, error)
 }
 
 // Catalog builds the registry of the site's content capabilities. It is safe for concurrent use.
@@ -46,6 +47,8 @@ type Catalog struct {
 	Markdown markdown.Writer
 	// Styles is the theme's style configuration (ADR 0042), nil without a theme that has one.
 	Styles *styles.Config
+	// Media is the media library, nil on a server without one.
+	Media Media
 	// Workflow, when set, declares the publication capabilities of every collection (ADR 0044). The
 	// registry keeps what takes content online or offline away from MCP and agents (ADR 0016).
 	Workflow *content.Service
@@ -56,7 +59,7 @@ type Catalog struct {
 }
 
 // Registry returns the capabilities of the collections that exist now. It is rebuilt only when a
-// collection appears, disappears or is renamed: everything else is read at call time.
+// collection appears, disappears, is renamed or is sorted another way: everything else is read at call time.
 func (c *Catalog) Registry(ctx context.Context) (*capability.Registry, error) {
 	collections, err := c.Content.Collections(ctx)
 	if err != nil {
@@ -69,7 +72,7 @@ func (c *Catalog) Registry(ctx context.Context) (*capability.Registry, error) {
 	var key strings.Builder
 	fmt.Fprintf(&key, "%t", languages.Multiple())
 	for _, col := range collections {
-		fmt.Fprintf(&key, "%q%q", col.Handle, col.Name)
+		fmt.Fprintf(&key, "%q%q%q%t", col.Handle, col.Name, col.Sort, col.Classification)
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -85,6 +88,9 @@ func (c *Catalog) Registry(ctx context.Context) (*capability.Registry, error) {
 
 func (c *Catalog) build(ctx context.Context, collections []content.Collection, languages content.Locales) (*capability.Registry, error) {
 	registry := capability.NewRegistry()
+	if err := c.registerMedia(registry); err != nil {
+		return nil, err
+	}
 	var listed []content.Collection
 	for _, col := range collections {
 		if err := c.register(registry, col, languages); err != nil {
@@ -124,8 +130,11 @@ func (c *Catalog) registerWorkflow(registry *capability.Registry, collection str
 // registered fails the first call, before anything of the collection is in the registry.
 func (c *Catalog) register(registry *capability.Registry, col content.Collection, languages content.Locales) error {
 	definitions := []capability.Definition{
-		define(col, listTool, c.list), define(col, getTool, c.get),
+		define(col, listTool, c.lister(col)), define(col, getTool, c.get),
 		define(col, createTool, c.create), define(col, updateTool, c.update),
+	}
+	if col.Classification {
+		definitions = append(definitions, define(col, usagesTool, c.usages))
 	}
 	if languages.Multiple() {
 		definitions = append(definitions, define(col, translateTool, c.translate))

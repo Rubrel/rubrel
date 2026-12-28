@@ -26,6 +26,9 @@ func parentOf(data json.RawMessage) string {
 	return parent
 }
 
+// ParentOf is the ID of the entry e is placed under in a tree, "" at the root.
+func ParentOf(e Entry) string { return parentOf(e.Data) }
+
 func isTree(m model.Model, collection string) bool {
 	return slices.ContainsFunc(allFields(m), func(f model.Field) bool {
 		return f.Key == ParentField && f.Type == model.Reference && !f.Multiple && slices.Equal(f.To, []string{collection})
