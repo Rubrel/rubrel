@@ -9,7 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rubrel/rubrel/core/auth/sso"
 	"github.com/rubrel/rubrel/core/auth/totp"
+	"github.com/rubrel/rubrel/core/outbound"
 	"github.com/rubrel/rubrel/core/ratelimit"
 	"github.com/rubrel/rubrel/core/server"
 )
@@ -43,6 +45,18 @@ func TestRecoverCommand(t *testing.T) {
 	cfg := serverConfig(db, "test-cursor-key", false)
 	if err := attachSessions(&cfg, db, env(map[string]string{webauthnOriginEnv: "http://example.org"}), ratelimit.NewMemory(nil)); err == nil {
 		t.Fatal("passkeys over plain http")
+	}
+	provider := map[string]string{sso.IssuerEnv: "https://id.example.test", sso.ClientIDEnv: "rubrel"}
+	if err := attachSessions(&cfg, db, env(provider), ratelimit.NewMemory(nil)); err == nil {
+		t.Fatal("a sign-in provider without the address of the admin")
+	}
+	provider[siteURLEnv] = "https://cms.example.test"
+	if err := attachSessions(&cfg, db, env(provider), ratelimit.NewMemory(nil)); err != nil {
+		t.Fatalf("a sign-in provider that is not asked yet = %v", err)
+	}
+	provider[outbound.PortsEnv] = "http"
+	if err := attachSessions(&cfg, db, env(provider), ratelimit.NewMemory(nil)); err == nil {
+		t.Fatal("a wrong policy of outgoing requests")
 	}
 	if err := attachSessions(&cfg, db, env(map[string]string{webauthnOriginEnv: "http://localhost:8104"}), ratelimit.NewMemory(nil)); err != nil {
 		t.Fatal(err)

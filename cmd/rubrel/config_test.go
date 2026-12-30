@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rubrel/rubrel/core/auth/sso"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -26,6 +27,7 @@ func TestCheckReportsEveryMistakeAtOnce(t *testing.T) {
 		mediaDirEnv: "x", s3BucketEnv: "b", searchRateEnv: "fast", siteURLEnv: "example.com", webauthnOriginEnv: "cms",
 		processesEnv: "0", queueEnv: "many", engineEnv: "fancy", mcpEnv: "yes", logFormatEnv: "xml", logLevelEnv: "loud",
 		drainDelayEnv: "soon", shutdownTimeoutEnv: "1h", accessLogEnv: "maybe", unauthenticatedEnv: "sure", "RUBREL_OUTBOUND_PORTS": "http",
+		sso.IssuerEnv: "http://id.example.test", sso.ClientIDEnv: "rubrel",
 	}
 	err := checkConfig(env(vars))
 	if err == nil {
@@ -33,7 +35,7 @@ func TestCheckReportsEveryMistakeAtOnce(t *testing.T) {
 	}
 	for _, name := range []string{addrEnv, databaseURLEnv, valkeyURLEnv, trustedProxiesEnv, s3BucketEnv, searchRateEnv, siteURLEnv,
 		webauthnOriginEnv, processesEnv, queueEnv, engineEnv, mcpEnv, logFormatEnv, logLevelEnv, drainDelayEnv, shutdownTimeoutEnv, accessLogEnv,
-		unauthenticatedEnv, "RUBREL_OUTBOUND_PORTS"} {
+		unauthenticatedEnv, "RUBREL_OUTBOUND_PORTS", sso.IssuerEnv} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("the report does not mention %s:\n%v", name, err)
 		}

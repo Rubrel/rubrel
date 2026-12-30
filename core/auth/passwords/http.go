@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/netip"
-	"time"
 
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
@@ -50,24 +49,16 @@ func Routes(s *Service) accountshttp.Extension {
 	}
 }
 
-// opening serves a route that opens a session, or answers with the challenge of the second factor.
+// opening serves a route that opens a session with what its body says.
 func (s *Service) opening(open func(context.Context, credentials, netip.Addr) (string, auth.Session, error)) accountshttp.Public {
-	return func(w http.ResponseWriter, r *http.Request) (any, error) {
+	return accountshttp.Opening(func(r *http.Request) (string, auth.Session, error) {
 		var body credentials
 		if err := accountshttp.Read(r, &body); err != nil {
-			return nil, err
+			return "", auth.Session{}, err
 		}
 		secret, session, err := open(auth.WithUserAgent(r.Context(), r.UserAgent()), body, auth.RemoteAddr(r))
-		var challenged auth.ChallengeError
-		if errors.As(err, &challenged) {
-			return map[string]string{"challenge": challenged.Challenge}, nil // no cookie yet
-		}
-		if err != nil {
-			return nil, problemOf(err)
-		}
-		http.SetCookie(w, auth.Cookie(secret, int(time.Until(session.ExpiresAt).Seconds())))
-		return nil, nil
-	}
+		return secret, session, problemOf(err)
+	})
 }
 
 // problemOf words the refusals of this package; others are the account handler's.

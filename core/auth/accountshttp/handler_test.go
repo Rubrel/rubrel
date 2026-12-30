@@ -375,6 +375,11 @@ func TestPasswordsOverHTTP(t *testing.T) {
 	}
 	owner.do("GET", "/admin/users/not-an-id/password", "", 404)
 	owner.do("DELETE", mine, "", 404)
+	if all := owner.do("GET", "/admin/users/me/identities", "", 200)["identities"].([]any); len(all) != 0 {
+		t.Fatalf("identities = %v", all)
+	}
+	owner.do("GET", "/admin/users/not-an-id/identities", "", 404)
+	owner.do("DELETE", "/admin/users/me/identities/not-an-id", "", 404)
 	owner.do("PUT", "/admin/sign-in", `{"passwords": 1}`, 400)
 	owner.do("PUT", "/admin/sign-in", `{}`, 422)
 	owner.do("PUT", "/admin/sign-in", `{"passwords": true}`, 204)
@@ -399,5 +404,26 @@ func TestMethods(t *testing.T) {
 	fails = errors.New("no database")
 	if w := ask(); w.Code != 500 || strings.Contains(w.Body.String(), "no database") {
 		t.Fatalf("methods = %d %s", w.Code, w.Body)
+	}
+}
+
+// ADR 0096: a sign-in answers with a cookie, or with a challenge and no cookie.
+func TestOpening(t *testing.T) {
+	call := func(secret string, err error) (any, []*http.Cookie, error) {
+		w := httptest.NewRecorder()
+		body, err := accountshttp.Opening(func(*http.Request) (string, auth.Session, error) {
+			return secret, auth.Session{ExpiresAt: time.Now().Add(time.Hour)}, err
+		})(w, httptest.NewRequestWithContext(t.Context(), "POST", "/", nil))
+		return body, w.Result().Cookies(), err
+	}
+	if body, cookies, err := call("a-secret", nil); body != nil || err != nil || len(cookies) != 1 || cookies[0].Name != auth.CookieName || cookies[0].MaxAge < 3500 {
+		t.Errorf("opened = %v, %v, %v", body, cookies, err)
+	}
+	body, cookies, err := call("", auth.ChallengeError{Challenge: "c"})
+	if asked, is := body.(map[string]string); !is || asked["challenge"] != "c" || err != nil || len(cookies) != 0 {
+		t.Errorf("challenged = %v, %v, %v", body, cookies, err)
+	}
+	if _, cookies, err := call("", auth.ErrInvalidToken); !errors.Is(err, auth.ErrInvalidToken) || len(cookies) != 0 {
+		t.Errorf("refused = %v, %v", cookies, err)
 	}
 }

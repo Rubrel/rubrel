@@ -167,6 +167,38 @@ func (s *Service) RemovePasskey(ctx context.Context, by auth.Session, userID, pa
 	})
 }
 
+// Identity is a link to the single sign-on provider as its list shows it.
+type Identity struct {
+	ID         string
+	Issuer     string
+	Email      string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}
+
+// Identities lists the links of an account to the single sign-on provider (ADR 0097).
+func (s *Service) Identities(ctx context.Context, by auth.Session, userID string) ([]Identity, error) {
+	load := func() ([]Identity, error) { return s.Store.Identities(ctx, userID) }
+	return listed(ctx, s, by, "accounts.identities", userID, load)
+}
+
+// RemoveIdentity unlinks an account, one's own or one the caller covers.
+func (s *Service) RemoveIdentity(ctx context.Context, by auth.Session, userID, identityID string) error {
+	return s.removeOwn(ctx, by, "accounts.ssoUnlink", userID, func(e audit.Event) error {
+		return s.Store.RemoveIdentity(ctx, userID, identityID, e)
+	})
+}
+
+// removeOwn removes a credential of the caller, or of an account they cover, with a fresh proof of identity.
+func (s *Service) removeOwn(ctx context.Context, by auth.Session, name, userID string, do func(audit.Event) error) error {
+	if userID != by.Principal.UserID() {
+		return s.manage(ctx, by, name, userID, do)
+	}
+	return s.run(ctx, by, action{name: name, target: userID, sensitive: true}, func() error {
+		return do(audit.New(ctx, by.Principal.AuditActor(), name, userID))
+	})
+}
+
 // Line is one line of the audit log, with the name of its actor when it is still known.
 type Line struct {
 	ID        int64

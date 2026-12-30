@@ -56,8 +56,8 @@ func Cookie(value string, maxAge int) *http.Cookie {
 		HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
 }
 
-// NewSession is a session to store, under the hash of its secret. It was opened with a token, a passkey or a
-// password.
+// NewSession is a session to store, under the hash of its secret. It was opened with a token, a passkey, a
+// password or an account at the single sign-on provider: one of the four identifiers says which.
 type NewSession struct {
 	Hash      []byte
 	UserID    string
@@ -65,12 +65,16 @@ type NewSession struct {
 	PasskeyID string
 	// PasswordID ends the session with the password that opened it (ADR 0097).
 	PasswordID string
+	// IdentityID ends the session with the link to the provider that opened it (ADR 0097).
+	IdentityID string
 	UserAgent  string
 	Address    netip.Addr
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
 	// SecondFactorAt is when a second factor was given, zero without one.
 	SecondFactorAt time.Time
+	// ProvenAt is when the person proved who they are to the provider, zero for just now.
+	ProvenAt time.Time
 	// withCode says a code from an administrator, or a recovery code, came with the password.
 	withCode bool
 }
@@ -88,8 +92,8 @@ type SessionRecord struct {
 	Factors           Factors
 	// Proven says the session gave a second factor.
 	Proven bool
-	// Password says it was opened with a password: one factor, like a token.
-	Password bool
+	// OneFactor says it was opened with a password or at the provider: one factor, like a token.
+	OneFactor bool
 }
 
 // SessionStore persists sessions, keyed by the hash of their secret.
@@ -192,13 +196,31 @@ func (s *Sessions) OpenWithPasskey(ctx context.Context, userID, passkeyID string
 func (s *Sessions) OpenWithPassword(ctx context.Context, userID, passwordID string, from netip.Addr, withCode bool) (string, Session, error) {
 	n := passwordSession(userID, passwordID, s.tokens.now(), from)
 	n.withCode = withCode
-	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: userID}, "session.signIn", passwordID)
-	e.Detail = json.RawMessage(`{"method":"password"}`)
-	return s.admit(ctx, n, e)
+	return s.admitOneFactor(ctx, n, "password")
 }
 
 func passwordSession(userID, passwordID string, now time.Time, from netip.Addr) NewSession {
 	return NewSession{UserID: userID, PasswordID: passwordID, Address: from, CreatedAt: now, ExpiresAt: now.Add(SessionLifetime)}
+}
+
+// OpenWithIdentity opens a session for a person the single sign-on provider has just vouched for (ADR 0097),
+// under the same rules for the second factor as a token. provenAt is when they last signed in there, zero when
+// the provider does not say.
+func (s *Sessions) OpenWithIdentity(ctx context.Context, userID, identityID string, from netip.Addr, provenAt time.Time) (string, Session, error) {
+	n := identitySession(userID, identityID, s.tokens.now(), from)
+	n.ProvenAt = provenAt
+	return s.admitOneFactor(ctx, n, "sso")
+}
+
+// admitOneFactor admits a session opened with a password or at the provider, and says so in the log.
+func (s *Sessions) admitOneFactor(ctx context.Context, n NewSession, method string) (string, Session, error) {
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: n.UserID}, "session.signIn", n.PasswordID+n.IdentityID)
+	e.Detail = json.RawMessage(`{"method":"` + method + `"}`)
+	return s.admit(ctx, n, e)
+}
+
+func identitySession(userID, identityID string, now time.Time, from netip.Addr) NewSession {
+	return NewSession{UserID: userID, IdentityID: identityID, Address: from, CreatedAt: now, ExpiresAt: now.Add(SessionLifetime)}
 }
 
 func (s *Sessions) open(ctx context.Context, n NewSession, e audit.Event) (string, Session, error) {
@@ -268,7 +290,7 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 	}
 	now := s.tokens.now()
 	c := r.Credential
-	var token *Token // none for a passkey or a password session
+	var token *Token // only for a session opened with one
 	if c.ID != "" {
 		token = &c.Token
 	}
@@ -277,7 +299,7 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 		return Session{}, ErrNoSession
 	}
 	// A session from before the factor, or before the role asked for one, does not go on without it.
-	unproven := (token != nil || r.Password) && !r.Proven
+	unproven := (token != nil || r.OneFactor) && !r.Proven
 	if unproven && s.asks(r.Factors) {
 		return Session{}, ErrNoSession
 	}

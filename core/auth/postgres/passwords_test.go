@@ -8,7 +8,6 @@ import (
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/auth/accounts"
-	"github.com/rubrel/rubrel/core/permission"
 )
 
 // ADR 0097: a new password replaces the row, and what the old one opened ends with it, but the session that
@@ -36,7 +35,7 @@ func TestPasswordStore(t *testing.T) {
 		t.Fatalf("TryChallenge() = %+v, %v", c, err)
 	}
 	mine, err := s.Session(ctx, sessionKey("mine"))
-	if err != nil || !mine.Password || mine.Credential.ID != "" {
+	if err != nil || !mine.OneFactor || mine.Credential.ID != "" {
 		t.Fatalf("Session() = %+v, %v", mine, err)
 	}
 	ok(t, s.Rehash(ctx, p.ID, "$argon2id$2"))
@@ -56,18 +55,14 @@ func TestPasswordStore(t *testing.T) {
 	checkReset(t, s, id, now)
 
 	db.Close()
-	for name, call := range map[string]func() error{
+	checkClosed(t, map[string]func() error{
 		"TurnPasswords":  func() error { return s.TurnPasswords(ctx, false, e) },
 		"SetPassword":    func() error { return s.SetPassword(ctx, id, "$argon2id$4", "", e) },
 		"Rehash":         func() error { return s.Rehash(ctx, id, "$argon2id$4") },
 		"Password":       func() error { _, err := s.Password(ctx, id); return err },
 		"RemovePassword": func() error { return s.RemovePassword(ctx, id, e) },
 		"ResetPassword":  func() error { _, err := s.ResetPassword(ctx, sessionKey("i"), now, "$argon2id$4", e); return err },
-	} {
-		if err := call(); err == nil || errors.Is(err, permission.ErrNotFound) || errors.Is(err, auth.ErrNotFound) {
-			t.Errorf("%s on a closed pool = %v", name, err)
-		}
-	}
+	})
 }
 
 func checkReset(t *testing.T, s *Store, id string, now time.Time) {

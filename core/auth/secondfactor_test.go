@@ -359,3 +359,49 @@ func TestPasswordsAreLimitedPerEmail(t *testing.T) {
 		t.Fatalf("a client with no attempt left = %v", err)
 	}
 }
+
+// answer gives the right code to a challenge, which opens a session.
+func (f *sessionFixture) answer(t *testing.T, challenge string) {
+	t.Helper()
+	if _, s, err := f.sessions.CheckSecondFactor(t.Context(), challenge, client, right("right")); err != nil || !s.Principal.FullAccess() {
+		t.Fatalf("CheckSecondFactor() = %+v, %v", s, err)
+	}
+}
+
+// ADR 0097: what the provider says is one factor, whatever the account has, before the second and after. A
+// challenge that names no first factor opens nothing.
+func TestSingleSignOnAndTheSecondFactor(t *testing.T) {
+	f := newSessionFixture(t)
+	f.sessions.OfferSecondFactor()
+	ctx := t.Context()
+	open := func(factors Factors) (string, Session, error) {
+		f.rows.factors["admin"] = factors
+		return f.sessions.OpenWithIdentity(ctx, "admin", "i1", client, time.Time{})
+	}
+	cookie, s, err := open(Factors{})
+	if err != nil || s.SecondFactorDue || string(f.last().Detail) != `{"method":"sso"}` {
+		t.Fatalf("without a second factor = %+v, %v, %s", s, err, f.last().Detail)
+	}
+	for name, factors := range map[string]Factors{"an app": {TOTP: true}, "a passkey, required": {Passkey: true, Required: true}} {
+		f.rows.factors["admin"] = factors
+		if _, err := f.sessions.Resume(ctx, cookie, client); !errors.Is(err, ErrNoSession) {
+			t.Errorf("%s: the open session goes on: %v", name, err)
+		}
+		var challenged ChallengeError
+		if _, _, err := open(factors); !errors.As(err, &challenged) {
+			t.Fatalf("%s = %v", name, err)
+		}
+		f.answer(t, challenged.Challenge)
+		if string(f.last().Detail) != `{"method":"sso","second_factor":"authenticator"}` || f.last().Target != "i1" {
+			t.Errorf("%s: event = %+v", name, f.last())
+		}
+	}
+	if _, s, err := open(Factors{Required: true}); err != nil || !s.SecondFactorDue {
+		t.Fatalf("required, none yet = %+v, %v", s, err)
+	}
+	f.rows.factors["admin"] = Factors{TOTP: true}
+	ok := f.rows.SaveChallenge(ctx, Challenge{Hash: hash("bare"), UserID: "admin", ExpiresAt: f.clock.Add(time.Minute)}, f.clock)
+	if cookie, _, err := f.sessions.CheckSecondFactor(ctx, "bare", client, right("right")); ok != nil || !errors.Is(err, ErrSecondFactor) || cookie != "" {
+		t.Fatalf("a challenge with no first factor = %q, %v", cookie, err)
+	}
+}

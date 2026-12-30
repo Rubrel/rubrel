@@ -20,7 +20,8 @@ const selectAccounts = `SELECT u.id::text, u.email, u.name, u.agent, u.disabled_
 	ARRAY(SELECT r.handle FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id ORDER BY r.handle),
 	EXISTS (SELECT 1 FROM api_tokens t WHERE t.owner_id = u.id AND t.kind = 'pat')
 		OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)
-		OR EXISTS (SELECT 1 FROM passwords p WHERE p.user_id = u.id),
+		OR EXISTS (SELECT 1 FROM passwords p WHERE p.user_id = u.id)
+		OR EXISTS (SELECT 1 FROM identities i WHERE i.user_id = u.id),
 	(SELECT i.expires_at FROM invitations i WHERE i.user_id = u.id AND i.expires_at > now())
 	FROM users u`
 
@@ -82,7 +83,8 @@ const (
 	// and those among them able to sign in today.
 	countAdministrators = `SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM api_tokens t WHERE t.owner_id = u.id AND t.kind = 'pat')
 			OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)
-			OR EXISTS (SELECT 1 FROM passwords p WHERE p.user_id = u.id)),
+			OR EXISTS (SELECT 1 FROM passwords p WHERE p.user_id = u.id)
+			OR EXISTS (SELECT 1 FROM identities i WHERE i.user_id = u.id)),
 		count(*) FILTER (WHERE EXISTS (SELECT 1 FROM api_tokens t WHERE t.owner_id = u.id AND t.kind = 'pat'
 				AND t.revoked_at IS NULL AND t.expires_at > now())
 			OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)
@@ -254,7 +256,8 @@ func (s *Store) DeleteRole(ctx context.Context, id int64, e audit.Event) error {
 
 // Sessions implements accounts.Store: the sessions that still open.
 func (s *Store) Sessions(ctx context.Context, userID string, now time.Time) ([]accounts.Session, error) {
-	rows, _ := s.db.Query(ctx, `SELECT s.id::text, CASE WHEN s.token_id IS NOT NULL THEN 'token' WHEN s.password_id IS NOT NULL THEN 'password' ELSE 'passkey' END,
+	rows, _ := s.db.Query(ctx, `SELECT s.id::text, CASE WHEN s.token_id IS NOT NULL THEN 'token' WHEN s.password_id IS NOT NULL THEN 'password'
+		WHEN s.identity_id IS NOT NULL THEN 'sso' ELSE 'passkey' END,
 			s.user_agent, s.address, s.created_at, s.last_seen_at, s.expires_at
 		FROM sessions s LEFT JOIN api_tokens t ON t.id = s.token_id
 		WHERE s.user_id = $1 AND s.expires_at > $2 AND s.last_seen_at > $3

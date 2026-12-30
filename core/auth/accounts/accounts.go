@@ -37,7 +37,7 @@ type Account struct {
 	CreatedAt  time.Time
 	// Roles are role handles, sorted.
 	Roles []string
-	// SignedUp says the account has had a token, a passkey or a password.
+	// SignedUp says the account has had a token, a passkey, a password or a link to the single sign-on provider.
 	SignedUp bool
 	// InvitedUntil is when its pending sign-in code expires, zero without one.
 	InvitedUntil time.Time
@@ -99,6 +99,10 @@ type Store interface {
 	// TurnPasswords lets the site use passwords, or not: then the sessions they opened end. It returns
 	// permission.ErrLastAdmin like RemovePasskey.
 	TurnPasswords(ctx context.Context, on bool, e audit.Event) error
+	Identities(ctx context.Context, userID string) ([]Identity, error)
+	// RemoveIdentity unlinks an account from the single sign-on provider and ends the sessions opened there. It
+	// returns permission.ErrNotFound for one that is not there.
+	RemoveIdentity(ctx context.Context, userID, identityID string, e audit.Event) error
 	Record(ctx context.Context, e audit.Event) error
 }
 
@@ -318,11 +322,12 @@ func (s *Service) rolesFor(ctx context.Context, by auth.Session, agent bool, han
 	return ids, nil
 }
 
-const maxName, maxEmail = 100, 254
+// MaxName and MaxEmail bound the name, in characters, and the email of an account.
+const MaxName, MaxEmail = 100, 254
 
 func checkName(name string) error {
-	if name == "" || utf8.RuneCountInString(name) > maxName {
-		return fmt.Errorf("%w: the name must have 1 to %d characters", permission.ErrInvalid, maxName)
+	if name == "" || utf8.RuneCountInString(name) > MaxName {
+		return fmt.Errorf("%w: the name must have 1 to %d characters", permission.ErrInvalid, MaxName)
 	}
 	return nil
 }
@@ -330,7 +335,7 @@ func checkName(name string) error {
 // CheckEmail refuses what is not a bare email address, for every way an account is made.
 func CheckEmail(email string) error {
 	parsed, err := mail.ParseAddress(email)
-	if err != nil || parsed.Address != email || len(email) > maxEmail {
+	if err != nil || parsed.Address != email || len(email) > MaxEmail {
 		return fmt.Errorf("%w: enter an email address", permission.ErrInvalid)
 	}
 	return nil

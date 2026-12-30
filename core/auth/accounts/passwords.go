@@ -24,13 +24,8 @@ func (s *Service) Password(ctx context.Context, by auth.Session, userID string) 
 
 // RemovePassword removes a password, one's own or of an account the caller covers.
 func (s *Service) RemovePassword(ctx context.Context, by auth.Session, userID string) error {
-	const name = "accounts.passwordRemove"
-	do := func(e audit.Event) error { return s.Store.RemovePassword(ctx, userID, e) }
-	if userID != by.Principal.UserID() {
-		return s.manage(ctx, by, name, userID, do)
-	}
-	return s.run(ctx, by, action{name: name, target: userID, sensitive: true}, func() error {
-		return do(audit.New(ctx, by.Principal.AuditActor(), name, userID))
+	return s.removeOwn(ctx, by, "accounts.passwordRemove", userID, func(e audit.Event) error {
+		return s.Store.RemovePassword(ctx, userID, e)
 	})
 }
 

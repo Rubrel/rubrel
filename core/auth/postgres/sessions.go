@@ -19,9 +19,11 @@ func (s *Store) CreateSession(ctx context.Context, n auth.NewSession, e audit.Ev
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO sessions
-				(hash, user_id, token_id, passkey_id, password_id, user_agent, address, created_at, last_seen_at, expires_at, reauthenticated_at, second_factor_at)
-			VALUES ($1, $2, nullif($3, '')::uuid, nullif($4, '')::uuid, nullif($5, '')::uuid, $6, $7, $8, $8, $9, $8, $10)`,
-			n.Hash, n.UserID, n.TokenID, n.PasskeyID, n.PasswordID, n.UserAgent, address(n.Address), n.CreatedAt, n.ExpiresAt, nullTime(n.SecondFactorAt)); err != nil {
+				(hash, user_id, token_id, passkey_id, password_id, identity_id, user_agent, address, created_at, last_seen_at, expires_at, reauthenticated_at, second_factor_at)
+			VALUES ($1, $2, nullif($3, '')::uuid, nullif($4, '')::uuid, nullif($5, '')::uuid, nullif($6, '')::uuid,
+				$7, $8, $9, $9, $10, coalesce($11::timestamptz, $9), $12)`,
+			n.Hash, n.UserID, n.TokenID, n.PasskeyID, n.PasswordID, n.IdentityID, n.UserAgent, address(n.Address), n.CreatedAt, n.ExpiresAt,
+			nullTime(n.ProvenAt), nullTime(n.SecondFactorAt)); err != nil {
 			return err
 		}
 		return record(ctx, tx, e)
@@ -43,7 +45,7 @@ func (s *Store) Reauthenticated(ctx context.Context, sessionID string, at time.T
 const selectSession = `SELECT s.id::text, s.reauthenticated_at, s.last_seen_at, s.expires_at, u.email, u.name,
 	u.id::text, u.disabled_at IS NOT NULL, coalesce(t.id::text, ''), coalesce(t.kind, ''),
 	coalesce(t.restrictions, '{}'::jsonb), t.expires_at, t.revoked_at,
-	s.password_id IS NOT NULL, s.second_factor_at IS NOT NULL, ` + selectFactors + `
+	num_nonnulls(s.password_id, s.identity_id) > 0, s.second_factor_at IS NOT NULL, ` + selectFactors + `
 	FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN api_tokens t ON t.id = s.token_id
 	WHERE s.hash = $1 AND (s.password_id IS NULL OR ` + signInOn + `)`
 
@@ -54,7 +56,7 @@ func (s *Store) Session(ctx context.Context, hash []byte) (auth.SessionRecord, e
 	c := &r.Credential
 	err := s.db.QueryRow(ctx, selectSession, hash).Scan(&r.ID, &r.ReauthenticatedAt, &r.LastSeenAt, &r.ExpiresAt, &r.Email, &r.Name,
 		&c.OwnerID, &c.OwnerDisabled, &c.ID, &c.Kind, &c.Restrictions, &expires, &revoked,
-		&r.Password, &r.Proven, &r.Factors.TOTP, &r.Factors.Passkey, &r.Factors.Required)
+		&r.OneFactor, &r.Proven, &r.Factors.TOTP, &r.Factors.Passkey, &r.Factors.Required)
 	c.ExpiresAt, c.RevokedAt = orZero(expires), orZero(revoked)
 	return r, translate(err, auth.ErrNotFound, auth.ErrInvalid)
 }
