@@ -173,7 +173,7 @@ A theme with `"engine": "headless"`:
 - The public routes of entries are not served by Rubrel. The API, MCP, `llms.txt` and the Markdown variant stay available.
 - It still contributes block schemas and their React components, so the editor previews and edits theme blocks in place, as with a React theme.
 - It declares a preview URL template, such as `https://front.example/api/preview?token={token}&path={path}`. The device preview opens it in the same sandboxed iframe, with the same signed token, which the front end exchanges through the API.
-- The `View` types are published as JSON Schema with the TypeScript SDK, so a headless front end can reuse the same block components if it wants.
+- The `View` types are published as JSON Schema with the TypeScript SDK (`@rubrel/client/view`, generated from the Go types, ADR 0104), so a headless front end can reuse the same block components if it wants.
 
 ## 5. The templ engine
 
