@@ -98,6 +98,7 @@ func checkConfig(getenv func(string) string) error {
 		add(err)
 	}
 	add(checkOperation(getenv))
+	add(checkMetrics(getenv))
 	return errors.Join(problems...)
 }
 

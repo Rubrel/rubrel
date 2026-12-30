@@ -20,6 +20,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
@@ -78,6 +79,10 @@ type Config struct {
 	Ticks []foundation.Tick
 	// Tracing exports spans to a collector (ADR 0087); nil traces nothing.
 	Tracing *foundation.Tracing
+	// Metrics counts the requests (ADR 0101); nil counts nothing.
+	Metrics *Metrics
+	// PageCache is the cache of the site's pages, for its counters.
+	PageCache interface{ Stats() pagecache.Stats }
 	// ShutdownTimeout bounds how long a tick in progress may take once the server has stopped.
 	ShutdownTimeout time.Duration
 }
@@ -96,6 +101,9 @@ func Handler(cfg Config) http.Handler {
 // panic recovery, security and cache headers, then its area, which authenticates it when it is the API.
 func Application(cfg Config) (*foundation.App, error) {
 	around := []func(http.Handler) http.Handler{api.WithRequestID}
+	if cfg.Metrics != nil {
+		around = append(around, cfg.Metrics.around)
+	}
 	if cfg.AccessLog {
 		around = append(around, withAccessLog)
 	}
@@ -208,7 +216,7 @@ func problemsForUnknownRoutes(mux *http.ServeMux) http.Handler {
 			writeProblem(w, r, problem.New(problem.NotFound, "No such route."))
 			return
 		}
-		foundation.NameRoute(r.Context(), pattern)
+		nameRoute(r.Context(), pattern)
 		mux.ServeHTTP(w, r)
 	})
 }
