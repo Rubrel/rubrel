@@ -60,13 +60,18 @@ func (s *Service) refuseFixed(ctx context.Context, collection string) error {
 
 // linkable lists the collections a menu may link to: those whose entries have a page.
 func (s *Service) linkable(ctx context.Context) ([]string, error) {
+	return s.collectionsWhere(ctx, func(c Collection) bool { return c.URLPattern != "" })
+}
+
+// collectionsWhere lists the collections of entries that keep accepts, by handle.
+func (s *Service) collectionsWhere(ctx context.Context, keep func(Collection) bool) ([]string, error) {
 	collections, err := s.repo.Collections(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := []string{}
 	for _, c := range collections {
-		if !c.Kind.Single() && c.URLPattern != "" {
+		if !c.Kind.Single() && keep(c) {
 			out = append(out, c.Handle)
 		}
 	}

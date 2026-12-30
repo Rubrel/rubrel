@@ -21,7 +21,8 @@ help all derive from that schema: never write a validation rule or a field list 
 
 1. Choose the `handle` (lowercase slug, used in URLs and in permissions: `entries:<handle>.<action>`), the
    `name`, the `url_pattern` (`/articles/{slug}`; leave it out for content that has no page) and the `sort`
-   (`date`, `manual` or `tree`, ADR 0078).
+   (`date`, `manual` or `tree`, ADR 0078). `related: true` shows related entries: those an editor pins, then
+   those that share terms of a classification the entries point to (ADR 0093).
 2. Describe the fields as a model: one blueprint (`key: "default"`) with its `fields`. The admin's own default is
    a required `title` (`text`, `max_length` 200) and a `body` of type `blocks` (`admin/src/admin/model.ts`,
    `defaultModel`). Mark a field `indexed` only if you sort or filter on it.

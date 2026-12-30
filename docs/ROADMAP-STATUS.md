@@ -19,14 +19,14 @@ is wrong today, this file says so.
 | Content (F-CONT, 9) | 9 | 0 | 0 |
 | Editing (F-EDIT, 6) | 4 | 2 | 0 |
 | Media (F-MED, 6) | 3 | 2 | 1 |
-| Search (F-RECH, 3) | 0 | 2 | 1 |
+| Search (F-RECH, 3) | 0 | 3 | 0 |
 | AI (F-IA, 9) | 0 | 5 | 4 |
 | Agents (F-AGENT, 6) | 0 | 1 | 5 |
 | Help (F-AIDE, 3) | 2 | 0 | 1 |
 | Users (F-USR, 3) | 2 | 1 | 0 |
 | I18N, SEO (F-I18N 1, F-SEO 3) | 3 | 1 | 0 |
 | Extensions, import (F-EXT 3, F-IMP 2) | 2 | 1 | 2 |
-| **All (54)** | **25** | **15** | **14** |
+| **All (54)** | **25** | **16** | **13** |
 
 The **MVP content path is built**: model, entries, workflow, revisions, block editor, templates and locks, media, site
 search, SEO and agent reading, roles, passkeys, audit log, webhooks, contextual help, MCP drafts, menus and global
@@ -90,7 +90,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | --- | --- | --- | --- |
 | F-RECH-01 | Partial | Palette with screens, forms, entry titles, media, per permission, global keys, screen help, and the capabilities of the open entry: `admin/src/admin/shell/Palette.tsx`, `commands.ts`, `entryCommands.tsx`, `core/api/palette.go`, `palette_test.go`, `e2e/palette.spec.ts`, `e2e/palette-run.spec.ts`, ADR 0056 | Entries are found by title only, with one request per collection (`commands.ts`): the palette does not use the search index of F-RECH-02, which holds published copies only. A command that needs other input than the entry (a date to schedule) is not offered |
 | F-RECH-02 | Partial | Keyword search over published copies, close spellings with `pg_trgm`, facets by collection, permissions and hidden fields respected, rate limited: `core/search`, `core/content/postgres/search.go`, migration 0010, `GET /api/v1/search`, the `/search` page (`core/render/search.go`); `core/search/search_test.go`, `core/api/search_test.go`, `cmd/rubrel/search_test.go`, ADR 0076. This meets the MVP row "search on the site" | **Meaning**: `VectorSource` is an interface with no implementation, so the hybrid mode answers as keywords. Facets are collections only, not terms or fields |
-| F-RECH-03 | Not started | | All of it: lane V |
+| F-RECH-03 | Partial | Pins, exclusions and ranking by shared terms, per collection (ADR 0093): `core/content/related.go`, `related_test.go`, `GET .../entries/{id}/related`; `related` in the page's view, both demo templates and the Markdown: `core/render/related.go`, `related_test.go`; pinning, order and hiding in the Entry tab: `admin/src/admin/entry/RelatedPanel.tsx`, `e2e/admin-related.spec.ts` | Similarity: `content.RelatedRanker` is its place, embeddings are lane O |
 
 ## AI (F-IA)
 
@@ -303,8 +303,8 @@ OpenAPI (REST client done, ADR 0095; `View` types left), media MCP tools (F-IA-0
 done, ADR 0074), MCP Apps for approving a draft, WebMCP tools declared by the theme, an MCP client for the admin.
 
 **V. Related entries, F-RECH-03, and search by meaning, F-RECH-02 (M).** `embeddings` (`halfvec`, HNSW) behind the
-existing `VectorSource`. Manual links, shared terms, then similarity; pinning and exclusion. Manual links and shared
-terms need no AI and can land first.
+existing `VectorSource`. Pins, exclusions and shared terms are built and need no migration (ADR 0093); left, after O:
+a `content.RelatedRanker` on embeddings.
 
 **Q. Multilingual, the rest (M).** French admin strings (formal "vous"), a language filter in the entry list, a language
 switcher in the themes, an "out of date" mark on translations; assisted translation as a draft after O.

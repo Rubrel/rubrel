@@ -53,6 +53,8 @@ export type EntryShape = {
   fields: Field[];
   // The core's search and sharing field, unless the collection has a field of that name (ADR 0051).
   seo: boolean;
+  // The collection shows related entries (ADR 0093).
+  related?: boolean;
   // Global content: one entry, with no slug to choose and no page (ADR 0055).
   single?: boolean;
 };

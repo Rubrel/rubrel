@@ -32,7 +32,8 @@ admin/src/<name>-theme/                React components, templates, server entry
    handles). Templates: `home` renders `/`; `entry` renders a collection's page at its `url_pattern`; `index` or
    `index/<collection>` renders a list; `search`; `404`.
 3. Write the templates in `admin/src/<name>-theme/templates.tsx` and register them in `server.ts`
-   (`templates: { entry: { Body, head } }`). `head` returns the title and metadata.
+   (`templates: { entry: { Body, head } }`). `head` returns the title and metadata. An entry's view has `related`
+   when its collection shows related entries (ADR 0093): print those links after the content.
 4. Edit `styles.json`, then `go run ./tools/stylesgen -theme themes/<name>`: it reports every error of the file and
    rewrites `generated/styles.css`.
 5. Build and serve (Node 26 on `PATH`, see `rubrel-harness`):

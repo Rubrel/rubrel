@@ -68,6 +68,9 @@ type View struct {
 	Entry *EntryView `json:"entry,omitempty"`
 	// List is what a home or index page lists.
 	List *ListView `json:"list,omitempty"`
+	// Related are the entries close to Entry, when its collection shows them (F-RECH-03): those an editor
+	// pinned, then the closest ones.
+	Related []ListItem `json:"related,omitempty"`
 	// Styles is what the page needs of the theme's styles outside its blocks; Go writes it into the
 	// head. Nil when the theme has none.
 	Styles *StylesView `json:"styles,omitempty"`

@@ -34,6 +34,7 @@ PUT    /api/v1/collections/{collection}/entries/{id}/autosave                   
 POST   /api/v1/collections/{collection}/entries/{id}/preview                            401 404 404 404 404 404
 POST   /api/v1/collections/{collection}/entries/{id}/publish                            401 403 403 200 200 200
 GET    /api/v1/collections/{collection}/entries/{id}/references                         401 200 404 200 200 200
+GET    /api/v1/collections/{collection}/entries/{id}/related                            401 200 404 200 200 200
 POST   /api/v1/collections/{collection}/entries/{id}/return                             401 409 404 409 409 409
 GET    /api/v1/collections/{collection}/entries/{id}/revisions                          401 200 404 200 200 200
 GET    /api/v1/collections/{collection}/entries/{id}/revisions/{revision}               401 200 404 200 200 200

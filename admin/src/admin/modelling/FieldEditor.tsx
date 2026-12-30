@@ -12,6 +12,7 @@ import { draftOf, modelOf, renamesOf, type DraftBlueprint } from "./draft";
 import { Fields } from "./ModelFields";
 import { History } from "./History";
 import { m } from "./messages";
+import { RelatedSetting } from "./RelatedSetting";
 import { Save } from "./Save";
 import type { Target } from "./Settings";
 import "../entry/fields.css";
@@ -161,6 +162,7 @@ export default function FieldEditor({ collection }: { collection: string }) {
         sets={data.sets}
         onSaved={onSaved}
       />
+      {!data.collection.kind && <RelatedSetting collection={data.collection} />}
       <History collection={data.collection} onSaved={onSaved} />
     </>
   );

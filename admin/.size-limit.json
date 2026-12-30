@@ -670,6 +670,11 @@
     "limit": "1.4 kB"
   },
   {
+    "name": "Admin related entries of an entry: pins, suggestions, hidden entries (lazy, for collections that show them, brotli)",
+    "path": "dist/assets/RelatedPanel-*.js",
+    "limit": "3.2 kB"
+  },
+  {
     "name": "Admin help: the served catalog, shared by the panel, the field hints and the tour (lazy, brotli)",
     "path": "dist/assets/catalog-*.js",
     "limit": "0.6 kB"

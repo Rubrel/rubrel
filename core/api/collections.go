@@ -70,6 +70,7 @@ type Collection struct {
 	Sort           string          `json:"sort" doc:"date, manual or tree."`
 	Kind           string          `json:"kind,omitempty" doc:"global or menu; absent for a collection of entries."`
 	Classification bool            `json:"classification,omitempty" doc:"A collection of terms others point to (F-CONT-06)."`
+	Related        bool            `json:"related,omitempty" doc:"Its entries show related entries (F-RECH-03)."`
 	SchemaVersion  int             `json:"schema_version" doc:"Current version of the collection's JSON Schema."`
 	Schema         json.RawMessage `json:"schema,omitempty" doc:"Current JSON Schema of the entries' data (single collection only)."`
 	Model          *model.Model    `json:"model,omitempty" doc:"The fields of the current schema, field sets included, without those hidden from you (single collection only)."`
@@ -85,7 +86,7 @@ type Collection struct {
 
 func collectionOf(c content.Collection) Collection {
 	return Collection{
-		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort), Kind: string(c.Kind), Classification: c.Classification,
+		Handle: c.Handle, Name: c.Name, URLPattern: c.URLPattern, Icon: c.Icon, Sort: string(c.Sort), Kind: string(c.Kind), Classification: c.Classification, Related: c.Related,
 		SchemaVersion: c.SchemaVersion, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 }
@@ -188,6 +189,7 @@ type CreateCollectionInput struct {
 		Icon           string          `json:"icon,omitempty"`
 		Sort           string          `json:"sort,omitempty" doc:"date (default), manual or tree."`
 		Classification bool            `json:"classification,omitempty" doc:"A collection of terms others point to; default roles read all of it."`
+		Related        bool            `json:"related,omitempty" doc:"Show related entries: those pinned by editors, then those sharing classification terms."`
 		Kind           string          `json:"kind,omitempty" enum:"global,menu" doc:"Global content or a menu: one entry per locale. A menu takes no schema."`
 		Schema         json.RawMessage `json:"schema,omitempty" doc:"JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model."`
 		Model          *model.Model    `json:"model,omitempty" doc:"The fields as a content model, compiled into the schema."`
@@ -200,7 +202,7 @@ func (h *Handlers) CreateCollection(ctx context.Context, in *CreateCollectionInp
 		return nil, err
 	}
 	b := in.Body
-	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort), Classification: b.Classification, Kind: content.Kind(b.Kind)}
+	c := content.Collection{Handle: b.Handle, Name: b.Name, URLPattern: b.URLPattern, Icon: b.Icon, Sort: content.SortMode(b.Sort), Classification: b.Classification, Related: b.Related, Kind: content.Kind(b.Kind)}
 	schema := b.Schema
 	if b.Model != nil {
 		compiled, err := h.content.CompileModel(ctx, *b.Model)
@@ -223,10 +225,11 @@ type UpdateCollectionInput struct {
 		URLPattern *string `json:"url_pattern,omitempty"`
 		Icon       *string `json:"icon,omitempty"`
 		Sort       *string `json:"sort,omitempty"`
+		Related    *bool   `json:"related,omitempty" doc:"Show related entries: those pinned by editors, then those sharing classification terms."`
 	}
 }
 
-// UpdateCollection changes a collection's name, URL pattern, icon or sort mode.
+// UpdateCollection changes a collection's name, URL pattern, icon, sort mode or related entries.
 func (h *Handlers) UpdateCollection(ctx context.Context, in *UpdateCollectionInput) (*CollectionOutput, error) {
 	if err := h.authorize(ctx, manageSchema); err != nil {
 		return nil, err
@@ -237,14 +240,14 @@ func (h *Handlers) UpdateCollection(ctx context.Context, in *UpdateCollectionInp
 	}
 	b := in.Body
 	c.Name, c.URLPattern, c.Icon = orKeep(b.Name, c.Name), orKeep(b.URLPattern, c.URLPattern), orKeep(b.Icon, c.Icon)
-	c.Sort = content.SortMode(orKeep(b.Sort, string(c.Sort)))
+	c.Sort, c.Related = content.SortMode(orKeep(b.Sort, string(c.Sort))), orKeep(b.Related, c.Related)
 	if _, err := h.content.UpdateCollection(ctx, c); err != nil {
 		return nil, Problem(ctx, err)
 	}
 	return h.collectionWithSchema(ctx, in.Collection)
 }
 
-func orKeep(v *string, stored string) string {
+func orKeep[T any](v *T, stored T) T {
 	if v == nil {
 		return stored
 	}

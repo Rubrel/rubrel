@@ -216,7 +216,7 @@ func (p *importer) redefines(handle string, current, file collectionFile) bool {
 	return !sameJSON(before, after)
 }
 
-// settings prepares the change of a collection's name, URL pattern, icon and sort mode.
+// settings prepares the change of a collection's name, URL pattern, icon, sort mode and related entries.
 func (p *importer) settings(ctx context.Context, c Collection, file collectionFile) error {
 	if file.Kind != c.Kind || file.Classification != c.Classification {
 		return fmt.Errorf("%w: what a collection holds (kind, classification) is set when it is made", ErrInvalid)
@@ -225,7 +225,7 @@ func (p *importer) settings(ctx context.Context, c Collection, file collectionFi
 	if err := checkCollection(next); err != nil {
 		return err
 	}
-	if next.Name == c.Name && next.URLPattern == c.URLPattern && next.Icon == c.Icon && next.Sort == c.Sort {
+	if next.Name == c.Name && next.URLPattern == c.URLPattern && next.Icon == c.Icon && next.Sort == c.Sort && next.Related == c.Related {
 		return nil
 	}
 	p.changes = append(p.changes, SchemaChange{Kind: CollectionDefinition, Handle: c.Handle, Name: next.Name, BasedOn: c.SchemaVersion,
@@ -255,7 +255,7 @@ func (p *importer) create(ctx context.Context, handle string, file collectionFil
 
 func (f collectionFile) collection(handle string) Collection {
 	return Collection{Handle: handle, Name: f.Name, Kind: f.Kind, Classification: f.Classification, URLPattern: f.URLPattern,
-		Icon: f.Icon, Sort: cmp.Or(f.Sort, SortByDate)}
+		Icon: f.Icon, Sort: cmp.Or(f.Sort, SortByDate), Related: f.Related}
 }
 
 // compile returns the schema of a collection's file, with the field sets as the import leaves them.

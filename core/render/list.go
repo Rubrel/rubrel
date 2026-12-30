@@ -196,8 +196,7 @@ func (b *Builder) items(ctx context.Context, collection string, pattern Pattern,
 	}
 	items := make([]ListItem, 0, len(page.Entries))
 	for _, e := range page.Entries {
-		seo := content.SEOOf(e.Data)
-		items = append(items, ListItem{Title: titleOf(e), URL: pattern.PathIn(languages, e), Description: seo.Description, UpdatedAt: e.UpdatedAt})
+		items = append(items, itemOf(languages, pattern, e))
 	}
 	return items, nil
 }
