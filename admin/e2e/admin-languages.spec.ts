@@ -168,7 +168,9 @@ test("the versions of an entry say which are out of date", async ({ page }) => {
   await expect(
     nav.getByRole("listitem").filter({ hasText: "French" }).getByText("out of date"),
   ).toBeVisible();
-  await expect(nav.getByRole("listitem").filter({ hasText: "German" }).getByText("out of date")).toBeVisible();
+  await expect(
+    nav.getByRole("listitem").filter({ hasText: "German" }).getByText("out of date"),
+  ).toBeVisible();
   await expect(nav.getByText("out of date")).toHaveCount(2);
   await noSeriousViolation(page);
 });
