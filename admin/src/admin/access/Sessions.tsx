@@ -27,10 +27,11 @@ export function Sessions({ user, own }: { user: string; own: boolean }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">{m("sessions.device")}</TableHead>
-                <TableHead scope="col">{m("sessions.address")}</TableHead>
-                <TableHead scope="col">{m("sessions.opened")}</TableHead>
-                <TableHead scope="col">{m("sessions.lastSeen")}</TableHead>
+                {(["device", "address", "opened", "lastSeen"] as const).map((column) => (
+                  <TableHead key={column} scope="col">
+                    {m(`sessions.${column}`)}
+                  </TableHead>
+                ))}
                 <TableCell />
               </TableRow>
             </TableHeader>

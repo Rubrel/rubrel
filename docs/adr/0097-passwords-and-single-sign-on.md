@@ -101,4 +101,6 @@ that was typed is not kept, because people type passwords in the wrong field.
 - `rubrel recover` also removes the password.
 - Migration 0030 is reversible: `down` removes the passwords and the sessions they opened.
 - OIDC, the other half of F-USR-02 that remains, goes through the same `Sessions.admit`.
+- The French of the ways to sign in is a second chunk beside the one of ADR 0103, fetched at the same time: together they
+  no longer fit its size budget, which stays.
 - Authentication and a migration are sensitive zones: human review required.

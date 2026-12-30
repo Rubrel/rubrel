@@ -7,6 +7,7 @@ const en = {
   "languages.open": "Open the version in {language}",
   "languages.add": "Add a version in {language}",
   "languages.offline": "not online",
+  "languages.outdated": "out of date",
   "languages.shared":
     "A field that is the same in every language is copied to the other versions when this one is saved.",
   "languages.default": "Default language",

@@ -4,10 +4,12 @@
 package events
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"sync"
 
 	"github.com/rubrel/rubrel/core/foundation"
@@ -21,8 +23,25 @@ var (
 	identifier = regexp.MustCompile(`^[a-z][A-Za-z0-9]*\.[a-z][A-Za-z0-9]*$`)
 
 	mu       sync.Mutex
-	declared = map[any]bool{} // identifiers and payload types
+	declared = map[any]Info{} // by identifier and by payload type
 )
+
+// Info is a declared event as a catalog describes it.
+type Info struct{ ID, Doc, Payload string }
+
+// Declared lists the events, by identifier.
+func Declared() []Info {
+	mu.Lock()
+	defer mu.Unlock()
+	var out []Info
+	for key, info := range declared {
+		if key == info.ID {
+			out = append(out, info)
+		}
+	}
+	slices.SortFunc(out, func(a, b Info) int { return cmp.Compare(a.ID, b.ID) })
+	return out
+}
 
 // Declare declares an event. It panics, which stops the process from starting, on a malformed
 // identifier, and on an identifier or a payload type already declared: the type is what listeners are
@@ -31,10 +50,13 @@ func Declare[E any](id, doc string) Event[E] {
 	payload := reflect.TypeFor[E]()
 	mu.Lock()
 	defer mu.Unlock()
-	if !identifier.MatchString(id) || declared[id] || declared[payload] {
+	_, named := declared[id]
+	_, typed := declared[payload]
+	if named || typed || !identifier.MatchString(id) {
 		panic(fmt.Sprintf("events: %q (%s) is malformed or declared twice", id, payload))
 	}
-	declared[id], declared[payload] = true, true
+	info := Info{ID: id, Doc: doc, Payload: payload.String()}
+	declared[id], declared[payload] = info, info
 	return Event[E]{id: id, doc: doc}
 }
 

@@ -17,6 +17,9 @@ const usage = `usage: rubrel [command]
   admin <email> [name]   create the first administrator and print their API token
   recover <email>        print a new token for a technical administrator, and remove their passkeys,
                          password, authenticator app and recovery codes
+  export-person <email>  print what the site knows of a person, as JSON
+  erase-person <email> [confirm]
+                         say what erasing a disabled account changes, and do it with confirm
   openapi                print the OpenAPI document of the API
   check                  check the configuration in the environment, and report every mistake
   health [ready]         ask the server running here whether it is alive (or ready), for a container health check
@@ -45,7 +48,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 	}
 	command, ok := commands(args, getenv, stdout)[name]
 	if !ok {
-		return fmt.Errorf("unknown command %q: want serve, check, health, admin, recover or openapi", name)
+		return fmt.Errorf("unknown command %q: want serve, check, health, admin, recover, export-person, erase-person or openapi", name)
 	}
 	command.Name, command.Description = name, "rubrel "+name
 	return foundation.Execute(ctx, command)
@@ -61,7 +64,9 @@ func commands(args []string, getenv func(string) string, stdout io.Writer) map[s
 		"recover": on(func(ctx context.Context) error {
 			return recoverAdmin(ctx, args, getenv, stdout)
 		}),
-		"openapi": on(func(context.Context) error { return printOpenAPI(args, stdout) }),
+		"export-person": on(func(ctx context.Context) error { return exportPerson(ctx, args, getenv, stdout) }),
+		"erase-person":  on(func(ctx context.Context) error { return erasePerson(ctx, args, getenv, stdout) }),
+		"openapi":       on(func(context.Context) error { return printOpenAPI(args, stdout) }),
 	}
 }
 

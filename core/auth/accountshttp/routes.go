@@ -169,6 +169,33 @@ func (h *handler) enable(r *http.Request, by auth.Session) (any, error) {
 	return nil, h.accounts.Enable(r.Context(), by, target(r, by))
 }
 
+// export answers what the site knows of a person, as a file to hand over.
+func (h *handler) export(r *http.Request, by auth.Session) (any, error) {
+	data, err := h.accounts.Export(r.Context(), by, target(r, by))
+	return json.RawMessage(data), err
+}
+
+type erasureView struct {
+	Pseudonym string           `json:"pseudonym,omitempty"`
+	Changed   map[string]int64 `json:"changed"`
+}
+
+func (h *handler) previewErasure(r *http.Request, by auth.Session) (any, error) {
+	e, err := h.accounts.PreviewErasure(r.Context(), by, target(r, by))
+	return erasureView(e), err
+}
+
+func (h *handler) erase(r *http.Request, by auth.Session) (any, error) {
+	var body struct {
+		Confirm string `json:"confirm"`
+	}
+	if err := Read(r, &body); err != nil {
+		return nil, err
+	}
+	e, err := h.accounts.Erase(r.Context(), by, target(r, by), body.Confirm)
+	return erasureView(e), err
+}
+
 type tokenView struct {
 	ID         string            `json:"id"`
 	Kind       auth.Kind         `json:"kind"`

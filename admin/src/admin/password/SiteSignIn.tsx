@@ -1,6 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
+import { format } from "../../i18n";
 import { useAction } from "../access/Reauth";
 import { request } from "../api";
 import { useLoad } from "../load";
@@ -25,17 +26,17 @@ export default function SiteSignIn() {
     });
   return (
     <section className="admin-section" aria-labelledby="signing-in-title">
-      <h2 id="signing-in-title">{en.title}</h2>
+      <h2 id="signing-in-title">{format(en.title)}</h2>
       <Label>
         <Checkbox
           aria-describedby="signing-in-help"
           checked={turned ?? load.data.passwords}
           onCheckedChange={turn}
         />
-        {en.passwords}
+        {format(en.passwords)}
       </Label>
       <p id="signing-in-help" className="max-w-xl text-xs text-muted-foreground">
-        {en.help}
+        {format(en.help)}
       </p>
       {action.feedback}
     </section>
