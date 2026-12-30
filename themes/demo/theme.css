@@ -71,3 +71,15 @@
 :is(.site-header, .site-footer) a {
   color: inherit;
 }
+
+/* The menu and the languages, side by side where they fit. */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+}
+
+.site-header [aria-current] {
+  font-weight: 700;
+}

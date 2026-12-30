@@ -130,7 +130,7 @@ func (b *Builder) entryByPath(ctx context.Context, built *Built, languages conte
 		built.Tags.Add(lookupTag(c.Handle, params))
 		entry, found, err := b.entryPage(ctx, built, languages, c.Handle, pattern, params, r.Mode)
 		if err == nil && found {
-			built.Alternates, err = b.entryAlternates(ctx, built, languages, pattern, entry)
+			err = b.translated(ctx, built, languages, pattern, entry)
 			if err == nil && c.Classification {
 				err = b.termList(ctx, built, languages, c, entry, r.Mode)
 			}
