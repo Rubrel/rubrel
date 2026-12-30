@@ -24,7 +24,7 @@ import (
 const (
 	metricsAddrEnv = "RUBREL_METRICS_ADDR"
 	// metricsTokenEnv is what the reader sends as a bearer token. An address that others can reach needs it.
-	metricsTokenEnv = "RUBREL_METRICS_TOKEN" //nolint:gosec // G101: the name of a variable, not a secret
+	metricsTokenEnv = "RUBREL_METRICS_TOKEN" //nolint:gosec // the name of a variable, not a secret // nosemgrep: hardcoded-secret
 	leastToken      = 32
 	// collectTimeout bounds what is asked of the database and the other parts at each reading.
 	collectTimeout = 2 * time.Second
