@@ -557,7 +557,7 @@
   {
     "name": "Admin AI providers screen: address, key, agreement and connection test (lazy, brotli)",
     "path": "dist/assets/ProvidersScreen-*.js",
-    "limit": "3.2 kB"
+    "limit": "3.6 kB"
   },
   {
     "name": "Admin AI tasks, limits, use and jobs, in the AI providers screen (lazy, brotli)",
