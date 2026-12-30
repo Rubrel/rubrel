@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { confirmAction } from "./confirm";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { request } from "./api";
 import { Comparison } from "./Comparison";
 import type { EntrySession } from "./entry-session";
@@ -44,7 +44,7 @@ function Row({ revision, session, onRestored }: Props & { revision: Revision }) 
     number === entry.revision && w("history.current"),
   ].filter(Boolean);
   return (
-    <li>
+    <li tabIndex={-1}>
       <p>
         <strong>{w("history.revision", { number })}</strong>
         {marks.map((mark) => (
@@ -77,6 +77,15 @@ export function History(props: Props) {
   const [revisions, setRevisions] = useState<Revision[]>();
   const [next, setNext] = useState<string>();
   const [error, setError] = useState<unknown>(null);
+  // The button that asked for revisions may go once they are here, and its focus with it: the focus goes to the
+  // first of them, before the dialog sends it back to its top (WCAG 2.4.3).
+  const list = useRef<HTMLOListElement>(null);
+  const shown = useRef(0);
+  useLayoutEffect(() => {
+    if (!revisions) return;
+    (list.current?.children[shown.current] as HTMLElement | undefined)?.focus();
+    shown.current = revisions.length;
+  }, [revisions]);
   const load = (after?: string) => {
     setError(null);
     const query = after ? `?page%5Bafter%5D=${after}` : "";
@@ -93,7 +102,7 @@ export function History(props: Props) {
           {w("history.show")}
         </Button>
       )}
-      <ol className="admin-history">
+      <ol ref={list} className="admin-history">
         {revisions?.map((revision) => (
           <Row key={revision.number} revision={revision} {...props} />
         ))}
