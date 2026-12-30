@@ -134,7 +134,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
-| F-I18N-01 | Partial | Locales per site, translation groups, fields shared by all languages, `/<locale>` URLs, hreflang and sitemap alternates, draft copies to translate, language switch in the entry, menu and global screens: `core/content/translations.go`, `core/render/languages.go`, `core/api/translations.go`, `admin/src/admin/languages/`, `cmd/rubrel/multilingual_test.go`, `admin/e2e/admin-languages.spec.ts`, ADR 0091 | The admin is English only. No assisted translation, no "out of date" mark on a translation, no language filter in the entry list (the list, the home and the palette name the language of a version), no language switcher in the themes |
+| F-I18N-01 | Partial | Locales per site, translation groups, fields shared by all languages, `/<locale>` URLs, hreflang and sitemap alternates, draft copies to translate, language switch in the entry, menu and global screens: `core/content/translations.go`, `core/render/languages.go`, `core/api/translations.go`, `admin/src/admin/languages/`, `cmd/rubrel/multilingual_test.go`, `admin/e2e/admin-languages.spec.ts`, ADR 0091. The admin in French, by the choice of a person or their browser: `admin/src/i18n/`, `core/help/catalog/fr.json`, `admin/e2e/admin-french.spec.ts`, ADR 0103 | What the server writes (details of refusals, names of capabilities) is English only. No assisted translation, no "out of date" mark on a translation, no language filter in the entry list (the list, the home and the palette name the language of a version), no language switcher in the themes |
 | F-SEO-01 | Done | Title, description, canonical, noindex, Open Graph, JSON-LD, sitemap, robots, `llms.txt`, redirects with history: `core/seo`, `core/render/head.go`, `admin/src/admin/site-settings` (General, Redirects and AI usage screens), `SeoPanel.tsx`, `e2e/admin-seo.spec.ts`, `cmd/rubrel/seo_test.go`, ADR 0051 | |
 | F-SEO-02 | Done | `Accept: text/markdown` with `Vary`, rendered from the block tree, Content-Signal lines configurable: `core/render/accept.go`, `core/render/markdown`, `core/seo/public.go`, `cmd/rubrel/site_test.go` | |
 | F-SEO-03 | Done | Web Bot Auth (RFC 9421, Ed25519) verified against key directories fetched through `core/outbound`, verified / claimed / human classes, policy per agent (allow, limit, block) on the public site and in `robots.txt`, privacy-minimal counts with retention, a lazy "Agent traffic" screen: `core/botauth`, `core/botauth/postgres`, `cmd/rubrel/botauth_test.go`, `admin/src/admin/agents`, `admin/e2e/admin-agents.spec.ts`, ADR 0085 | RSA-PSS, `jwks_uri` and `cimd` discovery, signed directories, nonces and limits shared between instances |
@@ -306,7 +306,7 @@ done, ADR 0074), MCP Apps for approving a draft, WebMCP tools declared by the th
 existing `VectorSource`. Pins, exclusions and shared terms are built and need no migration (ADR 0093); left, after O:
 a `content.RelatedRanker` on embeddings.
 
-**Q. Multilingual, the rest (M).** French admin strings (formal "vous"), a language filter in the entry list, a language
+**Q. Multilingual, the rest (M).** French admin strings (done, ADR 0103), a language filter in the entry list, a language
 switcher in the themes, an "out of date" mark on translations; assisted translation as a draft after O.
 
 **X. Privacy and operations (M).** Export and deletion of a person's data (GDPR), a backup and restore drill, an upgrade

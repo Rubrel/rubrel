@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { confirmAction } from "./confirm";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { locale } from "../i18n";
 import { request } from "./api";
 import { Comparison } from "./Comparison";
 import type { EntrySession } from "./entry-session";
@@ -15,7 +16,7 @@ type Revision = { number: number; reason: string; author_kind: string; created_a
 type Page = { revisions: Revision[]; page: { next?: string } };
 type Props = { session: EntrySession; onRestored: () => void };
 
-const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
 function Row({ revision, session, onRestored }: Props & { revision: Revision }) {
   const [changes, setChanges] = useState<Change[]>();

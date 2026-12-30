@@ -2,11 +2,11 @@ import { go } from "./router";
 
 // Goes to a screen, then puts the focus in one of its controls once it is there.
 export function goAndFocus(to: string, selector: string) {
-  const here = window.location.hash === to;
+  const here = location.hash === to;
   const stale = here ? null : document.querySelector(selector);
   const focus = () => {
     const found = document.querySelector<HTMLElement>(selector);
-    if (!found || found === stale || window.location.hash !== to) return false;
+    if (!found || found === stale || location.hash !== to) return false;
     found.focus();
     // The control that opens a dialog opens it: the form is where the person goes next.
     if (found.hasAttribute("data-open")) found.click();

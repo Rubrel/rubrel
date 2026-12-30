@@ -834,5 +834,15 @@
     "name": "Admin words of the languages (lazy, brotli)",
     "path": "dist/assets/language-words-*.js",
     "limit": "450 B"
+  },
+  {
+    "name": "Admin interface in French: every message of the admin and the editor (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/fr-*.js",
+    "limit": "24 kB"
+  },
+  {
+    "name": "Admin choice of the interface's language (lazy, fetched with the own profile, brotli)",
+    "path": "dist/assets/LanguageChoice-*.js",
+    "limit": "700 B"
   }
 ]

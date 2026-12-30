@@ -1,6 +1,7 @@
 import { AdminDialog } from "./modal";
 import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { locale } from "../i18n";
 import type { EntrySession } from "./entry-session";
 import { History } from "./History";
 import { StatusBadge } from "./StatusBadge";
@@ -22,7 +23,7 @@ type Props = {
   onProblem?: (error: unknown) => void;
 };
 
-const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
 type Action = { label: WorkflowKey; method: "POST" | "DELETE"; path: string; primary?: boolean };
 

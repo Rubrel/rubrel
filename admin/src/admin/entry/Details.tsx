@@ -58,6 +58,7 @@ export default function Details({
 }: Props) {
   const [initial] = useState(read);
   const [slug, setSlug] = useState(initial.slug);
+  const title = m("editor.details");
   const section = { data: initial.data, readOnly, change };
   const content = (
     <>
@@ -85,19 +86,19 @@ export default function Details({
       {panel && <Unplaced shape={shape} problems={problems} />}
       <TranslationsSlot {...entry} {...translations} fields={shape.fields} />
       {panel ? (
-        <section className="admin-fields" aria-label={m("editor.details")}>
-          <h3 className="admin-fields-title">{m("editor.details")}</h3>
+        <section className="admin-fields" aria-label={title}>
+          <h3 className="admin-fields-title">{title}</h3>
           {content}
         </section>
       ) : (
         <details className="admin-fields" open>
-          <summary>{m("editor.details")}</summary>
+          <summary>{title}</summary>
           {content}
         </details>
       )}
       <Suspense>
         <EntryTools {...entry} lock={!panel} templates={!shape.single} />
-        {shape.related && <RelatedPanel {...entry} {...section} titled={!!shape.title} />}
+        {shape.related && <RelatedPanel {...entry} {...section} shape={shape} />}
         {shape.seo && <SeoPanel {...section} />}
       </Suspense>
     </FieldProblems>
