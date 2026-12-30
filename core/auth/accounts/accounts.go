@@ -60,6 +60,7 @@ type Invitation struct {
 // Store persists what the service administers. Every write appends its audit event in the same
 // transaction.
 type Store interface {
+	PrivacyStore
 	Accounts(ctx context.Context) ([]Account, error)
 	// Account returns one account, or permission.ErrNotFound.
 	Account(ctx context.Context, id string) (Account, error)

@@ -21,6 +21,7 @@ export type Session = {
     manage_webhooks: boolean;
     manage_imports: boolean;
     manage_help: boolean;
+    manage_extensions: boolean;
     manage_templates: boolean;
   };
 };
@@ -56,6 +57,8 @@ export type Entry = {
   id: string;
   slug?: string;
   locale?: string;
+  // A translation whose source got new text after it (ADR 0103).
+  outdated?: boolean;
   status?: string;
   data?: Record<string, unknown>;
   updated_at?: string;

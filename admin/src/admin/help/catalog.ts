@@ -64,10 +64,8 @@ export function screenName(route: Route) {
 export async function setSeen(name: string, seen: boolean) {
   await request(seen ? "PUT" : "DELETE", `/admin/help/tours/${encodeURIComponent(name)}`);
   const catalog = await loadHelp().catch(() => undefined);
-  if (catalog)
-    catalog.seen = seen
-      ? [...catalog.seen, `tour.${name}`]
-      : catalog.seen.filter((t) => t !== `tour.${name}`);
+  const tour = `tour.${name}`;
+  if (catalog) catalog.seen = catalog.seen.filter((t) => t !== tour).concat(seen ? tour : []);
 }
 
 // The fields of a collection with the served hint, and the tooltip, of each: what the site wrote, else

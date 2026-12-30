@@ -300,7 +300,7 @@ func TestRedirectFromHTTPSToHTTPIsRefused(t *testing.T) {
 	c.policy.Ports = append(c.policy.Ports, port)
 	pool := x509.NewCertPool()
 	pool.AddCert(secure.Certificate())
-	c.http.Transport.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	c.http.Transport.(counted).RoundTripper.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
 	if res, err := c.Do(t.Context(), Request{URL: secure.URL + "/direct"}); err != nil || string(res.Body) != "secure" {
 		t.Fatalf("HTTPS: %+v, %v", res, err)
 	}

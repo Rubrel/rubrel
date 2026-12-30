@@ -1,16 +1,18 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { ApiError, may, onSessionEnd, request, setCsrf, type Session } from "./api";
 import { m } from "./messages";
 import { go, href, mayLeave, useRoute, type Route } from "./router";
-import { SignInForm } from "./SignIn";
 import Shell from "./Shell";
 import { Heading, Loading } from "./ui";
 import "./admin.css";
 
 // Spec: F-CONT-01, F-EDIT-01, ADR-0046: the admin served at /admin/. The entry editor, with the block
 // editor, is a chunk of its own.
+// Before the admin: signing in, adding a second factor, signing in again.
+const SignInScreen = lazy(() => import("./SignInScreen"));
+const EnrolScreen = lazy(() => import("./factor/EnrolScreen"));
+const ExpiredDialog = lazy(() => import("./ExpiredDialog"));
 const Collections = lazy(() => import("./lists/Collections"));
 const Entries = lazy(() => import("./lists/Entries"));
 const Home = lazy(() => import("./lists/Home"));
@@ -19,6 +21,7 @@ const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
 const MediaScreen = lazy(() => import("./media/MediaScreen"));
 const Access = lazy(() => import("./access/Access"));
+const LanguageChoice = lazy(() => import("./access/LanguageChoice"));
 // One screen for each part of the site's settings, each its own chunk.
 const SETTINGS = {
   general: lazy(() => import("./site-settings/GeneralScreen")),
@@ -29,6 +32,7 @@ const SETTINGS = {
 const NewCollection = lazy(() => import("./NewCollection"));
 // The command palette and the help, with their keys (F-RECH-01, F-AIDE-01).
 const Tools = lazy(() => import("./shell/Tools"));
+const Extensions = lazy(() => import("./extensions/ExtensionsScreen"));
 const SiteScreen = lazy(() => import("./site/SiteScreen"));
 
 // undefined while asking the server, null when signed out.
@@ -55,50 +59,24 @@ function useSession() {
     onSessionEnd(() => setExpired(true));
     open();
   }, []);
-  const signOut = async () => {
-    if (!(await mayLeave())) return;
-    await request("DELETE", "/session").catch(() => undefined);
-    setCsrf("");
-    setSession(null);
-    go(href.collections);
-  };
-  const retry = () => {
-    setUnreachable(false);
-    check();
-  };
   // Without the token at hand: give the unsaved work up and go back to the sign-in screen.
   const discard = () => {
     setCsrf("");
     setSession(null);
     go(href.collections);
   };
+  const signOut = async () => {
+    if (!(await mayLeave())) return;
+    await request("DELETE", "/session").catch(() => undefined);
+    discard();
+  };
+  const retry = () => {
+    setUnreachable(false);
+    check();
+  };
   return { session, expired, unreachable, retry, signedIn, signOut, discard };
 }
 
-function SignInScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
-  return (
-    <main className="admin-sign-in">
-      <p className="admin-brand">
-        <strong>rubrel</strong>
-        {m("signIn.tagline")}
-      </p>
-      <Card>
-        <CardHeader>
-          <p className="admin-lettrine" aria-hidden="true">
-            R
-          </p>
-          <Heading>{m("signIn.title")}</Heading>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <SignInForm onSignedIn={onSignedIn} />
-        </CardContent>
-      </Card>
-    </main>
-  );
-}
-
-const EnrolScreen = lazy(() => import("./factor/EnrolScreen"));
-const ExpiredDialog = lazy(() => import("./ExpiredDialog"));
 
 // One navigation: content first, then the site and its people, then oneself. A section the session
 // cannot open is not offered; the server checks every request whatever it says.
@@ -115,6 +93,7 @@ const sections = (may: Session["permissions"]) =>
       [href.settings("ai"), "nav.ai", may.manage_settings, "nav.site"],
       [href.settings("traffic"), "nav.traffic", may.manage_settings, "nav.site"],
       [href.access("help"), "nav.help", may.manage_help, "nav.site"],
+      [href.extensions, "nav.extensions", may.manage_extensions, "nav.site"],
       [href.access("users"), "nav.users", may.read_users, "nav.access"],
       [href.access("audit"), "nav.audit", may.read_audit, "nav.access"],
       [href.access("webhooks"), "nav.webhooks", may.manage_webhooks, "nav.access"],
@@ -142,6 +121,8 @@ function guarded(route: Route, may: Session["permissions"]) {
     const Page = SETTINGS[route.page];
     return titled(m(`nav.${route.page}`), <Page />);
   }
+  if (route.screen === "extensions" && may.manage_extensions)
+    return titled(m("nav.extensions"), <Extensions />);
   if (route.screen === "media" && may.read_media) {
     return later(<MediaScreen id={route.id} canDelete={may.delete_media} />);
   }
@@ -163,7 +144,16 @@ function Screen({ route, session }: { route: Route; session: Session }) {
     case "home":
       return later(<Home session={session} />);
     case "access":
-      return later(<Access page={route.page} id={route.id} session={session} />);
+      return (
+        <>
+          {later(<Access page={route.page} id={route.id} session={session} />)}
+          {route.page === "profile" && (
+            <Suspense>
+              <LanguageChoice />
+            </Suspense>
+          )}
+        </>
+      );
   }
   return guarded(route, session.permissions) ?? later(<Collections canCreate={manage} />);
 }
@@ -209,7 +199,7 @@ export default function AdminApp() {
       </main>
     );
   }
-  if (session === null) return <SignInScreen onSignedIn={signedIn} />;
+  if (session === null) return later(<SignInScreen onSignedIn={signedIn} />);
   if (session.second_factor_due) return later(<EnrolScreen onDone={retry} onSignOut={signOut} />);
   const tools = (
     <Suspense>

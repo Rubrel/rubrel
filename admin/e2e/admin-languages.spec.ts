@@ -107,3 +107,70 @@ test("the list and the home say which language a version is in", async ({ page }
   await page.goto("/admin/#/");
   await expect(page.getByRole("link", { name: "Hello, fr" }).first()).toBeVisible();
 });
+
+// ADR 0103: a list in one language, and the translations that are behind their source.
+test("a list is narrowed to a language and marks the translations out of date", async ({ page }) => {
+  const entries = Array.from({ length: 8 }, (_, i) => ({
+    ...entryOf(`Page ${i + 1}`),
+    id: `e${i + 1}`,
+    locale: i % 2 ? "fr" : "en",
+    outdated: i === 1 || undefined,
+  }));
+  await fakeApi(page, { collections: [ARTICLES], entries });
+  await languages(page, ["fr"]);
+  const asked: (string | null)[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/articles/entries?")) asked.push(new URL(r.url()).searchParams.get("filter"));
+  });
+  await page.goto("/admin/#/collections/articles");
+  await expect(page.getByRole("row", { name: /Page 2/ }).getByText("out of date")).toBeVisible();
+  await expect(page.getByText("out of date")).toHaveCount(1);
+  await noSeriousViolation(page);
+
+  const filter = page.getByLabel("Filter by language");
+  await filter.selectOption("fr");
+  await expect.poll(() => asked.at(-1)).toBe('{"locale":"fr"}');
+  // A saved view keeps the language.
+  await page.getByRole("button", { name: "Save view" }).click();
+  await page.getByLabel("Name of the view").fill("In French");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(filter).toHaveValue("");
+  await page.getByLabel("Saved views").selectOption("In French");
+  await expect(filter).toHaveValue("fr");
+});
+
+test("a site with one language has no language filter", async ({ page }) => {
+  const entries = Array.from({ length: 8 }, (_, i) => ({ ...entryOf(`Page ${i + 1}`), id: `e${i + 1}` }));
+  await fakeApi(page, { collections: [ARTICLES], entries });
+  await languages(page, []);
+  await page.goto("/admin/#/collections/articles");
+  await expect(page.getByLabel("Sort by")).toBeVisible();
+  await expect(page.getByLabel("Filter by language")).toHaveCount(0);
+});
+
+test("the versions of an entry say which are out of date", async ({ page }) => {
+  await fakeApi(page, { collections: [ARTICLES], entries: [entryOf("Hello")] });
+  await languages(page, ["fr", "de"]);
+  await page.route("**/api/v1/collections/articles/entries/*/translations", (route) =>
+    route.fulfill({
+      json: {
+        translations: [
+          { id: "e0", locale: "en", online: true },
+          { id: "e1", locale: "fr", online: true, outdated: true },
+          { id: "e3", locale: "de", online: true, outdated: true },
+        ],
+      },
+    }),
+  );
+  await page.goto("/admin/#/collections/articles/e1");
+  const nav = page.getByRole("navigation", { name: "Languages" });
+  await expect(
+    nav.getByRole("listitem").filter({ hasText: "French" }).getByText("out of date"),
+  ).toBeVisible();
+  await expect(
+    nav.getByRole("listitem").filter({ hasText: "German" }).getByText("out of date"),
+  ).toBeVisible();
+  await expect(nav.getByText("out of date")).toHaveCount(2);
+  await noSeriousViolation(page);
+});

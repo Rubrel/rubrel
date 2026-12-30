@@ -88,6 +88,9 @@ func (h *handler) routes() map[string]SignedIn {
 		"POST " + user + "/disable":                h.disable,
 		"POST " + user + "/enable":                 h.enable,
 		"POST " + user + "/code":                   h.code,
+		"POST " + user + "/export":                 h.export,
+		"POST " + user + "/erasure/preview":        h.previewErasure,
+		"POST " + user + "/erasure":                h.erase,
 		"GET " + user + "/tokens":                  h.tokens,
 		"GET " + user + "/sessions":                h.openSessions,
 		"DELETE " + user + "/sessions":             h.endSessions,
@@ -198,6 +201,7 @@ var problems = []struct {
 }{
 	{accounts.ErrReauth, problem.Forbidden, "Confirm your identity to do this."},
 	{permission.ErrLastAdmin, problem.Conflict, "This would remove the last technical administrator who can sign in."},
+	{accounts.ErrNotErasable, problem.Conflict, ""},
 	{permission.ErrForbidden, problem.Forbidden, ""},
 	{auth.ErrForbidden, problem.Forbidden, ""},
 	{permission.ErrNotFound, problem.NotFound, ""},
