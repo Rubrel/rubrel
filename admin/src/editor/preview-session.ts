@@ -10,6 +10,9 @@ export type PreviewLink = { url: string; expires_at: string };
 // so the preview asks again after every change.
 export type PreviewMint = () => Promise<PreviewLink>;
 
+// Said on the window by a host whose draft changed outside the text: the title, a field.
+export const DRAFT_EVENT = "rubrel:draft-changed";
+
 export type PreviewState = { url?: string; loading: boolean; failed: boolean };
 
 export const PREVIEW_DELAY_MS = 500;

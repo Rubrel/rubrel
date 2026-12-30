@@ -57,7 +57,7 @@ modules** (lane F). The largest block of v1.0 left is everything that needs the 
 | F-EDIT-03 | Done | Five statuses, schedule and unschedule, publish and unpublish, archive, own and all scopes, conflict on a moved revision, alt text warning: `core/content/workflow.go`, `workflow_test.go`, `scheduler.go`, `core/publishing`, `e2e/admin-workflow.spec.ts`, ADR 0044 | The scheduler polls every 10 s in each instance, as a Laravel Go tick (`cmd/rubrel/run.go`). Email notices do not exist (no mail layer) |
 | F-EDIT-04 | Done | Autosave, revisions, side-by-side comparison, restore: `core/content/revisions.go`, `admin/src/admin/autosave.ts`, `Comparison.tsx`, `History.tsx`, `e2e/admin-workflow.spec.ts` | |
 | F-EDIT-05 | Done | Soft lock per entry in the database, claimed and refreshed by one call, expiring after 45 s, taken over on purpose, never read by a save: `core/entrylock`, `core/entrylock/postgres` (concurrent claims), `admin/src/admin/entry/EntryTools.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | Presence is per entry, not per block; no list of who has what open |
-| F-EDIT-06 | Done | Device preview at one width per breakpoint, in a sandboxed iframe, token link: `core/preview`, `core/render/preview.go`, `admin/src/editor/PreviewPanel.tsx`, `e2e/device-preview.spec.ts`, ADR 0041 | The "side-by-side live preview" row of the v1.0 scope (preview next to the editor) is not built |
+| F-EDIT-06 | Done | Device preview at one width per breakpoint, in a sandboxed iframe, token link: `core/preview`, `core/render/preview.go`, `admin/src/editor/PreviewPanel.tsx`, `e2e/device-preview.spec.ts`, ADR 0041. Side by side with the text from 1024 px: it follows the text, the title and the fields, the page shown stays until the next one has loaded, and the scroll position is kept (`core/render/preview.js`) | |
 
 Editor parity (`Editor-Gutenberg-parity.md`): batches K0 to K11 are merged except what is listed here. Still open:
 stacked movers, column vertical alignment, the inserter's rendered `examples`, the caret-in-block preference, editable
@@ -284,7 +284,7 @@ server. Each with its bridge in `docs/LARAVEL-GO.md`, section 3. Queues come bef
 and workflow notices by email.
 
 **L. Editor, the rest (M).** Callout, embeds (provider allowlist and CSP, ADR needed), video and audio blocks close
-F-EDIT-01; then the open parity rows. Also here: the side-by-side live preview (v1.0), block locks inside repeaters,
+F-EDIT-01; then the open parity rows. Also here: block locks inside repeaters,
 collections that start from a template, creating a term from the picker, pagination and a template of their own for term
 pages. Each in a lazy chunk. No Gutenberg code, styles, icons or text (ADR 0010).
 

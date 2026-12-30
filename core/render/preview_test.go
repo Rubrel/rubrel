@@ -101,6 +101,16 @@ func TestAPreviewShowsTheDraftOfOneEntry(t *testing.T) {
 	}
 }
 
+// Spec: F-EDIT-06: the preview beside the editor stays where it was scrolled to. Only a preview has the script.
+func TestAPreviewPageSaysWhereItIsScrolled(t *testing.T) {
+	f := newPreview(t)
+	f.expect(t, "articles", "a2", http.StatusOK, "rubrel:preview-scroll")
+	public := &Site{Builder: f.handler.Site.Builder, Engine: f.handler.Site.Engine, Mode: Public}
+	if page := public.document("en", Page{}, pageHead{}, nil, "n"); strings.Contains(string(page), "<script") {
+		t.Errorf("a public page carries the preview's script: %s", page)
+	}
+}
+
 func TestAPreviewIgnoresTheSession(t *testing.T) {
 	f := newPreview(t)
 	header := http.Header{"Cookie": {"session=admin"}, "Authorization": {"Bearer admin-token"}}

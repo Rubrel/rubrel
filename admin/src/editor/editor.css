@@ -1005,11 +1005,21 @@
   zoom: 0.3;
 }
 
-/* The device preview (ADR 0041): the panel widens, and the page keeps its device's width, scaled. */
+/* The device preview (ADR 0041): the panel widens, and the page keeps its device's width, scaled. It
+   sits beside the text, never over it, where both fit: with the settings open it leaves them 20rem and
+   the text 28rem. */
 .rubrel-side-panel:has(> .rubrel-device) {
   display: flex;
   flex-direction: column;
-  inline-size: min(40rem, 45vw);
+  inline-size: min(60rem, 45vw);
+}
+
+@media (width >= 64rem) {
+  .rubrel-workspace-body:has(> .rubrel-inspector) > .rubrel-side-panel:has(> .rubrel-device) {
+    position: static;
+    inline-size: clamp(20rem, 100vw - 48rem, 45vw);
+    box-shadow: none;
+  }
 }
 
 @media (width < 48rem) {
