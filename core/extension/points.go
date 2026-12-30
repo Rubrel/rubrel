@@ -1,10 +1,13 @@
 package extension
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"reflect"
 	"regexp"
+	"slices"
 	"sync"
 	"time"
 
@@ -29,22 +32,49 @@ var (
 	identifier = regexp.MustCompile(`^[a-z][A-Za-z0-9]*\.[a-z][A-Za-z0-9]*$`)
 
 	declaring sync.Mutex
-	declared  = map[Capability]bool{}
+	declared  = map[Capability]Point{}
 )
 
+// Point is an extension point as the catalog describes it.
+type Point struct {
+	Kind Kind   `json:"kind"`
+	ID   string `json:"id"`
+	Doc  string `json:"doc"`
+	// Types are the Go types it carries: the fact of an event, the value and context of a filter, the
+	// operation of an interceptor, the interface of a service.
+	Types []string `json:"types"`
+	// Refuses tells whether a module can stop what happens there.
+	Refuses bool `json:"refuses"`
+}
+
+// Points lists what this binary declares, events included, by kind and identifier. The core's are
+// declared by importing core/extension/points.
+func Points() []Point {
+	declaring.Lock()
+	out := slices.Collect(maps.Values(declared))
+	declaring.Unlock()
+	for _, e := range events.Declared() {
+		out = append(out, Point{Kind: Listen, ID: e.ID, Doc: e.Doc, Types: []string{e.Payload}})
+	}
+	slices.SortFunc(out, func(a, b Point) int { return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.ID, b.ID)) })
+	return out
+}
+
 // declare registers a point, which is a package variable: a mistake stops the process from starting.
-func declare(at Capability, carries ...reflect.Type) Capability {
+func declare(at Capability, doc string, carries ...reflect.Type) Capability {
 	declaring.Lock()
 	defer declaring.Unlock()
-	if !identifier.MatchString(at.Target) || declared[at] {
+	if _, taken := declared[at]; taken || !identifier.MatchString(at.Target) {
 		panic(fmt.Sprintf("extension: %s is malformed or declared twice", at))
 	}
+	point := Point{Kind: at.Kind, ID: at.Target, Doc: doc, Refuses: at.Kind == InterceptOperation}
 	for _, t := range carries {
-		if !plain(t) {
+		point.Types = append(point.Types, t.String())
+		if at.Kind != ReplaceService && !plain(t) {
 			panic(fmt.Sprintf("extension: %s carries a %s, which shares memory with the server", at, t))
 		}
 	}
-	declared[at] = true
+	declared[at] = point
 	return at
 }
 
@@ -116,7 +146,7 @@ type filtering[V, A any] func(context.Context, V, A) V
 // DeclareFilter declares a filter. It panics on a malformed or duplicate identifier, and unless V and A
 // are plain values: texts, numbers, booleans, times, and structs of them.
 func DeclareFilter[V, A any](id, doc string) Filter[V, A] {
-	return Filter[V, A]{declare(Capability{FilterValue, id}, reflect.TypeFor[V](), reflect.TypeFor[A]()), doc}
+	return Filter[V, A]{declare(Capability{FilterValue, id}, doc, reflect.TypeFor[V](), reflect.TypeFor[A]()), doc}
 }
 
 // Capability is what a manifest lists to use the filter.
@@ -162,7 +192,7 @@ type Service[T any] struct {
 
 // DeclareService declares a service that may be replaced.
 func DeclareService[T any](id, doc string) Service[T] {
-	return Service[T]{declare(Capability{ReplaceService, id}), doc}
+	return Service[T]{declare(Capability{ReplaceService, id}, doc, reflect.TypeFor[T]()), doc}
 }
 
 // Capability is what a manifest lists to replace the service.

@@ -7,6 +7,7 @@ import (
 
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/extension/points"
@@ -21,18 +22,20 @@ func siteModules() []extension.Module { return nil }
 
 // installed are the modules of the server, with the help texts of the core and of those that run.
 type installed struct {
-	host *extension.Host
-	help *help.Registry
+	host  *extension.Host
+	help  *help.Registry
+	admin *extension.Administration
 }
 
-// newModules registers the modules of the site.
-func newModules(db *database.Pool, site []extension.Module) (installed, error) {
+// newModules registers the modules of the site, and runs those an administrator accepted.
+func newModules(ctx context.Context, db *database.Pool, site []extension.Module) (installed, error) {
 	texts := help.NewCoreRegistry()
 	host, err := extension.NewHost(extension.Config{Modules: site, Help: texts, Audit: authpg.NewStore(db)})
 	if err != nil {
 		return installed{}, fmt.Errorf("the modules cannot be registered:\n%w", err)
 	}
-	return installed{host, texts}, nil
+	admin := &extension.Administration{Host: host, Store: postgres.NewExtensions(db)}
+	return installed{host, texts, admin}, admin.Load(ctx)
 }
 
 // guardPublication asks the modules before an entry goes online. What a module refuses is a conflict, told

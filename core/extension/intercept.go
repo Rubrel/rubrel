@@ -15,7 +15,7 @@ type Interceptor[Op any] struct {
 
 // DeclareInterceptor declares an operation that may be intercepted. Op is a plain value, as a filter's.
 func DeclareInterceptor[Op any](id, doc string) Interceptor[Op] {
-	return Interceptor[Op]{declare(Capability{InterceptOperation, id}, reflect.TypeFor[Op]()), doc}
+	return Interceptor[Op]{declare(Capability{InterceptOperation, id}, doc, reflect.TypeFor[Op]()), doc}
 }
 
 // Capability is what a manifest lists to intercept the operation.

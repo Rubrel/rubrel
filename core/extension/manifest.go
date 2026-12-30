@@ -24,6 +24,8 @@ const (
 	InterceptOperation Kind = "intercept"
 	// ReplaceService puts its own implementation in place of the core's.
 	ReplaceService Kind = "replace"
+	// ProvideAction adds an action to the registry of ADR 0014.
+	ProvideAction Kind = "action"
 	// RunTask runs work again and again.
 	RunTask Kind = "task"
 	// HelpText writes the contextual help of a key.
@@ -36,6 +38,7 @@ var kinds = map[Kind]func(target string) bool{
 	FilterValue:        identifier.MatchString,
 	InterceptOperation: identifier.MatchString,
 	ReplaceService:     identifier.MatchString,
+	ProvideAction:      func(target string) bool { return target != "" }, // Providing writes it
 	RunTask:            modulePattern.MatchString,
 	HelpText:           help.ValidKey,
 }

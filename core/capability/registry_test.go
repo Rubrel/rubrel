@@ -149,3 +149,38 @@ func TestInvokeAllowsAnAlternativePermission(t *testing.T) {
 		}
 	}
 }
+
+// ADR 0100: a guard sees every run of the handler and nothing the registry refuses; it decides what comes
+// out of it.
+func TestGuard(t *testing.T) {
+	errGuard := errors.New("out of time")
+	var runs int
+	var stop error
+	d := Guard(validDraft("entries.guarded"), func(ctx context.Context, run func(context.Context) error) error {
+		runs++
+		return errors.Join(run(ctx), stop)
+	})
+	if c, err := Describe(d); err != nil || c.ID() != "entries.guarded" {
+		t.Fatalf("Describe() = %v, %v", c, err)
+	}
+	r := NewRegistry()
+	if err := r.Register(d); err != nil {
+		t.Fatal(err)
+	}
+	invoke := func(authz Authorizer) (json.RawMessage, error) {
+		return r.Invoke(t.Context(), MCP, authz, "entries.guarded", json.RawMessage(`{"collection": "articles", "title": "Hello"}`))
+	}
+	if _, err := invoke(deny{}); !errors.Is(err, ErrForbidden) || runs != 0 {
+		t.Errorf("refused: %v after %d runs", err, runs)
+	}
+	if out, err := invoke(allow{}); err != nil || len(out) == 0 || runs != 1 {
+		t.Errorf("Invoke() = %s, %v after %d runs", out, err, runs)
+	}
+	stop = errGuard
+	if out, err := invoke(allow{}); !errors.Is(err, errGuard) || out != nil {
+		t.Errorf("stopped: %s, %v", out, err)
+	}
+	if err := r.Register(Guard(New[draftInput, draft]("bad", ""), nil)); !errors.Is(err, ErrInvalid) {
+		t.Errorf("Register() of an invalid declaration = %v", err)
+	}
+}
