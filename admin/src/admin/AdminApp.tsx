@@ -77,7 +77,6 @@ function useSession() {
   return { session, expired, unreachable, retry, signedIn, signOut, discard };
 }
 
-
 // One navigation: content first, then the site and its people, then oneself. A section the session
 // cannot open is not offered; the server checks every request whatever it says.
 const sections = (may: Session["permissions"]) =>
