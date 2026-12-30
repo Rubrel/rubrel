@@ -109,7 +109,8 @@ RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 \
 | `RUBREL_SITE_URL` | Public origin of the site, used in canonical addresses, the sitemap and `llms.txt` (details below). |
 | `RUBREL_PASSKEY_ORIGIN` | Turns passkeys on (F-USR-02, ADR 0052): the public origin of the admin, `https://host`, or `http://localhost:port` in development. A passkey only works at the origin it was made at. |
 | `GOMEMLIMIT` | The server's soft memory limit, 128 MiB when unset ([ADR 0058](docs/adr/0058-server-memory-limit-and-page-cache-budget.md)). Raise it for a large site (`512MiB`), or remove it (`off`). |
-| `RUBREL_SECRET_KEY` | Turns webhooks on (ADR 0077): at least 32 characters, the key that seals webhook signing secrets in the database. Without it, none can be made and nothing is sent. |
+| `RUBREL_SECRET_KEY` | At least 32 characters: the key that seals webhook signing secrets (ADR 0077) and AI provider keys (ADR 0098) in the database. Without it, neither can be stored and no webhook is sent. |
+| `RUBREL_AI_ANTHROPIC_KEY`, `RUBREL_AI_OPENAI_KEY`, `RUBREL_AI_OPENAI_URL` | AI provider keys given by the operator instead of the admin (ADR 0098). The second goes to OpenAI, or to the `https://` origin the third names, and nowhere else. AI stays off until an administrator adds a provider and agrees to what is sent. |
 | `RUBREL_OUTBOUND_HOSTS`, `RUBREL_OUTBOUND_PORTS`, `RUBREL_OUTBOUND_NETWORKS` | Operator allowances for the outgoing-request guard (ADR 0077), comma separated: hosts, ports, and CIDR networks that webhooks may reach beyond the public internet on ports 80 and 443. |
 
 Create the first passkey from "Your profile" after signing in with the token; its recovery codes are

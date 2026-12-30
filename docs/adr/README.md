@@ -84,6 +84,8 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0093 | [Related entries: pins, shared terms, and a place for likeness](0093-related-entries-pins-shared-terms-and-a-place-for-likeness.md) | Proposed |
 | 0094 | [Schema files: export and import](0094-schema-files-export-and-import.md) | Proposed |
 | 0095 | [TypeScript client generated from the OpenAPI document](0095-typescript-client-generated-from-openapi.md) | Proposed |
+| 0098 | [AI layer: providers, keys, tasks, jobs and budgets](0098-ai-providers-keys-tasks-jobs-and-budgets.md) | Proposed |
+| 0099 | [AI: consent, privacy and marks of what AI produced](0099-ai-consent-privacy-and-marks.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 

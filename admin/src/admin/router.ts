@@ -16,7 +16,7 @@ export type Route =
   | { screen: "access"; page: string; id?: string };
 
 // The site's settings, one screen each (what was once a single "Search and agents" screen).
-export const SETTINGS_PAGES = ["general", "redirects", "ai", "traffic"] as const;
+export const SETTINGS_PAGES = ["general", "redirects", "ai", "providers", "traffic"] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 // Addresses that were and still lead somewhere: the old screen is now the general settings.

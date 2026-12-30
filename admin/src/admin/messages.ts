@@ -37,6 +37,7 @@ export const en = {
   "nav.general": "General",
   "nav.redirects": "Redirects",
   "nav.ai": "AI usage",
+  "nav.providers": "AI providers",
   "nav.traffic": "Agent traffic",
   "nav.menus": "Menus",
   "nav.globals": "Global content",
