@@ -218,14 +218,14 @@ func TestATranslationBehindItsSourceIsMarked(t *testing.T) {
 		}
 	}
 
-	// The keys of a block document come back from the store in another order and spacing: not a new text.
-	const document = `{"title":"Cup","price":%s,"intro":{"type":"doc","content":[{"type":"paragraph","attrs":{"id":"b1"}}]}}`
+	// The keys of a nested value come back from the store in another order and spacing: not a new text.
+	const document = `{"title":"Cup","price":%s,"seo":{"noindex":false,"description":"A cup","title":"Cup"}}`
 	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "7")))
 	f.must(f.save(ctx, french.ID, `{"title": "Tasse", "price": 7}`))
 	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "7")))
 	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "8")))
 	if f.item(ctx, french.ID).Outdated {
-		t.Error("a document saved as it was marks the translation")
+		t.Error("a nested value saved as it was marks the translation")
 	}
 
 	// The public learns nothing of what is being written.
