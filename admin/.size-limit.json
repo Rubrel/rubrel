@@ -535,9 +535,24 @@
     "limit": "0.55 kB"
   },
   {
-    "name": "Admin role list, collections no role can reach, sign-in with passwords (lazy, brotli)",
+    "name": "Admin role list (lazy, brotli)",
+    "path": "dist/assets/RolesScreen-*.js",
+    "limit": "0.6 kB"
+  },
+  {
+    "name": "Admin notice of collections no role can reach (lazy, fetched with the role list, brotli)",
+    "path": "dist/assets/Ungranted-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin router of the role list and what follows it (lazy, brotli)",
     "path": "dist/assets/RolesPage-*.js",
-    "limit": "1.25 kB"
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin switch of the sign-in with passwords (lazy, brotli)",
+    "path": "dist/assets/SiteSignIn-*.js",
+    "limit": "0.65 kB"
   },
   {
     "name": "Admin role page, with the second factor of the role (lazy, brotli)",
