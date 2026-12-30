@@ -25,6 +25,9 @@ func routes(cfg Config) []foundation.Route {
 	// before anything else runs.
 	area := func(pattern string, h http.Handler) {
 		h = behindProxies(withRateLimit(h, cfg.SearchLimit), cfg.TrustedProxies)
+		if cfg.Metrics != nil {
+			h = named(pattern, h)
+		}
 		out = append(out, foundation.Route{Pattern: pattern, Handler: h})
 	}
 	// subtree mounts h on everything under prefix, and bare on the prefix alone.

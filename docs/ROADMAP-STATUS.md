@@ -160,7 +160,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | Queues | Not started | Webhook deliveries are a PostgreSQL table read by a loop; nothing runs on Laravel Go's queue (lane N) |
 | Security headers, CSP with nonces, SSRF, Argon2id | Partial | Headers and nonces (`core/server/server.go`, `core/render/site.go`); every outgoing request goes through one guard, and a test refuses code that does not (`core/outbound/enforce_test.go`). No password hashing, as there are no passwords |
 | Files: sniffed, decoded, never executed, SVG | Partial | `core/media`, `core/media/decode_test.go`, ADR 0054; SVG is refused outright (`core/media/policy.go`), not sanitised |
-| Observability | Partial | `/health` and `/ready` with named checks, structured logs, OpenTelemetry **traces** to the operator's collector (`core/foundation/tracing.go`, `core/server/tracing_test.go`, ADR 0087). **No metrics**, dashboards or alerts |
+| Observability | Partial | `/health` and `/ready` with named checks, structured logs, OpenTelemetry **traces** to the operator's collector (`core/foundation/tracing.go`, `core/server/tracing_test.go`, ADR 0087), Prometheus **metrics** on an address of their own with example alerts on the SLOs (`core/metrics`, `docs/MONITORING.md`, ADR 0101). No dashboard |
 | Single binary, image, supply chain | Partial | `Dockerfile` (two images) and `deploy/docker-compose.yml`; Trivy and an SPDX SBOM on every PR (`make image-check`). Publishing, cosign signature and provenance are in `.github/workflows/release.yml`, which runs on a version tag: **no tag exists, so it has never run** |
 | `SECURITY.md`, code of conduct, contributing guide | Done | Texts at the root of the repository; nothing to test |
 | CLA | Not started | Announced by the Vision (Governance); no text, no owner decision |
@@ -277,7 +277,7 @@ package so that a site builds its own `main` instead of editing `cmd/rubrel/modu
 Review: yes.
 
 **M. Production wiring, the rest (M).** Built: Valkey for limits, lockout and page cache, S3 storage, trusted proxies,
-images, SBOM, release workflow, `/health`, traces (ADR 0083, 0087). Left: metrics; idle memory after API load; a first
+images, SBOM, release workflow, `/health`, traces (ADR 0083, 0087). Left: idle memory after API load; a first
 version tag, which is the first run of the signing workflow; imgproxy tested for real; uploads in progress still need
 sticky sessions or a shared volume (`docs/DEPLOYMENT.md`).
 
@@ -313,7 +313,8 @@ a `content.RelatedRanker` on embeddings.
 switcher in the themes, an "out of date" mark on translations; assisted translation as a draft after O.
 
 **X. Privacy and operations (M).** ADR 0101. Done: export and erasure of a person's data, retention, backup and restore
-scripts with a drill, an upgrade drill. Left: an admin screen for export and erasure, SLO alerts.
+scripts with a drill, an upgrade drill, metrics and example SLO alerts. Left: an admin screen for export and erasure,
+dashboards.
 
 Also v1.0, not laned: the French documentation, the RGAA audit, the external security audit. *Later*: multisite, premium
 workflow, WASM plugins and registry, agentic commerce, GraphQL.

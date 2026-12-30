@@ -87,6 +87,11 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	if cfg.Tracing, err = readTracing(getenv); err != nil {
 		return errors.Join(err, listener.Close())
 	}
+	stopMetrics, err := startMetrics(ctx, getenv, &cfg, db)
+	if err != nil {
+		return errors.Join(err, listener.Close())
+	}
+	defer stopMetrics()
 	app, err := server.Application(cfg)
 	if err != nil {
 		return errors.Join(err, listener.Close())
@@ -150,6 +155,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, state.checks(pages.checks), pages.theme
 	cfg.TrustedProxies = state.trusted
+	cfg.PageCache, _ = cache.(interface{ Stats() pagecache.Stats })
 	cfg.Admin = adminui.Handler(adminui.Files())
 	closeSite := func() {
 		if pages.close != nil {
