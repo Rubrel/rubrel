@@ -50,7 +50,7 @@ export default function SsoSection({ user, own }: { user: string; own: boolean }
             <li key={i.id}>
               <span>
                 {i.email || w("own.nameless")}
-                <span className="font-mono text-xs font-normal text-muted-foreground">{details(i)}</span>
+                <span className="block font-mono text-xs font-normal text-muted-foreground">{details(i)}</span>
               </span>
               <RowButton
                 label={w("own.unlink.label", { name: i.email || details(i) })}
