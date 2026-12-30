@@ -135,7 +135,7 @@ func (h *Handlers) DeleteAssetLibrary(ctx context.Context, in *AssetLibraryPath)
 // AssetFilter is what a smart collection looks for.
 type AssetFilter struct {
 	Search     string `json:"q,omitempty" maxLength:"200"`
-	Kind       string `json:"kind,omitempty" enum:"image,file,video,audio,captions"`
+	Kind       string `json:"kind,omitempty" enum:"image,file"`
 	Library    string `json:"library,omitempty" maxLength:"100"`
 	Expiring   bool   `json:"expiring,omitempty"`
 	Duplicates bool   `json:"duplicates,omitempty"`

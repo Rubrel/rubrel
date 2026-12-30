@@ -139,10 +139,7 @@
           "kind": {
             "enum": [
               "image",
-              "file",
-              "video",
-              "audio",
-              "captions"
+              "file"
             ],
             "type": "string"
           },

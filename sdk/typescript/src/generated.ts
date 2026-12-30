@@ -43,7 +43,7 @@ export type Asset = {
 export type AssetFilter = {
   duplicates?: boolean;
   expiring?: boolean;
-  kind?: "image" | "file" | "video" | "audio" | "captions";
+  kind?: "image" | "file";
   library?: string;
   q?: string;
 };
