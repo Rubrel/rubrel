@@ -271,6 +271,16 @@ func TestSuggestions(t *testing.T) {
 	if n := f.count(`SELECT count(*) FROM ai_suggestions`); n != 1 {
 		t.Errorf("%d suggestions left, not the approved one", n)
 	}
+	for _, target := range []string{"entries/pages/00000000-0000-0000-0000-000000000000", "assets/00000000-0000-0000-0000-000000000000"} {
+		if _, err := f.db.Exec(ctx, `INSERT INTO ai_suggestions (task, target, provider_name, model, before, after, requested_by, status)
+			VALUES ('t', $1, 'p', 'm', '{}', '{}', 'u1', 'approved')`, target); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.must(f.Prune(ctx, time.Now().Add(-time.Hour)))
+	if n := f.count(`SELECT count(*) FROM ai_suggestions`); n != 1 {
+		t.Errorf("%d suggestions left, with those of what was deleted", n)
+	}
 	f.db.Close()
 	if _, _, err := f.About(ctx, "a"); err == nil {
 		t.Error("a closed database answered")

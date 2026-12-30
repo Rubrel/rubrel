@@ -36,14 +36,16 @@ diff to approve before any effect. ADR 0024 asks for traceability per entry and 
 
 - **AI only suggests.** A result is a row of `ai_suggestions` with the value it would replace, kept with who asked,
   the provider, the model and who decided. Approving it goes through the content or media service like the
-  person's own edits, with that person's permissions: a new draft revision, never a publication. The author of
-  the revision is `ai`, with the suggestion as its reference; the audit line names the person.
+  person's own edits, with that person's permissions. For an entry that is a new draft revision, never a
+  publication; its author is `ai`, with the suggestion as its reference, and the audit line names the person. A
+  file has no draft: its alternative text changes at once, as when the person types it.
 - **Stale is decided on the value**, not on the revision. When the text the suggestion would replace is no longer
   the one it was made for, it is refused and dropped. An edit elsewhere in the entry does not lose it.
 - **A person can only ask for what they may change**, about what they may read: hidden fields are not sent. Next
   to an entry with fields hidden from someone, that person sees only the suggestions they asked for.
 - One suggestion waits per task and target: a newer one replaces it. Those that were not approved are deleted
-  after 30 days; the approved ones stay, as the record of what AI wrote.
+  after 30 days; the approved ones stay, as the record of what AI wrote, until
+  the entry or the file is deleted for good.
 - Asking, approving and rejecting are for signed-in people, not for API tokens or agents.
 
 - **Tasks that rewrite an entry in place** (translation, proofreading) send its title, the texts of its documents

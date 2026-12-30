@@ -97,7 +97,9 @@ func told(err error) error {
 		return permission.ErrNotFound
 	case errors.Is(err, content.ErrForbidden), errors.Is(err, media.ErrForbidden):
 		return permission.ErrForbidden
-	case errors.Is(err, content.ErrInvalid), errors.Is(err, media.ErrInvalid):
+	case errors.Is(err, content.ErrInvalid):
+		return problem.From(err) // with the fields that refuse it
+	case errors.Is(err, media.ErrInvalid):
 		return problem.New(problem.ValidationFailed, "This suggestion cannot be saved here.")
 	}
 	return ai.Told(err)
