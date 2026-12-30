@@ -13,9 +13,12 @@ export type SiteTheme = {
 
 const load = async (name: string): Promise<SiteTheme> => {
   const registry = createBlockRegistry();
-  // The image, file and gallery blocks and the library behind them: the admin's, not the demo's.
-  const { addMedia } = await import("./media/media-blocks");
-  const media = addMedia(registry);
+  // The image, file, gallery, video and audio blocks and the library behind them: the admin's, not the demo's.
+  const [{ addMedia }, players] = await Promise.all([
+    import("./media/media-blocks"),
+    import("./media/player-blocks"),
+  ]);
+  const media = addMedia(registry, players.default);
   if (name !== "demo") return { registry, media };
   const { demoEditorTheme } = await import("../demo-theme/setup");
   return { registry, media, ...demoEditorTheme(registry) };

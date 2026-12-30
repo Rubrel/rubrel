@@ -5,7 +5,7 @@
   "description": "A picture from the media library, served in the sizes each screen needs.",
   "type": "object",
   "properties": {
-    "asset": { "type": "string", "title": "File", "default": "", "x-rubrel-widget": "asset" },
+    "asset": { "type": "string", "title": "File", "default": "", "x-rubrel-widget": "asset", "x-rubrel-accept": "image" },
     "alt": {
       "type": "string",
       "title": "Alternative text",

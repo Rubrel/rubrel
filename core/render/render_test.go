@@ -203,7 +203,8 @@ func TestSiteWritesTheDocumentWithANonce(t *testing.T) {
 		t.Fatalf("%d %v", rec.Code, rec.Header())
 	}
 	csp := rec.Header().Get("Content-Security-Policy")
-	if engine.seen.Nonce == "" || !strings.Contains(csp, "'nonce-"+engine.seen.Nonce+"'") || !strings.Contains(csp, "default-src 'none'") {
+	if engine.seen.Nonce == "" || !strings.Contains(csp, "'nonce-"+engine.seen.Nonce+"'") || !strings.Contains(csp, "default-src 'none'") ||
+		!strings.Contains(csp, "; img-src 'self' data:; media-src 'self'; ") {
 		t.Errorf("CSP %q, nonce %q", csp, engine.seen.Nonce)
 	}
 	for _, want := range []string{`<html lang="en">`, "<title>A &#34;title&#34; &lt;b&gt;</title>", `content="x&#34; onload=&#34;y"`, "<body><p>body</p></body>"} {

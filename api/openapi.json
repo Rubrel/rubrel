@@ -139,7 +139,10 @@
           "kind": {
             "enum": [
               "image",
-              "file"
+              "file",
+              "video",
+              "audio",
+              "captions"
             ],
             "type": "string"
           },
@@ -3347,15 +3350,18 @@
             }
           },
           {
-            "description": "Images, or everything else.",
+            "description": "Images, everything else (file), or one of the kinds a player takes.",
             "explode": false,
             "in": "query",
             "name": "kind",
             "schema": {
-              "description": "Images, or everything else.",
+              "description": "Images, everything else (file), or one of the kinds a player takes.",
               "enum": [
                 "image",
-                "file"
+                "file",
+                "video",
+                "audio",
+                "captions"
               ],
               "type": "string"
             }

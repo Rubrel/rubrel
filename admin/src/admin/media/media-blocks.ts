@@ -8,8 +8,11 @@ import type { BlockEditorProps, BlockRegistry } from "../../editor";
 
 const host = () => import("./library-host");
 
-export function addMedia(registry: BlockRegistry): NonNullable<BlockEditorProps["media"]> {
-  for (const schema of [image, gallery, file]) registry.register(schema);
+export function addMedia(
+  registry: BlockRegistry,
+  players: unknown[] = [],
+): NonNullable<BlockEditorProps["media"]> {
+  for (const schema of [image, gallery, file, ...players]) registry.register(schema);
   return {
     pick: async (kind) => (await host()).pick(kind),
     get: async (id) => (await host()).get(id),

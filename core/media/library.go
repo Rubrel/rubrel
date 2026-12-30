@@ -213,7 +213,7 @@ func (s *Service) SaveSearch(ctx context.Context, name string, f Filter) (SavedS
 	switch {
 	case name == "" || utf8.RuneCountInString(name) > maxNameLength:
 		return SavedSearch{}, fmt.Errorf("%w: a smart collection needs a name of at most %d characters", ErrInvalid, maxNameLength)
-	case f.Kind != "" && f.Kind != KindImage && f.Kind != KindFile:
+	case !knownKind(f.Kind):
 		return SavedSearch{}, fmt.Errorf("%w: unknown kind %q", ErrInvalid, f.Kind)
 	case utf8.RuneCountInString(f.Search) > maxSearchLength || utf8.RuneCountInString(f.Library) > maxNameLength:
 		return SavedSearch{}, fmt.Errorf("%w: the search is too long", ErrInvalid)

@@ -376,6 +376,61 @@ templ fileBlock(n *Node, s Style, m *render.Media, label string) {
 	</div>
 }
 
+templ videoBlock(n *Node, s Style, m *render.Media, ratio, label, caption string) {
+	<figure
+		data-block="video"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-video") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		data-ratio={ ratio }
+	>
+		<video
+			src={ m.Src }
+			controls
+			playsinline
+			if m.Poster != "" {
+				poster={ m.Poster }
+				preload="none"
+			} else {
+				preload="metadata"
+			}
+			if m.Captions != "" {
+				crossorigin="anonymous"
+			}
+			aria-label={ label }
+		>
+			if m.Captions != "" {
+				<track kind="captions" src={ m.Captions } srclang={ m.Lang } default/>
+			}
+		</video>
+		if caption != "" {
+			<figcaption>{ caption }</figcaption>
+		}
+	</figure>
+}
+
+templ audioBlock(n *Node, s Style, m *render.Media, label, caption string) {
+	<figure
+		data-block="audio"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-audio") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>
+		<audio src={ m.Src } controls preload="metadata" aria-label={ label }></audio>
+		if caption != "" {
+			<figcaption>{ caption }</figcaption>
+		}
+	</figure>
+}
+
 templ galleryBlock(n *Node, s Style, kids templ.Component) {
 	<div
 		data-block="gallery"

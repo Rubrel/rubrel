@@ -32,12 +32,14 @@ type Limits struct {
 }
 
 // DefaultLimits accepts files up to 2 GB (F-MED-01) and images up to 50 megapixels (imgproxy's
-// default source resolution limit), of the common web image types, PDF and web video.
+// default source resolution limit), of the common web image types, PDF, web video and
+// audio, and WebVTT captions (ADR 0102).
 func DefaultLimits() Limits {
 	return Limits{
-		MaxSize:      2 << 30,
-		MaxPixels:    50_000_000,
-		AllowedTypes: []string{"image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf", "video/mp4", "video/webm"},
+		MaxSize:   2 << 30,
+		MaxPixels: 50_000_000,
+		AllowedTypes: []string{"image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf", "video/mp4", "video/webm",
+			"audio/mpeg", "audio/mp4", "audio/ogg", "text/vtt"},
 	}
 }
 
@@ -52,6 +54,10 @@ var sniffable = map[string]string{
 	"application/pdf": "pdf",
 	"video/mp4":       "mp4",
 	"video/webm":      "webm",
+	"audio/mpeg":      "mp3",
+	"audio/mp4":       "m4a",
+	"audio/ogg":       "ogg",
+	"text/vtt":        "vtt",
 }
 
 // Allows reports whether files of the MIME type mimeType are accepted. Parameters such as charset
@@ -92,7 +98,7 @@ func (l Limits) sniff(r io.Reader) (probe, error) {
 		return probe{}, fmt.Errorf("%w: cannot read the file: %w", ErrInvalid, err)
 	}
 	head = head[:n]
-	p := probe{mimeType: strings.TrimSpace(strings.Split(http.DetectContentType(head), ";")[0])}
+	p := probe{mimeType: typeOf(head)}
 	if !l.Allows(p.mimeType) {
 		return probe{}, fmt.Errorf("%w: %s", ErrUnsupportedType, p.mimeType)
 	}
@@ -116,6 +122,67 @@ func (l Limits) sniff(r io.Reader) (probe, error) {
 		p.width, p.height = p.height, p.width
 	}
 	return p, nil
+}
+
+// typeOf reads the type of a file from its first bytes: what net/http recognises, and the audio and caption
+// files it does not or names after their container.
+func typeOf(head []byte) string {
+	switch {
+	case len(head) >= 12 && string(head[4:8]) == "ftyp" && (string(head[8:12]) == "M4A " || string(head[8:12]) == "M4B "):
+		return "audio/mp4"
+	case len(head) >= 36 && string(head[:4]) == "OggS" && (string(head[28:36]) == "OpusHead" || string(head[28:35]) == "\x01vorbis"):
+		return "audio/ogg"
+	case mp3Frames(head):
+		return "audio/mpeg"
+	case webVTT(head):
+		return "text/vtt"
+	}
+	return strings.TrimSpace(strings.Split(http.DetectContentType(head), ";")[0])
+}
+
+// webVTT reports whether the head opens a WebVTT file: its signature, alone on its line but for a comment, in
+// UTF-8 text.
+func webVTT(head []byte) bool {
+	rest, ok := bytes.CutPrefix(bytes.TrimPrefix(head, []byte("\xEF\xBB\xBF")), []byte("WEBVTT"))
+	return ok && (len(rest) == 0 || strings.ContainsRune(" \t\r\n", rune(rest[0]))) && !bytes.ContainsRune(head, 0)
+}
+
+// Bit rates (kbit/s) and sample rates (Hz) of MPEG audio layer III, by the fields of a frame's header: MPEG 1,
+// then MPEG 2 and 2.5, which halve the sample rate, twice for 2.5.
+var (
+	mp3BitRates = [2][16]int{
+		{0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320},
+		{0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160},
+	}
+	mp3SampleRates = [4]int{44100, 48000, 32000}
+)
+
+// mp3Frame returns the length in bytes of the layer III frame b opens with, 0 if it opens with none.
+func mp3Frame(b []byte) int {
+	if len(b) < 4 || b[0] != 0xFF || b[1]&0xE6 != 0xE2 { // the sync bits, then the bits of layer III
+		return 0
+	}
+	version := b[1] >> 3 & 3 // 3 is MPEG 1, 2 is MPEG 2, 0 is MPEG 2.5
+	older, samples := 1, 72
+	if version == 3 {
+		older, samples = 0, 144
+	}
+	bits, rate := mp3BitRates[older][b[2]>>4], mp3SampleRates[b[2]>>2&3]
+	if version == 1 || bits == 0 || rate == 0 {
+		return 0
+	}
+	rate >>= older
+	if version == 0 {
+		rate >>= 1
+	}
+	return samples*bits*1000/rate + int(b[2]>>1&1)
+}
+
+// mp3Frames reports whether the head is two layer III frames in a row: an MP3 without an ID3 tag has no other
+// signature, and one frame's four bytes are too few to tell it from chance.
+func mp3Frames(head []byte) bool {
+	n := mp3Frame(head)
+	return n > 0 && n < len(head) && mp3Frame(head[n:]) > 0
 }
 
 // animatedWebP reports whether the head announces an animation (the flag of the VP8X chunk), which

@@ -14,6 +14,10 @@ export type Media = {
   alt?: string;
   filename?: string;
   detail?: string;
+  // A video's still image and WebVTT file, and the language of the captions.
+  poster?: string;
+  captions?: string;
+  lang?: string;
 };
 
 export type Node = {

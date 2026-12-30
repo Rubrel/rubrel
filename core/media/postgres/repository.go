@@ -119,7 +119,8 @@ var escapeLike = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 // of rows, whether only files with a duplicate are wanted and the library. The sha256 index serves the duplicates.
 const listAssets = `SELECT ` + columns + ` FROM assets
 	WHERE (filename ILIKE $1 OR alt ILIKE $1 OR credit ILIKE $1)
-		AND ($2 = '' OR ($2 = 'image') = (width > 0 AND height > 0))
+		AND CASE WHEN $2 IN ('', 'image', 'file') THEN $2 = '' OR ($2 = 'image') = (width > 0 AND height > 0)
+			WHEN $2 = 'captions' THEN mime_type = 'text/vtt' ELSE starts_with(mime_type, $2 || '/') END
 		AND ($3::date IS NULL OR expires_on < $3::date)
 		AND ($4::timestamptz IS NULL OR (created_at, id) < ($4, NULLIF($5, '')::uuid))
 		AND (NOT $7 OR EXISTS (SELECT 1 FROM assets other WHERE other.sha256 = assets.sha256 AND other.id <> assets.id))
