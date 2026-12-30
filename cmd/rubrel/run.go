@@ -235,7 +235,7 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecach
 	pages.pages.Redirects = service
 	pages.pages.Builder.Info = func(ctx context.Context) (render.SiteInfo, error) {
 		settings, err := service.Settings(ctx)
-		return render.SiteInfo{Title: settings.Title, Description: settings.Description, HideAI: !settings.AIMarks}, err
+		return render.SiteInfo{Title: settings.Title, Description: settings.Description, HideAI: settings.HideAIMarks}, err
 	}
 	public := &seo.Public{Service: service, Manifest: pages.manifest, SiteURL: pages.siteURL, Cache: cache, Blocked: blocked}
 	cfg.Site = public.Routes(cfg.Site)
