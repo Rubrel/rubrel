@@ -98,6 +98,6 @@ that was typed is not kept, because people type passwords in the wrong field.
 - `POST /api/v1/auth/methods` says `{"passkeys": ..., "passwords": ...}` to anyone: a visitor learns whether the site has
   passwords, not whether an account has one.
 - `rubrel recover` also removes the password.
-- Migration 0027 is reversible: `down` removes the passwords and the sessions they opened.
+- Migration 0030 is reversible: `down` removes the passwords and the sessions they opened.
 - OIDC, the other half of F-USR-02 that remains, goes through the same `Sessions.admit`.
 - Authentication and a migration are sensitive zones: human review required.
