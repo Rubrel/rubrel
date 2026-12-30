@@ -35,3 +35,11 @@ Put another implementation in place of the core's: `Replace` on the point. One m
 | Identifier | What it is | Interface |
 | --- | --- | --- |
 | `search.index` | Finds the published entries that match a text; PostgreSQL by default. | `search.Index` |
+
+## Modules of the core
+
+Parts of Rubrel written as modules, in `core/modules`. They always run.
+
+| Identifier | What it does | Capabilities |
+| --- | --- | --- |
+| `media-rights` | Warns when the right to use a file of the media library is about to end. | `task:media-rights` |

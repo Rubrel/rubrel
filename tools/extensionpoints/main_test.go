@@ -17,9 +17,15 @@ func TestTheCatalogHoldsEveryPoint(t *testing.T) {
 		t.Fatalf("run() = %d", code)
 	}
 	text, list := read(t, filepath.Join(dir, "EXTENSION-POINTS.md")), read(t, filepath.Join(dir, "extension-points.json"))
-	var decoded struct{ Points []extension.Point }
+	var decoded struct {
+		Points  []extension.Point
+		Modules []module
+	}
 	if err := json.Unmarshal([]byte(list), &decoded); err != nil || len(decoded.Points) != len(points) || len(points) < 5 {
 		t.Errorf("%d points in the JSON, want %d (%v)", len(decoded.Points), len(points), err)
+	}
+	if len(decoded.Modules) == 0 || !strings.Contains(text, "| `media-rights` | ") {
+		t.Errorf("the modules of the core are missing: %+v", decoded.Modules)
 	}
 	for _, p := range points {
 		if !strings.Contains(text, "| `"+p.ID+"` | "+p.Doc+" | `"+p.Types[0]+"`") {
@@ -29,7 +35,7 @@ func TestTheCatalogHoldsEveryPoint(t *testing.T) {
 			t.Errorf("%s has no documentation", p.ID)
 		}
 	}
-	if !strings.Contains(markdown([]extension.Point{{Kind: extension.Listen, ID: "a.b", Doc: "this | that"}}), `this \| that`) {
+	if !strings.Contains(markdown([]extension.Point{{Kind: extension.Listen, ID: "a.b", Doc: "this | that"}}, nil), `this \| that`) {
 		t.Error("a bar breaks the table")
 	}
 	if code := run([]string{"-out", filepath.Join(dir, "missing")}, t.Output()); code != 1 {

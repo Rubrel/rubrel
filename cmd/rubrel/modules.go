@@ -12,6 +12,7 @@ import (
 	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/extension/points"
 	"github.com/rubrel/rubrel/core/help"
+	"github.com/rubrel/rubrel/core/modules"
 	"github.com/rubrel/rubrel/core/render"
 )
 
@@ -22,20 +23,22 @@ func siteModules() []extension.Module { return nil }
 
 // installed are the modules of the server, with the help texts of the core and of those that run.
 type installed struct {
+	core  modules.Core
 	host  *extension.Host
 	help  *help.Registry
 	admin *extension.Administration
 }
 
-// newModules registers the modules of the site, and runs those an administrator accepted.
+// newModules registers the modules of the core and of the site, and runs those an administrator accepted.
 func newModules(ctx context.Context, db *database.Pool, site []extension.Module) (installed, error) {
 	texts := help.NewCoreRegistry()
-	host, err := extension.NewHost(extension.Config{Modules: site, Help: texts, Audit: authpg.NewStore(db)})
+	core := modules.New()
+	host, err := extension.NewHost(extension.Config{Core: core.List(), Modules: site, Help: texts, Audit: authpg.NewStore(db)})
 	if err != nil {
 		return installed{}, fmt.Errorf("the modules cannot be registered:\n%w", err)
 	}
 	admin := &extension.Administration{Host: host, Store: postgres.NewExtensions(db)}
-	return installed{host, texts, admin}, admin.Load(ctx)
+	return installed{core, host, texts, admin}, admin.Load(ctx)
 }
 
 // guardPublication asks the modules before an entry goes online. What a module refuses is a conflict, told
