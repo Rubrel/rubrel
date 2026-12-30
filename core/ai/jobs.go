@@ -123,7 +123,7 @@ type JobStore interface {
 	// Decide ends a suggestion that waits, permission.ErrConflict when it does no more.
 	Decide(ctx context.Context, id, status string, e audit.Event) error
 	// Prune forgets the jobs that ended before a time, and the suggestions made before it that were not
-	// approved. The calls and what was approved stay.
+	// approved, and those for something that is deleted. The calls stay, and what was approved.
 	Prune(ctx context.Context, before time.Time) error
 }
 
