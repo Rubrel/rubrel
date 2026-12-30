@@ -97,6 +97,7 @@ function SignInScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }
   );
 }
 
+const EnrolScreen = lazy(() => import("./factor/EnrolScreen"));
 const ExpiredDialog = lazy(() => import("./ExpiredDialog"));
 
 // One navigation: content first, then the site and its people, then oneself. A section the session
@@ -209,6 +210,7 @@ export default function AdminApp() {
     );
   }
   if (session === null) return <SignInScreen onSignedIn={signedIn} />;
+  if (session.second_factor_due) return later(<EnrolScreen onDone={retry} onSignOut={signOut} />);
   const tools = (
     <Suspense>
       <Tools

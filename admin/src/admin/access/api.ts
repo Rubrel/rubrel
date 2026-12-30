@@ -47,6 +47,9 @@ export type Role = {
   unrestricted: boolean;
   default: boolean;
   accounts: number;
+  // The choice made for the role, null when it follows the default, and what comes of it (ADR 0096).
+  second_factor: boolean | null;
+  needs_second_factor: boolean;
 };
 
 export type AuditLine = {

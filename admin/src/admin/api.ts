@@ -6,6 +6,8 @@ export const API = "/api/v1";
 export type Session = {
   user: { id: string; email: string; name: string };
   csrf_token: string;
+  // The account needs a second factor and has none: it can only add one (ADR 0096).
+  second_factor_due?: boolean;
   // The active theme's name, absent without one.
   theme?: string;
   permissions: {
