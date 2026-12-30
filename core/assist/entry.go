@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,6 +24,8 @@ type entry struct {
 	// fields is the data decoded, and slots its texts.
 	fields map[string]any
 	slots  []slot
+	// terms are the fields that hold terms and that the person may change.
+	terms []content.TermField
 }
 
 type summaryText struct {
@@ -42,6 +45,10 @@ func (s *Service) entrySubject(ctx context.Context, e content.Entry, restricted 
 	if out.fields, out.slots, err = textsOf(e.Data, s.Markdown.Blocks, shared); err != nil {
 		return nil, err
 	}
+	if out.terms, err = s.Entries.TermFields(ctx, e); err != nil {
+		return nil, err
+	}
+	out.terms = slices.DeleteFunc(out.terms, func(f content.TermField) bool { _, locked := restricted[f.Key]; return locked })
 	out.title, out.hasTitle = out.fields["title"].(string)
 	return out, nil
 }
@@ -55,6 +62,9 @@ func (e entry) tasks() []string {
 	}
 	if _, locked := e.restricted["title"]; !locked && e.hasTitle {
 		out = append(out, ai.EntryTitle)
+	}
+	if len(openTo(e.terms)) > 0 {
+		out = append(out, ai.EntryTerms)
 	}
 	// These replace texts all over the entry: they are for who may change all of it.
 	if e.open() && len(e.slots) > 0 {
@@ -72,13 +82,17 @@ func (e entry) current(task string) any {
 		return summaryText{content.SEOOf(e.e.Data).Description}
 	case ai.EntryTitle:
 		return titleText{e.title}
+	case ai.EntryTerms:
+		return held(e.terms)
 	}
 	return numbered(e.slots)
 }
 
-func (e entry) question(_ context.Context, task string) (ai.Material, error) {
+func (e entry) question(ctx context.Context, task string) (ai.Material, error) {
 	about := map[string]any{"language": e.e.Locale}
-	if task == ai.EntrySummary || task == ai.EntryTitle {
+	if task == ai.EntryTranslation || task == ai.EntryProofreading {
+		about["texts"] = numbered(e.slots).Texts
+	} else {
 		text, err := e.s.Markdown.Fields(e.e.Data)
 		if err != nil {
 			return ai.Material{}, err
@@ -87,19 +101,28 @@ func (e entry) question(_ context.Context, task string) (ai.Material, error) {
 			return ai.Material{}, fmt.Errorf("%w: write something first", permission.ErrInvalid)
 		}
 		about["title"], about["text"] = e.title, text
-	} else {
-		about["texts"] = numbered(e.slots).Texts
+	}
+	if task == ai.EntryTerms {
+		terms, err := e.offeredTerms(ctx)
+		if err != nil {
+			return ai.Material{}, err
+		}
+		if len(terms) == 0 {
+			return ai.Material{}, fmt.Errorf("%w: there is no other term to choose from", permission.ErrInvalid)
+		}
+		about["terms"] = terms
 	}
 	data, err := json.Marshal(about)
 	return ai.Material{Data: data}, err
 }
 
 // change is the entry's data with a suggestion, and the field it wrote when that is one a model generated.
-func (e entry) change(g ai.Suggestion) (data json.RawMessage, wrote string, err error) {
+func (e entry) change(ctx context.Context, g ai.Suggestion) (data json.RawMessage, wrote string, err error) {
 	var next struct {
 		summaryText
 		titleText
 		ai.Texts
+		ai.Terms
 	}
 	if err := json.Unmarshal(g.After, &next); err != nil {
 		return nil, "", err
@@ -112,13 +135,17 @@ func (e entry) change(g ai.Suggestion) (data json.RawMessage, wrote string, err 
 		data, err = content.WithTitle(e.e.Data, next.Title)
 		return data, "title", err
 	}
+	if g.Task == ai.EntryTerms {
+		data, err = e.withTerms(ctx, next.Terms.Terms)
+		return data, "", err
+	}
 	data, err = putTexts(e.fields, e.slots, next.Texts)
 	return data, "", err
 }
 
 // apply writes the working copy at the revision just read, so that nothing saved meanwhile is lost.
 func (e entry) apply(ctx context.Context, g ai.Suggestion) error {
-	data, wrote, err := e.change(g)
+	data, wrote, err := e.change(ctx, g)
 	if err != nil {
 		return err
 	}

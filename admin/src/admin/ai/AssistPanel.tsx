@@ -35,8 +35,12 @@ function Proposal(props: { of: Suggestion; busy: boolean; onApprove: () => void;
       {pairs.length === 0 && <p className="text-sm">{a("same")}</p>}
       {pairs.map(({ id, from, to }) => (
         <dl key={id} className="flex w-full flex-col gap-2 text-sm wrap-anywhere">
-          <dt className="text-muted-foreground">{a("now")}</dt>
-          <dd>{from || a("empty")}</dd>
+          {from !== undefined && (
+            <>
+              <dt className="text-muted-foreground">{a("now")}</dt>
+              <dd>{from || a("empty")}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">{a("by", { provider })}</dt>
           <dd className="font-medium">{to}</dd>
         </dl>
@@ -44,7 +48,7 @@ function Proposal(props: { of: Suggestion; busy: boolean; onApprove: () => void;
       <div className="flex flex-wrap gap-2">
         {pairs.length > 0 && (
           <Button type="button" disabled={props.busy} onClick={props.onApprove}>
-            {a(pairs.length > 1 ? "approve.all" : "approve")}
+            {a(task === "entry.terms" ? "approve.terms" : pairs.length > 1 ? "approve.all" : "approve")}
           </Button>
         )}
         <Button type="button" variant="outline" disabled={props.busy} onClick={props.onReject}>

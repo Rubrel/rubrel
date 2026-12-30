@@ -29,6 +29,8 @@ type Entries interface {
 	Entry(ctx context.Context, collection, id string) (content.Entry, error)
 	UpdateEntryIf(ctx context.Context, e content.Entry, expect content.Expect) (content.Entry, error)
 	Locales(ctx context.Context) (content.Locales, error)
+	TermFields(ctx context.Context, e content.Entry) ([]content.TermField, error)
+	Terms(ctx context.Context, classification, locale string) ([]content.Term, error)
 	SharedFields(ctx context.Context, e content.Entry) ([]string, error)
 }
 

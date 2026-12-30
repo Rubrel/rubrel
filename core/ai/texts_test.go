@@ -40,4 +40,8 @@ func TestTextsKeepTheirTags(t *testing.T) {
 	if task.Check(json.RawMessage(`[]`), json.RawMessage(`{"texts":[]}`)) == nil {
 		t.Error("a material of another form fits")
 	}
+	classify, _ := TaskNamed(EntryTerms)
+	if classify.Check(json.RawMessage(`[]`), json.RawMessage(`{"terms":[]}`)) == nil {
+		t.Error("terms fit a material of another form")
+	}
 }

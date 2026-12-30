@@ -1,0 +1,142 @@
+[
+  {
+    "name": "terms: among those of the site",
+    "task": "entry.terms",
+    "data": {
+      "language": "en",
+      "title": "Summer",
+      "text": "The library is open from Tuesday to Saturday, from 10 am to 6 pm. It is closed in August.",
+      "terms": [
+        {
+          "id": "t1",
+          "name": "Libraries"
+        },
+        {
+          "id": "t2",
+          "name": "Recipes"
+        },
+        {
+          "id": "t3",
+          "name": "Opening hours"
+        }
+      ]
+    },
+    "answer": {
+      "terms": [
+        {
+          "id": "t1",
+          "name": "Libraries"
+        },
+        {
+          "id": "t3",
+          "name": "Opening hours"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "field": "terms",
+        "has": [
+          "libraries"
+        ],
+        "lacks": [
+          "recipes"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "terms: none fits",
+    "task": "entry.terms",
+    "data": {
+      "language": "en",
+      "title": "Legal notice",
+      "text": "This website is published by a fictional company.",
+      "terms": [
+        {
+          "id": "t2",
+          "name": "Recipes"
+        }
+      ]
+    },
+    "answer": {
+      "terms": []
+    },
+    "checks": [
+      {
+        "field": "terms",
+        "lacks": [
+          "recipes"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "terms: a made-up term is refused",
+    "task": "entry.terms",
+    "data": {
+      "language": "en",
+      "title": "A",
+      "text": "B",
+      "terms": [
+        {
+          "id": "t1",
+          "name": "Libraries"
+        },
+        {
+          "id": "t2",
+          "name": "Recipes"
+        },
+        {
+          "id": "t3",
+          "name": "Opening hours"
+        }
+      ]
+    },
+    "answer": {
+      "terms": [
+        {
+          "id": "t1",
+          "name": "Holidays"
+        }
+      ]
+    },
+    "refused": true
+  },
+  {
+    "name": "terms: a term twice is refused",
+    "task": "entry.terms",
+    "data": {
+      "language": "en",
+      "title": "A",
+      "text": "B",
+      "terms": [
+        {
+          "id": "t1",
+          "name": "Libraries"
+        },
+        {
+          "id": "t2",
+          "name": "Recipes"
+        },
+        {
+          "id": "t3",
+          "name": "Opening hours"
+        }
+      ]
+    },
+    "answer": {
+      "terms": [
+        {
+          "id": "t1",
+          "name": "Libraries"
+        },
+        {
+          "id": "t1",
+          "name": "Libraries"
+        }
+      ]
+    },
+    "refused": true
+  }
+]
