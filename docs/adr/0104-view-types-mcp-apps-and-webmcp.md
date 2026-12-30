@@ -54,9 +54,11 @@ A theme's form can be declared to the browser as a tool, with attributes on the 
 On 2026-12-30:
 
 - The specification is a draft of a W3C Community Group (29 December 2026), not on the standards track.
-- Chrome announced an origin trial for versions 149 to 156. A trial needs a token for each site, which expires.
+- Chrome has it in an origin trial, extended to version 162, where it plans to ship a revised API; the older form stays in
+  trial until 166 (chromestatus.com, feature 5117755740913664). A trial needs a token for each site, which expires.
+- Mozilla's position is positive, and Apple's is opposed.
 
-Nothing is built: attributes that may still change would be written in every theme. When a browser ships it without a
+Nothing is built: attributes of an API that is being revised would be written in every theme. When a browser ships it without a
 trial:
 
 - The search form comes first: it reads published content only, and works without scripts.
