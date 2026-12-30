@@ -24,7 +24,7 @@ export type TranslationsProps = {
   open?: (id: string) => void;
 };
 
-type Translation = { id: string; locale: string; online: boolean };
+type Translation = { id: string; locale: string; online: boolean; outdated?: boolean };
 
 function Versions({ locales, ...props }: TranslationsProps & { locales: Locales }) {
   const path = `${entryPath(props.collection, props.id)}/translations`;
@@ -49,12 +49,16 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
         {allOf(locales).map((locale) => {
           const version = found.find((t) => t.locale === locale);
           const language = languageName(locale);
+          const behind = version?.outdated && <Badge variant="outline">{w("languages.outdated")}</Badge>;
           let item = null;
           if (version?.id === props.id) {
             item = (
-              <Badge variant="secondary" aria-current="true">
-                {w("languages.current", { language })}
-              </Badge>
+              <span className="flex gap-2">
+                <Badge variant="secondary" aria-current="true">
+                  {w("languages.current", { language })}
+                </Badge>
+                {behind}
+              </span>
             );
           } else if (version) {
             item = (
@@ -66,6 +70,7 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
                 onClick={() => go(async () => version.id)}
               >
                 {w("languages.open", { language })}
+                {behind}
                 {!version.online && <Badge variant="outline">{w("languages.offline")}</Badge>}
               </Button>
             );

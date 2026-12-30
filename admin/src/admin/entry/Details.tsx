@@ -34,15 +34,16 @@ type Props = {
 function Unplaced({ shape, problems }: { shape: EntryShape; problems: Record<string, string> }) {
   const keys = new Set(shape.fields.map((field) => field.key));
   const rest = Object.entries(problems).filter(([key]) => !keys.has(key));
-  if (rest.length === 0) return null;
   return (
-    <ul role="alert" className="admin-field-problem">
-      {rest.map(([key, detail]) => (
-        <li key={key}>
-          {key}: {detail}
-        </li>
-      ))}
-    </ul>
+    rest[0] && (
+      <ul role="alert" className="admin-field-problem">
+        {rest.map(([key, detail]) => (
+          <li key={key}>
+            {key}: {detail}
+          </li>
+        ))}
+      </ul>
+    )
   );
 }
 
@@ -59,6 +60,7 @@ export default function Details({
   const [initial] = useState(read);
   const [slug, setSlug] = useState(initial.slug);
   const title = m("editor.details");
+  const { fields } = shape;
   const section = { data: initial.data, readOnly, change };
   const content = (
     <>
@@ -74,9 +76,7 @@ export default function Details({
         />
       )}
       <Suspense fallback={<Loading />}>
-        {shape.fields.length > 0 && (
-          <EntryFields collection={entry.collection} fields={shape.fields} {...section} />
-        )}
+        {fields[0] && <EntryFields collection={entry.collection} fields={fields} {...section} />}
         <UsedIn {...entry} />
       </Suspense>
     </>
@@ -84,7 +84,7 @@ export default function Details({
   return (
     <FieldProblems value={problems}>
       {panel && <Unplaced shape={shape} problems={problems} />}
-      <TranslationsSlot {...entry} {...translations} fields={shape.fields} />
+      <TranslationsSlot {...entry} {...translations} fields={fields} />
       {panel ? (
         <section className="admin-fields" aria-label={title}>
           <h3 className="admin-fields-title">{title}</h3>

@@ -278,7 +278,8 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
-	translations, err := s.sharedRewrites(ctx, e, stored, expect)
+	e.TextChanged = false
+	translations, err := s.sharedRewrites(ctx, &e, stored, expect)
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
