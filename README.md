@@ -117,7 +117,7 @@ shown once. An authenticator app can be added there too: it is asked for when yo
 that manage the site need one of the two
 ([ADR 0096](docs/adr/0096-second-factor-with-authenticator-apps.md)). `./bin/rubrel recover <email>` gives a technical
 administrator a new token and removes their passkeys, password and authenticator app. Passwords are off until someone
-turns them on in the admin, under the roles ([ADR 0097](docs/adr/0097-passwords-off-by-default.md)).
+turns them on in the admin, under the roles ([ADR 0097](docs/adr/0097-passwords-and-single-sign-on.md)).
 
 ### Media library
 

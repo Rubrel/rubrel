@@ -1,4 +1,4 @@
-# 0097. Passwords, off by default
+# 0097. Passwords and single sign-on, off by default
 
 - Status: Proposed
 - Date: 2026-12-30
@@ -11,7 +11,8 @@
 
 F-USR-02 asks for "password + 2FA" beside passkeys and SSO. Some teams cannot use passkeys: shared or old computers,
 browsers without them, habits. A password is the weakest way in: it is reused, guessed and typed on false sites. ADR
-0096 built the second step that every sign-in but a passkey goes through.
+0096 built the second step that every sign-in but a passkey goes through. This record decides passwords; single sign-on
+(OIDC) is added to it with its code.
 
 ## Decision
 
