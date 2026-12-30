@@ -178,7 +178,8 @@ media items on a GitHub runner) are the sources.
 | Idle memory < 150 MB | **Missed after API load on a full page cache**: 169 to 171 MB. Met otherwise, with little margin (147 MB on a full cache). Measured on 16 December |
 | Admin browsers | Chromium runs every test; Firefox and WebKit run all but the 69 entries of `admin/e2e/browser-gaps.ts`, of which 7 are unexplained and 4 intermittent |
 | Accessibility | axe on the admin (`e2e/a11y.spec.ts`) and on the public demo theme (`admin/e2e-public/a11y.spec.ts`). No manual RGAA audit |
-| Not started | Admin timings, availability, backup and restore drill, export and deletion of personal data (GDPR), ASVS review, external audit, upgrade test between versions |
+| Not started | Admin timings, availability, export and deletion of personal data (GDPR), ASVS review, external audit |
+| Backup, restore, upgrade | `deploy/backup.sh` and `deploy/restore.sh`; `make restore-drill` and `make upgrade-drill` (up, then back with the `down` scripts) on every pull request, ADR 0101. Buckets rely on their versioning; no drill on the backups of a real site |
 
 ## Harness (`Harness.md`) and milestones
 
@@ -309,8 +310,8 @@ a `content.RelatedRanker` on embeddings.
 **Q. Multilingual, the rest (M).** French admin strings (formal "vous"), a language filter in the entry list, a language
 switcher in the themes, an "out of date" mark on translations; assisted translation as a draft after O.
 
-**X. Privacy and operations (M).** Export and deletion of a person's data (GDPR), a backup and restore drill, an upgrade
-test between versions, SLO alerts. New lane: these non-functional requirements had none.
+**X. Privacy and operations (M).** Export and deletion of a person's data (GDPR), SLO alerts. Done: backup and restore
+scripts with a drill, an upgrade drill (ADR 0101). New lane: these non-functional requirements had none.
 
 Also v1.0, not laned: the French documentation, the RGAA audit, the external security audit. *Later*: multisite, premium
 workflow, WASM plugins and registry, agentic commerce, GraphQL.
