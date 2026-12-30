@@ -11,8 +11,10 @@ const signedOut = async (page: Page, passwords: boolean) => {
   const site = await fakeApi(page, { signedIn: false });
   const access = await fakeAccess(page);
   access.passwords = passwords;
+  const asked = page.waitForResponse("**/auth/methods");
   await page.goto("/admin/");
-  await expect(page.getByRole("button", { name: "Sign in with a passkey" })).toBeVisible();
+  await asked;
+  await expect(page.getByRole("button", { name: "I have a sign-in or recovery code" })).toBeVisible();
   return site;
 };
 
@@ -93,7 +95,6 @@ test("one's own password is chosen after a confirmation, then removed", async ({
   await page.keyboard.press("Enter");
   await expect(section.getByRole("status")).toHaveText("Password set.");
   await expect(section.getByLabel("New password")).toHaveValue("");
-  await noSeriousViolation(page);
   await section.getByRole("button", { name: "Remove the password" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await expect(section.getByText("No password.")).toBeVisible();
@@ -102,6 +103,17 @@ test("one's own password is chosen after a confirmation, then removed", async ({
     { route: "PUT password", body: { password: FAKE } },
     { route: "DELETE users/me/password", body: null },
   ]);
+});
+
+// Apart from the test above: Firefox crashes when axe runs here (browser-gaps.ts).
+test("the profile with a password has no serious or critical axe violation", async ({ page }) => {
+  await fakeApi(page);
+  const access = await fakeAccess(page);
+  access.passwords = true;
+  access.password = "2026-12-14T09:00:00Z";
+  await page.goto("/admin/#/profile");
+  await expect(page.getByRole("button", { name: "Remove the password" })).toBeVisible();
+  await noSeriousViolation(page);
 });
 
 test("who manages the settings turns passwords on under the roles", async ({ page }) => {
