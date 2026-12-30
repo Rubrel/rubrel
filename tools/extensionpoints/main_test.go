@@ -13,8 +13,8 @@ import (
 // F-EXT-03: every point of the core is in both files, with its documentation.
 func TestTheCatalogHoldsEveryPoint(t *testing.T) {
 	dir, points := t.TempDir(), extension.Points()
-	if err := write(dir, points); err != nil {
-		t.Fatal(err)
+	if code := run([]string{"-out", dir}, t.Output()); code != 0 {
+		t.Fatalf("run() = %d", code)
 	}
 	text, list := read(t, filepath.Join(dir, "EXTENSION-POINTS.md")), read(t, filepath.Join(dir, "extension-points.json"))
 	var decoded struct{ Points []extension.Point }
@@ -32,8 +32,11 @@ func TestTheCatalogHoldsEveryPoint(t *testing.T) {
 	if !strings.Contains(markdown([]extension.Point{{Kind: extension.Listen, ID: "a.b", Doc: "this | that"}}), `this \| that`) {
 		t.Error("a bar breaks the table")
 	}
-	if err := write(filepath.Join(dir, "missing"), points); err == nil {
-		t.Error("wrote in a folder that does not exist")
+	if code := run([]string{"-out", filepath.Join(dir, "missing")}, t.Output()); code != 1 {
+		t.Errorf("run() in a folder that does not exist = %d", code)
+	}
+	if code := run([]string{"-nowhere"}, t.Output()); code != 2 {
+		t.Errorf("run() with an unknown flag = %d", code)
 	}
 }
 

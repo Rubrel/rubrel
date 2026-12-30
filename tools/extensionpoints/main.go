@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,20 +18,24 @@ import (
 
 //go:generate go run . -out ../../docs
 
-func main() {
-	out := flag.String("out", ".", "folder to write the catalog in")
-	flag.Parse()
-	if err := write(*out, extension.Points()); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
+
+func run(args []string, stderr io.Writer) int {
+	flags := flag.NewFlagSet("extensionpoints", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	out := flags.String("out", ".", "folder to write the catalog in")
+	if flags.Parse(args) != nil {
+		return 2
 	}
+	if err := write(*out, extension.Points()); err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
 }
 
 func write(dir string, points []extension.Point) error {
-	list, err := json.MarshalIndent(map[string]any{"points": points}, "", "  ")
-	if err != nil {
-		return err
-	}
+	list, _ := json.MarshalIndent(map[string]any{"points": points}, "", "  ") // texts always encode
 	if err := os.WriteFile(filepath.Join(dir, "extension-points.json"), append(list, '\n'), 0o600); err != nil {
 		return err
 	}
