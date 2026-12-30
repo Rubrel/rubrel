@@ -84,6 +84,8 @@ func checkConfig(getenv func(string) string) error {
 	add(err)
 	_, err = searchRate(getenv(searchRateEnv))
 	add(err)
+	_, _, err = readRetention(getenv)
+	add(err)
 	_, err = publicAddress(getenv(siteURLEnv))
 	add(err)
 	add(checkOrigin(webauthnOriginEnv, getenv(webauthnOriginEnv)))
@@ -98,6 +100,7 @@ func checkConfig(getenv func(string) string) error {
 		add(err)
 	}
 	add(checkOperation(getenv))
+	add(checkMetrics(getenv))
 	return errors.Join(problems...)
 }
 

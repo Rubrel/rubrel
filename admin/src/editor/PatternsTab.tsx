@@ -45,7 +45,7 @@ export default function PatternsTab(props: {
   const [category, setCategory] = useState<string | null>(null);
   const categories = patternGroups(patterns).map((group) => group.label);
   const found = filterPatterns(patterns, query).filter(
-    (pattern) => category === null || pattern.category === category,
+    (pattern) => !category || pattern.category === category,
   );
   const groups = patternGroups(found).map((group) => ({
     ...group,
