@@ -42,7 +42,7 @@ export type FakeAccess = {
   factor: { since: string | null; recovery_codes: number; required: boolean };
   // Whether the site has passwords, and when the one of every account was set (ADR 0097).
   passwords: boolean;
-  password: string | null;
+  chosenAt: string | null;
   // The name of the sign-in provider, and the links of every account to it (ADR 0097).
   sso: string;
   identities: { id: string; issuer: string; email: string; last_used_at: string | null }[];
@@ -171,10 +171,10 @@ function passkeys(api: FakeAccess, route: Route, path: string) {
 function passwords(api: FakeAccess, route: Route, path: string) {
   const request = route.request();
   const method = request.method();
-  if (method === "GET") return route.fulfill({ json: { since: api.password } });
+  if (method === "GET") return route.fulfill({ json: { since: api.chosenAt } });
   api.writes.push({ route: `${method} ${path}`, body: request.postDataJSON() });
   if (path === "sign-in") api.passwords = request.postDataJSON().passwords;
-  else api.password = method === "PUT" ? AT : null;
+  else api.chosenAt = method === "PUT" ? AT : null;
   return route.fulfill({ status: 204 });
 }
 
@@ -247,7 +247,7 @@ export async function fakeAccess(page: Page): Promise<FakeAccess> {
     queries: [],
     factor: { since: null, recovery_codes: 0, required: false },
     passwords: false,
-    password: null,
+    chosenAt: null,
     sso: "",
     identities: [],
   };
