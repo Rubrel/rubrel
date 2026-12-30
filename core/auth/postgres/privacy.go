@@ -75,8 +75,10 @@ var exports = map[string]string{
 	"entry_templates": rowsOf + `SELECT id, name, created_at FROM entry_templates WHERE created_by = ` + self + ` ORDER BY created_at` + end,
 	"help_texts":      rowsOf + `SELECT key, locale, updated_at FROM help_entries WHERE updated_by = ANY($1) ORDER BY updated_at` + end,
 	"imports":         rowsOf + `SELECT id, source_kind, site, created_at FROM import_runs WHERE started_by = ANY($1) ORDER BY created_at` + end,
-	"actions":         rowsOf + `SELECT occurred_at, action, target, address, detail FROM audit_log WHERE actor_id = ANY($1) ORDER BY id` + end,
-	"actions_about":   rowsOf + `SELECT occurred_at, action FROM audit_log WHERE target = ANY($1) AND actor_id <> ALL($1) ORDER BY id` + end,
+	"modules_accepted": rowsOf + `SELECT m.key AS module, m.value->>'version' AS version, m.value->>'at' AS accepted_at
+		FROM site_settings s, jsonb_each(s.value) m WHERE s.key = 'extensions' AND m.value->>'by' = ANY($1) ORDER BY m.key` + end,
+	"actions":       rowsOf + `SELECT occurred_at, action, target, address, detail FROM audit_log WHERE actor_id = ANY($1) ORDER BY id` + end,
+	"actions_about": rowsOf + `SELECT occurred_at, action FROM audit_log WHERE target = ANY($1) AND actor_id <> ALL($1) ORDER BY id` + end,
 }
 
 // PersonalData implements accounts.PrivacyStore.
@@ -117,6 +119,10 @@ var pseudonyms = []statement{
 	{"media_searches", `UPDATE media_searches SET created_by = $2 WHERE created_by = ANY($1)`},
 	{"help_texts", `UPDATE help_entries SET updated_by = $2 WHERE updated_by = ANY($1)`},
 	{"imports", `UPDATE import_runs SET started_by = $2 WHERE started_by = ANY($1)`},
+	// Who accepted a module is inside the one document that holds the acceptances (ADR 0100).
+	{"modules_accepted", `UPDATE site_settings SET value = (SELECT jsonb_object_agg(m.key,
+			CASE WHEN m.value->>'by' = ANY($1) THEN m.value || jsonb_build_object('by', $2::text) ELSE m.value END) FROM jsonb_each(value) m)
+		WHERE key = 'extensions' AND EXISTS (SELECT 1 FROM jsonb_each(value) m WHERE m.value->>'by' = ANY($1))`},
 	// A target or a detail may hold an identifier among other things, such as the path of a refused request.
 	// Identifiers are UUIDs, so their alternation is a safe pattern.
 	{"audit_log", `UPDATE audit_log SET

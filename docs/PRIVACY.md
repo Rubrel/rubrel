@@ -10,7 +10,7 @@ logs and traces they collect. Neither holds an address, an email or a token (ADR
 ## Inventory
 
 A test (`TestEveryColumnNamingAPersonIsKnown`) fails when a migration adds a column that names a person and this page,
-the export or the erasure does not know of it.
+the export or the erasure does not know of it. It cannot see inside a JSON document: whoever stores a person there adds it by hand.
 
 | Table | What it holds of a person | Kept | Erasure |
 | --- | --- | --- | --- |
@@ -33,7 +33,12 @@ the export or the erasure does not know of it.
 | `entry_templates` | Who saved it | Until deleted | Emptied |
 | `help_entries` | Who wrote the help text | Until replaced | Pseudonym |
 | `import_runs` | Who started it; the names of the WordPress authors in its report | `RUBREL_IMPORT_RETENTION_DAYS`, 365 by default | Pseudonym |
+| `site_settings` | Who accepted a module (key `extensions`) | Until the module is withdrawn | Pseudonym |
 | `audit_log` | Who did what, when, from which IP address | `RUBREL_AUDIT_RETENTION_DAYS`, 365 by default | Pseudonym, address removed |
+
+**TODO**: sign-in by password, by one-time code and by an outside identity provider (pull request #174, not merged yet) adds
+`passwords`, `totp_factors` and `identities`. They must join this table, the export (dates and provider, never a hash or a
+secret) and the erasure (deleted) as they land.
 
 Two more hold none, and are kept for a time all the same: `webhook_deliveries` (`RUBREL_WEBHOOK_RETENTION_DAYS`, 30 by
 default) and `agent_traffic` (counts, a setting of the admin). Visitors of the public site leave nothing in the

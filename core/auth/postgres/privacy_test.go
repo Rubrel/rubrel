@@ -21,7 +21,7 @@ import (
 
 // known lists every column that names a person, by table. A migration that adds one makes
 // TestEveryColumnNamingAPersonIsKnown fail: add it here once core/auth/postgres/privacy.go exports it and erases it,
-// and docs/PRIVACY.md lists it.
+// and docs/PRIVACY.md lists it. It cannot see inside a JSON document: site_settings holds who accepted a module.
 var known = []string{
 	"api_token_addresses.address", "api_tokens.owner_id", "assets.uploaded_by", "audit_log.actor_id", "audit_log.address",
 	"entries.author_id", "entries.scheduled_by_id", "entry_locks.holder_name", "entry_locks.user_id",
@@ -102,6 +102,8 @@ func leaveTraces(t *testing.T, db *pgxpool.Pool, s *Store) someone {
 		`INSERT INTO media_searches (name, filter, created_by) VALUES ('Mine', '{}', @user)`,
 		`INSERT INTO help_entries (key, locale, updated_by) VALUES ('media', 'en', @user)`,
 		`INSERT INTO import_runs (source_kind, site, dry_run, started_by) VALUES ('wxr', 'example.test', true, @user)`,
+		`INSERT INTO site_settings (key, value) VALUES ('extensions', jsonb_build_object(
+			'hello', jsonb_build_object('version', '1.0.0', 'by', @user, 'at', now()), 'other', '{"version": "2.0.0", "by": "tester"}'::jsonb))`,
 		`INSERT INTO audit_log (actor_kind, actor_id, action, target, address, detail) VALUES
 			('user', @user, 'entries.create', 'notes/1', '192.0.2.77', '{"ai": false}'),
 			('token', @second, 'accounts.tokenRefused', 'GET /api/v1/admin/users/' || upper(@user), '192.0.2.77', '{}'),
@@ -181,8 +183,12 @@ func TestErasingAPersonLeavesNoTrace(t *testing.T) {
 
 func checkPseudonym(t *testing.T, db *pgxpool.Pool, pseudonym string) {
 	t.Helper()
-	if want := []string{"assets", "audit_log", "entries", "entry_revisions", "help_entries", "import_runs", "media_searches", "schema_revisions"}; !slices.Equal(holding(t, db, pseudonym), want) {
+	if want := []string{"assets", "audit_log", "entries", "entry_revisions", "help_entries", "import_runs", "media_searches", "schema_revisions", "site_settings"}; !slices.Equal(holding(t, db, pseudonym), want) {
 		t.Errorf("the pseudonym is in %v, want %v", holding(t, db, pseudonym), want)
+	}
+	if n := count(t, db, `SELECT count(*) FROM site_settings WHERE value->'other' = '{"version": "2.0.0", "by": "tester"}'
+		AND value->'hello'->>'version' = '1.0.0'`); n != 1 {
+		t.Error("the erasure changed more of the accepted modules than who accepted one")
 	}
 	if n := count(t, db, `SELECT count(*) FROM audit_log WHERE action = 'privacy.erase' AND starts_with(target, 'erased-')`); n != 1 {
 		t.Errorf("%d lines of the erasure name the pseudonym, want 1", n)
