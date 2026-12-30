@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/audit"
@@ -31,10 +33,17 @@ const (
 	codeWindow      = 15 * time.Minute
 	codeDayAttempts = 30
 	codeDay         = 24 * time.Hour
+	// A password is long and not a common one: more tries for whoever mistypes it, few enough to guess nothing.
+	passwordAttempts    = 10
+	passwordDayAttempts = 100
 )
 
 // ErrSecondFactor refuses a second factor or its challenge. The reasons are not told apart.
 var ErrSecondFactor = errors.New("this code was not accepted")
+
+// ErrFactorFirst refuses a password alone for an account that needs a second factor and has none: whoever
+// guessed it would add their own (ADR 0097).
+var ErrFactorFirst = errors.New("this account needs a second factor first")
 
 // ChallengeError reports a first factor that was accepted and does not open a session alone: Challenge
 // is the handle to give back with the second factor.
@@ -54,10 +63,12 @@ type Factors struct {
 
 // Challenge is a sign-in waiting for its second factor, stored under the hash of its handle.
 type Challenge struct {
-	Hash      []byte
-	UserID    string
-	TokenID   string
-	ExpiresAt time.Time
+	Hash   []byte
+	UserID string
+	// The first factor that was accepted: one of the two.
+	TokenID    string
+	PasswordID string
+	ExpiresAt  time.Time
 }
 
 // FactorStore persists what the second factor of a sign-in needs.
@@ -84,11 +95,14 @@ func (s *Sessions) admit(ctx context.Context, n NewSession, e audit.Event) (stri
 	if err != nil {
 		return "", Session{}, err
 	}
+	if n.PasswordID != "" && !n.withCode && s.requires(f) && !f.TOTP && !f.Passkey {
+		return "", Session{}, ErrFactorFirst
+	}
 	if !s.asks(f) {
 		return s.open(ctx, n, e)
 	}
 	handle := newHandle()
-	c := Challenge{Hash: hash(handle), UserID: n.UserID, TokenID: n.TokenID, ExpiresAt: n.CreatedAt.Add(challengeLifetime)}
+	c := Challenge{Hash: hash(handle), UserID: n.UserID, TokenID: n.TokenID, PasswordID: n.PasswordID, ExpiresAt: n.CreatedAt.Add(challengeLifetime)}
 	if err := s.store.SaveChallenge(ctx, c, n.CreatedAt); err != nil {
 		return "", Session{}, err
 	}
@@ -137,7 +151,15 @@ func (s *Sessions) CheckSecondFactor(ctx context.Context, handle string, from ne
 }
 
 func (s *Sessions) openChallenged(ctx context.Context, c Challenge, method string, from netip.Addr) (string, Session, error) {
-	token, err := s.tokens.store.Token(ctx, c.TokenID)
+	now := s.tokens.now()
+	n, detail := passwordSession(c.UserID, c.PasswordID, now, from), map[string]string{"second_factor": method, "method": "password"}
+	var err error
+	if c.TokenID != "" {
+		var token Token
+		token, err = s.tokens.store.Token(ctx, c.TokenID)
+		n = tokenSession(token, now, from)
+		delete(detail, "method")
+	}
 	if err == nil {
 		err = s.store.CloseChallenge(ctx, c.Hash)
 	}
@@ -147,11 +169,9 @@ func (s *Sessions) openChallenged(ctx context.Context, c Challenge, method strin
 	if err != nil {
 		return "", Session{}, err
 	}
-	now := s.tokens.now()
-	n := tokenSession(token, now, from)
 	n.SecondFactorAt = now
-	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: c.UserID}, "session.signIn", token.ID)
-	e.Detail, _ = json.Marshal(map[string]string{"second_factor": method}) // strings always encode
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: c.UserID}, "session.signIn", c.TokenID+c.PasswordID)
+	e.Detail, _ = json.Marshal(detail) // strings always encode
 	secret, session, err := s.open(ctx, n, e)
 	if errors.Is(err, ErrNoSession) { // the token or the account was closed meanwhile
 		err = ErrSecondFactor
@@ -162,26 +182,67 @@ func (s *Sessions) openChallenged(ctx context.Context, c Challenge, method strin
 // Guess runs check for an account, within the few wrong codes an account takes. Only who gave the first
 // factor, or holds the session, gets here, so that nobody else can use them up.
 func (s *Sessions) Guess(ctx context.Context, userID string, check func(ctx context.Context, userID string) (string, error)) (string, error) {
-	key, day := "code:"+userID, "code-day:"+userID
-	if wait := takeBoth(ctx, s.attempts.store, key, day); wait > 0 {
+	limit := accountLimit{store: s.attempts.store, key: "code", account: userID, attempts: codeAttempts, perDay: codeDayAttempts}
+	if wait := limit.take(ctx); wait > 0 {
 		return "", RateLimitError{RetryAfter: wait}
 	}
 	method, err := check(ctx, userID)
 	if err == nil {
-		_, _ = s.attempts.store.GiveBack(ctx, key), s.attempts.store.GiveBack(ctx, day)
+		limit.giveBack(ctx)
 	}
 	return method, err
 }
 
-func takeBoth(ctx context.Context, limits ratelimit.Store, key, day string) time.Duration {
-	if wait, _ := limits.Take(ctx, day, codeDayAttempts, codeDay); wait > 0 {
+// AttemptPassword counts a password tried for an email, from a client. The email is counted whether an account
+// has it or not, so that the limit does not tell. PasswordAccepted gives the attempt back.
+func (s *Sessions) AttemptPassword(ctx context.Context, email string, from netip.Addr) error {
+	if err := s.Attempt(ctx, from); err != nil {
+		return err
+	}
+	if wait := s.passwordLimit(email).take(ctx); wait > 0 {
+		return RateLimitError{RetryAfter: wait}
+	}
+	return nil
+}
+
+// PasswordAccepted forgets the attempt of a right password.
+func (s *Sessions) PasswordAccepted(ctx context.Context, email string, from netip.Addr) {
+	s.passwordLimit(email).giveBack(ctx)
+	s.Succeeded(ctx, from)
+}
+
+func (s *Sessions) passwordLimit(email string) accountLimit {
+	// Hashed: the store may be shared, and an email may be long.
+	account := hex.EncodeToString(hash(strings.ToLower(strings.TrimSpace(email))))
+	return accountLimit{store: s.attempts.store, key: "password", account: account, attempts: passwordAttempts, perDay: passwordDayAttempts}
+}
+
+// accountLimit is how many wrong tries an account takes, in a short window and in a day.
+type accountLimit struct {
+	store            ratelimit.Store
+	key, account     string
+	attempts, perDay int
+}
+
+func (l accountLimit) keys() (short, day string) {
+	return l.key + ":" + l.account, l.key + "-day:" + l.account
+}
+
+func (l accountLimit) take(ctx context.Context) time.Duration {
+	short, day := l.keys()
+	if wait, _ := l.store.Take(ctx, day, l.perDay, codeDay); wait > 0 {
 		return wait
 	}
-	wait, _ := limits.Take(ctx, key, codeAttempts, codeWindow)
+	wait, _ := l.store.Take(ctx, short, l.attempts, codeWindow)
 	if wait > 0 {
-		_ = limits.GiveBack(ctx, day) // refused before it was checked
+		_ = l.store.GiveBack(ctx, day) // refused before it was checked
 	}
 	return wait
+}
+
+func (l accountLimit) giveBack(ctx context.Context) {
+	short, day := l.keys()
+	_, _ = l.store.GiveBack(ctx, short), l.store.GiveBack(ctx, day)
 }
 
 func (s *Sessions) refuseFactor(ctx context.Context, actor audit.Actor, action string, from netip.Addr) error {

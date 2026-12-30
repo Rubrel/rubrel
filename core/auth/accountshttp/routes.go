@@ -311,6 +311,31 @@ func (h *handler) requireSecondFactor(r *http.Request, by auth.Session) (any, er
 	return nil, h.accounts.RequireSecondFactor(r.Context(), by, r.PathValue("handle"), body.Required)
 }
 
+func (h *handler) password(r *http.Request, by auth.Session) (any, error) {
+	since, err := h.accounts.Password(r.Context(), by, target(r, by))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"since": optional(since)}, nil
+}
+
+func (h *handler) removePassword(r *http.Request, by auth.Session) (any, error) {
+	return nil, h.accounts.RemovePassword(r.Context(), by, target(r, by))
+}
+
+func (h *handler) turnPasswords(r *http.Request, by auth.Session) (any, error) {
+	var body struct {
+		Passwords *bool `json:"passwords"`
+	}
+	if err := Read(r, &body); err != nil {
+		return nil, err
+	}
+	if body.Passwords == nil {
+		return nil, problem.New(problem.ValidationFailed, `Send {"passwords": true} or {"passwords": false}.`)
+	}
+	return nil, h.accounts.TurnPasswords(r.Context(), by, *body.Passwords)
+}
+
 type grantView struct {
 	Permission string           `json:"permission"`
 	Scope      permission.Scope `json:"scope"`

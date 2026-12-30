@@ -1,7 +1,9 @@
 package accountshttp_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -360,5 +362,42 @@ func TestSecondFactorOverHTTP(t *testing.T) {
 		if role["handle"] == "editor" && (role["second_factor"] != true || role["needs_second_factor"] != true) {
 			t.Fatalf("role = %v", role)
 		}
+	}
+}
+
+// ADR 0097: the password of an account is described by its date alone, and removed; the site turns them on.
+func TestPasswordsOverHTTP(t *testing.T) {
+	a := newApp(t)
+	owner := a.signIn(a.token)
+	const mine = "/admin/users/me/password"
+	if state := owner.do("GET", mine, "", 200); state["since"] != nil || len(state) != 1 {
+		t.Fatalf("state = %v", state)
+	}
+	owner.do("GET", "/admin/users/not-an-id/password", "", 404)
+	owner.do("DELETE", mine, "", 404)
+	owner.do("PUT", "/admin/sign-in", `{"passwords": 1}`, 400)
+	owner.do("PUT", "/admin/sign-in", `{}`, 422)
+	owner.do("PUT", "/admin/sign-in", `{"passwords": true}`, 204)
+}
+
+// The sign-in screen asks which ways in there are; a way that cannot tell is a failure, not an absence.
+func TestMethods(t *testing.T) {
+	var fails error
+	h := accountshttp.New(nil, nil, accountshttp.Extension{Methods: map[string]func(context.Context) (any, error){
+		"passwords": func(context.Context) (any, error) { return true, fails },
+	}})
+	ask := func() *httptest.ResponseRecorder {
+		r := httptest.NewRequestWithContext(t.Context(), "POST", "/api/v1/auth/methods", strings.NewReader("{}"))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := ask(); w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"passwords":true}` {
+		t.Fatalf("methods = %d %s", w.Code, w.Body)
+	}
+	fails = errors.New("no database")
+	if w := ask(); w.Code != 500 || strings.Contains(w.Body.String(), "no database") {
+		t.Fatalf("methods = %d %s", w.Code, w.Body)
 	}
 }

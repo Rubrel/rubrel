@@ -37,7 +37,7 @@ type Account struct {
 	CreatedAt  time.Time
 	// Roles are role handles, sorted.
 	Roles []string
-	// SignedUp says the account has had a token or a passkey.
+	// SignedUp says the account has had a token, a passkey or a password.
 	SignedUp bool
 	// InvitedUntil is when its pending sign-in code expires, zero without one.
 	InvitedUntil time.Time
@@ -91,6 +91,14 @@ type Store interface {
 	RemoveSecondFactor(ctx context.Context, userID, keep string, e audit.Event) error
 	// RequireSecondFactor sets whether the holders of a role need a second factor; nil follows the rule.
 	RequireSecondFactor(ctx context.Context, roleID int64, required *bool, e audit.Event) error
+	// Password returns when the password of an account was set, zero without one.
+	Password(ctx context.Context, userID string) (time.Time, error)
+	// RemovePassword removes the password of an account and ends the sessions it opened. It returns
+	// permission.ErrNotFound without one, or permission.ErrLastAdmin like RemovePasskey.
+	RemovePassword(ctx context.Context, userID string, e audit.Event) error
+	// TurnPasswords lets the site use passwords, or not: then the sessions they opened end. It returns
+	// permission.ErrLastAdmin like RemovePasskey.
+	TurnPasswords(ctx context.Context, on bool, e audit.Event) error
 	Record(ctx context.Context, e audit.Event) error
 }
 

@@ -572,3 +572,40 @@ func TestSecondFactorOfAccountsAndRoles(t *testing.T) {
 		}
 	}
 }
+
+// ADR 0097: whether an account has a password, its removal, and the setting of the site.
+func TestPasswords(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	owner := f.owner.Principal.UserID()
+	ed, editor, _ := f.person("ed@example.test", "editor")
+	for _, user := range []string{owner, ed} {
+		_, err := f.db.Exec(ctx, `INSERT INTO passwords (user_id, hash) VALUES ($1, '$argon2id$x')`, user)
+		f.ok(err)
+	}
+	_, err := f.service.Password(ctx, editor, owner)
+	want(t, err, permission.ErrForbidden)
+	if since, err := f.service.Password(ctx, f.owner, ed); err != nil || since.IsZero() {
+		t.Fatalf("Password() = %v, %v", since, err)
+	}
+	want(t, f.service.RemovePassword(ctx, editor, owner), permission.ErrForbidden)
+	want(t, f.service.RemovePassword(ctx, stale(f.owner), owner), accounts.ErrReauth)
+	f.ok(f.service.RemovePassword(ctx, f.owner, ed))
+	f.ok(f.service.RemovePassword(ctx, f.owner, owner))
+	want(t, f.service.RemovePassword(ctx, f.owner, owner), permission.ErrNotFound)
+
+	want(t, f.service.TurnPasswords(ctx, editor, true), permission.ErrForbidden)
+	want(t, f.service.TurnPasswords(ctx, stale(f.owner), true), accounts.ErrReauth)
+	f.ok(f.service.TurnPasswords(ctx, f.owner, true))
+	f.ok(f.service.TurnPasswords(ctx, f.owner, false))
+	if on, err := f.store.PasswordsOn(ctx); err != nil || on {
+		t.Fatalf("PasswordsOn() = %v, %v", on, err)
+	}
+	if f.refusals("accounts.passwordsOn") != 2 {
+		t.Error("the refusals are not in the log")
+	}
+	f.db.Close()
+	if _, err := f.service.Password(ctx, f.owner, ed); err == nil {
+		t.Error("a closed pool answered")
+	}
+}

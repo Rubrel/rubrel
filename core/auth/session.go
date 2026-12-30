@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/netip"
@@ -55,23 +56,27 @@ func Cookie(value string, maxAge int) *http.Cookie {
 		HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
 }
 
-// NewSession is a session to store, under the hash of its secret. It was opened with a token or with a
-// passkey.
+// NewSession is a session to store, under the hash of its secret. It was opened with a token, a passkey or a
+// password.
 type NewSession struct {
 	Hash      []byte
 	UserID    string
 	TokenID   string
 	PasskeyID string
-	UserAgent string
-	Address   netip.Addr
-	CreatedAt time.Time
-	ExpiresAt time.Time
+	// PasswordID ends the session with the password that opened it (ADR 0097).
+	PasswordID string
+	UserAgent  string
+	Address    netip.Addr
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
 	// SecondFactorAt is when a second factor was given, zero without one.
 	SecondFactorAt time.Time
+	// withCode says a code from an administrator, or a recovery code, came with the password.
+	withCode bool
 }
 
-// SessionRecord is a stored session with its user and the token it was opened with. A passkey session
-// has a credential with no ID, only its owner.
+// SessionRecord is a stored session with its user and the token it was opened with. Without a token, its
+// credential has no ID, only its owner.
 type SessionRecord struct {
 	ID                string
 	ReauthenticatedAt time.Time
@@ -83,6 +88,8 @@ type SessionRecord struct {
 	Factors           Factors
 	// Proven says the session gave a second factor.
 	Proven bool
+	// Password says it was opened with a password: one factor, like a token.
+	Password bool
 }
 
 // SessionStore persists sessions, keyed by the hash of their secret.
@@ -96,7 +103,8 @@ type SessionStore interface {
 	RedeemInvitation(ctx context.Context, codeHash []byte, now time.Time, t Token, tokenHash []byte, e audit.Event) error
 	// Reauthenticated records a fresh proof of identity on a session and appends e.
 	Reauthenticated(ctx context.Context, sessionID string, at time.Time, e audit.Event) error
-	// Session returns the session with this hash, or ErrNotFound.
+	// Session returns the session with this hash, or ErrNotFound: also for one opened with a password on a site
+	// that no longer uses them.
 	Session(ctx context.Context, hash []byte) (SessionRecord, error)
 	TouchSession(ctx context.Context, hash []byte, at time.Time) error
 	DeleteSession(ctx context.Context, hash []byte, e audit.Event) error
@@ -178,6 +186,21 @@ func (s *Sessions) OpenWithPasskey(ctx context.Context, userID, passkeyID string
 		ExpiresAt: now.Add(SessionLifetime)}, e)
 }
 
+// OpenWithPassword opens a session for a person whose password has just been verified (ADR 0097), under the
+// same rules for the second factor as a token. withCode says that a code from an administrator, or a recovery
+// code, came with it: without one, a password alone does not lead to adding a factor (ErrFactorFirst).
+func (s *Sessions) OpenWithPassword(ctx context.Context, userID, passwordID string, from netip.Addr, withCode bool) (string, Session, error) {
+	n := passwordSession(userID, passwordID, s.tokens.now(), from)
+	n.withCode = withCode
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: userID}, "session.signIn", passwordID)
+	e.Detail = json.RawMessage(`{"method":"password"}`)
+	return s.admit(ctx, n, e)
+}
+
+func passwordSession(userID, passwordID string, now time.Time, from netip.Addr) NewSession {
+	return NewSession{UserID: userID, PasswordID: passwordID, Address: from, CreatedAt: now, ExpiresAt: now.Add(SessionLifetime)}
+}
+
 func (s *Sessions) open(ctx context.Context, n NewSession, e audit.Event) (string, Session, error) {
 	secret := newHandle()
 	n.Hash, n.UserAgent = hash(secret), userAgent(ctx)
@@ -245,7 +268,7 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 	}
 	now := s.tokens.now()
 	c := r.Credential
-	var token *Token // none for a passkey session
+	var token *Token // none for a passkey or a password session
 	if c.ID != "" {
 		token = &c.Token
 	}
@@ -254,7 +277,7 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 		return Session{}, ErrNoSession
 	}
 	// A session from before the factor, or before the role asked for one, does not go on without it.
-	unproven := token != nil && !r.Proven
+	unproven := (token != nil || r.Password) && !r.Proven
 	if unproven && s.asks(r.Factors) {
 		return Session{}, ErrNoSession
 	}

@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"net/http"
 	"strconv"
@@ -34,6 +35,8 @@ const maxBody = 64 << 10
 type Extension struct {
 	SignedIn map[string]SignedIn
 	Public   map[string]Public
+	// Methods says which ways to sign in the site has, by name: the sign-in screen asks before anyone is signed in.
+	Methods map[string]func(context.Context) (any, error)
 	// Limits raises the size of the body a signed-in route reads, by route pattern: a file upload. The
 	// route reads the body itself and keeps within what it asked for. Every other route reads 64 KiB.
 	Limits map[string]int64
@@ -56,8 +59,12 @@ type Public func(w http.ResponseWriter, r *http.Request) (any, error)
 func New(service *accounts.Service, sessions *auth.Sessions, extensions ...Extension) http.Handler {
 	h := &handler{accounts: service, sessions: sessions, origin: http.NewCrossOriginProtection()}
 	mux := http.NewServeMux()
-	own := Extension{SignedIn: h.routes(), Public: map[string]Public{"POST " + PublicPrefix + "invitation": h.redeem}}
+	methods := map[string]func(context.Context) (any, error){}
+	own := Extension{SignedIn: h.routes(), Public: map[string]Public{
+		"POST " + PublicPrefix + "invitation": h.redeem, "POST " + PublicPrefix + "methods": listMethods(methods),
+	}}
 	for _, e := range append(extensions, own) {
+		maps.Copy(methods, e.Methods)
 		for pattern, serve := range e.SignedIn {
 			mux.Handle(pattern, h.withSession(serve, cmp.Or(e.Limits[pattern], maxBody)))
 		}
@@ -69,6 +76,19 @@ func New(service *accounts.Service, sessions *auth.Sessions, extensions ...Exten
 		write(w, r, problem.New(problem.NotFound, "No such route."))
 	})
 	return mux
+}
+
+func listMethods(methods map[string]func(context.Context) (any, error)) Public {
+	return func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		out := map[string]any{}
+		for name, state := range methods {
+			var err error
+			if out[name], err = state(r.Context()); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	}
 }
 
 func (h *handler) routes() map[string]SignedIn {
@@ -96,6 +116,9 @@ func (h *handler) routes() map[string]SignedIn {
 		"DELETE " + user + "/passkeys/{passkey}":   h.removePasskey,
 		"GET " + user + "/second-factor":           h.secondFactor,
 		"DELETE " + user + "/second-factor":        h.removeSecondFactor,
+		"GET " + user + "/password":                h.password,
+		"DELETE " + user + "/password":             h.removePassword,
+		"PUT " + AdminPrefix + "sign-in":           h.turnPasswords,
 		"PUT " + roles + "/{handle}/second-factor": h.requireSecondFactor,
 		"POST " + AdminPrefix + "tokens":           h.createToken,
 		"DELETE " + AdminPrefix + "tokens/{id}":    h.revokeToken,

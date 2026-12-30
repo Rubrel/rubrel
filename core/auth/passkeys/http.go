@@ -30,12 +30,8 @@ func Routes(s *Service) accountshttp.Extension {
 	public, admin := accountshttp.PublicPrefix, accountshttp.AdminPrefix
 	e := accountshttp.Extension{
 		SignedIn: map[string]accountshttp.SignedIn{},
-		// The sign-in screen asks before anyone is signed in.
-		Public: map[string]accountshttp.Public{
-			"POST " + public + "methods": func(http.ResponseWriter, *http.Request) (any, error) {
-				return map[string]bool{"passkeys": s != nil}, nil
-			},
-		},
+		Public:   map[string]accountshttp.Public{},
+		Methods:  map[string]func(context.Context) (any, error){"passkeys": func(context.Context) (any, error) { return s != nil, nil }},
 	}
 	if s == nil {
 		return e
