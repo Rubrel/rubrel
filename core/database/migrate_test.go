@@ -167,3 +167,49 @@ func TestContentModelGapsMigrationOnAPopulatedDatabase(t *testing.T) {
 		t.Fatalf("%d migrations left recorded", n)
 	}
 }
+
+// Migration 0027 (ADR 0099) reverted on a database where AI wrote: its revisions stay, under the name of
+// whoever approved them, or of nobody when the suggestion is gone.
+func TestTheRevisionsAIWroteOutliveTheirMigration(t *testing.T) {
+	db := databasetest.Open(t)
+	ctx := t.Context()
+	if err := Migrate(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		`INSERT INTO schema_definitions (kind, handle, name, current_version) VALUES ('collection', 'c', 'C', 1)`,
+		`INSERT INTO schema_revisions (definition_id, version, schema) SELECT id, 1, '{}' FROM schema_definitions`,
+		`INSERT INTO entries (collection_id, schema_version, slug, locale, data) SELECT id, 1, 'a', 'en', '{}' FROM schema_definitions`,
+		`INSERT INTO ai_suggestions (task, target, provider_name, model, before, after, requested_by, status, decided_by)
+			VALUES ('entry.title', 'x', 'p', 'm', '{}', '{}', 'ada', 'approved', 'grace')`,
+		`INSERT INTO entry_revisions (entry_id, number, schema_version, slug, locale, data, author_kind, author_id, reason)
+			SELECT e.id, n, 1, 'a', 'en', '{}', 'ai', CASE n WHEN 1 THEN s.id::text ELSE 'gone' END, 'update'
+			FROM entries e, ai_suggestions s, generate_series(1, 2) n`,
+	} {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+	all, err := loadMigrations(migrationFiles)
+	if err != nil {
+		t.Fatal(err)
+	}
+	only := fstest.MapFS{}
+	for _, m := range all {
+		if strings.HasSuffix(m.name, "_ai_suggestions") {
+			only["migrations/"+m.name+".up.sql"] = &fstest.MapFile{Data: []byte(m.up)}
+			only["migrations/"+m.name+".down.sql"] = &fstest.MapFile{Data: []byte(m.down)}
+		}
+	}
+	if err := migrateDown(ctx, db, only); err != nil {
+		t.Fatalf("migrateDown() = %v", err)
+	}
+	for author, want := range map[string]int{"grace": 1, "system": 1} {
+		if n := count(t, db, `SELECT count(*) FROM entry_revisions WHERE author_kind = 'user' AND author_id = '`+author+`'`); n != want {
+			t.Errorf("%d revisions by %s, want %d", n, author, want)
+		}
+	}
+	if err := Migrate(ctx, db); err != nil {
+		t.Fatalf("Migrate() again = %v", err)
+	}
+}

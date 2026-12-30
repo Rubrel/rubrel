@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -20,6 +22,7 @@ import (
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/problem"
 	"github.com/rubrel/rubrel/core/render/markdown"
+	"github.com/rubrel/rubrel/core/validation"
 )
 
 // site stands for the services this package is built on.
@@ -347,4 +350,10 @@ func TestTheRoutes(t *testing.T) {
 		}
 	}
 	f.want(told(media.ErrForbidden), permission.ErrForbidden)
+	// What the model of the collection refuses is told field by field.
+	refused := fmt.Errorf("%w: %w", content.ErrInvalid, &validation.Error{Fields: []validation.FieldError{{Path: "/title", Code: "maxLength", Message: "too long"}}})
+	var said *problem.Problem
+	if !errors.As(told(refused), &said) || said.Status != http.StatusUnprocessableEntity || len(said.Errors) != 1 || said.Errors[0].Pointer != "/data/title" {
+		t.Errorf("a refused text is told as %+v", said)
+	}
 }

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/content/postgres"
@@ -124,21 +125,31 @@ func ingestSquare(t *testing.T, library *media.Service) media.Asset {
 	return asset
 }
 
-// approveFromAI asks for a task, lets the server do it, and approves what it suggests.
-func (p *person) approveFromAI(cfg server.Config, target, task string) {
+// suggestionFromAI asks for a task, lets the server do it, and returns the address that approves the result.
+func (p *person) suggestionFromAI(cfg server.Config, target, task string) string {
 	p.t.Helper()
 	const root = "/admin/ai/"
 	p.admin(http.MethodPost, root+"assist", `{"target":"`+target+`","task":"`+task+`"}`, http.StatusNoContent)
 	i := slices.IndexFunc(cfg.Ticks, func(tick foundation.Tick) bool { return tick.Name == "ai-jobs" })
-	if err := cfg.Ticks[i].Run(p.t.Context()); err != nil {
-		p.t.Fatal(err)
+	var made []any
+	// The clock of a database in a container may be ahead of ours: a job is then due a moment later.
+	for deadline := time.Now().Add(5 * time.Second); len(made) == 0 && time.Now().Before(deadline); {
+		if err := cfg.Ticks[i].Run(p.t.Context()); err != nil {
+			p.t.Fatal(err)
+		}
+		made = p.admin(http.MethodGet, root+"assist?target="+target, "", http.StatusOK)["suggestions"].([]any)
 	}
-	made := p.admin(http.MethodGet, root+"assist?target="+target, "", http.StatusOK)["suggestions"].([]any)
 	if len(made) != 1 {
 		p.t.Fatalf("%s left %s", task, p.lastRaw)
 	}
-	p.admin(http.MethodPost, root+"suggestions/"+made[0].(map[string]any)["id"].(string)+"/approval", "", http.StatusNoContent)
-	if applied := p.admin(http.MethodGet, root+"assist?target="+target, "", http.StatusOK)["applied"].([]any); len(applied) != 1 {
+	return root + "suggestions/" + made[0].(map[string]any)["id"].(string) + "/approval"
+}
+
+// approveFromAI asks for a task and approves what it suggests.
+func (p *person) approveFromAI(cfg server.Config, target, task string) {
+	p.t.Helper()
+	p.admin(http.MethodPost, p.suggestionFromAI(cfg, target, task), "", http.StatusNoContent)
+	if applied := p.admin(http.MethodGet, "/admin/ai/assist?target="+target, "", http.StatusOK)["applied"].([]any); len(applied) != 1 {
 		p.t.Errorf("after the approval: %s", p.lastRaw)
 	}
 }
@@ -154,6 +165,8 @@ func TestAISuggestions(t *testing.T) {
 		switch {
 		case strings.Contains(string(body), "data:image/"):
 			answer = `{\"alt\":\"A black square\"}`
+		case strings.Contains(string(body), "You write the title"):
+			answer = `{\"title\":\"A title the collection finds too long\"}`
 		case strings.Contains(string(body), "You translate"):
 			answer = `{\"texts\":[{\"id\":\"1\",\"text\":\"Nourriture\"},{\"id\":\"2\",\"text\":\"Les chats mangent du poisson.\"},{\"id\":\"3\",\"text\":\"Ce que mangent les chats.\"}]}`
 		}
@@ -166,10 +179,10 @@ func TestAISuggestions(t *testing.T) {
 	id := p.admin(http.MethodPost, root+"providers", `{"name":"Local","kind":"openai","base_url":"`+base+`","model":"local-model"}`, http.StatusOK)["id"].(string)
 	p.admin(http.MethodPut, root+"providers/"+id+"/consent", `{"base_url":"`+base+`","classes":["text","media"]}`, http.StatusNoContent)
 	profile := `{"provider":"` + id + `","model":"","max_tokens":0,"temperature":null,"effort":"","limit":{"tokens":null,"amount":null}}`
-	p.admin(http.MethodPut, root+"settings", `{"version":0,"settings":{"currency":"EUR","limit":{"tokens":100000,"amount":null},"prices":{},"tasks":{"image.alt":`+profile+`,"entry.summary":`+profile+`,"entry.translation":`+profile+`}}}`, http.StatusNoContent)
+	p.admin(http.MethodPut, root+"settings", `{"version":0,"settings":{"currency":"EUR","limit":{"tokens":100000,"amount":null},"prices":{},"tasks":{"image.alt":`+profile+`,"entry.summary":`+profile+`,"entry.translation":`+profile+`,"entry.title":`+profile+`}}}`, http.StatusNoContent)
 
 	handle := "cats" + strings.ToLower(rand.Text()[:8])
-	p.admin(http.MethodPost, "/collections", `{"handle":"`+handle+`","name":"Cats","schema":{"type":"object","properties":{"title":{"type":"string"},
+	p.admin(http.MethodPost, "/collections", `{"handle":"`+handle+`","name":"Cats","schema":{"type":"object","properties":{"title":{"type":"string","maxLength":12},
 		"body":{"type":"object","properties":{"type":{"const":"doc"}}}}}}`, http.StatusCreated)
 	entries := "/collections/" + handle + "/entries"
 	entry := p.admin(http.MethodPost, entries, `{"slug":"food","data":{"title":"Food","body":{"type":"doc","content":[
@@ -191,6 +204,12 @@ func TestAISuggestions(t *testing.T) {
 	p.admin(http.MethodGet, entries+"/"+entry+"/revisions", "", http.StatusOK)
 	if !strings.Contains(p.lastRaw, `"author_kind":"ai"`) {
 		t.Errorf("the revisions are %s", p.lastRaw)
+	}
+
+	// The model of the collection has the last word, and the person is told which field refused.
+	p.admin(http.MethodPost, p.suggestionFromAI(cfg, "entries/"+handle+"/"+entry, "entry.title"), "", http.StatusUnprocessableEntity)
+	if !strings.Contains(p.lastRaw, `"pointer":"/data/title"`) {
+		t.Errorf("a title that is too long is told as %s", p.lastRaw)
 	}
 
 	p.admin(http.MethodPut, "/locales", `{"default":"en","others":["fr"]}`, http.StatusOK)

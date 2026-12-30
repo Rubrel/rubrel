@@ -55,6 +55,10 @@ const (
 			AND NOT EXISTS (SELECT 1 FROM ai_consents c WHERE c.provider_id = $1 AND c.revoked_at IS NULL)`
 	pruneJobs        = `DELETE FROM ai_jobs WHERE ended_at < $1`
 	pruneSuggestions = `DELETE FROM ai_suggestions WHERE status <> 'approved' AND created_at < $1`
+	// What was suggested for an entry or a file goes with it: it holds its text.
+	pruneOrphans = `DELETE FROM ai_suggestions s WHERE
+		(target LIKE 'entries/%' AND NOT EXISTS (SELECT FROM entries e WHERE e.id::text = split_part(s.target, '/', 3))) OR
+		(target LIKE 'assets/%' AND NOT EXISTS (SELECT FROM assets a WHERE a.id::text = split_part(s.target, '/', 2)))`
 
 	// jobsAbout is the latest job of each task, when it did not end well.
 	jobsAbout = `SELECT * FROM (SELECT DISTINCT ON (task) id::text, task, target, COALESCE(provider_id::text, ''), provider_name, model, status,
@@ -243,5 +247,5 @@ func (s *Store) Use(ctx context.Context, since time.Time) ([]ai.TaskUse, error) 
 
 // Prune implements ai.JobStore.
 func (s *Store) Prune(ctx context.Context, before time.Time) error {
-	return errors.Join(s.exec(ctx, pruneJobs, before), s.exec(ctx, pruneSuggestions, before))
+	return errors.Join(s.exec(ctx, pruneJobs, before), s.exec(ctx, pruneSuggestions, before), s.exec(ctx, pruneOrphans))
 }
