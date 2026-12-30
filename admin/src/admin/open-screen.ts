@@ -9,7 +9,7 @@ export function goAndFocus(to: string, selector: string) {
     if (!found || found === stale || location.hash !== to) return false;
     found.focus();
     // The control that opens a dialog opens it: the form is where the person goes next.
-    if (found.hasAttribute("data-open")) found.click();
+    if (found.dataset.open) found.click();
     return true;
   };
   go(to);
@@ -17,7 +17,7 @@ export function goAndFocus(to: string, selector: string) {
   setTimeout(() => {
     if (focus()) return;
     const observer = new MutationObserver(() => focus() && observer.disconnect());
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document, { childList: true, subtree: true });
     setTimeout(() => observer.disconnect(), 5000);
   });
 }
