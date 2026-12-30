@@ -18,6 +18,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/problem"
 	"github.com/rubrel/rubrel/core/search"
@@ -78,6 +79,8 @@ type Config struct {
 	Ticks []foundation.Tick
 	// Tracing exports spans to a collector (ADR 0087); nil traces nothing.
 	Tracing *foundation.Tracing
+	// Extensions are the modules compiled in (ADR 0100); nil has none.
+	Extensions *extension.Host
 	// ShutdownTimeout bounds how long a tick in progress may take once the server has stopped.
 	ShutdownTimeout time.Duration
 }
@@ -98,6 +101,9 @@ func Application(cfg Config) (*foundation.App, error) {
 	around := []func(http.Handler) http.Handler{api.WithRequestID}
 	if cfg.AccessLog {
 		around = append(around, withAccessLog)
+	}
+	if cfg.Extensions != nil {
+		around = append(around, extension.PerRequest)
 	}
 	return foundation.New(foundation.Config{
 		Routes:          routes(cfg),

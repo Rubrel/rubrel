@@ -1,0 +1,60 @@
+{
+  "modules": [
+    {
+      "id": "media-rights",
+      "name": "Media rights",
+      "description": "Warns when the right to use a file of the media library is about to end.",
+      "capabilities": [
+        "task:media-rights"
+      ]
+    }
+  ],
+  "points": [
+    {
+      "kind": "filter",
+      "id": "page.meta",
+      "doc": "The title and description an entry's page gives to search engines and shared links.",
+      "types": [
+        "render.EntryMeta",
+        "render.EntryPage"
+      ],
+      "refuses": false
+    },
+    {
+      "kind": "intercept",
+      "id": "entry.publish",
+      "doc": "Putting an entry online, now or at a later time.",
+      "types": [
+        "points.Publication"
+      ],
+      "refuses": true
+    },
+    {
+      "kind": "listen",
+      "id": "content.changed",
+      "doc": "Content has changed and the change is committed.",
+      "types": [
+        "content.Change"
+      ],
+      "refuses": false
+    },
+    {
+      "kind": "listen",
+      "id": "site.localesChanged",
+      "doc": "The languages of the site have changed.",
+      "types": [
+        "content.Locales"
+      ],
+      "refuses": false
+    },
+    {
+      "kind": "replace",
+      "id": "search.index",
+      "doc": "Finds the published entries that match a text; PostgreSQL by default.",
+      "types": [
+        "search.Index"
+      ],
+      "refuses": false
+    }
+  ]
+}

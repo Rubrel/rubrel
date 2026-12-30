@@ -32,8 +32,7 @@ type Props = {
 
 // What the server refused where no field of this list shows it: the slug, the search and sharing.
 function Unplaced({ shape, problems }: { shape: EntryShape; problems: Record<string, string> }) {
-  const keys = new Set(shape.fields.map((field) => field.key));
-  const rest = Object.entries(problems).filter(([key]) => !keys.has(key));
+  const rest = Object.entries(problems).filter(([key]) => !shape.fields.some((field) => field.key === key));
   return (
     rest[0] && (
       <ul role="alert" className="admin-field-problem">

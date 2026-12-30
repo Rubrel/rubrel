@@ -19,6 +19,7 @@ export type Session = {
     manage_webhooks: boolean;
     manage_imports: boolean;
     manage_help: boolean;
+    manage_extensions: boolean;
     manage_templates: boolean;
   };
 };

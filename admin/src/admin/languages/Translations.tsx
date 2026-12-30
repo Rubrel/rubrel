@@ -35,15 +35,22 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
   const [busy, setBusy] = useState(false);
   if (!load.data) return <Problems error={load.error} />;
   const found = load.data.translations;
-  const go = (make: () => Promise<string>) => {
+  const go = async (make: () => Promise<string>) => {
     setError(undefined);
     setBusy(true);
-    const ask = async () => !props.unsaved || confirmAction(m("save.leave"));
-    const open = props.open ?? ((id: string) => location.assign(href.entry(props.collection, id)));
-    (props.leave ?? ask)()
-      .then(async (may) => may && open(await make()))
-      .catch(setError)
-      .finally(() => setBusy(false));
+    try {
+      const may = props.leave
+        ? await props.leave()
+        : !props.unsaved || (await confirmAction(m("save.leave")));
+      if (may) {
+        const id = await make();
+        if (props.open) props.open(id);
+        else location.assign(href.entry(props.collection, id));
+      }
+    } catch (failure) {
+      setError(failure);
+    }
+    setBusy(false);
   };
   return (
     <nav aria-label={w("languages.title")} className="flex w-full flex-col items-start gap-2">

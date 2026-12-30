@@ -91,6 +91,9 @@ func checkTheScreensOfThePeopleWhoManage(t *testing.T, admin, editor server.Sess
 	if !admin.Permissions.ManageWebhooks || editor.Permissions.ManageWebhooks {
 		t.Fatalf("webhooks: admin %v, editor %v", admin.Permissions.ManageWebhooks, editor.Permissions.ManageWebhooks)
 	}
+	if !admin.Permissions.ManageExtensions || editor.Permissions.ManageExtensions {
+		t.Fatalf("extensions: admin %v, editor %v", admin.Permissions.ManageExtensions, editor.Permissions.ManageExtensions)
+	}
 	if !admin.Permissions.ManageHelp || editor.Permissions.ManageHelp {
 		t.Fatalf("help: admin %v, editor %v", admin.Permissions.ManageHelp, editor.Permissions.ManageHelp)
 	}

@@ -14,10 +14,12 @@ const Ungranted = lazy(() => import("./Ungranted"));
 
 type Props = { page: string; id?: string; session: Session };
 
-function screenOf({ page, id, session }: Props) {
-  if (page === "users") return id ? <User key={id} id={id} self={session.user.id} /> : <Users />;
+export default function Access({ page, id, session }: Props) {
+  let shown = <Single page={page} />;
+  if (page === "users") shown = id ? <User key={id} id={id} self={session.user.id} /> : <Users />;
+  if (page === "import") shown = <Import />;
   if (page === "roles")
-    return id ? (
+    shown = id ? (
       <Role key={id} handle={id} />
     ) : (
       <>
@@ -25,9 +27,5 @@ function screenOf({ page, id, session }: Props) {
         <Ungranted />
       </>
     );
-  return page === "import" ? <Import /> : <Single page={page} />;
-}
-
-export default function Access(props: Props) {
-  return <Suspense fallback={<Loading />}>{screenOf(props)}</Suspense>;
+  return <Suspense fallback={<Loading />}>{shown}</Suspense>;
 }
