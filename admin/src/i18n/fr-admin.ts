@@ -124,8 +124,6 @@ export const messages: Record<string, string> = {
   "Remove the passkey {name}? The sessions it opened end. If you signed in with it, you are signed out.":
     "Retirer la clé d’accès {name} ? Les sessions qu’elle a ouvertes prennent fin. Si vous vous êtes connecté avec elle, vous serez déconnecté.",
   "Recovery codes": "Codes de secours",
-  "Keep them somewhere safe: each signs you in once if you lose your passkeys. They are not shown again.":
-    "Conservez-les en lieu sûr : chacun vous connecte une fois si vous perdez vos clés d’accès. Ils ne seront plus affichés.",
   "New recovery codes": "Nouveaux codes de secours",
   "New role": "Nouveau rôle",
   Accounts: "Comptes",
@@ -184,11 +182,11 @@ export const messages: Record<string, string> = {
   Accept: "Accepter",
   "Accept {name}": "Accepter {name}",
   "Accept everything {name} does? It starts at once, with everything the server can reach.":
-    "Accepter tout ce que fait {name} ? Il démarre aussitôt, avec tout ce que le serveur peut atteindre.",
+    "Accepter tout ce que fait {name} ? Il démarre aussitôt, avec tout ce que le serveur peut atteindre.",
   Stop: "Arrêter",
   "Stop {name}": "Arrêter {name}",
   "Stop {name}? What it checks or changes is left out at once.":
-    "Arrêter {name} ? Ce qu’il contrôle ou modifie cesse aussitôt de s’appliquer.",
+    "Arrêter {name} ? Ce qu’il contrôle ou modifie cesse aussitôt de s’appliquer.",
   "Is told of an event": "Est averti d’un événement",
   "Changes a value": "Modifie une valeur",
   "Can refuse an operation": "Peut refuser une opération",
@@ -231,8 +229,6 @@ export const messages: Record<string, string> = {
   "Older lines": "Lignes plus anciennes",
   Anonymous: "Anonyme",
   "Confirm it is you": "Confirmez votre identité",
-  "Enter one of your tokens without restrictions to carry on.":
-    "Saisissez l’un de vos jetons sans restriction pour continuer.",
   "API token": "Jeton d’API",
   Confirm: "Confirmer",
   "Use a passkey": "Utiliser une clé d’accès",
@@ -1083,4 +1079,46 @@ export const messages: Record<string, string> = {
   "Interface language": "Langue de l’interface",
   "Kept in this browser. It does not change the languages of the site.":
     "Conservée dans ce navigateur. Elle ne change pas les langues du site.",
+  "Enter one of your tokens without restrictions, or the code your authenticator app shows if you have one.":
+    "Saisissez l’un de vos jetons sans restriction, ou le code affiché par votre application d’authentification si vous en avez une.",
+  "API token or authenticator code": "Jeton d’API ou code d’authentification",
+  "Your account asks for a second step: the code your authenticator app shows, or a recovery code.":
+    "Votre compte demande une seconde étape : le code affiché par votre application d’authentification, ou un code de secours.",
+  "Authenticator or recovery code": "Code d’authentification ou de secours",
+  "Use a passkey instead": "Utiliser plutôt une clé d’accès",
+  "Start again": "Recommencer",
+  "Protect your account": "Protégez votre compte",
+  "Your role needs a second factor: something besides your token. Add one to carry on. A passkey is the safest: it cannot be phished, and signs you in on its own.":
+    "Votre rôle exige un second facteur : autre chose que votre jeton. Ajoutez-en un pour continuer. Une clé d’accès est le choix le plus sûr : elle résiste à l’hameçonnage et suffit à vous connecter.",
+  "Authenticator app": "Application d’authentification",
+  "Added {date}. It is asked for each time you sign in without a passkey.":
+    "Ajoutée le {date}. Son code est demandé chaque fois que vous vous connectez sans clé d’accès.",
+  "Added {date}.": "Ajoutée le {date}.",
+  "No authenticator app.": "Aucune application d’authentification.",
+  "Your role needs a second factor.": "Votre rôle exige un second facteur.",
+  "Add an authenticator app": "Ajouter une application d’authentification",
+  "Replace the app": "Remplacer l’application",
+  "Remove the app": "Retirer l’application",
+  "Remove the authenticator app? A token alone will sign you in again.":
+    "Retirer l’application d’authentification ? Un jeton suffira de nouveau à vous connecter.",
+  "Remove the authenticator app of this account? Their sessions end.":
+    "Retirer l’application d’authentification de ce compte ? Ses sessions prennent fin.",
+  "Scan this code with your authenticator app, then type the six digits it shows.":
+    "Scannez ce code avec votre application d’authentification, puis saisissez les six chiffres qu’elle affiche.",
+  "QR code for your authenticator app. The key below does the same.":
+    "Code QR pour votre application d’authentification. La clé ci-dessous a le même effet.",
+  "Or type this key in the app": "Ou saisissez cette clé dans l’application",
+  "Six-digit code": "Code à six chiffres",
+  "Turn on": "Activer",
+  "Recovery codes left: {count}": "Codes de secours restants : {count}",
+  "Keep them somewhere safe: each stands in once for your passkey or authenticator app. They are not shown again.":
+    "Gardez-les en lieu sûr : chacun remplace une fois votre clé d’accès ou votre application d’authentification. Ils ne seront plus affichés.",
+  "Second factor": "Second facteur",
+  "Asked for when someone with this role signs in without a passkey.":
+    "Demandé quand une personne ayant ce rôle se connecte sans clé d’accès.",
+  "Follow the default: required": "Suivre la règle par défaut : obligatoire",
+  "Follow the default: optional": "Suivre la règle par défaut : facultatif",
+  "Follow the default": "Suivre la règle par défaut",
+  Optional: "Facultatif",
+  "Save the requirement": "Enregistrer l’exigence",
 };

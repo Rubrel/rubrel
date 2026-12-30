@@ -1,0 +1,235 @@
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/netip"
+	"time"
+
+	"github.com/rubrel/rubrel/core/audit"
+	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/ratelimit"
+)
+
+// The second factor of a sign-in (F-USR-02, ADR 0096). A passkey is two factors by itself. Any other first
+// factor goes through admit, which opens a session or answers with a challenge; whoever checks the
+// second factor then opens the session with the challenge. core/auth/totp does it with authenticator apps
+// and recovery codes.
+
+const (
+	// challengeLifetime is how long the second factor may take.
+	challengeLifetime = 5 * time.Minute
+	// ChallengeAttempts is how many codes one challenge takes.
+	ChallengeAttempts = 5
+	// An account takes few wrong codes, whatever the addresses they come from: guessing one of the three
+	// codes valid at a time then succeeds about once in ten thousand days of trying.
+	codeAttempts    = 5
+	codeWindow      = 15 * time.Minute
+	codeDayAttempts = 30
+	codeDay         = 24 * time.Hour
+)
+
+// ErrSecondFactor refuses a second factor or its challenge. The reasons are not told apart.
+var ErrSecondFactor = errors.New("this code was not accepted")
+
+// ChallengeError reports a first factor that was accepted and does not open a session alone: Challenge
+// is the handle to give back with the second factor.
+type ChallengeError struct{ Challenge string }
+
+func (ChallengeError) Error() string { return "a second factor is needed" }
+
+// Factors is what an account signs in with besides a token.
+type Factors struct {
+	// TOTP says an authenticator app was enrolled.
+	TOTP bool
+	// Passkey says the account has a passkey.
+	Passkey bool
+	// Required says a role of the account asks for a second factor.
+	Required bool
+}
+
+// Challenge is a sign-in waiting for its second factor, stored under the hash of its handle.
+type Challenge struct {
+	Hash      []byte
+	UserID    string
+	TokenID   string
+	ExpiresAt time.Time
+}
+
+// FactorStore persists what the second factor of a sign-in needs.
+type FactorStore interface {
+	Factors(ctx context.Context, userID string) (Factors, error)
+	// SaveChallenge stores a challenge and forgets those expired at now.
+	SaveChallenge(ctx context.Context, c Challenge, now time.Time) error
+	// TryChallenge counts an attempt at the challenge with this hash and returns it. It returns ErrNotFound
+	// when it is unknown, expired, or had limit attempts.
+	TryChallenge(ctx context.Context, hash []byte, limit int, now time.Time) (Challenge, error)
+	// CloseChallenge removes a challenge, or returns ErrNotFound when it is gone: it opens one session.
+	CloseChallenge(ctx context.Context, hash []byte) error
+}
+
+// OfferSecondFactor turns the requirement of a second factor on. Call it, before the server starts, when
+// the server has a way to give one: an account that needs a factor and has none may then only add one.
+func (s *Sessions) OfferSecondFactor() { s.offered = true }
+
+// admit opens the session of a first factor that was accepted, unless the account must give a second one.
+// A factor that exists is always asked for, so that a stolen token cannot add one of its own; an account
+// without any gets a session that can only add one (Session.SecondFactorDue).
+func (s *Sessions) admit(ctx context.Context, n NewSession, e audit.Event) (string, Session, error) {
+	f, err := s.store.Factors(ctx, n.UserID)
+	if err != nil {
+		return "", Session{}, err
+	}
+	if !s.asks(f) {
+		return s.open(ctx, n, e)
+	}
+	handle := newHandle()
+	c := Challenge{Hash: hash(handle), UserID: n.UserID, TokenID: n.TokenID, ExpiresAt: n.CreatedAt.Add(challengeLifetime)}
+	if err := s.store.SaveChallenge(ctx, c, n.CreatedAt); err != nil {
+		return "", Session{}, err
+	}
+	return "", Session{}, ChallengeError{Challenge: handle}
+}
+
+// asks says whether an account gives a second factor when it does not sign in with a passkey.
+func (s *Sessions) asks(f Factors) bool { return f.TOTP || (f.Passkey && s.requires(f)) }
+
+// requires says whether an account may not go without a second factor. Where the server offers none, nobody
+// could comply.
+func (s *Sessions) requires(f Factors) bool { return f.Required && s.offered }
+
+// RequiresSecondFactor says whether an account may not go without a second factor.
+func (s *Sessions) RequiresSecondFactor(ctx context.Context, userID string) (bool, error) {
+	f, err := s.store.Factors(ctx, userID)
+	return s.requires(f), err
+}
+
+// CheckSecondFactor answers a challenge: check says whether the second factor is right for the account, and
+// how it is called in the audit log. It opens the session and returns the secret for the cookie. A
+// refusal is ErrSecondFactor, whatever the reason.
+func (s *Sessions) CheckSecondFactor(ctx context.Context, handle string, from netip.Addr,
+	check func(ctx context.Context, userID string) (string, error),
+) (string, Session, error) {
+	if err := s.Attempt(ctx, from); err != nil {
+		return "", Session{}, err
+	}
+	c, err := s.store.TryChallenge(ctx, hash(handle), ChallengeAttempts, s.tokens.now())
+	if errors.Is(err, ErrNotFound) {
+		return "", Session{}, s.refuseFactor(ctx, audit.Actor{Kind: audit.Anonymous}, "session.secondFactorRefused", from)
+	}
+	if err != nil {
+		return "", Session{}, err
+	}
+	user := audit.Actor{Kind: audit.User, ID: c.UserID}
+	method, err := s.Guess(ctx, c.UserID, check)
+	if errors.Is(err, ErrSecondFactor) {
+		return "", Session{}, s.refuseFactor(ctx, user, "session.secondFactorRefused", from)
+	}
+	if err != nil {
+		return "", Session{}, err
+	}
+	s.Succeeded(ctx, from)
+	return s.openChallenged(ctx, c, method, from)
+}
+
+func (s *Sessions) openChallenged(ctx context.Context, c Challenge, method string, from netip.Addr) (string, Session, error) {
+	token, err := s.tokens.store.Token(ctx, c.TokenID)
+	if err == nil {
+		err = s.store.CloseChallenge(ctx, c.Hash)
+	}
+	if errors.Is(err, ErrNotFound) {
+		return "", Session{}, ErrSecondFactor
+	}
+	if err != nil {
+		return "", Session{}, err
+	}
+	now := s.tokens.now()
+	n := tokenSession(token, now, from)
+	n.SecondFactorAt = now
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: c.UserID}, "session.signIn", token.ID)
+	e.Detail, _ = json.Marshal(map[string]string{"second_factor": method}) // strings always encode
+	secret, session, err := s.open(ctx, n, e)
+	if errors.Is(err, ErrNoSession) { // the token or the account was closed meanwhile
+		err = ErrSecondFactor
+	}
+	return secret, session, err
+}
+
+// Guess runs check for an account, within the few wrong codes an account takes. Only who gave the first
+// factor, or holds the session, gets here, so that nobody else can use them up.
+func (s *Sessions) Guess(ctx context.Context, userID string, check func(ctx context.Context, userID string) (string, error)) (string, error) {
+	key, day := "code:"+userID, "code-day:"+userID
+	if wait := takeBoth(ctx, s.attempts.store, key, day); wait > 0 {
+		return "", RateLimitError{RetryAfter: wait}
+	}
+	method, err := check(ctx, userID)
+	if err == nil {
+		_, _ = s.attempts.store.GiveBack(ctx, key), s.attempts.store.GiveBack(ctx, day)
+	}
+	return method, err
+}
+
+func takeBoth(ctx context.Context, limits ratelimit.Store, key, day string) time.Duration {
+	if wait, _ := limits.Take(ctx, day, codeDayAttempts, codeDay); wait > 0 {
+		return wait
+	}
+	wait, _ := limits.Take(ctx, key, codeAttempts, codeWindow)
+	if wait > 0 {
+		_ = limits.GiveBack(ctx, day) // refused before it was checked
+	}
+	return wait
+}
+
+func (s *Sessions) refuseFactor(ctx context.Context, actor audit.Actor, action string, from netip.Addr) error {
+	e := audit.New(ctx, actor, action, "")
+	e.Address = from
+	return errors.Join(ErrSecondFactor, s.store.Append(ctx, e))
+}
+
+// ReauthenticateWith renews the proof of identity of a session with a second factor, which check verifies.
+func (s *Sessions) ReauthenticateWith(ctx context.Context, session Session, from netip.Addr,
+	check func(ctx context.Context, userID string) (string, error),
+) error {
+	if err := s.Attempt(ctx, from); err != nil {
+		return err
+	}
+	user := session.Principal.UserID()
+	_, err := s.Guess(ctx, user, check)
+	if errors.Is(err, ErrSecondFactor) {
+		return s.refuseFactor(ctx, audit.Actor{Kind: audit.User, ID: user}, "session.reauthRefused", from)
+	}
+	if err != nil {
+		return err
+	}
+	s.Succeeded(ctx, from)
+	return s.Confirm(ctx, session, from)
+}
+
+// Sensitive lets a person change their own credentials with full access and a fresh proof of identity, and
+// records a refusal under the name of the action.
+func (s *Sessions) Sensitive(ctx context.Context, by Session, action string) error {
+	var reason string
+	var err error
+	switch {
+	case !by.Principal.FullAccess():
+		reason, err = "permission", fmt.Errorf("this session is restricted by its token: %w", permission.ErrForbidden)
+	case !s.Fresh(by):
+		reason, err = "reauthentication", ErrReauth
+	default:
+		return nil
+	}
+	e := audit.New(ctx, by.Principal.AuditActor(), action, by.Principal.UserID())
+	e.Detail = json.RawMessage(`{"outcome":"refused","reason":"` + reason + `"}`)
+	return errors.Join(err, s.store.Append(context.WithoutCancel(ctx), e))
+}
+
+// newHandle draws what names something in progress to the browser; the server keeps its hash.
+func newHandle() string {
+	random := make([]byte, sessionBytes)
+	_, _ = rand.Read(random) // crypto/rand.Read never fails
+	return base64.RawURLEncoding.EncodeToString(random)
+}

@@ -89,6 +89,8 @@ func checkConfig(getenv func(string) string) error {
 	_, err = publicAddress(getenv(siteURLEnv))
 	add(err)
 	add(checkOrigin(webauthnOriginEnv, getenv(webauthnOriginEnv)))
+	_, err = totpSealer(getenv)
+	add(err)
 	add(checkRenderer(getenv))
 	if mcp := getenv(mcpEnv); mcp != "" && mcp != "on" {
 		add(fmt.Errorf("%s must be empty or on, not %q", mcpEnv, mcp))

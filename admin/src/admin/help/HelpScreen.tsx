@@ -8,7 +8,7 @@ import { Table, TableBody, TableRow, TableHead, TableCell } from "@/components/u
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useAction } from "../access/Reauth";
-import { RowButton } from "../access/RowButton";
+import { RowButton } from "../access/RoleChoices";
 import { useLoad } from "../load";
 import { Heading, Labelled, Pending, TextField, EmptyState, TableCard } from "../ui";
 import { forgetHelp, type HelpEntry, type HelpStep } from "./catalog";

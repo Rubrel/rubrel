@@ -350,3 +350,43 @@ func TestEveryRouteReportsAStoreFailure(t *testing.T) {
 		}
 	}
 }
+
+// ADR 0096: the second factor of an account is described without its secret, and removed; the requirement
+// of a role is shown and changed.
+func TestSecondFactorOverHTTP(t *testing.T) {
+	a := newApp(t)
+	owner := a.signIn(a.token)
+	const mine = "/admin/users/me/second-factor"
+	if state := owner.do("GET", mine, "", 200); state["since"] != nil || state["recovery_codes"] != 0.0 || state["required"] != false {
+		t.Fatalf("state = %v", state)
+	}
+	owner.do("DELETE", mine, "", 404)
+	owner.do("GET", "/admin/users/00000000-0000-0000-0000-000000000000/second-factor", "", 404)
+	if _, err := a.db.Exec(t.Context(), `INSERT INTO totp_factors (user_id, secret, confirmed_at)
+		SELECT id, 'sealed-value', now() FROM users`); err != nil {
+		t.Fatal(err)
+	}
+	// This session gave no code, and is closed; only a challenge comes from the token now.
+	owner.do("GET", mine, "", 401)
+	res, cookies := a.send("POST", "/session", `{"token":"`+a.token+`"}`, nil)
+	if res.status != 200 || res.body["challenge"] == nil || len(res.body) != 1 || len(cookies) != 0 {
+		t.Fatalf("sign in = %+v, %v", res, cookies)
+	}
+	if _, err := a.db.Exec(t.Context(), `UPDATE sessions SET second_factor_at = now()`); err != nil {
+		t.Fatal(err)
+	}
+	if state := owner.do("GET", mine, "", 200); state["since"] == nil || len(state) != 3 {
+		t.Fatalf("state = %v", state)
+	}
+	owner.do("DELETE", mine, "", 204)
+
+	const editor = "/admin/roles/editor/second-factor"
+	owner.do("PUT", editor, `{"required": "maybe"}`, 400)
+	owner.do("PUT", editor, `{"required": true}`, 204)
+	for _, r := range owner.do("GET", "/admin/roles", "", 200)["roles"].([]any) {
+		role := r.(map[string]any)
+		if role["handle"] == "editor" && (role["second_factor"] != true || role["needs_second_factor"] != true) {
+			t.Fatalf("role = %v", role)
+		}
+	}
+}

@@ -22,7 +22,13 @@ export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => v
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
-    request("POST", "/admin/reauth", { token: token.trim() }).then(props.onConfirmed, setError);
+    const given = token.trim();
+    // An account with an authenticator app confirms with a code, or a recovery code; others with a token.
+    const code = /^(\d[\d ]*|rbi_.*)$/.test(given);
+    const answer = code
+      ? request("POST", "/admin/reauth/code", { code: given })
+      : request("POST", "/admin/reauth", { token: given });
+    answer.then(props.onConfirmed, setError);
   };
   return (
     <AdminDialog title={m("reauth.title")} onClose={props.onCancel}>

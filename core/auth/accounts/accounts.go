@@ -86,6 +86,12 @@ type Store interface {
 	// RemovePasskey removes one passkey of a user and ends its sessions, or returns permission.ErrNotFound,
 	// or permission.ErrLastAdmin rather than leave no technical administrator able to sign in.
 	RemovePasskey(ctx context.Context, userID, passkeyID string, e audit.Event) error
+	SecondFactor(ctx context.Context, userID string) (SecondFactor, error)
+	// RemoveSecondFactor removes the authenticator app of an account, with its recovery codes when it has no
+	// passkey, and ends its sessions but keep. It returns permission.ErrNotFound without an app.
+	RemoveSecondFactor(ctx context.Context, userID, keep string, e audit.Event) error
+	// RequireSecondFactor sets whether the holders of a role need a second factor; nil follows the rule.
+	RequireSecondFactor(ctx context.Context, roleID int64, required *bool, e audit.Event) error
 	Record(ctx context.Context, e audit.Event) error
 }
 
@@ -132,7 +138,9 @@ var (
 	readUsers    = capability.Permission{Resource: "users", Action: capability.Read}
 	manageUsers  = capability.Permission{Resource: "users", Action: capability.Manage}
 	manageAgents = capability.Permission{Resource: "agents", Action: capability.Manage}
-	readAudit    = capability.Permission{Resource: "audit", Action: capability.Read}
+	// manageSettings says who chooses which roles need a second factor.
+	manageSettings = capability.Permission{Resource: "settings", Action: capability.Manage}
+	readAudit      = capability.Permission{Resource: "audit", Action: capability.Read}
 )
 
 // action is one thing a caller asks for, as the audit log names it.

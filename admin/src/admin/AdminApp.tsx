@@ -1,16 +1,18 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { ApiError, may, onSessionEnd, request, setCsrf, type Session } from "./api";
 import { m } from "./messages";
 import { go, href, mayLeave, useRoute, type Route } from "./router";
-import { SignInForm } from "./SignIn";
 import Shell from "./Shell";
 import { Heading, Loading } from "./ui";
 import "./admin.css";
 
 // Spec: F-CONT-01, F-EDIT-01, ADR-0046: the admin served at /admin/. The entry editor, with the block
 // editor, is a chunk of its own.
+// Before the admin: signing in, adding a second factor, signing in again.
+const SignInScreen = lazy(() => import("./SignInScreen"));
+const EnrolScreen = lazy(() => import("./factor/EnrolScreen"));
+const ExpiredDialog = lazy(() => import("./ExpiredDialog"));
 const Collections = lazy(() => import("./lists/Collections"));
 const Entries = lazy(() => import("./lists/Entries"));
 const Home = lazy(() => import("./lists/Home"));
@@ -57,49 +59,23 @@ function useSession() {
     onSessionEnd(() => setExpired(true));
     open();
   }, []);
-  const signOut = async () => {
-    if (!(await mayLeave())) return;
-    await request("DELETE", "/session").catch(() => undefined);
-    setCsrf("");
-    setSession(null);
-    go(href.collections);
-  };
-  const retry = () => {
-    setUnreachable(false);
-    check();
-  };
   // Without the token at hand: give the unsaved work up and go back to the sign-in screen.
   const discard = () => {
     setCsrf("");
     setSession(null);
     go(href.collections);
   };
+  const signOut = async () => {
+    if (!(await mayLeave())) return;
+    await request("DELETE", "/session").catch(() => undefined);
+    discard();
+  };
+  const retry = () => {
+    setUnreachable(false);
+    check();
+  };
   return { session, expired, unreachable, retry, signedIn, signOut, discard };
 }
-
-function SignInScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
-  return (
-    <main className="admin-sign-in">
-      <p className="admin-brand">
-        <strong>rubrel</strong>
-        {m("signIn.tagline")}
-      </p>
-      <Card>
-        <CardHeader>
-          <p className="admin-lettrine" aria-hidden="true">
-            R
-          </p>
-          <Heading>{m("signIn.title")}</Heading>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <SignInForm onSignedIn={onSignedIn} />
-        </CardContent>
-      </Card>
-    </main>
-  );
-}
-
-const ExpiredDialog = lazy(() => import("./ExpiredDialog"));
 
 // One navigation: content first, then the site and its people, then oneself. A section the session
 // cannot open is not offered; the server checks every request whatever it says.
@@ -222,7 +198,8 @@ export default function AdminApp() {
       </main>
     );
   }
-  if (session === null) return <SignInScreen onSignedIn={signedIn} />;
+  if (session === null) return later(<SignInScreen onSignedIn={signedIn} />);
+  if (session.second_factor_due) return later(<EnrolScreen onDone={retry} onSignOut={signOut} />);
   const tools = (
     <Suspense>
       <Tools

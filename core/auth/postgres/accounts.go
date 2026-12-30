@@ -176,10 +176,12 @@ func (s *Store) SetDisabled(ctx context.Context, id string, disabled bool, e aud
 	})
 }
 
-// redeemCode consumes a sign-in code or a recovery code. For an account that may not sign in it finds
+// redeemCode consumes a sign-in code or a recovery code. With an authenticator app, a recovery code only
+// stands in for its codes (ADR 0096): were it a way in too, two codes of one list would be both factors. For an account that may not sign in it finds
 // no row, and the transaction keeps the code.
 const redeemCode = `WITH invited AS (DELETE FROM invitations WHERE hash = $1 AND expires_at > $2 RETURNING user_id),
-	recovered AS (DELETE FROM recovery_codes WHERE hash = $1 RETURNING user_id)
+	recovered AS (DELETE FROM recovery_codes c WHERE hash = $1
+		AND NOT EXISTS (SELECT 1 FROM totp_factors f WHERE f.user_id = c.user_id AND f.secret IS NOT NULL) RETURNING user_id)
 	SELECT u.id::text, c.recovery
 	FROM (SELECT user_id, false AS recovery FROM invited UNION ALL SELECT user_id, true FROM recovered) c
 	JOIN users u ON u.id = c.user_id
@@ -211,11 +213,12 @@ func (s *Store) RedeemInvitation(ctx context.Context, codeHash []byte, now time.
 
 // RoleSummaries implements accounts.Store.
 func (s *Store) RoleSummaries(ctx context.Context) ([]accounts.RoleSummary, error) {
-	rows, _ := s.db.Query(ctx, `SELECT r.id, count(ur.user_id) FROM roles r LEFT JOIN user_roles ur ON ur.role_id = r.id
-		GROUP BY r.id ORDER BY r.id`)
+	rows, _ := s.db.Query(ctx, summarizeRoles)
 	type counted struct {
 		ID       int64
 		Accounts int
+		Chosen   *bool
+		Asks     bool
 	}
 	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[counted])
 	if err != nil {
@@ -223,7 +226,7 @@ func (s *Store) RoleSummaries(ctx context.Context) ([]accounts.RoleSummary, erro
 	}
 	out := make([]accounts.RoleSummary, len(all))
 	for i, c := range all {
-		out[i].Accounts = c.Accounts
+		out[i].Accounts, out[i].SecondFactor, out[i].NeedsSecondFactor = c.Accounts, c.Chosen, c.Asks
 		if out[i].Role, err = s.Role(ctx, c.ID); err != nil {
 			return nil, err
 		}

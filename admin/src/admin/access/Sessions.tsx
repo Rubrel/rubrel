@@ -6,7 +6,7 @@ import { Pending, TableCard } from "../ui";
 import { dateTime, userPath, type OpenSession } from "./api";
 import { m } from "./messages";
 import { useAction } from "./Reauth";
-import { RowButton } from "./RowButton";
+import { RowButton } from "./RoleChoices";
 
 export function Sessions({ user, own }: { user: string; own: boolean }) {
   const path = `${userPath(user)}/sessions`;

@@ -58,7 +58,8 @@ var exports = map[string]string{
 		ARRAY(SELECT json_build_object('address', a.address, 'first_seen_at', a.first_seen_at) FROM api_token_addresses a
 			WHERE a.token_id = t.id ORDER BY a.first_seen_at) AS addresses
 		FROM api_tokens t WHERE owner_id = ` + self + ` ORDER BY created_at` + end,
-	"passkeys": rowsOf + `SELECT id, name, created_at, last_used_at FROM passkeys WHERE user_id = ` + self + ` ORDER BY created_at` + end,
+	"passkeys":          rowsOf + `SELECT id, name, created_at, last_used_at FROM passkeys WHERE user_id = ` + self + ` ORDER BY created_at` + end,
+	"authenticator_app": rowsOf + `SELECT confirmed_at AS added_at FROM totp_factors WHERE user_id = ` + self + end,
 	"sessions": rowsOf + `SELECT id, address, user_agent, created_at, last_seen_at, expires_at FROM sessions
 		WHERE user_id = ` + self + ` ORDER BY created_at` + end,
 	"tours_seen":  rowsOf + `SELECT tour, seen_at FROM help_tours_seen WHERE user_id = ` + self + ` ORDER BY seen_at` + end,
@@ -139,6 +140,7 @@ var deletions = []statement{
 	{"autosaves", `DELETE FROM entry_revisions WHERE reason = 'autosave' AND author_id = ANY($1)`},
 	{"sessions", `DELETE FROM sessions WHERE user_id = ` + self},
 	{"passkeys", `DELETE FROM passkeys WHERE user_id = ` + self},
+	{"authenticator_app", `DELETE FROM totp_factors WHERE user_id = ` + self},
 	{"tokens", `DELETE FROM api_tokens WHERE owner_id = ` + self},
 	{"tours_seen", `DELETE FROM help_tours_seen WHERE user_id = ` + self},
 }
@@ -228,6 +230,7 @@ func (s *Store) Erase(ctx context.Context, id string, e audit.Event) (accounts.E
 var expired = []string{
 	`DELETE FROM sessions WHERE expires_at <= $1`,
 	`DELETE FROM webauthn_ceremonies WHERE expires_at <= $1`,
+	`DELETE FROM sign_in_challenges WHERE expires_at <= $1`,
 	`DELETE FROM invitations WHERE expires_at <= $1`,
 	`DELETE FROM entry_locks WHERE heartbeat_at < $1::timestamptz - interval '1 day'`,
 	`DELETE FROM api_token_addresses a USING api_tokens t WHERE t.id = a.token_id AND (t.revoked_at <= $1 OR t.expires_at <= $1)`,

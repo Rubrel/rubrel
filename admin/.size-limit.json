@@ -545,9 +545,14 @@
     "limit": "0.45 kB"
   },
   {
-    "name": "Admin role editor: permission grid and field rules (lazy, brotli)",
+    "name": "Admin role page, with the second factor of the role (lazy, brotli)",
     "path": "dist/assets/RoleScreen-*.js",
-    "limit": "2.2 kB"
+    "limit": "1.45 kB"
+  },
+  {
+    "name": "Admin role editor: permission grid and field rules (lazy, fetched with a role, brotli)",
+    "path": "dist/assets/RoleForm-*.js",
+    "limit": "1.8 kB"
   },
   {
     "name": "Admin audit log viewer (lazy, brotli)",
@@ -578,6 +583,41 @@
     "name": "Admin passkeys, recovery codes and sessions (lazy, brotli)",
     "path": "dist/assets/Credentials-*.js",
     "limit": "1.5 kB"
+  },
+  {
+    "name": "Admin codes typed to sign in: sign-in code and second step (lazy, fetched when asked for, brotli)",
+    "path": "dist/assets/CodeStep-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin form that adds a passkey, shared by the profile and the second factor screen (lazy, brotli)",
+    "path": "dist/assets/AddPasskey-*.js",
+    "limit": "0.75 kB"
+  },
+  {
+    "name": "Admin form that adds an authenticator app, with the recovery codes dialog (lazy, brotli)",
+    "path": "dist/assets/EnrolApp-*.js",
+    "limit": "0.95 kB"
+  },
+  {
+    "name": "Admin QR code of an authenticator app, with its encoder (lazy, fetched when an app is added, brotli)",
+    "path": "dist/assets/Qr-*.js",
+    "limit": "3.8 kB"
+  },
+  {
+    "name": "Admin screen of an account that must add a second factor (lazy, brotli)",
+    "path": "dist/assets/EnrolScreen-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin second factor of an account: app and recovery codes (lazy, brotli)",
+    "path": "dist/assets/SecondFactor-*.js",
+    "limit": "0.8 kB"
+  },
+  {
+    "name": "Admin words of the second factor (lazy, brotli)",
+    "path": "dist/assets/factor-words-*.js",
+    "limit": "0.8 kB"
   },
   {
     "name": "Admin field control derived from a JSON Schema, shared by the entry editor and the settings screen (lazy, brotli)",
@@ -854,5 +894,15 @@
     "name": "Admin choice of the interface's language (lazy, fetched with the own profile, brotli)",
     "path": "dist/assets/LanguageChoice-*.js",
     "limit": "700 B"
+  },
+  {
+    "name": "Admin sign-in screen (lazy, fetched when signed out, brotli)",
+    "path": "dist/assets/SignInScreen-*.js",
+    "limit": "0.4 kB"
+  },
+  {
+    "name": "Admin sign-in form, on its screen and in the dialog of an ended session (lazy, brotli)",
+    "path": "dist/assets/SignIn-*.js",
+    "limit": "1.1 kB"
   }
 ]

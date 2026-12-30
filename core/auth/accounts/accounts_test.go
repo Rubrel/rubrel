@@ -461,7 +461,7 @@ func TestPasskeys(t *testing.T) {
 	ed, editor, _ := f.person("ed@example.test", "editor")
 	add := func(user, credential string) string {
 		_, err := f.store.AddPasskey(ctx, passkeys.Passkey{UserID: user, Name: "Key", CredentialID: []byte(credential),
-			Credential: []byte(`{}`)}, [][]byte{bytes.Repeat([]byte{credential[0]}, 32)}, audit.New(ctx, f.owner.Principal.AuditActor(), "passkeys.add", user))
+			Credential: []byte(`{}`)}, "", [][]byte{bytes.Repeat([]byte{credential[0]}, 32)}, audit.New(ctx, f.owner.Principal.AuditActor(), "passkeys.add", user))
 		f.ok(err)
 		all, err := f.service.Passkeys(ctx, f.owner, user)
 		f.ok(err)
@@ -481,4 +481,98 @@ func TestPasskeys(t *testing.T) {
 	_, err = f.db.Exec(ctx, `UPDATE api_tokens SET revoked_at = now()`)
 	f.ok(err)
 	want(t, f.service.RemovePasskey(ctx, f.owner, owner, mine), permission.ErrLastAdmin)
+}
+
+// ADR 0096: where a role needs a second factor, the last one stays until another is added; and removing the
+// last one of an account still takes who may do it.
+func TestTheLastFactorStays(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.sessions.OfferSecondFactor()
+	owner := f.owner.Principal.UserID()
+	add := func(credential string) {
+		_, err := f.store.AddPasskey(ctx, passkeys.Passkey{UserID: owner, Name: credential, CredentialID: []byte(credential),
+			Credential: []byte(`{}`)}, f.owner.ID, nil, audit.New(ctx, f.owner.Principal.AuditActor(), "passkeys.add", owner))
+		f.ok(err)
+	}
+	add("a")
+	keys, err := f.service.Passkeys(ctx, f.owner, owner)
+	f.ok(err)
+	want(t, f.service.RemovePasskey(ctx, f.owner, owner, keys[0].ID), permission.ErrInvalid)
+	state, err := f.service.SecondFactor(ctx, f.owner, owner)
+	if err != nil || !state.Required || !state.Since.IsZero() {
+		t.Fatalf("SecondFactor() = %+v, %v", state, err)
+	}
+	add("b")
+	f.ok(f.service.RemovePasskey(ctx, f.owner, owner, keys[0].ID))
+	want(t, f.service.RemoveSecondFactor(ctx, f.owner, owner), permission.ErrNotFound) // no app
+	_, err = f.service.SecondFactor(ctx, f.owner, "00000000-0000-0000-0000-000000000000")
+	want(t, err, permission.ErrNotFound)
+
+	f.db.Close()
+	for name, err := range map[string]error{
+		"RemovePasskey": f.service.RemovePasskey(ctx, f.owner, owner, keys[0].ID), "RemoveSecondFactor": f.service.RemoveSecondFactor(ctx, f.owner, owner),
+		"RequireSecondFactor": f.service.RequireSecondFactor(ctx, f.owner, "editor", nil),
+	} {
+		if err == nil {
+			t.Errorf("%s on a closed pool succeeded", name)
+		}
+	}
+}
+
+// ADR 0096: one removes one's own app with a fresh proof of identity, or that of an account one may manage;
+// the requirement of a role is changed by who manages the settings and holds all the role does.
+func TestSecondFactorOfAccountsAndRoles(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	owner := f.owner.Principal.UserID()
+	ed, editor, _ := f.person("ed@example.test", "editor")
+	addApp := func(user, session string) {
+		f.ok(f.store.SavePending(ctx, user, []byte("sealed"), time.Now().Add(time.Hour)))
+		_, err := f.store.Confirm(ctx, user, session, []byte("sealed"), 1, [][]byte{[]byte(user[:32])}, audit.New(ctx, f.owner.Principal.AuditActor(), "x", user))
+		f.ok(err)
+	}
+	addApp(owner, f.owner.ID)
+	addApp(ed, editor.ID)
+	want(t, f.service.RemoveSecondFactor(ctx, stale(f.owner), owner), accounts.ErrReauth)
+	want(t, f.service.RemoveSecondFactor(ctx, editor, owner), permission.ErrForbidden)
+	_, err := f.service.SecondFactor(ctx, editor, owner)
+	want(t, err, permission.ErrForbidden)
+	state, err := f.service.SecondFactor(ctx, f.owner, ed)
+	if err != nil || state.Since.IsZero() || state.RecoveryCodes != 1 || state.Required {
+		t.Fatalf("SecondFactor() = %+v, %v", state, err)
+	}
+	f.ok(f.service.RemoveSecondFactor(ctx, f.owner, ed))
+	f.ok(f.service.RemoveSecondFactor(ctx, f.owner, owner))
+
+	yes, no := true, false
+	want(t, f.service.RequireSecondFactor(ctx, editor, "editor", &no), permission.ErrForbidden)
+	want(t, f.service.RequireSecondFactor(ctx, stale(f.owner), "editor", &yes), accounts.ErrReauth)
+	want(t, f.service.RequireSecondFactor(ctx, f.owner, "nobody", &yes), permission.ErrNotFound)
+	want(t, f.service.RequireSecondFactor(ctx, f.owner, "ai_agent", &yes), permission.ErrInvalid)
+	_, site, _ := f.person("sam@example.test", "site_admin")
+	want(t, f.service.RequireSecondFactor(ctx, site, "technical_admin", &no), permission.ErrForbidden)
+	needs := func(role string) (needed bool) {
+		all, err := f.service.AllRoles(ctx, f.owner)
+		f.ok(err)
+		for _, r := range all {
+			if r.Handle == role {
+				needed = r.NeedsSecondFactor
+			}
+		}
+		return needed
+	}
+	privacy := capability.Permission{Resource: "privacy", Action: capability.Manage}
+	_, err = f.service.CreateRole(ctx, f.owner, permission.Role{Handle: "privacy_officer", Name: "Privacy officer",
+		Grants: []permission.Grant{{Permission: privacy, Scope: permission.All}}})
+	f.ok(err)
+	if needs("editor") || !needs("technical_admin") || !needs("site_admin") || !needs("privacy_officer") {
+		t.Fatal("the default rule is not followed")
+	}
+	for _, choice := range []*bool{&yes, &no, nil} {
+		f.ok(f.service.RequireSecondFactor(ctx, f.owner, "editor", choice))
+		if got := needs("editor"); got != (choice == &yes) {
+			t.Errorf("after %v, needs = %v", choice, got)
+		}
+	}
 }

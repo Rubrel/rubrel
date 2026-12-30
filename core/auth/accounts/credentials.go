@@ -160,6 +160,17 @@ func (s *Service) RemovePasskey(ctx context.Context, by auth.Session, userID, pa
 		return s.manage(ctx, by, name, userID, do)
 	}
 	return s.run(ctx, by, action{name: name, target: userID, sensitive: true}, func() error {
+		keys, err := s.Store.Passkeys(ctx, userID)
+		if err != nil {
+			return err
+		}
+		app, err := s.Store.SecondFactor(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if err := s.keepsAFactor(ctx, userID, len(keys) != 1 || !app.Since.IsZero()); err != nil {
+			return err
+		}
 		return do(audit.New(ctx, by.Principal.AuditActor(), name, userID))
 	})
 }

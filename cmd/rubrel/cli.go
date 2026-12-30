@@ -15,7 +15,8 @@ const usage = `usage: rubrel [command]
 
   serve                  serve the site and the API (the default)
   admin <email> [name]   create the first administrator and print their API token
-  recover <email>        print a new token for a technical administrator
+  recover <email>        print a new token for a technical administrator, and remove their passkeys,
+                         authenticator app and recovery codes
   export-person <email>  print what the site knows of a person, as JSON
   erase-person <email> [confirm]
                          say what erasing a disabled account changes, and do it with confirm
