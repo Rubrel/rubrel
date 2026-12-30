@@ -49,16 +49,12 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
         {allOf(locales).map((locale) => {
           const version = found.find((t) => t.locale === locale);
           const language = languageName(locale);
-          const behind = version?.outdated && <Badge variant="outline">{w("languages.outdated")}</Badge>;
           let item = null;
           if (version?.id === props.id) {
             item = (
-              <span className="flex gap-2">
-                <Badge variant="secondary" aria-current="true">
-                  {w("languages.current", { language })}
-                </Badge>
-                {behind}
-              </span>
+              <Badge variant="secondary" aria-current="true">
+                {w("languages.current", { language })}
+              </Badge>
             );
           } else if (version) {
             item = (
@@ -70,7 +66,6 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
                 onClick={() => go(async () => version.id)}
               >
                 {w("languages.open", { language })}
-                {behind}
                 {!version.online && <Badge variant="outline">{w("languages.offline")}</Badge>}
               </Button>
             );
@@ -82,7 +77,14 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
               </Button>
             );
           }
-          return item && <li key={locale}>{item}</li>;
+          return (
+            item && (
+              <li key={locale} className="flex gap-2">
+                {item}
+                {version?.outdated && <Badge variant="outline">{w("languages.outdated")}</Badge>}
+              </li>
+            )
+          );
         })}
       </ul>
       <Problems error={error} />
