@@ -25,6 +25,17 @@ try {
 There is one method per operation of `api/openapi.json`. Its input holds the path and query parameters by name, and
 the request body as `body`. A token that reads drafts or writes belongs on a server, never in a page.
 
-`src/generated.ts` is generated: change the API, then run `make generate`. `make sdk` builds `dist/`, `make front-sdk`
+The types of what a page shows are at `@rubrel/client/view`, and as a JSON Schema at
+`@rubrel/client/view.schema.json`: a front end that gives its data this shape can use the block components of a theme.
+
+```ts
+import type { View } from "@rubrel/client/view";
+```
+
+They describe the version of Rubrel they come from: a later one may add properties, so do not refuse unknown ones. No
+route serves a view: Rubrel gives it to the theme's engine only
+([ADR 0104](../../docs/adr/0104-view-types-mcp-apps-and-webmcp.md)).
+
+`src/generated.ts`, `src/view.ts` and `schema/view.schema.json` are generated: change the API or the view in Go, then run `make generate`. `make sdk` builds `dist/`, `make front-sdk`
 checks and tests the client. The package is not published yet
 ([ADR 0095](../../docs/adr/0095-typescript-client-generated-from-openapi.md)).

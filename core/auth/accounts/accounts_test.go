@@ -562,7 +562,11 @@ func TestSecondFactorOfAccountsAndRoles(t *testing.T) {
 		}
 		return needed
 	}
-	if needs("editor") || !needs("technical_admin") || !needs("site_admin") {
+	privacy := capability.Permission{Resource: "privacy", Action: capability.Manage}
+	_, err = f.service.CreateRole(ctx, f.owner, permission.Role{Handle: "privacy_officer", Name: "Privacy officer",
+		Grants: []permission.Grant{{Permission: privacy, Scope: permission.All}}})
+	f.ok(err)
+	if needs("editor") || !needs("technical_admin") || !needs("site_admin") || !needs("privacy_officer") {
 		t.Fatal("the default rule is not followed")
 	}
 	for _, choice := range []*bool{&yes, &no, nil} {

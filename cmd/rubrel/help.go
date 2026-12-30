@@ -8,8 +8,7 @@ import (
 )
 
 // newHelp wires the contextual help (ADR 0079): what the core declares, what the schema says of fields,
-// and what the site wrote over both. Modules declare their help on the service's Registry before the
-// server starts.
-func newHelp(db *database.Pool, contents *content.Service) *help.Service {
-	return &help.Service{Registry: help.NewCoreRegistry(), Store: helppg.New(db), Schema: help.FromContent(contents)}
+// and what the site wrote over both. The modules that run declare theirs in texts too.
+func newHelp(db *database.Pool, contents *content.Service, texts *help.Registry) *help.Service {
+	return &help.Service{Registry: texts, Store: helppg.New(db), Schema: help.FromContent(contents)}
 }

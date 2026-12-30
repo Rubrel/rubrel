@@ -327,7 +327,7 @@
   {
     "name": "Keyboard shortcuts help chunk (lazy, brotli)",
     "path": "dist/assets/ShortcutsDialog-*.js",
-    "limit": "1.05 kB"
+    "limit": "1.1 kB"
   },
   {
     "name": "Editor controls: text controls, toolbar menus, link popover (lazy, brotli)",
@@ -685,6 +685,11 @@
     "limit": "2.85 kB"
   },
   {
+    "name": "Admin extension points screen: modules, what they do, accepting them (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/ExtensionsScreen-*.js",
+    "limit": "1.9 kB"
+  },
+  {
     "name": "Admin agent traffic screen: visits, policies, defaults (lazy, fetched when opened, brotli)",
     "path": "dist/assets/AgentTraffic-*.js",
     "limit": "3.3 kB"
@@ -799,6 +804,11 @@
     "name": "Admin ordering stylesheet (lazy, brotli)",
     "path": "dist/assets/Order-*.css",
     "limit": "0.25 kB"
+  },
+  {
+    "name": "Admin entries list filter by language (lazy, fetched on a site with several languages, brotli)",
+    "path": "dist/assets/LanguageFilter-*.js",
+    "limit": "500 B"
   },
   {
     "name": "Admin entries list filter by term (lazy, fetched with a collection that has reference fields, brotli)",
@@ -919,5 +929,30 @@
     "name": "Admin trip to the provider, with the words of single sign-on (lazy, brotli)",
     "path": "dist/assets/trip-*.js",
     "limit": "0.75 kB"
+  },
+  {
+    "name": "Admin interface in French: every message of the admin and the editor (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/fr-*.js",
+    "limit": "24 kB"
+  },
+  {
+    "name": "Admin choice of the interface's language (lazy, fetched with the own profile, brotli)",
+    "path": "dist/assets/LanguageChoice-*.js",
+    "limit": "700 B"
+  },
+  {
+    "name": "Admin sign-in screen (lazy, fetched when signed out, brotli)",
+    "path": "dist/assets/SignInScreen-*.js",
+    "limit": "0.4 kB"
+  },
+  {
+    "name": "Admin sign-in form, on its screen and in the dialog of an ended session (lazy, brotli)",
+    "path": "dist/assets/SignIn-*.js",
+    "limit": "1.1 kB"
+  },
+  {
+    "name": "Admin ways to sign in, in French (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/signing-in-fr-*.js",
+    "limit": "2.7 kB"
   }
 ]

@@ -160,4 +160,8 @@ that was typed is not kept, because people type passwords in the wrong field.
 - Changing the issuer keeps the old links, which open nothing; each person removes theirs and links again.
 - Migrations 0030 (passwords) and 0031 (single sign-on) are reversible: `down` removes what they added and the sessions
   it opened.
+- The French of the ways to sign in is a second chunk beside the one of ADR 0103, fetched at the same time: together they
+  no longer fit its size budget, which stays.
+- Erasing a person (ADR 0101) deletes their password and links, and puts the pseudonym in place of the subject in the
+  log, for links removed earlier too. The issuer stays: it names the site's provider, not a person.
 - Authentication and a migration are sensitive zones: human review required.

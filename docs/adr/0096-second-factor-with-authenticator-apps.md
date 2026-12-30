@@ -35,9 +35,9 @@ come next, are first factors of the same kind. They need one second step, design
 | a passkey | signs in with either | signs in with the passkey, or the token and a recovery code |
 | an authenticator app | token, then a code | token, then a code |
 
-- A role needs a second factor when it is unrestricted or holds `schema.manage`, `users.manage` or `settings.manage`.
-  A choice per role, on the page of the role, overrides that rule either way (`roles.second_factor`, null by default).
-  Changing it takes `settings.manage`, a fresh proof of identity, and holding everything the role holds, so that nobody
+- A role needs a second factor when it is unrestricted or holds `schema.manage`, `users.manage`, `settings.manage` or
+  `privacy.manage` (ADR 0101). A choice per role, on the page of the role, overrides that rule either way
+  (`roles.second_factor`, null by default). Changing it takes `settings.manage`, a fresh proof of identity, and holding everything the role holds, so that nobody
   lowers the protection of an account above their own. Agents never sign in and have no such choice.
 - "Can only add one" is a list of routes that a session may call before that. Everything else is refused, routes
   written later included.

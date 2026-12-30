@@ -8,7 +8,7 @@ export default function Credentials(props: { user: string; own: boolean }) {
   return (
     <>
       <Passkeys {...props} />
-      <Suspense fallback={null}>
+      <Suspense>
         <OtherWays {...props} />
       </Suspense>
       <Sessions {...props} />

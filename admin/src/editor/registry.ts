@@ -1,3 +1,4 @@
+import { localizeSchema } from "../i18n";
 import { CORE_BLOCKS } from "./core-blocks";
 import { parsePattern, type Pattern } from "./patterns";
 import { defaultProps, parseBlockSchema, type BlockSchema } from "./schema";
@@ -59,7 +60,7 @@ export function createEmptyBlockRegistry(): BlockRegistry {
 // A registry with the core layout blocks; themes and modules register theirs on top.
 export function createBlockRegistry(): BlockRegistry {
   const registry = createEmptyBlockRegistry();
-  CORE_BLOCKS.forEach((schema) => registry.register(schema));
+  CORE_BLOCKS.forEach((schema) => registry.register(localizeSchema(schema)));
   return registry;
 }
 

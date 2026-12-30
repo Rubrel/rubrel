@@ -17,9 +17,10 @@ var _ totp.Store = (*Store)(nil)
 
 const (
 	// roleAsks is the one place that says which roles r need a second factor (ADR 0096): the choice made for
-	// the role or, without one, whether it manages the schema, the users or the settings.
+	// the role or, without one, whether it manages the schema, the users, the settings or personal
+	// data (ADR 0101).
 	roleAsks = `coalesce(r.second_factor, r.unrestricted OR EXISTS (SELECT 1 FROM permissions g WHERE g.role_id = r.id
-		AND g.permission IN ('schema.manage', 'users.manage', 'settings.manage')))`
+		AND g.permission IN ('schema.manage', 'users.manage', 'settings.manage', 'privacy.manage')))`
 	summarizeRoles = `SELECT r.id, count(ur.user_id), r.second_factor, ` + roleAsks + `
 		FROM roles r LEFT JOIN user_roles ur ON ur.role_id = r.id GROUP BY r.id ORDER BY r.id`
 	// selectFactors are the columns of auth.Factors for the user u.

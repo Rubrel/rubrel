@@ -29,5 +29,5 @@ CREATE TABLE sign_in_challenges (
 ALTER TABLE sessions ADD COLUMN second_factor_at timestamptz;
 
 -- Whether the holders of a role need a second factor. Null follows the rule: roles that manage the schema,
--- the users or the settings do.
+-- the users, the settings or personal data do.
 ALTER TABLE roles ADD COLUMN second_factor boolean;
