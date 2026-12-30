@@ -83,7 +83,8 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
 	keep, _, _ := readRetention(getenv) // checked with the configuration, above
-	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content), purging(db, keep)), timeout
+	idle := newIdleMemory()
+	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content), purging(db, keep), idle.tick()), timeout
 	if cfg.Tracing, err = readTracing(getenv); err != nil {
 		return errors.Join(err, listener.Close())
 	}
@@ -99,7 +100,7 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	defer func() { err = errors.Join(err, app.Close()) }()
 	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix, "version", version.String())
 	return app.Run(ctx, func(ctx context.Context) error {
-		return server.Serve(ctx, listener, app, server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
+		return server.Serve(ctx, listener, idle.count(app), server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
 	})
 }
 
