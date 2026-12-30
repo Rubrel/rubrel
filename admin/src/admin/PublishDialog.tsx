@@ -23,6 +23,8 @@ type Props = {
 };
 
 const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const planned = (key: WorkflowKey, at?: string | null) =>
+  at && <p>{w(key, { date: date.format(new Date(at)) })}</p>;
 
 type Action = { label: WorkflowKey; method: "POST" | "DELETE"; path: string; primary?: boolean };
 
@@ -70,10 +72,8 @@ function Standing({ session }: { session: EntrySession }) {
       <p>
         <StatusBadge status={entry.status} /> {online}
       </p>
-      {entry.publish_at && <p>{w("publish.publishAt", { date: date.format(new Date(entry.publish_at)) })}</p>}
-      {entry.unpublish_at && (
-        <p>{w("publish.unpublishAt", { date: date.format(new Date(entry.unpublish_at)) })}</p>
-      )}
+      {planned("publish.publishAt", entry.publish_at)}
+      {planned("publish.unpublishAt", entry.unpublish_at)}
     </>
   );
 }
