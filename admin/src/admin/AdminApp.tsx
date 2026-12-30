@@ -19,6 +19,7 @@ const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
 const MediaScreen = lazy(() => import("./media/MediaScreen"));
 const Access = lazy(() => import("./access/Access"));
+const LanguageChoice = lazy(() => import("./access/LanguageChoice"));
 // One screen for each part of the site's settings, each its own chunk.
 const SETTINGS = {
   general: lazy(() => import("./site-settings/GeneralScreen")),
@@ -166,7 +167,16 @@ function Screen({ route, session }: { route: Route; session: Session }) {
     case "home":
       return later(<Home session={session} />);
     case "access":
-      return later(<Access page={route.page} id={route.id} session={session} />);
+      return (
+        <>
+          {later(<Access page={route.page} id={route.id} session={session} />)}
+          {route.page === "profile" && (
+            <Suspense>
+              <LanguageChoice />
+            </Suspense>
+          )}
+        </>
+      );
   }
   return guarded(route, session.permissions) ?? later(<Collections canCreate={manage} />);
 }

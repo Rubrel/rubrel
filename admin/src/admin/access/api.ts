@@ -1,3 +1,4 @@
+import { locale } from "../../i18n";
 import { request } from "../api";
 import { m } from "./messages";
 
@@ -69,7 +70,7 @@ export const listUsers = () => request<{ users: Account[] }>("GET", "/admin/user
 export const listRoles = () => request<{ roles: Role[] }>("GET", "/admin/roles").then((b) => b.roles);
 export const getUser = (id: string) => request<Account>("GET", userPath(id));
 
-export const dateTime = (value: string) => new Date(value).toLocaleString();
+export const dateTime = (value: string) => new Date(value).toLocaleString(locale);
 
 export function statusOf(a: Account) {
   if (a.disabled_at) return m("users.status.disabled");

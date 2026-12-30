@@ -1,8 +1,10 @@
 import { lazy, Suspense } from "react";
 import { t } from "./i18n";
+import { loadLanguage } from "./i18n/language";
 
 const DemoEditor = lazy(() => import("./DemoEditor"));
-const AdminApp = lazy(() => import("./admin/AdminApp"));
+// The language first: the admin's modules write some of their words as they load.
+const AdminApp = lazy(() => loadLanguage().then(() => import("./admin/AdminApp")));
 
 // Harness demo page: gives the accessibility gate (axe) and the editor end-to-end tests a themed
 // screen until the real screens land in step 2. The editor takes the whole screen, as Gutenberg's.

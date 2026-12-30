@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { request } from "./api";
 import { Comparison } from "./Comparison";
 import type { EntrySession } from "./entry-session";
+import { moment } from "./moment";
 import type { Change } from "./revision-text";
 import { Problems } from "./ui";
 import { w } from "./workflow-messages";
@@ -14,8 +15,6 @@ import { w } from "./workflow-messages";
 type Revision = { number: number; reason: string; author_kind: string; created_at: string };
 type Page = { revisions: Revision[]; page: { next?: string } };
 type Props = { session: EntrySession; onRestored: () => void };
-
-const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 function Row({ revision, session, onRestored }: Props & { revision: Revision }) {
   const [changes, setChanges] = useState<Change[]>();
@@ -53,16 +52,16 @@ function Row({ revision, session, onRestored }: Props & { revision: Revision }) 
           </Badge>
         ))}
         <span className="text-xs text-muted-foreground">
-          {date.format(new Date(revision.created_at))}, {w(`history.reason.${revision.reason}` as never)}{" "}
+          {moment(revision.created_at)}, {w(`history.reason.${revision.reason}` as never)}{" "}
           {w(`history.author.${revision.author_kind}` as never)}
         </span>
       </p>
       {number !== entry.revision && (
         <p className="admin-workflow-actions">
-          <Button variant="outline" type="button" aria-expanded={!!changes} onClick={compare}>
+          <Button variant="outline" aria-expanded={!!changes} onClick={compare}>
             {w("history.compare", { number })}
           </Button>
-          <Button variant="outline" type="button" onClick={restore}>
+          <Button variant="outline" onClick={restore}>
             {w("history.restore", { number })}
           </Button>
         </p>
@@ -98,7 +97,7 @@ export function History(props: Props) {
     <section aria-labelledby="admin-history">
       <h3 id="admin-history">{w("history.title")}</h3>
       {!revisions && (
-        <Button variant="outline" type="button" onClick={() => load()}>
+        <Button variant="outline" onClick={() => load()}>
           {w("history.show")}
         </Button>
       )}
@@ -108,7 +107,7 @@ export function History(props: Props) {
         ))}
       </ol>
       {next && (
-        <Button variant="outline" type="button" onClick={() => load(next)}>
+        <Button variant="outline" onClick={() => load(next)}>
           {w("history.more")}
         </Button>
       )}

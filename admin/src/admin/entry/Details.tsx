@@ -97,7 +97,7 @@ export default function Details({
       )}
       <Suspense>
         <EntryTools {...entry} lock={!panel} templates={!shape.single} />
-        {shape.related && <RelatedPanel {...entry} {...section} titled={!!shape.title} />}
+        {shape.related && <RelatedPanel {...entry} {...section} shape={shape} />}
         {shape.seo && <SeoPanel {...section} />}
       </Suspense>
     </FieldProblems>
