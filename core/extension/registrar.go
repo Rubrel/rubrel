@@ -15,6 +15,12 @@ type Registrar struct {
 	problems []error
 }
 
+// attach records a module's code at a point.
+func (r *Registrar) attach(at Capability, priority int, run any) {
+	r.attached = append(r.attached, at)
+	r.module.handlers = append(r.module.handlers, handler{r.module, at, priority, run})
+}
+
 // Help declares help texts for a locale. It is plain text, checked as the core's is (ADR 0079).
 func (r *Registrar) Help(locale string, entries map[string]help.Entry) {
 	for key := range entries {

@@ -28,6 +28,8 @@ type Status struct {
 	State State
 	// New are the capabilities that are not accepted.
 	New []Capability
+	// Restart is set when a service it replaces changes hands at the next start only.
+	Restart bool
 }
 
 // missing are the capabilities of a module that are not accepted: none for the core's.
@@ -38,6 +40,10 @@ func (m *module) missing(accepted Accepted) []Capability {
 	return slices.DeleteFunc(slices.Clone(m.manifest.Capabilities), func(c Capability) bool {
 		return slices.Contains(accepted[m.manifest.ID], c.String())
 	})
+}
+
+func (m *module) replaces() bool {
+	return slices.ContainsFunc(m.manifest.Capabilities, func(c Capability) bool { return c.Kind == ReplaceService })
 }
 
 // Apply makes the acceptances take effect: a module runs when everything its manifest lists is accepted,
@@ -66,6 +72,7 @@ func (h *Host) Modules(accepted Accepted) []Status {
 	out := make([]Status, len(h.modules))
 	for i, m := range h.modules {
 		s := Status{Manifest: m.manifest, Core: m.core, State: Active, New: m.missing(accepted)}
+		s.Restart = m.replaces() && m.serving.Load() == (len(s.New) > 0)
 		if _, known := accepted[m.manifest.ID]; len(s.New) > 0 {
 			s.State = Pending
 			if known {

@@ -14,12 +14,30 @@ import (
 // Kind is what a capability lets a module do.
 type Kind string
 
-// HelpText writes the contextual help of a key.
-const HelpText Kind = "help"
+// The kinds there are.
+const (
+	// Listen hears an event, once what it tells of is committed.
+	Listen Kind = "listen"
+	// FilterValue changes a value on its way.
+	FilterValue Kind = "filter"
+	// InterceptOperation may refuse an operation.
+	InterceptOperation Kind = "intercept"
+	// ReplaceService puts its own implementation in place of the core's.
+	ReplaceService Kind = "replace"
+	// RunTask runs work again and again.
+	RunTask Kind = "task"
+	// HelpText writes the contextual help of a key.
+	HelpText Kind = "help"
+)
 
-// kinds are the kinds there are, each with whether it takes a target.
+// kinds gives each kind the targets it takes.
 var kinds = map[Kind]func(target string) bool{
-	HelpText: help.ValidKey,
+	Listen:             identifier.MatchString,
+	FilterValue:        identifier.MatchString,
+	InterceptOperation: identifier.MatchString,
+	ReplaceService:     identifier.MatchString,
+	RunTask:            modulePattern.MatchString,
+	HelpText:           help.ValidKey,
 }
 
 // Capability is one thing a module does: a kind and what it does it to. It is not a capability of the

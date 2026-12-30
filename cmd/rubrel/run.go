@@ -21,6 +21,9 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/events"
+	"github.com/rubrel/rubrel/core/extension"
+	"github.com/rubrel/rubrel/core/extension/points"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/help"
 	"github.com/rubrel/rubrel/core/permission"
@@ -79,7 +82,7 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	cfg.Lifecycle, cfg.AccessLog = life, getenv(accessLogEnv) != "off"
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
-	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
+	cfg.Ticks, cfg.ShutdownTimeout = append([]foundation.Tick{publishing(cfg.Content)}, cfg.Extensions.Ticks()...), timeout
 	if cfg.Media != nil {
 		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
 	}
@@ -111,7 +114,12 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err != nil {
 		return server.Config{}, nil, err
 	}
-	cfg, closeAll, err := assembleOn(ctx, getenv, db, cursorKey, open, state)
+	modules, err := newModules(db, siteModules())
+	if err != nil {
+		state.close()
+		return server.Config{}, nil, err
+	}
+	cfg, closeAll, err := assembleOn(ctx, getenv, db, cursorKey, open, state, modules)
 	if err != nil {
 		state.close()
 		return server.Config{}, nil, err
@@ -122,7 +130,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	}, nil
 }
 
-func assembleOn(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool, state *sharing) (server.Config, func(), error) {
+func assembleOn(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool, state *sharing, modules installed) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
 	cache := state.cache
 	hooks, imports, err := newOutgoing(db, getenv)
@@ -131,8 +139,10 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	// The search keeps recent answers for a short time; a change of content forgets them (ADR 0076).
 	searching := &search.Service{DefaultLocale: content.DefaultLocale, Path: render.PathOf}
-	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(contentChanged(cache, searching, hooks.notifyContent)),
-		content.WithOnLocales(localesChanged(cache, searching)))
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(contentChanged(cache, searching, hooks.notifyContent, extension.Listeners(modules.host, events.ContentChanged)...)),
+		content.WithOnLocales(localesChanged(cache, searching, extension.Listeners(modules.host, events.LocalesChanged)...)),
+		content.WithPublicationGuard(guardPublication(modules.host)))
+	cfg.Extensions = modules.host
 	searching.Languages = cfg.Content.Locales
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
@@ -151,7 +161,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service), wpimport.Routes(imports))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
@@ -190,6 +200,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		stopCounts()
 		closeMedia()
 		closeSite()
+		modules.host.Close()
 	}, nil
 }
 
@@ -209,7 +220,7 @@ func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool
 	if err != nil {
 		return err
 	}
-	service.Index, service.Scopes = postgres.NewSearch(db), cfg.Content
+	service.Index, service.Scopes = points.SearchIndex.Resolve(cfg.Extensions, postgres.NewSearch(db)), cfg.Content
 	cfg.Search = service
 	cfg.SearchLimit = server.NewRateLimiter(perMinute, min(searchBurst, perMinute), limits)
 	if pages.pages != nil {
@@ -228,6 +239,7 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecach
 		return
 	}
 	pages.pages.Redirects = service
+	pages.pages.Builder.EntryMeta = entryMeta(cfg.Extensions)
 	pages.pages.Builder.Info = func(ctx context.Context) (render.SiteInfo, error) {
 		settings, err := service.Settings(ctx)
 		return render.SiteInfo{Title: settings.Title, Description: settings.Description}, err
