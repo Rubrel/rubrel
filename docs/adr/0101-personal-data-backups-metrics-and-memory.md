@@ -12,7 +12,8 @@
 
 Nothing exported or erased a person's data, nothing expired but sessions, no backup had ever been restored in a test,
 no version had been upgraded on a database in use, traces had no metrics beside them, and memory after API load on a
-full page cache stood above its 150 MB target. These requirements had no lane.
+full page cache was recorded above its 150 MB target (on macOS; on Linux it was met, with a small margin). These
+requirements had no lane.
 
 ## Decision
 
