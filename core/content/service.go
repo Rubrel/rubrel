@@ -267,6 +267,7 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 		// The values kept are those just read: a write in between must not be overwritten with them.
 		expect.Revision = cmp.Or(expect.Revision, stored.Revision)
 	}
+	e.Data = keepAIMarks(stored.Data, e.Data)
 	if err := checkLocks(ctx, stored.Data, e.Data); err != nil {
 		return Entry{}, err
 	}

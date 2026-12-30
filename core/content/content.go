@@ -89,6 +89,9 @@ type Entry struct {
 	// Group is shared by the entries that translate each other (ADR 0091), "" for an entry that was
 	// never translated.
 	Group string
+	// Suggestion names the AI suggestion a write applies: its revision is then written by AI (F-IA-04),
+	// while the audit log names the person who approved it. Never read back.
+	Suggestion string
 }
 
 // NoPosition is the position of an entry nobody placed: it comes after the placed ones (F-CONT-01).

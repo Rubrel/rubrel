@@ -228,3 +228,51 @@ func TestJobsWithoutADatabase(t *testing.T) {
 		t.Error("a closed database answered")
 	}
 }
+
+// Spec: F-IA-02, ADR 0099: a job that is done leaves one suggestion, which is decided once.
+func TestSuggestions(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.configured(first, "Claude")
+	done := func(answer string) ai.Suggestion {
+		t.Helper()
+		id, err := f.Enqueue(ctx, ai.Job{Task: ai.EntrySummary, Target: "a", Provider: first, ProviderName: "Claude", Model: "m", By: "u1", Base: json.RawMessage(`{"summary":"old"}`)})
+		f.must(err)
+		f.claim(time.Now().Add(time.Second), 1)
+		f.must(f.End(ctx, id, ai.Done, json.RawMessage(answer), ""))
+		jobs, all, err := f.About(ctx, "a")
+		if err != nil || len(all) == 0 || len(jobs) != 0 || string(all[0].After) != answer || string(all[0].Before) != `{"summary": "old"}` ||
+			all[0].Status != ai.Pending || all[0].By != "u1" || all[0].Model != "m" {
+			t.Fatalf("suggestions = %+v, jobs %+v, %v", all, jobs, err)
+		}
+		return all[0]
+	}
+	one := done(`{"summary": "one"}`)
+	two := done(`{"summary": "two"}`)
+	if got, err := f.Suggestion(ctx, one.ID); err != nil || got.Status != ai.Superseded {
+		t.Errorf("the first is %s, %v", got.Status, err)
+	}
+	f.want(f.Decide(ctx, one.ID, ai.Approved, line("approve")), permission.ErrConflict)
+	f.must(f.Decide(ctx, two.ID, ai.Approved, line("approve")))
+	if got, err := f.Suggestion(ctx, two.ID); err != nil || got.Status != ai.Approved || got.DecidedBy != "u1" || got.Decided == nil {
+		t.Errorf("the second is %+v, %v", got, err)
+	}
+	_, err := f.Suggestion(ctx, "no-id")
+	f.want(err, permission.ErrNotFound)
+
+	// A job that failed says why; one that was cancelled leaves nothing.
+	failed := f.ask("a", first)
+	f.claim(time.Now().Add(time.Second), 1)
+	f.must(f.End(ctx, failed, ai.Failed, nil, "Why."))
+	if jobs, all, err := f.About(ctx, "a"); err != nil || len(jobs) != 1 || jobs[0].Reason != "Why." || len(all) != 1 {
+		t.Errorf("about = %+v, %+v, %v", jobs, all, err)
+	}
+	f.must(f.Prune(ctx, time.Now().Add(time.Hour)))
+	if n := f.count(`SELECT count(*) FROM ai_suggestions`); n != 1 {
+		t.Errorf("%d suggestions left, not the approved one", n)
+	}
+	f.db.Close()
+	if _, _, err := f.About(ctx, "a"); err == nil {
+		t.Error("a closed database answered")
+	}
+}

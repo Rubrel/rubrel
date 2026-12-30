@@ -1961,7 +1961,7 @@
             "type": "string"
           },
           "author_kind": {
-            "description": "user, token or agent.",
+            "description": "user, token, agent, or ai for an approved suggestion.",
             "type": "string"
           },
           "based_on": {
@@ -2226,6 +2226,9 @@
       "Settings": {
         "additionalProperties": false,
         "properties": {
+          "ai_marks": {
+            "type": "boolean"
+          },
           "content_signals": {
             "$ref": "#/components/schemas/Signals"
           },
@@ -2247,7 +2250,8 @@
           "description",
           "details",
           "llms_txt",
-          "content_signals"
+          "content_signals",
+          "ai_marks"
         ],
         "type": "object"
       },

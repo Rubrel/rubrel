@@ -42,7 +42,11 @@ type ListItem struct {
 }
 
 // SiteInfo is what the site says of itself, shown on its home page.
-type SiteInfo struct{ Title, Description string }
+type SiteInfo struct {
+	Title, Description string
+	// HideAI leaves out of the pages the marks of what AI wrote (ADR 0099).
+	HideAI bool
+}
 
 // Serves reports whether the site has pages from a template. A headless theme declares none: its
 // front end renders the HTML, and Rubrel still answers the Markdown.

@@ -581,7 +581,7 @@ export type ReviseSchemaInputBody = {
 
 export type Revision = {
   author_id: string;
-  /** user, token or agent. */
+  /** user, token, agent, or ai for an approved suggestion. */
   author_kind: string;
   /** The revision an autosave was made from. */
   based_on?: number;
@@ -665,6 +665,7 @@ export type SearchOutputBody = {
 };
 
 export type Settings = {
+  ai_marks: boolean;
   content_signals: Signals;
   description: string;
   details: string;

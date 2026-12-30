@@ -2,24 +2,32 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
+	"image"
+	"image/png"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/foundation"
+	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/outbound"
 	"github.com/rubrel/rubrel/core/server"
 	"github.com/rubrel/rubrel/core/webhooks"
 )
 
-// Spec: F-IA-05, ADR 0098: on the real server, a model on the operator's network is reached once an
-// administrator consented, and no longer once the consent is revoked.
-func TestAIProviders(t *testing.T) {
+// siteWithModel is the server as `rubrel serve` assembles it, which may call the model at an address of this
+// machine, and an administrator signed in to it.
+func siteWithModel(t *testing.T, model string) (server.Config, *person) {
+	t.Helper()
 	databaseURL := testDatabaseURL(t)
 	db, err := postgres.Open(t.Context(), databaseURL)
 	if err != nil {
@@ -29,16 +37,10 @@ func TestAIProviders(t *testing.T) {
 	if err := database.Migrate(t.Context(), db); err != nil {
 		t.Fatal(err)
 	}
-	var asked []string
-	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked = append(asked, r.Method+" "+r.URL.Path)
-		_, _ = w.Write([]byte(`{"data":[{"id":"local-model"}]}`))
-	}))
-	t.Cleanup(model.Close)
-	u, _ := url.Parse(model.URL)
-
-	vars := map[string]string{webhooks.KeyEnv: rand.Text() + rand.Text(), outbound.NetworksEnv: "127.0.0.1/32", outbound.PortsEnv: "443," + u.Port()}
-	cfg, closeSite, err := assemble(t.Context(), env(vars), db, "key", false)
+	u, _ := url.Parse(model)
+	cfg, closeSite, err := assemble(t.Context(), env(map[string]string{
+		webhooks.KeyEnv: rand.Text() + rand.Text(), outbound.NetworksEnv: "127.0.0.1/32", outbound.PortsEnv: "443," + u.Port(), mediaDirEnv: t.TempDir(),
+	}), db, "key", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,12 +48,24 @@ func TestAIProviders(t *testing.T) {
 	site := httptest.NewServer(server.Handler(cfg))
 	t.Cleanup(site.Close)
 	var printed bytes.Buffer
-	if err := createAdmin(t.Context(), []string{"ai@example.com"}, env(map[string]string{databaseURLEnv: databaseURL}), &printed); err != nil {
+	if err := createAdmin(t.Context(), []string{"ai-" + strings.ToLower(rand.Text()) + "@example.com"}, env(map[string]string{databaseURLEnv: databaseURL}), &printed); err != nil {
 		t.Fatal(err)
 	}
 	p := &person{t: t, url: site.URL, token: strings.TrimSpace(printed.String())}
 	p.signInWithoutTheme()
+	return cfg, p
+}
 
+// Spec: F-IA-05, ADR 0098: on the real server, a model on the operator's network is reached once an
+// administrator consented, and no longer once the consent is revoked.
+func TestAIProviders(t *testing.T) {
+	var asked []string
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Method+" "+r.URL.Path)
+		_, _ = w.Write([]byte(`{"data":[{"id":"local-model"}]}`))
+	}))
+	t.Cleanup(model.Close)
+	_, p := siteWithModel(t, model.URL)
 	const providers = "/admin/ai/providers"
 	if none := p.admin(http.MethodGet, providers, "", http.StatusOK); len(none["providers"].([]any)) != 0 || none["can_store_keys"] != true {
 		t.Fatalf("a new site has %v", none)
@@ -92,5 +106,87 @@ func TestAIConfiguration(t *testing.T) {
 	}
 	if err := checkConfig(env(map[string]string{ai.OpenAIURLEnv: "nowhere"})); err == nil || !strings.Contains(err.Error(), ai.OpenAIURLEnv) {
 		t.Errorf("checkConfig() = %v", err)
+	}
+}
+
+func ingestSquare(t *testing.T, library *media.Service) media.Asset {
+	t.Helper()
+	var picture bytes.Buffer
+	if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 8, 8))); err != nil {
+		t.Fatal(err)
+	}
+	asset, err := library.Ingest(t.Context(), media.Upload{Filename: "square.png", Size: int64(picture.Len()), Open: func(context.Context) (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(picture.Bytes())), nil
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return asset
+}
+
+// approveFromAI asks for a task, lets the server do it, and approves what it suggests.
+func (p *person) approveFromAI(cfg server.Config, target, task string) {
+	p.t.Helper()
+	const root = "/admin/ai/"
+	p.admin(http.MethodPost, root+"assist", `{"target":"`+target+`","task":"`+task+`"}`, http.StatusNoContent)
+	i := slices.IndexFunc(cfg.Ticks, func(tick foundation.Tick) bool { return tick.Name == "ai-jobs" })
+	if err := cfg.Ticks[i].Run(p.t.Context()); err != nil {
+		p.t.Fatal(err)
+	}
+	made := p.admin(http.MethodGet, root+"assist?target="+target, "", http.StatusOK)["suggestions"].([]any)
+	if len(made) != 1 {
+		p.t.Fatalf("%s left %s", task, p.lastRaw)
+	}
+	p.admin(http.MethodPost, root+"suggestions/"+made[0].(map[string]any)["id"].(string)+"/approval", "", http.StatusNoContent)
+	if applied := p.admin(http.MethodGet, root+"assist?target="+target, "", http.StatusOK)["applied"].([]any); len(applied) != 1 {
+		p.t.Errorf("after the approval: %s", p.lastRaw)
+	}
+}
+
+// Spec: F-IA-02, F-IA-04, F-MED-04, ADR 0099: on the real server, a person asks for an alternative text and
+// a summary, and what they approve is a draft revision that says AI wrote it.
+func TestAISuggestions(t *testing.T) {
+	var sent []string
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		sent = append(sent, string(body))
+		answer := `{\"summary\":\"What cats eat.\"}`
+		if strings.Contains(string(body), "data:image/") {
+			answer = `{\"alt\":\"A black square\"}`
+		}
+		_, _ = w.Write([]byte(`{"model":"local-model","choices":[{"message":{"content":"` + answer + `"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`))
+	}))
+	t.Cleanup(model.Close)
+	cfg, p := siteWithModel(t, model.URL)
+	const root = "/admin/ai/"
+	base := model.URL + "/v1"
+	id := p.admin(http.MethodPost, root+"providers", `{"name":"Local","kind":"openai","base_url":"`+base+`","model":"local-model"}`, http.StatusOK)["id"].(string)
+	p.admin(http.MethodPut, root+"providers/"+id+"/consent", `{"base_url":"`+base+`","classes":["text","media"]}`, http.StatusNoContent)
+	profile := `{"provider":"` + id + `","model":"","max_tokens":0,"temperature":null,"effort":"","limit":{"tokens":null,"amount":null}}`
+	p.admin(http.MethodPut, root+"settings", `{"version":0,"settings":{"currency":"EUR","limit":{"tokens":100000,"amount":null},"prices":{},"tasks":{"image.alt":`+profile+`,"entry.summary":`+profile+`}}}`, http.StatusNoContent)
+
+	handle := "cats" + strings.ToLower(rand.Text()[:8])
+	p.admin(http.MethodPost, "/collections", `{"handle":"`+handle+`","name":"Cats","schema":{"type":"object","properties":{"title":{"type":"string"},
+		"body":{"type":"object","properties":{"type":{"const":"doc"}}}}}}`, http.StatusCreated)
+	entries := "/collections/" + handle + "/entries"
+	entry := p.admin(http.MethodPost, entries, `{"slug":"food","data":{"title":"Food","body":{"type":"doc","content":[
+		{"type":"paragraph","content":[{"type":"text","text":"Cats eat fish."}]}]}}}`, http.StatusCreated)["id"].(string)
+	asset := ingestSquare(t, cfg.Media.Service)
+
+	p.approveFromAI(cfg, "assets/"+asset.ID, "image.alt")
+	p.approveFromAI(cfg, "entries/"+handle+"/"+entry, "entry.summary")
+	if len(sent) != 2 || !strings.Contains(sent[1], "Cats eat fish.") {
+		t.Errorf("sent %v", sent)
+	}
+	if got := p.admin(http.MethodGet, "/assets/"+asset.ID, "", http.StatusOK)["alt"]; got != "A black square" {
+		t.Errorf("alt = %v", got)
+	}
+	read := p.admin(http.MethodGet, entries+"/"+entry, "", http.StatusOK)
+	if read["status"] != "draft" || read["revision"] != 2.0 || !strings.Contains(p.lastRaw, `"description":"What cats eat."`) || !strings.Contains(p.lastRaw, `"on":"seo.description"`) {
+		t.Errorf("the entry is %s", p.lastRaw)
+	}
+	p.admin(http.MethodGet, entries+"/"+entry+"/revisions", "", http.StatusOK)
+	if !strings.Contains(p.lastRaw, `"author_kind":"ai"`) {
+		t.Errorf("the revisions are %s", p.lastRaw)
 	}
 }

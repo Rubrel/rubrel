@@ -191,10 +191,14 @@ func writeWorkingCopy(ctx context.Context, tx pgx.Tx, e content.Entry, expect co
 
 // saved records the revision and the audit line of a write, and reads the entry back into e.
 func saved(ctx context.Context, tx pgx.Tx, id, reason string, ev audit.Event, e *content.Entry) error {
+	author := ev.Actor
+	if e.Suggestion != "" {
+		author = audit.Actor{Kind: audit.AI, ID: e.Suggestion}
+	}
 	_, err := tx.Exec(ctx, `INSERT INTO entry_revisions
 			(entry_id, number, schema_version, slug, locale, data, reason, author_kind, author_id)
 		SELECT id, revision, schema_version, slug, locale, data, $2, $3, $4 FROM entries WHERE id = $1`,
-		id, reason, ev.Actor.Kind, ev.Actor.ID)
+		id, reason, author.Kind, author.ID)
 	if err != nil {
 		return err
 	}

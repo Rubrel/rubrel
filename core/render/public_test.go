@@ -251,3 +251,28 @@ func TestMarkdownOfOddPages(t *testing.T) {
 		}
 	}
 }
+
+// Spec: F-IA-09, ADR-0099: a page tells machines what a model wrote in it, unless the site turned that off.
+func TestPagesTellWhatAIWrote(t *testing.T) {
+	site, c := publicSite(t, 0)
+	c.entries = append(c.entries, content.Entry{ID: "p3", Collection: "pages", Slug: "helped", Locale: "en", Status: content.Published,
+		Data: json.RawMessage(`{"title":"Helped","seo":{"description":"D"},"_ai":{"marks":[{"on":"seo.description","at":"2027-01-01T00:00:00Z"},{"on":"title","at":"2027-01-01T00:00:00Z"}]}}`)})
+	const meta, source = `<meta name="ai-generated" content="seo.description title">`, `"digitalSourceType":"https://schema.org/CompositeWithTrainedAlgorithmicMediaDigitalSource"`
+	wants(t, getAccept(site, "/helped", "text/html"), http.StatusOK, meta, source)
+	wants(t, getAccept(site, "/helped", "text/markdown"), http.StatusOK, "# Helped\n\nWritten in part by AI: title.\n")
+	if page := getAccept(site, "/about", "text/html"); strings.Contains(page.Body.String(), "ai-generated") {
+		t.Errorf("a page without a mark: %s", page.Body)
+	}
+	info := SiteInfo{HideAI: true}
+	var down error
+	site.Builder.Info = func(context.Context) (SiteInfo, error) { return info, down }
+	for _, accept := range []string{"text/html", "text/markdown"} {
+		if page := getAccept(site, "/helped", accept).Body.String(); strings.Contains(page, "ai-generated") || strings.Contains(page, "digitalSource") || strings.Contains(page, "by AI") {
+			t.Errorf("the site does not tell: %s", page)
+		}
+	}
+	down = errors.New("down")
+	if page := getAccept(site, "/helped", "text/html"); page.Code != http.StatusInternalServerError {
+		t.Errorf("status %d", page.Code)
+	}
+}
