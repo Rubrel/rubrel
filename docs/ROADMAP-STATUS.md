@@ -180,7 +180,8 @@ media items on a GitHub runner) are the sources.
 | Admin browsers | Chromium runs every test; Firefox and WebKit run all but the 69 entries of `admin/e2e/browser-gaps.ts`, of which 7 are unexplained and 4 intermittent |
 | Accessibility | axe on the admin (`e2e/a11y.spec.ts`) and on the public demo theme (`admin/e2e-public/a11y.spec.ts`). No manual RGAA audit |
 | Personal data (GDPR) | Export, erasure to a pseudonym, retention with an hourly purge: API and commands, `docs/PRIVACY.md`, ADR 0101. No admin screen; names inside content are not covered |
-| Not started | Admin timings, availability, backup and restore drill, ASVS review, external audit, upgrade test between versions |
+| Backup, restore, upgrade | `deploy/backup.sh` and `deploy/restore.sh`; `make restore-drill` and `make upgrade-drill` (up, then back with the `down` scripts) on every pull request, ADR 0101. Buckets rely on their versioning; no drill on the backups of a real site |
+| Not started | Admin timings, availability, ASVS review, external audit |
 
 ## Harness (`Harness.md`) and milestones
 
@@ -311,8 +312,8 @@ a `content.RelatedRanker` on embeddings.
 **Q. Multilingual, the rest (M).** French admin strings (done, ADR 0103), a language filter in the entry list, a language
 switcher in the themes, an "out of date" mark on translations; assisted translation as a draft after O.
 
-**X. Privacy and operations (M).** ADR 0101. Done: export and erasure of a person's data, retention. Left: an admin screen
-for them, a backup and restore drill, an upgrade test between versions, SLO alerts.
+**X. Privacy and operations (M).** ADR 0101. Done: export and erasure of a person's data, retention, backup and restore
+scripts with a drill, an upgrade drill. Left: an admin screen for export and erasure, SLO alerts.
 
 Also v1.0, not laned: the French documentation, the RGAA audit, the external security audit. *Later*: multisite, premium
 workflow, WASM plugins and registry, agentic commerce, GraphQL.

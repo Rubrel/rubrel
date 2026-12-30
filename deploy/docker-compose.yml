@@ -9,7 +9,8 @@
 #
 # The server listens on 127.0.0.1 only: put your reverse proxy (and its TLS) in front, and name it in
 # RUBREL_TRUSTED_PROXIES so that the limits see each visitor, not the proxy. This file is an example of the
-# wiring, not a recommendation for operating the database: backups and upgrades of PostgreSQL are yours.
+# wiring, not a recommendation for operating the database: backups (deploy/backup.sh) and upgrades of
+# PostgreSQL are yours.
 name: rubrel
 
 services:
