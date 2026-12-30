@@ -144,8 +144,8 @@ test("a video takes a file of its kind and shows the browser's player", async ({
   await expect(player).toHaveAttribute("controls", "");
   await expect(player).toHaveJSProperty("autoplay", false);
   await expect(player).toHaveAccessibleName("tour.mp4");
-  // axe reads the players in the test of dropped files, below: Firefox 159 crashes (a segmentation fault of its
-  // own, with any block that holds a file) when axe runs right after a file was chosen in the dialog.
+  // axe reads the players in the test of dropped files, below: Firefox crashes when it runs here (the reason
+  // "axe-crash" of browser-gaps.ts).
   await expect.poll(() => saved(api)).toContain('"asset":"v1"');
 });
 

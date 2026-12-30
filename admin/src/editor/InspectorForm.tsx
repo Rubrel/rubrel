@@ -193,7 +193,7 @@ function AssetControl(props: { editor: Editor; selected: SelectedBlock; field: F
       <span id={id} className="rubrel-control-header">
         {field.label}
       </span>
-      {field.help && <p className="text-muted-foreground">{field.help}</p>}
+      {field.help && <p className="rubrel-hint">{field.help}</p>}
       {button}
       {!!value && (
         <Button variant="outline" type="button" onClick={() => set(() => ({ [field.key]: "" }))}>

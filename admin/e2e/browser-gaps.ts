@@ -23,6 +23,13 @@ export const reasons = {
 } as const;
 
 export const gaps: Gap[] = [
+  // Only axe: what the embed does is another test, which runs in every engine.
+  {
+    file: "admin-embeds.spec.ts",
+    title: "the settings of an embed that is turned off have no violation",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
   {
     file: "editor-modes.spec.ts",
     title: "the Markdown and JSON views show the entry, read-only, and lead back",

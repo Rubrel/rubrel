@@ -49,5 +49,17 @@ test("an embed says what visitors get, and takes the video's title", async ({ pa
   await expect(page.locator('.rubrel-editor [data-block="embed"]')).toContainText("Our tour");
   await expect(page.locator("iframe")).toHaveCount(0);
   expect(elsewhere).toEqual([]);
+});
+
+// A test of its own: Firefox crashes when axe runs here (browser-gaps.ts), and the one above runs there too.
+test("the settings of an embed that is turned off have no violation", async ({ page }) => {
+  const entry = entryOf("Hello");
+  const attrs = { id: "v1", url: "https://vimeo.com/76979871", title: "Our tour" };
+  entry.data.body = { type: "doc", content: [{ type: "embed", attrs }] };
+  await fakeApi(page, { entries: [entry] });
+  await page.goto("/admin/#/collections/articles/e1");
+  await page.locator('.rubrel-editor [data-block="embed"]').click();
+  await page.getByRole("tab", { name: "Block" }).click();
+  await expect(page.getByText("Vimeo is turned off on this site. Visitors get a link.")).toBeVisible();
   await noSeriousViolation(page);
 });
