@@ -175,7 +175,7 @@ func (b *Builder) entryPage(ctx context.Context, built *Built, languages content
 	built.Tags.Add("entry:" + entry.ID)
 	built.View.Template = template
 	built.View.Locale = entry.Locale
-	return entry, true, b.showEntry(ctx, built, entry, pattern.PathIn(languages, entry))
+	return entry, true, b.showEntry(ctx, built, languages, entry, pattern)
 }
 
 // ForEntry resolves the view of a known entry, whatever its status: the preview of a draft. The entry
@@ -206,7 +206,7 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
 		}
 		built.View.Template = template
-		if err := b.showEntry(ctx, &built, e, pattern.PathIn(languages, e)); err != nil {
+		if err := b.showEntry(ctx, &built, languages, e, pattern); err != nil {
 			return built, err
 		}
 		return built, nil
@@ -276,15 +276,18 @@ func (b *Builder) entry(ctx context.Context, collection string, params map[strin
 }
 
 // showEntry puts an entry in the view, with the styles of its blocks resolved (ADR 0042): the page's
-// public and preview forms go through here, so they print the same classes.
-func (b *Builder) showEntry(ctx context.Context, built *Built, e content.Entry, url string) error {
+// public and preview forms go through here, so they print the same classes and the same related entries.
+func (b *Builder) showEntry(ctx context.Context, built *Built, languages content.Locales, e content.Entry, pattern Pattern) error {
 	v := &built.View
-	v.Entry = entryView(e, url)
+	v.Entry = entryView(e, pattern.PathIn(languages, e))
 	fields, err := b.resolveFields(ctx, built, v.Entry.Fields)
 	if err != nil {
 		return fmt.Errorf("entry %s: %w", e.ID, err)
 	}
 	v.Entry.Fields = fields
+	if err := b.related(ctx, built, languages, e); err != nil {
+		return fmt.Errorf("entries related to %s: %w", e.ID, err)
+	}
 	return nil
 }
 

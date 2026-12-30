@@ -1,4 +1,4 @@
-import { Blocks, documents, type MenuItem, type View } from "../theme/server";
+import { Blocks, documents, type ListItem, type MenuItem, type View } from "../theme/server";
 
 // The demo theme's page templates, rendered on the server only.
 
@@ -50,9 +50,7 @@ function Page({ view, children }: { view: View; children: React.ReactNode }) {
   );
 }
 
-function List({ view }: { view: View }) {
-  const items = view.list?.items ?? [];
-  if (items.length === 0) return <p>Nothing is published here yet.</p>;
+function EntryLinks({ items }: { items: ListItem[] }) {
   return (
     <ul className="page-list">
       {items.map((item) => (
@@ -63,6 +61,11 @@ function List({ view }: { view: View }) {
       ))}
     </ul>
   );
+}
+
+function List({ view }: { view: View }) {
+  const items = view.list?.items ?? [];
+  return items.length > 0 ? <EntryLinks items={items} /> : <p>Nothing is published here yet.</p>;
 }
 
 // The page of a term (F-CONT-06) is an entry page that also lists what is tagged with it.
@@ -81,6 +84,12 @@ export function Entry({ view }: { view: View }) {
           <section className="rubrel-content" aria-label="Entries">
             <h2>Entries</h2>
             <List view={view} />
+          </section>
+        )}
+        {!!view.related?.length && (
+          <section className="rubrel-content" aria-label="Related">
+            <h2>Related</h2>
+            <EntryLinks items={view.related} />
           </section>
         )}
       </main>

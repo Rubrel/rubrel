@@ -104,6 +104,12 @@ templ Entry(w *templengine.Walker, v render.View) {
 				@list(v)
 			</section>
 		}
+		if len(v.Related) > 0 {
+			<section class="rubrel-content" aria-label="Related">
+				<h2>Related</h2>
+				@itemLinks(v.Related)
+			</section>
+		}
 	</main>
 	}
 }
@@ -112,17 +118,21 @@ templ list(v render.View) {
 	if v.List == nil || len(v.List.Items) == 0 {
 		<p>Nothing is published here yet.</p>
 	} else {
-		<ul class="page-list">
-			for _, item := range v.List.Items {
-				<li>
-					<a href={ templ.URL(item.URL) }>{ item.Title }</a>
-					if item.Description != "" {
-						<p>{ item.Description }</p>
-					}
-				</li>
-			}
-		</ul>
+		@itemLinks(v.List.Items)
 	}
+}
+
+templ itemLinks(items []render.ListItem) {
+	<ul class="page-list">
+		for _, item := range items {
+			<li>
+				<a href={ templ.URL(item.URL) }>{ item.Title }</a>
+				if item.Description != "" {
+					<p>{ item.Description }</p>
+				}
+			</li>
+		}
+	</ul>
 }
 
 templ Home(_ *templengine.Walker, v render.View) {

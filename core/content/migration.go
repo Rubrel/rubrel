@@ -133,6 +133,9 @@ func (r reviewer) review(c StoredCopy) json.RawMessage {
 
 // validate refuses what the next schema rejects and the current one accepts.
 func (r reviewer) validate(stored, next json.RawMessage, refuse func(field, reason string)) {
+	// The core's own fields are no part of a collection's schema: closing it does not remove them.
+	stored, _ = splitCoreFields(r.before, stored)
+	next, _ = splitCoreFields(r.after, next)
 	known := map[validation.FieldError]bool{}
 	for _, f := range fieldErrorsOf(r.before.validator.Validate(stored)) {
 		known[validation.FieldError{Path: f.Path, Code: f.Code}] = true

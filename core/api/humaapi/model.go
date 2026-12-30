@@ -18,6 +18,7 @@ func registerModelling(a huma.API, h *api.Handlers, collection string) {
 	huma.Register(a, op("listSchemaRevisions", http.MethodGet, collection+"/schema/revisions", "List a schema's versions, newest first", tag, read, 403, 404), h.ListSchemaRevisions)
 	huma.Register(a, op("revertSchema", http.MethodPost, collection+"/schema/revert", "Publish an earlier schema version again", tag, read, 403, 404, 409, 413, 422), h.RevertSchema)
 	huma.Register(a, op("listEntryReferrers", http.MethodGet, collection+"/entries/{id}/references", "List where an entry is used", "Entries", read, 403, 404), h.UsedIn)
+	huma.Register(a, op("listRelatedEntries", http.MethodGet, collection+"/entries/{id}/related", "List the entries related to an entry", "Entries", read, 400, 403, 404), h.ListRelated)
 	huma.Register(a, op("exportSchema", http.MethodGet, "/schema/files", "Export the collections and field sets as files", tag, read, 403), h.ExportSchema)
 	files := op("importSchema", http.MethodPost, "/schema/files", "Import the collections and field sets from files, or preview what it would do", tag, read, 403, 409, 413, 422)
 	files.MaxBodyBytes = maxSchemaBytes

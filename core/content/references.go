@@ -112,7 +112,7 @@ func (s *Service) checkReferences(ctx context.Context, collection string, stored
 	if err != nil {
 		return err
 	}
-	referencesOf, targets, err := s.referenceReader(ctx, c)
+	referencesOf, err := s.referenceReader(ctx, c)
 	if err != nil {
 		return err
 	}
@@ -126,10 +126,16 @@ func (s *Service) checkReferences(ctx context.Context, collection string, stored
 	if len(added) == 0 {
 		return nil
 	}
-	// The collections a menu may link to change over time, so they are set on what is new only.
-	for i := range added {
-		if added[i].to == nil {
-			added[i].to = targets
+	// The collections a menu may link to, or a pin name, change over time: they are set on what is new only.
+	if slices.ContainsFunc(added, func(r reference) bool { return r.to == nil }) {
+		targets, err := s.targetsOf(ctx, c)
+		if err != nil {
+			return err
+		}
+		for i := range added {
+			if added[i].to == nil {
+				added[i].to = targets
+			}
 		}
 	}
 	invalid := &validation.Error{}
@@ -146,16 +152,24 @@ func (s *Service) checkReferences(ctx context.Context, collection string, stored
 }
 
 // referenceReader returns how the references of a collection's data are found: by the fields of its
-// model, or, for a menu, by its links, which may name the targets returned.
-func (s *Service) referenceReader(ctx context.Context, c Collection) (func(map[string]any) []reference, []string, error) {
+// model and the entries pinned as related, or, for a menu, by its links.
+func (s *Service) referenceReader(ctx context.Context, c Collection) (func(map[string]any) []reference, error) {
 	if c.Kind == KindMenu {
-		targets, err := s.linkable(ctx)
-		return func(data map[string]any) []reference { return menuReferences(data["items"], "/items") }, targets, err
+		return func(data map[string]any) []reference { return menuReferences(data["items"], "/items") }, nil
 	}
 	compiled, err := s.schema(ctx, c.Handle, c.SchemaVersion)
 	return func(data map[string]any) []reference {
-		return referencesIn(compiled.model.Blueprint(blueprintOf(data)).Fields, data, "")
-	}, nil, err
+		return append(referencesIn(compiled.model.Blueprint(blueprintOf(data)).Fields, data, ""), pinReferences(data)...)
+	}, err
+}
+
+// targetsOf lists the collections that the references of c which name none may point to: the entries
+// with a page for a menu, any entry for a pin.
+func (s *Service) targetsOf(ctx context.Context, c Collection) ([]string, error) {
+	if c.Kind == KindMenu {
+		return s.linkable(ctx)
+	}
+	return s.collectionsWhere(ctx, func(Collection) bool { return true })
 }
 
 // checkEntries refuses the references that name no entry the field and the caller allow.
@@ -256,12 +270,18 @@ func (s *Service) referencing(ctx context.Context, target, id string) (seen, hid
 			continue
 		}
 		unreadable := HiddenFields(ctx, c.Handle)
-		for _, f := range allFields(compiled.model) {
-			if slices.Contains(unreadable, f.Key) {
-				hidden = append(hidden, within(c.Handle, f, target, id)...)
+		add := func(field string, found ...Containment) {
+			if slices.Contains(unreadable, field) {
+				hidden = append(hidden, found...)
 			} else {
-				seen = append(seen, within(c.Handle, f, target, id)...)
+				seen = append(seen, found...)
 			}
+		}
+		if c.Related {
+			add(RelatedField, pinContainment(c.Handle, id))
+		}
+		for _, f := range allFields(compiled.model) {
+			add(f.Key, within(c.Handle, f, target, id)...)
 		}
 	}
 	return seen, hidden, nil

@@ -29,10 +29,12 @@ export type View = {
     title: string;
     description?: string;
     url: string;
-    items: { title: string; url: string; description?: string; updatedAt: string }[];
+    items: ListItem[];
     previousUrl?: string;
     nextUrl?: string;
   };
+  // The entries related to the entry, when its collection shows them.
+  related?: ListItem[];
   // What the search page shows (core/render.SearchView).
   search?: {
     action: string;
@@ -54,6 +56,8 @@ export type View = {
   menus?: Record<string, MenuItem[]>;
   globals?: Record<string, Record<string, unknown>>;
 };
+
+export type ListItem = { title: string; url: string; description?: string; updatedAt: string };
 
 // A link of a menu. Without a url it is a heading over its children.
 export type MenuItem = { label: string; url?: string; current?: boolean; children?: MenuItem[] };

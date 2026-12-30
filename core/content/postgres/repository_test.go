@@ -233,9 +233,14 @@ func TestDatabaseFailuresAreReported(t *testing.T) {
 		"CreateFieldSet":   func() error { return repo.CreateFieldSet(ctx, content.StoredFieldSet{}, audit.Event{}) },
 		"DeleteFieldSet":   func() error { return repo.DeleteFieldSet(ctx, "x", audit.Event{}) },
 		"Referrers":        func() error { _, _, err := repo.Referrers(ctx, nil, "", 1); return err },
-		"SchemaRevision":   func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
-		"SchemaRevisions":  func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
-		"CreateEntry":      func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
+		"TranslationGroups": func() error {
+			_, err := repo.TranslationGroups(ctx, []string{e.ID})
+			return err
+		},
+		"RankByTerms":     func() error { _, err := repo.RankByTerms(ctx, content.RelatedQuery{}); return err },
+		"SchemaRevision":  func() error { _, err := repo.SchemaRevision(ctx, "a", 1); return err },
+		"SchemaRevisions": func() error { _, err := repo.SchemaRevisions(ctx, "a"); return err },
+		"CreateEntry":     func() error { _, err := repo.CreateEntry(ctx, e, ev()); return err },
 		"UpdateEntry": func() error {
 			_, err := repo.UpdateEntry(ctx, e, content.RevisionUpdate, content.Expect{}, ev())
 			return err

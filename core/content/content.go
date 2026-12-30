@@ -46,6 +46,9 @@ type Collection struct {
 	// Kind tells a collection of entries from global content and from a menu (F-CONT-07, ADR 0055).
 	// Set at creation.
 	Kind Kind
+	// Related turns on related entries (F-RECH-03, ADR 0093): the pages and the API then show the entries
+	// close to each one.
+	Related bool
 	// SchemaVersion is the current version of the collection's schema, starting at 1.
 	SchemaVersion int
 	CreatedAt     time.Time
@@ -183,6 +186,13 @@ type Repository interface {
 	// EntriesByID reads the entries with these IDs that exist, published copies when published is set,
 	// in no particular order.
 	EntriesByID(ctx context.Context, ids []string, published bool) ([]Entry, error)
+	// TranslationGroups returns the translation group of each entry that exists among ids: its own ID for
+	// an entry that was never translated.
+	TranslationGroups(ctx context.Context, ids []string) (map[string]string, error)
+	// RankByTerms ranks the entries of q.Entry's collection and language by how many of q.Terms they
+	// hold in one of q.TermFields, the most first, then the newest change. The translations of a term
+	// count as one term.
+	RankByTerms(ctx context.Context, q RelatedQuery) ([]RelatedMatch, error)
 	// DeleteEntry soft-deletes an entry: it disappears from reads but stays in the table.
 	DeleteEntry(ctx context.Context, id string, ev audit.Event) error
 }
