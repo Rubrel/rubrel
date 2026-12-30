@@ -519,3 +519,56 @@ func TestTheLastFactorStays(t *testing.T) {
 		}
 	}
 }
+
+// ADR 0096: one removes one's own app with a fresh proof of identity, or that of an account one may manage;
+// the requirement of a role is changed by who manages the settings and holds all the role does.
+func TestSecondFactorOfAccountsAndRoles(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	owner := f.owner.Principal.UserID()
+	ed, editor, _ := f.person("ed@example.test", "editor")
+	addApp := func(user, session string) {
+		f.ok(f.store.SavePending(ctx, user, []byte("sealed"), time.Now().Add(time.Hour)))
+		_, err := f.store.Confirm(ctx, user, session, []byte("sealed"), 1, [][]byte{[]byte(user[:32])}, audit.New(ctx, f.owner.Principal.AuditActor(), "x", user))
+		f.ok(err)
+	}
+	addApp(owner, f.owner.ID)
+	addApp(ed, editor.ID)
+	want(t, f.service.RemoveSecondFactor(ctx, stale(f.owner), owner), accounts.ErrReauth)
+	want(t, f.service.RemoveSecondFactor(ctx, editor, owner), permission.ErrForbidden)
+	_, err := f.service.SecondFactor(ctx, editor, owner)
+	want(t, err, permission.ErrForbidden)
+	state, err := f.service.SecondFactor(ctx, f.owner, ed)
+	if err != nil || state.Since.IsZero() || state.RecoveryCodes != 1 || state.Required {
+		t.Fatalf("SecondFactor() = %+v, %v", state, err)
+	}
+	f.ok(f.service.RemoveSecondFactor(ctx, f.owner, ed))
+	f.ok(f.service.RemoveSecondFactor(ctx, f.owner, owner))
+
+	yes, no := true, false
+	want(t, f.service.RequireSecondFactor(ctx, editor, "editor", &no), permission.ErrForbidden)
+	want(t, f.service.RequireSecondFactor(ctx, stale(f.owner), "editor", &yes), accounts.ErrReauth)
+	want(t, f.service.RequireSecondFactor(ctx, f.owner, "nobody", &yes), permission.ErrNotFound)
+	want(t, f.service.RequireSecondFactor(ctx, f.owner, "ai_agent", &yes), permission.ErrInvalid)
+	_, site, _ := f.person("sam@example.test", "site_admin")
+	want(t, f.service.RequireSecondFactor(ctx, site, "technical_admin", &no), permission.ErrForbidden)
+	needs := func(role string) (needed bool) {
+		all, err := f.service.AllRoles(ctx, f.owner)
+		f.ok(err)
+		for _, r := range all {
+			if r.Handle == role {
+				needed = r.NeedsSecondFactor
+			}
+		}
+		return needed
+	}
+	if needs("editor") || !needs("technical_admin") || !needs("site_admin") {
+		t.Fatal("the default rule is not followed")
+	}
+	for _, choice := range []*bool{&yes, &no, nil} {
+		f.ok(f.service.RequireSecondFactor(ctx, f.owner, "editor", choice))
+		if got := needs("editor"); got != (choice == &yes) {
+			t.Errorf("after %v, needs = %v", choice, got)
+		}
+	}
+}

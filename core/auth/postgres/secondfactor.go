@@ -20,10 +20,13 @@ const (
 	// the role or, without one, whether it manages the schema, the users or the settings.
 	roleAsks = `coalesce(r.second_factor, r.unrestricted OR EXISTS (SELECT 1 FROM permissions g WHERE g.role_id = r.id
 		AND g.permission IN ('schema.manage', 'users.manage', 'settings.manage')))`
+	summarizeRoles = `SELECT r.id, count(ur.user_id), r.second_factor, ` + roleAsks + `
+		FROM roles r LEFT JOIN user_roles ur ON ur.role_id = r.id GROUP BY r.id ORDER BY r.id`
 	// selectFactors are the columns of auth.Factors for the user u.
 	selectFactors = `EXISTS (SELECT 1 FROM totp_factors f WHERE f.user_id = u.id AND f.secret IS NOT NULL),
 		EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id),
 		EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND ` + roleAsks + `)`
+	factorsOfUser = `SELECT ` + selectFactors + ` FROM users u WHERE u.id = $1`
 	// dropCodes removes the recovery codes of an account that has nothing left they could stand in for.
 	dropCodes = `DELETE FROM recovery_codes WHERE user_id = $1
 		AND NOT EXISTS (SELECT 1 FROM passkeys WHERE user_id = $1)
@@ -33,7 +36,7 @@ const (
 // Factors implements auth.FactorStore and totp.Store.
 func (s *Store) Factors(ctx context.Context, userID string) (auth.Factors, error) {
 	var f auth.Factors
-	err := s.db.QueryRow(ctx, `SELECT `+selectFactors+` FROM users u WHERE u.id = $1`, userID).
+	err := s.db.QueryRow(ctx, factorsOfUser, userID).
 		Scan(&f.TOTP, &f.Passkey, &f.Required)
 	return f, translate(err, auth.ErrNotFound, auth.ErrInvalid)
 }

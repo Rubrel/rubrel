@@ -213,8 +213,7 @@ func (s *Store) RedeemInvitation(ctx context.Context, codeHash []byte, now time.
 
 // RoleSummaries implements accounts.Store.
 func (s *Store) RoleSummaries(ctx context.Context) ([]accounts.RoleSummary, error) {
-	rows, _ := s.db.Query(ctx, `SELECT r.id, count(ur.user_id), r.second_factor, `+roleAsks+` FROM roles r LEFT JOIN user_roles ur ON ur.role_id = r.id
-		GROUP BY r.id ORDER BY r.id`)
+	rows, _ := s.db.Query(ctx, summarizeRoles)
 	type counted struct {
 		ID       int64
 		Accounts int

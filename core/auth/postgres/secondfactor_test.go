@@ -96,3 +96,48 @@ func checkSteps(t *testing.T, s *Store, id string) {
 		}
 	}
 }
+
+// ADR 0096: recovery codes are renewed, used once, and go with the last factor; `rubrel recover` removes all.
+func TestRecoveryCodesFollowTheFactors(t *testing.T) {
+	_, s, token, now, open := sessionStore(t)
+	ctx := t.Context()
+	id := token.OwnerID
+	add := func(codes [][]byte) {
+		t.Helper()
+		ok(t, open("mine", token.ID, now))
+		mine, err := s.Session(ctx, sessionKey("mine"))
+		ok(t, err)
+		ok(t, s.SavePending(ctx, id, []byte("sealed"), time.Now().Add(time.Hour)))
+		_, err = s.Confirm(ctx, id, mine.ID, []byte("sealed"), 1, codes, event(t, "x"))
+		ok(t, err)
+	}
+	left := func(want int) {
+		t.Helper()
+		if f, err := s.SecondFactor(ctx, id); err != nil || f.RecoveryCodes != want {
+			t.Fatalf("SecondFactor() = %+v, %v, want %d codes", f, err, want)
+		}
+	}
+	add([][]byte{sessionKey("r1")})
+	ok(t, s.RenewRecoveryCodes(ctx, id, [][]byte{sessionKey("r2"), sessionKey("r3")}, event(t, "x")))
+	left(2)
+	for code, want := range map[string]bool{"r1": false, "r2": true} {
+		if used, err := s.UseRecoveryCode(ctx, id, sessionKey(code)); err != nil || used != want {
+			t.Errorf("UseRecoveryCode(%s) = %v, %v", code, used, err)
+		}
+	}
+	left(1)
+	ok(t, s.RemoveSecondFactor(ctx, id, "", event(t, "x")))
+	left(0)
+	if _, err := s.Session(ctx, sessionKey("mine")); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("the session = %v", err)
+	}
+	if err := s.RemoveSecondFactor(ctx, id, "", event(t, "x")); !errors.Is(err, permission.ErrNotFound) {
+		t.Fatalf("removed twice = %v", err)
+	}
+	add([][]byte{sessionKey("r4")})
+	ok(t, s.ClearFactors(ctx, id, event(t, "x")))
+	left(0)
+	if f, err := s.Factors(ctx, id); err != nil || f.TOTP || f.Passkey {
+		t.Fatalf("Factors() = %+v, %v", f, err)
+	}
+}
