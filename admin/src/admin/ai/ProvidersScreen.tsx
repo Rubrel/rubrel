@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useState, type FormEvent, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { RowButton } from "../access/RowButton";
 import { request } from "../api";
 import { confirmAction } from "../confirm";
 import { useLoad } from "../load";
-import { EmptyState, Labelled, Pending, TextField } from "../ui";
+import { EmptyState, Labelled, Loading, Pending, TextField } from "../ui";
 import { p, type ProviderWord } from "./provider-words";
 
 // Spec: F-IA-01, F-IA-05, ADR 0098, ADR 0099: where the site's AI requests go, and what an administrator
@@ -31,6 +31,9 @@ type Provider = {
 type Kind = { kind: string; name: string; base_url: string; model: string };
 
 type Listing = { providers: Provider[]; kinds: Kind[]; classes: string[]; can_store_keys: boolean };
+
+// What AI may do and what it used: only once there is a provider to do it.
+const UsePanel = lazy(() => import("./UsePanel"));
 
 const ROOT = "/admin/ai/providers";
 const path = (provider: Provider, part = "") => `${ROOT}/${encodeURIComponent(provider.id)}${part}`;
@@ -291,6 +294,11 @@ export default function ProvidersScreen() {
             <Button type="button" onClick={() => setAdding(true)}>
               {p("new")}
             </Button>
+          )}
+          {list.providers.length > 0 && (
+            <Suspense fallback={<Loading />}>
+              <UsePanel providers={list.providers} />
+            </Suspense>
           )}
         </div>
       )}
