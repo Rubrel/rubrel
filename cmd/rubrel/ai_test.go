@@ -151,8 +151,11 @@ func TestAISuggestions(t *testing.T) {
 		body, _ := io.ReadAll(r.Body)
 		sent = append(sent, string(body))
 		answer := `{\"summary\":\"What cats eat.\"}`
-		if strings.Contains(string(body), "data:image/") {
+		switch {
+		case strings.Contains(string(body), "data:image/"):
 			answer = `{\"alt\":\"A black square\"}`
+		case strings.Contains(string(body), "You translate"):
+			answer = `{\"texts\":[{\"id\":\"1\",\"text\":\"Nourriture\"},{\"id\":\"2\",\"text\":\"Les chats mangent du poisson.\"},{\"id\":\"3\",\"text\":\"Ce que mangent les chats.\"}]}`
 		}
 		_, _ = w.Write([]byte(`{"model":"local-model","choices":[{"message":{"content":"` + answer + `"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`))
 	}))
@@ -163,7 +166,7 @@ func TestAISuggestions(t *testing.T) {
 	id := p.admin(http.MethodPost, root+"providers", `{"name":"Local","kind":"openai","base_url":"`+base+`","model":"local-model"}`, http.StatusOK)["id"].(string)
 	p.admin(http.MethodPut, root+"providers/"+id+"/consent", `{"base_url":"`+base+`","classes":["text","media"]}`, http.StatusNoContent)
 	profile := `{"provider":"` + id + `","model":"","max_tokens":0,"temperature":null,"effort":"","limit":{"tokens":null,"amount":null}}`
-	p.admin(http.MethodPut, root+"settings", `{"version":0,"settings":{"currency":"EUR","limit":{"tokens":100000,"amount":null},"prices":{},"tasks":{"image.alt":`+profile+`,"entry.summary":`+profile+`}}}`, http.StatusNoContent)
+	p.admin(http.MethodPut, root+"settings", `{"version":0,"settings":{"currency":"EUR","limit":{"tokens":100000,"amount":null},"prices":{},"tasks":{"image.alt":`+profile+`,"entry.summary":`+profile+`,"entry.translation":`+profile+`}}}`, http.StatusNoContent)
 
 	handle := "cats" + strings.ToLower(rand.Text()[:8])
 	p.admin(http.MethodPost, "/collections", `{"handle":"`+handle+`","name":"Cats","schema":{"type":"object","properties":{"title":{"type":"string"},
@@ -188,5 +191,13 @@ func TestAISuggestions(t *testing.T) {
 	p.admin(http.MethodGet, entries+"/"+entry+"/revisions", "", http.StatusOK)
 	if !strings.Contains(p.lastRaw, `"author_kind":"ai"`) {
 		t.Errorf("the revisions are %s", p.lastRaw)
+	}
+
+	p.admin(http.MethodPut, "/locales", `{"default":"en","others":["fr"]}`, http.StatusOK)
+	french := p.admin(http.MethodPost, entries+"/"+entry+"/translations", `{"locale":"fr"}`, http.StatusCreated)["id"].(string)
+	p.approveFromAI(cfg, "entries/"+handle+"/"+french, "entry.translation")
+	translated := p.admin(http.MethodGet, entries+"/"+french, "", http.StatusOK)
+	if translated["locale"] != "fr" || !strings.Contains(p.lastRaw, "Les chats mangent du poisson.") || strings.Contains(p.lastRaw, "Cats eat") {
+		t.Errorf("the translation is %s", p.lastRaw)
 	}
 }

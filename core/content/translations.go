@@ -226,6 +226,15 @@ func (s *Service) rewrite(ctx context.Context, other Entry, values map[string]js
 	return Rewrite{Entry: other}, true, nil
 }
 
+// SharedFields are the fields of an entry that all its translations hold alike, none when it has no
+// translation: to change one is to change them all.
+func (s *Service) SharedFields(ctx context.Context, e Entry) ([]string, error) {
+	if e.Group == "" {
+		return nil, nil
+	}
+	return s.sharedKeys(ctx, e.Collection, e.Data)
+}
+
 // sharedKeys are the top-level properties every translation of an entry holds alike.
 func (s *Service) sharedKeys(ctx context.Context, collection string, data json.RawMessage) ([]string, error) {
 	c, err := s.repo.Collection(ctx, collection)

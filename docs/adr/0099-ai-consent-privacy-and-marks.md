@@ -46,6 +46,12 @@ diff to approve before any effect. ADR 0024 asks for traceability per entry and 
   after 30 days; the approved ones stay, as the record of what AI wrote.
 - Asking, approving and rejecting are for signed-in people, not for API tokens or agents.
 
+- **Tasks that rewrite an entry in place** (translation, proofreading) send its title, the texts of its documents
+  and its search fields, numbered. Formatting, links and line breaks inside a text become numbered tags that
+  stand for them: the model can move them and never sees an address. An answer that lost or made up a text or a
+  tag is refused. The other text fields of the collection's model are not sent, as nothing tells a sentence from
+  a code in them; nor are the fields all translations share. One request takes 24,000 bytes of texts at most.
+
 ### Marks
 
 - **Generation is told apart from routine help.** Proofreading, translation and classification are assistance;

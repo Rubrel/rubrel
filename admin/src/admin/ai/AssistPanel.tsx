@@ -4,7 +4,7 @@ import { request } from "../api";
 import { useLoad } from "../load";
 import { Problems } from "../ui";
 import { a, type AssistWord } from "./assist-words";
-import { marksOf, textOf, waiting, withoutMark, type Assist, type Suggestion } from "./assist";
+import { marksOf, pairsOf, waiting, withoutMark, type Assist, type Suggestion } from "./assist";
 
 // Spec: F-IA-02, F-IA-04, F-IA-09, ADR 0099: what a person may ask of AI for an entry or a file. Each
 // result is a suggestion shown next to what it would replace; only a person's approval applies it.
@@ -24,23 +24,29 @@ type Props = {
 const word = (kind: string, task: string) => a(`${kind}.${task}` as AssistWord);
 
 function Proposal(props: { of: Suggestion; busy: boolean; onApprove: () => void; onReject: () => void }) {
-  const { task, before, after, provider } = props.of;
+  const { task, provider } = props.of;
+  const pairs = pairsOf(props.of);
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className="flex w-full flex-col items-start gap-3">
-      <p id={id} className="font-medium">
+      <p id={id} className="text-sm font-medium">
         {word("suggested", task)}
       </p>
-      <dl className="flex w-full flex-col gap-2 text-sm wrap-anywhere">
-        <dt className="text-muted-foreground">{a("now")}</dt>
-        <dd>{textOf(before) || a("empty")}</dd>
-        <dt className="text-muted-foreground">{a("by", { provider })}</dt>
-        <dd className="font-medium">{textOf(after)}</dd>
-      </dl>
+      {pairs.length === 0 && <p className="text-sm">{a("same")}</p>}
+      {pairs.map(({ id, from, to }) => (
+        <dl key={id} className="flex w-full flex-col gap-2 text-sm wrap-anywhere">
+          <dt className="text-muted-foreground">{a("now")}</dt>
+          <dd>{from || a("empty")}</dd>
+          <dt className="text-muted-foreground">{a("by", { provider })}</dt>
+          <dd className="font-medium">{to}</dd>
+        </dl>
+      ))}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={props.busy} onClick={props.onApprove}>
-          {a("approve")}
-        </Button>
+        {pairs.length > 0 && (
+          <Button type="button" disabled={props.busy} onClick={props.onApprove}>
+            {a(pairs.length > 1 ? "approve.all" : "approve")}
+          </Button>
+        )}
         <Button type="button" variant="outline" disabled={props.busy} onClick={props.onReject}>
           {a("reject")}
         </Button>
@@ -54,7 +60,7 @@ function Marks({ data, change }: Required<Pick<Props, "data" | "change">>) {
   const [marks, setMarks] = useState(() => marksOf(data));
   return marks.map((mark) => (
     <div key={mark.on} className="flex w-full flex-wrap items-center gap-2">
-      <p className="text-sm">{a("mark", { on: mark.on === "seo.description" ? a("on.seo") : mark.on })}</p>
+      <p className="text-sm">{a("mark", { on: a(`on.${mark.on}` as AssistWord) })}</p>
       <Button
         type="button"
         variant="outline"

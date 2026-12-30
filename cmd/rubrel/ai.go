@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -51,13 +50,8 @@ func (r reducedImages) Image(ctx context.Context, id string) (*ai.Image, error) 
 
 // newAssist wires what people ask of AI in the admin (ADR 0099). The media library joins it once it is open.
 func newAssist(r *ai.Runner, entries *content.Service, pages site) *assist.Service {
-	return &assist.Service{Tasks: r, Suggestions: r.Jobs, Entries: entries, Text: func(data json.RawMessage) (string, error) {
-		writer, err := writerOf(pages)
-		if err != nil {
-			return "", err
-		}
-		return writer.Fields(data)
-	}}
+	writer, _ := writerOf(pages) // the core's blocks are embedded, and read by the MCP server's tests
+	return &assist.Service{Tasks: r, Suggestions: r.Jobs, Entries: entries, Markdown: *writer}
 }
 
 // attachImages lets the tasks about images reach the library.

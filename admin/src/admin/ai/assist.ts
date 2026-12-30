@@ -18,11 +18,21 @@ export type Mark = { on: string };
 export const waiting = (assist: Assist) =>
   assist.jobs.some((job) => job.status === "queued" || job.status === "running");
 
-// A task writes one or more texts: they read one under the other.
-export const textOf = (value: Record<string, unknown>) =>
-  Object.values(value)
-    .filter((part) => typeof part === "string" && part)
-    .join("\n");
+type Text = { id: string; text: string };
+
+// The numbered tags that stand for formatting in the texts of an entry mean nothing to a person.
+const plain = (text: unknown) => (typeof text === "string" ? text.replace(/<\/?\d+\/?>/g, "") : "");
+
+// What a suggestion replaces and with what: its one text, or the texts of the entry it changes.
+export function pairsOf({ before, after }: Suggestion): { id: string; from: string; to: string }[] {
+  if (!Array.isArray(after.texts)) {
+    return Object.entries(after).map(([id, to]) => ({ id, from: plain(before[id]), to: plain(to) }));
+  }
+  const from = new Map((before.texts as Text[]).map((one) => [one.id, one.text]));
+  return (after.texts as Text[])
+    .filter((one) => one.text !== from.get(one.id))
+    .map((one) => ({ id: one.id, from: plain(from.get(one.id)), to: plain(one.text) }));
+}
 
 export function marksOf(data: Record<string, unknown>): Mark[] {
   const { marks } = (data._ai ?? {}) as { marks?: Mark[] };
