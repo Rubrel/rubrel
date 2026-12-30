@@ -1,5 +1,5 @@
 import type { EmbedInfo } from "../../editor/types";
-import { ApiError, request } from "../api";
+import { request, type ApiError } from "../api";
 
 // The media library's calls (ADR 0049).
 
@@ -98,8 +98,8 @@ export const isNarrowed = ({ q, kind, library, expiring, duplicates }: AssetQuer
   !!(q || (!fixed && kind) || library || expiring || duplicates);
 
 // What the server knows of the address of a video; null when no provider has it.
-export const describeEmbed = (url: string): Promise<EmbedInfo | null> =>
-  request<EmbedInfo>("GET", `/embeds/video?url=${encodeURIComponent(url)}`).catch((error: unknown) => {
-    if (error instanceof ApiError && error.status === 422) return null;
-    throw error;
+export const describeEmbed = (url: string) =>
+  request<EmbedInfo>("GET", `/embeds/video?url=${encodeURIComponent(url)}`).catch((error: ApiError) => {
+    if (error.status !== 422) throw error;
+    return null;
   });
