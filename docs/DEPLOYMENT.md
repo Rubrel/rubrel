@@ -27,6 +27,7 @@ may be given as `NAME_FILE=/path` (Docker and Kubernetes secrets); the variable 
 | `RUBREL_DATABASE_URL` | PostgreSQL URL (required) |
 | `RUBREL_HTTP_ADDR` | listen address (the image: `0.0.0.0:8080`) |
 | `RUBREL_SECRET_KEY` | 32 characters or more: seals the secrets of webhooks and of authenticator apps. Administrators are asked for a second factor once this or `RUBREL_PASSKEY_ORIGIN` is set (ADR 0096). Back it up apart from the database |
+| `RUBREL_OIDC_ISSUER`, `RUBREL_OIDC_CLIENT_ID`, `RUBREL_OIDC_CLIENT_SECRET` | single sign-on with an OpenID Connect provider (ADR 0097); register `<origin>/admin/` there as the return address. Whoever can change these can enter as anyone linked. The optional ones (name, scopes, roles, account creation) are in the README |
 | `RUBREL_VALKEY_URL` | `valkey://[user:password@]host:port[/db]`: shares rate limits, lockouts and the page cache. Unset: in-process. Set and unreachable at start: the server does not start |
 | `RUBREL_TRUSTED_PROXIES` | comma-separated addresses or CIDR blocks of your reverse proxies; their `X-Forwarded-For` is believed, read from the right |
 | `RUBREL_MEDIA_DIR` | local media folder, and the staging folder of uploads in progress |

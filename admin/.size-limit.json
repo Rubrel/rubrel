@@ -894,5 +894,30 @@
     "name": "Admin words of the languages (lazy, brotli)",
     "path": "dist/assets/language-words-*.js",
     "limit": "450 B"
+  },
+  {
+    "name": "Admin router of the ways in: a code, a password, the provider (lazy, brotli)",
+    "path": "dist/assets/SignInWay-*.js",
+    "limit": "0.7 kB"
+  },
+  {
+    "name": "Admin router of the second factor, password and single sign-on of an account (lazy, brotli)",
+    "path": "dist/assets/OtherWays-*.js",
+    "limit": "0.85 kB"
+  },
+  {
+    "name": "Admin sign-in with the provider, and the way back (lazy, fetched where a site has one, brotli)",
+    "path": "dist/assets/SsoStart-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin links of an account to the provider (lazy, brotli)",
+    "path": "dist/assets/SsoSection-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin trip to the provider, with the words of single sign-on (lazy, brotli)",
+    "path": "dist/assets/trip-*.js",
+    "limit": "0.75 kB"
   }
 ]

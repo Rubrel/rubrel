@@ -261,7 +261,7 @@ Verification of Web Bot Auth signatures (HTTP Message Signatures, RFC 9421) at t
 
 Target standard: **OWASP ASVS level 2**. The measures below are requirements, each covered by a test or a harness check.
 
-- **Authentication**: passkeys (WebAuthn), password hashed with Argon2id + TOTP 2FA, OIDC SSO (built so far: all but OIDC, ADRs 0096, 0097); progressive lockout after failures; revocable sessions; re-authentication before sensitive actions.
+- **Authentication**: passkeys (WebAuthn), password hashed with Argon2id + TOTP 2FA, OIDC SSO (ADRs 0052, 0096, 0097); progressive lockout after failures; revocable sessions; re-authentication before sensitive actions.
 - **Authorization**: deny by default; each service checks the permission for the collection, the field and the action; authorization tests generated for every route and every MCP tool.
 - **Input**: all data validated against the JSON Schema; parameterized SQL queries only; rich text stored as JSON and rendered through a tag allowlist.
 - **Output**: contextual escaping by default; strict security headers (CSP with nonces, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`).

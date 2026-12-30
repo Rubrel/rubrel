@@ -43,6 +43,9 @@ export type FakeAccess = {
   // Whether the site has passwords, and when the one of every account was set (ADR 0097).
   passwords: boolean;
   password: string | null;
+  // The name of the sign-in provider, and the links of every account to it (ADR 0097).
+  sso: string;
+  identities: { id: string; issuer: string; email: string; last_used_at: string | null }[];
 };
 
 const state = () => ({
@@ -175,7 +178,26 @@ function passwords(api: FakeAccess, route: Route, path: string) {
   return route.fulfill({ status: 204 });
 }
 
+// The links to the sign-in provider. A trip there starts here, and the tests bring the answer back.
+function identities(api: FakeAccess, route: Route, path: string) {
+  const request = route.request();
+  if (request.method() === "GET") return route.fulfill({ json: { identities: api.identities } });
+  api.writes.push({ route: `${request.method()} ${path}`, body: request.postDataJSON() });
+  if (path === "sso/start")
+    return route.fulfill({ json: { url: "https://id.example.test/authorize?state=link.s", handle: "h" } });
+  api.identities = path === "sso" ? [LINK] : [];
+  return route.fulfill({ status: 204 });
+}
+
+export const LINK = {
+  id: "i1",
+  issuer: "https://id.example.test",
+  email: "ada@acme.test",
+  last_used_at: null,
+};
+
 const CREDENTIALS = [
+  [/^(sso(\/start)?|users\/\w+\/identities.*)$/, identities],
   [/^(second-factor|recovery-codes|users\/\w+\/second-factor)/, secondFactor],
   [/^(sign-in|password|users\/\w+\/password)$/, passwords],
 ] as const;
@@ -186,7 +208,7 @@ function answer(api: FakeAccess, data: State, route: Route) {
   const url = new URL(request.url());
   const path = url.pathname.split("/").slice(4);
   if (url.pathname.endsWith("/auth/methods"))
-    return route.fulfill({ json: { passkeys: true, passwords: api.passwords } });
+    return route.fulfill({ json: { passkeys: true, passwords: api.passwords, sso: api.sso } });
   // The ceremonies; removing a passkey is an ordinary write.
   if (method === "POST" && /^(passkeys?|reauth\/passkey)(\/|$)/.test(path.join("/"))) {
     return passkeys(api, route, path.join("/"));
@@ -226,6 +248,8 @@ export async function fakeAccess(page: Page): Promise<FakeAccess> {
     factor: { since: null, recovery_codes: 0, required: false },
     passwords: false,
     password: null,
+    sso: "",
+    identities: [],
   };
   const data = state();
   const handle = (route: Route) => answer(api, data, route);
