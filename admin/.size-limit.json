@@ -280,6 +280,11 @@
     "limit": "0.45 kB"
   },
   {
+    "name": "Demo theme styles of the callout, video and audio blocks (lazy, fetched with the components, brotli)",
+    "path": "dist/assets/blocks-stylesheet-*.js",
+    "limit": "0.9 kB"
+  },
+  {
     "name": "Demo theme fonts and page styles: the files the site serves (lazy, fetched with the components, brotli)",
     "path": "dist/assets/content-stylesheet-*.js",
     "limit": "1.5 kB"

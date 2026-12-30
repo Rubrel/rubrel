@@ -70,6 +70,36 @@ var ButtonsBlock = Block{Name: "buttons", Title: "Buttons", Render: func(in Inpu
 	return Generic("buttons", "Buttons", DecodeButtonsProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
+// CalloutProps are the props of the "callout" block, with their defaults filled in.
+type CalloutProps struct {
+	Tone  string // tone
+	Title string // title
+}
+
+// DecodeCalloutProps reads a "callout" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeCalloutProps(attrs map[string]any) CalloutProps {
+	return CalloutProps{
+		Tone:  DecodeString(attrs, "tone", "note"),
+		Title: DecodeString(attrs, "title", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p CalloutProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-tone":  p.Tone,
+		"data-title": p.Title,
+	}
+}
+
+// CalloutBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var CalloutBlock = Block{Name: "callout", Title: "Callout", Render: func(in Input) templ.Component {
+	return Generic("callout", "Callout", DecodeCalloutProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
 // ColumnProps are the props of the "column" block, with their defaults filled in.
 type ColumnProps struct {
 	Width string // width

@@ -1386,6 +1386,66 @@
       "markdown": "**More \\| info**\n\nHidden"
     },
     {
+      "name": "callout with a title",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "callout",
+            "attrs": {
+              "tone": "warning",
+              "title": "Mind *this*"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Save first."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Then go."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "**Mind \\*this\\***\n\nSave first.\n\nThen go."
+    },
+    {
+      "name": "callout without a title",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "callout",
+            "attrs": {},
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A note."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "A note."
+    },
+    {
       "name": "spacer leaves nothing",
       "doc": {
         "type": "doc",

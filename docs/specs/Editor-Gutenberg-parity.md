@@ -59,6 +59,7 @@ Notes on inline formatting (lot B):
 | Buttons                                                   | Done    | Labels typed in place; link from the toolbar (C20)        |
 | Spacer                                                    | Done    | Theme spacing tokens; left out of Markdown               |
 | Details (accordion)                                       | Done    | Summary in the inspector; `<details>` server-side        |
+| Callout                                                   | Done    | A note, a tip or a warning: `role="note"`, its title says what it is, never the color alone |
 | Table cell merging, column widths, pasted Markdown tables | Later   | prosemirror-tables costs about 11.5 kB: if editors ask   |
 | Image, gallery, cover, media and text, video, audio, file | Later   | Media library (ADR 0026)                                 |
 | Embeds (YouTube, Vimeo…)                                  | Later   | Provider allowlist and CSP decision first                |

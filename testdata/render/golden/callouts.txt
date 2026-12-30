@@ -1,0 +1,32 @@
+status: 200
+title: 
+---
+<main>
+  <article class="rubrel-content">
+    <div class="rubrel-block rubrel-block-callout rubrel-margin-top-space-6" data-block="callout" data-id="c1" data-tone="warning" role="note">
+      <p class="rubrel-callout-title">
+        "Before &lt;you&gt; start"
+      </p>
+      <p>
+        "Save your work."
+      </p>
+      <ul class="rubrel-block-bulletList">
+        <li>
+          <p>
+            "Twice"
+          </p>
+        </li>
+      </ul>
+    </div>
+    <div class="rubrel-block rubrel-block-callout" data-block="callout" data-id="c2" data-tone="tip" role="note">
+      <p>
+        "No title."
+      </p>
+    </div>
+    <div class="rubrel-block rubrel-block-callout" data-block="callout" data-tone="note" role="note">
+      <p>
+        "No props."
+      </p>
+    </div>
+  </article>
+</main>

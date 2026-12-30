@@ -253,6 +253,26 @@ templ detailsBlock(n *Node, s Style, summary string, open bool, kids templ.Compo
 	</details>
 }
 
+templ calloutBlock(n *Node, s Style, tone, title string, kids templ.Component) {
+	<div
+		data-block="callout"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-callout") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		data-tone={ tone }
+		role="note"
+	>
+		if title != "" {
+			<p class="rubrel-callout-title">{ title }</p>
+		}
+		@kids
+	</div>
+}
+
 templ buttonBlock(n *Node, s Style, href string, newTab bool, variant string, kids templ.Component) {
 	<div
 		data-block="button"
