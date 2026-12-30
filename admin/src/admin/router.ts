@@ -12,6 +12,7 @@ export type Route =
   | { screen: "entries"; collection: string }
   | { screen: "fields"; collection: string }
   | { screen: "fieldSets" }
+  | { screen: "extensions" }
   | { screen: "entry"; collection: string; id: string }
   | { screen: "access"; page: string; id?: string };
 
@@ -28,6 +29,7 @@ const SCREENS: Record<string, Route> = {
   home: { screen: "home" },
   "new-collection": { screen: "newCollection" },
   "field-sets": { screen: "fieldSets" },
+  extensions: { screen: "extensions" },
 };
 
 export function routeOf(hash: string): Route {
@@ -62,6 +64,7 @@ export const href = {
   single: (kind: "menu" | "global", handle: string) => `#/${kind}s/${encodeURIComponent(handle)}`,
   entries: (collection: string) => `#/collections/${encodeURIComponent(collection)}`,
   fieldSets: () => "#/field-sets",
+  extensions: "#/extensions",
   fields: (collection: string) => `#/fields/${encodeURIComponent(collection)}`,
   entry: (collection: string, id: string) =>
     `#/collections/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`,

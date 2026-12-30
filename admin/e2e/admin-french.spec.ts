@@ -3,7 +3,7 @@ import { en } from "../src/i18n/en";
 import { messages } from "../src/i18n/fr-admin";
 import { editor } from "../src/i18n/fr-editor";
 import { fakeAccess } from "./admin-access-api";
-import { ARTICLES, entryOf, fakeApi } from "./admin-api";
+import { ARTICLES, entryOf, fakeApi, SESSION } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
 // Spec: F-I18N-01, ADR 0103: the admin in French, for a browser that asks for it or a person who chose it.
@@ -18,8 +18,37 @@ async function open(page: Page, hash: string, signedIn = true) {
   await fakeApi(page, { signedIn, collections, entries: [entryOf("Harbour notes")] });
   await fakeAccess(page);
   await page.route("**/api/v1/field-sets", (route) => route.fulfill({ json: { field_sets: [] } }));
+  if (hash === "#/extensions") {
+    await page.route("**/api/v1/session", (route) =>
+      route.fulfill({
+        json: { ...SESSION, permissions: { ...SESSION.permissions, manage_extensions: true } },
+      }),
+    );
+  }
+  await page.route("**/api/v1/admin/extensions", (route) => route.fulfill({ json: EXTENSIONS }));
   await page.goto(`/admin/${hash}`);
 }
+
+const EXTENSIONS = {
+  modules: [
+    {
+      id: "house",
+      name: "House rules",
+      description: "Checks what goes online.",
+      version: "1.2.0",
+      core: false,
+      state: "pending",
+      restart: true,
+      failures: 2,
+      accepted_at: "2026-12-30T09:00:00Z",
+      capabilities: [
+        { id: "task:sweep", kind: "task", target: "sweep", accepted: false },
+        { id: "listen:entry", kind: "listen", target: "entry", accepted: true },
+      ],
+    },
+  ],
+  points: [{ kind: "intercept", id: "entry.publish", doc: "Putting an entry online." }],
+};
 
 // What the admin says in English: its messages whose French differs. A word both languages spell alike,
 // or that the content or a role of these tests holds, says nothing.
@@ -53,6 +82,7 @@ const screens = [
   { name: "users", hash: "#/users", ready: "Ajouter un compte" },
   { name: "role", hash: "#/roles/editor", ready: "Entrées, par collection" },
   { name: "audit log", hash: "#/audit", ready: "Lignes plus anciennes" },
+  { name: "extension points", hash: "#/extensions", ready: "Peut refuser une opération" },
   { name: "profile", hash: "#/profile", ready: "Langue de l’interface" },
 ];
 

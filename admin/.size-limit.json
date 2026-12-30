@@ -625,6 +625,11 @@
     "limit": "2.85 kB"
   },
   {
+    "name": "Admin extension points screen: modules, what they do, accepting them (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/ExtensionsScreen-*.js",
+    "limit": "1.9 kB"
+  },
+  {
     "name": "Admin agent traffic screen: visits, policies, defaults (lazy, fetched when opened, brotli)",
     "path": "dist/assets/AgentTraffic-*.js",
     "limit": "3.3 kB"
