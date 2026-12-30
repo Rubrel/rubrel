@@ -73,6 +73,9 @@ type Builder struct {
 	SiteURL string
 	// Info, when set, names the site on its home page.
 	Info func(ctx context.Context) (SiteInfo, error)
+	// EntryMeta, when set, has the last word on the title and description of an entry's page. What it
+	// returns is escaped like any other text, and cached with the page.
+	EntryMeta func(ctx context.Context, m EntryMeta, page EntryPage) EntryMeta
 }
 
 // Request is what the view builder needs to know about a request.

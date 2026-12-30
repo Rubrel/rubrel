@@ -25,14 +25,14 @@ is wrong today, this file says so.
 | Help (F-AIDE, 3) | 2 | 0 | 1 |
 | Users (F-USR, 3) | 2 | 1 | 0 |
 | I18N, SEO (F-I18N 1, F-SEO 3) | 3 | 1 | 0 |
-| Extensions, import (F-EXT 3, F-IMP 2) | 2 | 1 | 2 |
-| **All (54)** | **25** | **16** | **13** |
+| Extensions, import (F-EXT 3, F-IMP 2) | 4 | 1 | 0 |
+| **All (54)** | **27** | **16** | **11** |
 
 The **MVP content path is built**: model, entries, workflow, revisions, block editor, templates and locks, media, site
 search, SEO and agent reading, roles, passkeys, audit log, webhooks, contextual help, MCP drafts, menus and global
 content, palette. Several v1.0 rows are built too: multilingual content, media libraries, Web Bot Auth, WordPress
-import, the templ engine. What the MVP scope table still lacks: **2FA** (lane E, an owner decision) and **compiled Go
-modules** (lane F). The largest block of v1.0 left is everything that needs the **AI layer** (lanes O, R, V).
+import, the templ engine. What the MVP scope table still lacks: **2FA** (lane E, an owner decision). Compiled Go
+modules are built, but cannot give collections, blocks, routes or screens yet (lane F). The largest block of v1.0 left is everything that needs the **AI layer** (lanes O, R, V).
 
 ## Content model (F-CONT)
 
@@ -101,9 +101,9 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | F-IA-03 | Partial | MCP at `/mcp`, stateless, token permissions, field rules, rate limits, audit: `core/mcpserver`, `core/entrycapability/catalog.go`, `docs/MCP.md`, `cmd/rubrel/mcp_test.go`. Terms are entries (ADR 0082), so they are read and drafted with the tools of their collection. On a multilingual site, `createTranslation` copies an entry to translate (`core/entrycapability/translate_test.go`). Media library (read-only), the uses of a term, and the classification mark of a collection: `core/entrycapability/media.go`, `terms.go`, `media_test.go`, ADR 0074 | AI does not describe or upload files (a file has no draft); no resources or prompts. OAuth-only clients cannot connect. `docs/MCP.md` does not list `createTranslation` |
 | F-IA-04 | Partial | Every MCP call is audited (token, tool, entry, field names): `core/audit`, `docs/MCP.md`; revisions carry `author_kind` `agent` | No budget, no `ai_jobs`, no "AI-generated" mark per entry |
 | F-IA-05 | Not started | The MCP doc warns that enabling it exposes content to the client's provider | No provider configuration or consent exists to enforce |
-| F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | The MCP surface and the palette (`/api/v1/palette/*`) read the registry; the Agents surface is declared, and no agent exists to read it. WebMCP is declared but nothing reads it, no module can register capabilities |
+| F-IA-06 | Partial | Registry with typed JSON Schema, permission, surfaces: `core/capability`, content and publishing capabilities in `core/entrycapability` and `core/publishing`; MCP generated from it | The MCP surface and the palette (`/api/v1/palette/*`) read the registry; the Agents surface is declared, and no agent exists to read it. A module can add an action (`core/extension/action.go`, ADR 0100). WebMCP is declared but nothing reads it |
 | F-IA-07 | Not started | | Site skills (storage, admin, MCP resources) |
-| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | The module skill says that `core/extension` does not exist yet and must be revised when it does (the WordPress skill was, with the importer, ADR 0084); no skill for a field type, an AI task or an ADR |
+| F-IA-08 | Partial | `AGENTS.md` and `CLAUDE.md` for this repository; six developer skills in `.agents/skills/` (collection, block, theme, module, harness, WordPress migration) and a project template with its own `AGENTS.md` (`templates/project/`), checked by `templates/project/project_test.go` | No skill for a field type, an AI task or an ADR |
 | F-IA-09 | Not started | Asset `provenance` column and `author_kind` only | Per-block marks, notice, C2PA handling, tests of the Harness gate |
 
 ## Site agents (F-AGENT)
@@ -119,7 +119,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
 | F-AIDE-01 | Done | Keys per screen, collection, field and action served by `core/help` (`GET /admin/help`), hints and tooltips in the entry form, panel (`admin/src/admin/shell/Help.tsx`), first-article tour without a library (`admin/src/admin/help/Tour.tsx`), remembered per person (`help_tours_seen`); `core/help/*_test.go`, `cmd/rubrel/help_test.go`, `e2e/admin-help.spec.ts`, ADR 0079 | Tours for other journeys; translations (the catalog is one file per locale) |
-| F-AIDE-02 | Done | Modules declare through `help.Registry.Declare`; site overrides per key and locale (`help_entries`, permission `help.manage`, audited), "Help texts" screen: `core/help/registry_test.go`, `service_test.go`, `e2e/admin-help.spec.ts` | Lane F's registry still has to call `Declare` for its modules |
+| F-AIDE-02 | Done | Modules declare through `help.Registry.Declare`; site overrides per key and locale (`help_entries`, permission `help.manage`, audited), "Help texts" screen: `core/help/registry_test.go`, `service_test.go`, `e2e/admin-help.spec.ts` | A module declares its help through its manifest (ADR 0100) |
 | F-AIDE-03 | Not started | | Needs the AI layer |
 
 ## Users and security (F-USR)
@@ -138,8 +138,9 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | F-SEO-01 | Done | Title, description, canonical, noindex, Open Graph, JSON-LD, sitemap, robots, `llms.txt`, redirects with history: `core/seo`, `core/render/head.go`, `admin/src/admin/site-settings` (General, Redirects and AI usage screens), `SeoPanel.tsx`, `e2e/admin-seo.spec.ts`, `cmd/rubrel/seo_test.go`, ADR 0051 | |
 | F-SEO-02 | Done | `Accept: text/markdown` with `Vary`, rendered from the block tree, Content-Signal lines configurable: `core/render/accept.go`, `core/render/markdown`, `core/seo/public.go`, `cmd/rubrel/site_test.go` | |
 | F-SEO-03 | Done | Web Bot Auth (RFC 9421, Ed25519) verified against key directories fetched through `core/outbound`, verified / claimed / human classes, policy per agent (allow, limit, block) on the public site and in `robots.txt`, privacy-minimal counts with retention, a lazy "Agent traffic" screen: `core/botauth`, `core/botauth/postgres`, `cmd/rubrel/botauth_test.go`, `admin/src/admin/agents`, `admin/e2e/admin-agents.spec.ts`, ADR 0085 | RSA-PSS, `jwks_uri` and `cimd` discovery, signed directories, nonces and limits shared between instances |
-| F-EXT-01, 02 | Not started | `core/extension` does not exist | Module registration, manifest, capability acceptance. `core/` is not written as modules |
-| F-EXT-03 | Partial | Typed events, delivered after the commit on Laravel Go's dispatcher: `core/events`, `core/foundation/events.go`, `core/events/events_test.go`, `cmd/rubrel/events_test.go`, ADR 0088 | Two events exist (`content.changed`, `site.localesChanged`), for the core only. No filters, interceptors, service replacement or generated catalog |
+| F-EXT-01 | Partial | Modules compiled in, listed in `cmd/rubrel/modules.go`, with a manifest compared with what they attach: `core/extension`, `cmd/rubrel/modules_test.go`, ADR 0100. The alert on media rights is a module: `core/modules/mediarights` | A module cannot give collections, fields, blocks, routes, admin screens or migrations. No package to build one's own `main`. The rest of `core/` is not written as modules |
+| F-EXT-02 | Done | A module of the site does nothing until an administrator accepts all it does; stored, audited, followed by the other instances: `core/extension/acceptance.go`, `core/content/postgres/extensions.go`, `admin/src/admin/extensions`, `admin/e2e/admin-extensions.spec.ts`, ADR 0100 | It is consent, not a sandbox: only WebAssembly plugins (ADR 0009) would confine a module |
+| F-EXT-03 | Done | Filters, interceptors, service replacement and tasks, with time limits and recovery from panics: `core/extension`, `core/extension/points`, ADR 0100. Catalog generated in `docs/EXTENSION-POINTS.md`, "Extension points" screen. Typed events, delivered after the commit on Laravel Go's dispatcher: `core/events`, `core/foundation/events.go`, `core/events/events_test.go`, `cmd/rubrel/events_test.go`, ADR 0088 | Few points so far: two events (`content.changed`, `site.localesChanged`), one filter, one interceptor, one service. A scheduled publication is intercepted when it is scheduled, not when it goes online |
 | F-IMP-01, 02 | Done | WXR and REST readers, Gutenberg and classic HTML to blocks with flagged placeholders, ACF fields, taxonomies, media through `core/outbound` and the media service, redirects, drafts only, idempotent runs, dry run and report, permission `imports.manage`: `core/wpimport` (tests and fuzz targets beside the code), `core/wpimport/postgres`, `cmd/rubrel/import.go`, `admin/src/admin/wpimport/ImportScreen.tsx`, `admin/e2e/admin-import.spec.ts`, migration 0020, ADR 0084 | WordPress authors are kept as text (no account is made); PHP-serialized ACF values are listed for hand rework; the REST reader reads public data only; no redirects for terms or files |
 
 ## Technical specification (`Technical.md`)
@@ -153,7 +154,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | TypeScript SDK | REST client done, not published; `View` types and JSON Schema done | `sdk/typescript`, generated from `api/openapi.json` by `tools/tsclient`, and from the Go view by `tools/viewschema`; gates `make front-sdk` and `generate-check`, ADR 0095, ADR 0104 |
 | MCP client | Not started | Lane U |
 | Tables: entries, revisions, audit, tokens, assets, redirects, `help_entries` | Done | Migrations 0001 to 0014, 0019, 0020, 0022, 0023, each with its `down` (`core/database/migrate_test.go`) |
-| Tables: `embeddings`, `ai_jobs`, `extensions`, `agents`, `agent_runs` | Not started | None exists. `entry_relations` is not built either, and is still an open question (ADR 0082); a `terms` table is not needed (ADR 0082) |
+| Tables: `embeddings`, `ai_jobs`, `extensions`, `agents`, `agent_runs` | Not started | None exists. What is accepted of the modules is a row of `site_settings`, so `extensions` is not needed (ADR 0100). `entry_relations` is not built either, and is still an open question (ADR 0082); a `terms` table is not needed (ADR 0082) |
 | Full-page cache | Done | In memory, or shared through Valkey, purged by tag: `core/render/pagecache` (`store_test.go` runs both stores), `cmd/rubrel/shared_test.go`, ADR 0083 |
 | Rate limiting per token and IP | Done | One contract for memory and Valkey, counted locally when Valkey is down: `core/ratelimit`, `ratelimit_test.go` |
 | Queues | Not started | Webhook deliveries are a PostgreSQL table read by a loop; nothing runs on Laravel Go's queue (lane N) |
@@ -246,7 +247,7 @@ review; harness and ADR changes are protected zones too. Lane letters are stable
 | W Owner actions | now | S | Owner | none |
 | A Harness gaps | MVP | M | Yes (harness) | none |
 | E Authentication: 2FA, OIDC | MVP | L | Yes (auth) | owner decision |
-| F Compiled modules and extension points | MVP | L | Yes (extension execution) | none |
+| F Compiled modules, the rest | MVP | M | Yes (extension execution) | none |
 | M Production wiring, the rest | MVP | M | Yes (limits, storage) | none |
 | N Laravel Go adoption, the rest | MVP | L | Yes, by layer | none |
 | L Editor, the rest | MVP | M | No | CSP decision for embeds |
@@ -267,11 +268,11 @@ under an allowed licence, and passwords with Argon2id only if the owner wants th
 signs in with tokens and passkeys (ADR 0046); add passwords and TOTP, or stay passkey-first and only add OIDC. Review:
 yes, strictest.
 
-**F. Compiled modules and extension points, F-EXT-01 to 03 (L, four PRs).** `core/extension`: registration, manifest,
-filters, interceptors and service replacement (ADR 0017) beside the events of `core/events`, capability acceptance, the
-generated catalog and an "Extension points" screen. Modules declare help through `help.Registry.Declare` and register
-capabilities. Rewrite one core feature as a module to prove the design rule. Then revise the `rubrel-module` skill, which
-says that `core/extension` does not exist. Land it before lane R.
+**F. Compiled modules, the rest, F-EXT-01 (M).** Built: `core/extension` with manifest, acceptance, events, filters,
+interceptors, services, tasks, actions and help, the generated catalog and the "Extension points" screen (ADR 0100). Left:
+collections, blocks, routes, admin screens and migrations given by a module, each a new kind of capability; a public
+package so that a site builds its own `main` instead of editing `cmd/rubrel/modules.go`; more points as features need them.
+Review: yes.
 
 **M. Production wiring, the rest (M).** Built: Valkey for limits, lockout and page cache, S3 storage, trusted proxies,
 images, SBOM, release workflow, `/health`, traces (ADR 0083, 0087). Left: metrics; idle memory after API load; a first

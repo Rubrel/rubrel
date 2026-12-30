@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui/badge";
 import { confirmAction } from "./confirm";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { locale } from "../i18n";
+import { useLayoutEffect, useRef, useState } from "react";
 import { request } from "./api";
 import { Comparison } from "./Comparison";
 import type { EntrySession } from "./entry-session";
+import { moment } from "./moment";
 import type { Change } from "./revision-text";
 import { Problems } from "./ui";
 import { w } from "./workflow-messages";
@@ -15,8 +15,6 @@ import { w } from "./workflow-messages";
 type Revision = { number: number; reason: string; author_kind: string; created_at: string };
 type Page = { revisions: Revision[]; page: { next?: string } };
 type Props = { session: EntrySession; onRestored: () => void };
-
-const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
 function Row({ revision, session, onRestored }: Props & { revision: Revision }) {
   const [changes, setChanges] = useState<Change[]>();
@@ -45,7 +43,7 @@ function Row({ revision, session, onRestored }: Props & { revision: Revision }) 
     number === entry.revision && w("history.current"),
   ].filter(Boolean);
   return (
-    <li>
+    <li tabIndex={-1}>
       <p>
         <strong>{w("history.revision", { number })}</strong>
         {marks.map((mark) => (
@@ -54,16 +52,16 @@ function Row({ revision, session, onRestored }: Props & { revision: Revision }) 
           </Badge>
         ))}
         <span className="text-xs text-muted-foreground">
-          {date.format(new Date(revision.created_at))}, {w(`history.reason.${revision.reason}` as never)}{" "}
+          {moment(revision.created_at)}, {w(`history.reason.${revision.reason}` as never)}{" "}
           {w(`history.author.${revision.author_kind}` as never)}
         </span>
       </p>
       {number !== entry.revision && (
         <p className="admin-workflow-actions">
-          <Button variant="outline" type="button" aria-expanded={!!changes} onClick={compare}>
+          <Button variant="outline" aria-expanded={!!changes} onClick={compare}>
             {w("history.compare", { number })}
           </Button>
-          <Button variant="outline" type="button" onClick={restore}>
+          <Button variant="outline" onClick={restore}>
             {w("history.restore", { number })}
           </Button>
         </p>
@@ -78,6 +76,15 @@ export function History(props: Props) {
   const [revisions, setRevisions] = useState<Revision[]>();
   const [next, setNext] = useState<string>();
   const [error, setError] = useState<unknown>(null);
+  // The button that asked for revisions may go once they are here, and its focus with it: the focus goes to the
+  // first of them, before the dialog sends it back to its top (WCAG 2.4.3).
+  const list = useRef<HTMLOListElement>(null);
+  const shown = useRef(0);
+  useLayoutEffect(() => {
+    if (!revisions) return;
+    (list.current?.children[shown.current] as HTMLElement | undefined)?.focus();
+    shown.current = revisions.length;
+  }, [revisions]);
   const load = (after?: string) => {
     setError(null);
     const query = after ? `?page%5Bafter%5D=${after}` : "";
@@ -90,17 +97,17 @@ export function History(props: Props) {
     <section aria-labelledby="admin-history">
       <h3 id="admin-history">{w("history.title")}</h3>
       {!revisions && (
-        <Button variant="outline" type="button" onClick={() => load()}>
+        <Button variant="outline" onClick={() => load()}>
           {w("history.show")}
         </Button>
       )}
-      <ol className="admin-history">
+      <ol ref={list} className="admin-history">
         {revisions?.map((revision) => (
           <Row key={revision.number} revision={revision} {...props} />
         ))}
       </ol>
       {next && (
-        <Button variant="outline" type="button" onClick={() => load(next)}>
+        <Button variant="outline" onClick={() => load(next)}>
           {w("history.more")}
         </Button>
       )}
