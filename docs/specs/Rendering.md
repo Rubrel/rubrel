@@ -58,7 +58,7 @@ type Engine interface {
 
   The theme is a module (Technical.md). Its Go side registers the manifest, its templ components when the engine is templ, or its built server bundle when the engine is React. One theme is active per site.
 
-- **Routing**: a collection's `URLPattern` (`/blog/{slug}`) maps a request to an entry. The template is `entry/<collection>`, with fallbacks (`entry`, then `404`), close to a template hierarchy. A child theme can replace a block's rendering or a template (Technical.md, extensions).
+- **Routing**: a collection's `URLPattern` (`/blog/{slug}`) maps a request to an entry. The template is `entry/<collection>`, with fallbacks (`entry`, then `404`), close to a template hierarchy. The page of a term looks for `term/<collection>`, `entry/<collection>`, `term`, then `entry`; its view also has a `list`, 50 entries a page (`/topics/news/page/2`). On a later page `list.previousUrl` is set: a theme need not repeat the term's content there. A child theme can replace a block's rendering or a template (Technical.md, extensions).
 - **Markdown** for `Accept: text/markdown` (ADR 0022) is rendered by Go from the same `View`, whatever the engine, using the blocks' `x-rubrel-markdown` roles. A templ or headless site never needs Node for it.
 
 ## 2. The React SSR engine (Node)

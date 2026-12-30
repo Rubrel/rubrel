@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/validation"
 )
 
@@ -21,7 +22,7 @@ const (
 	EngineHeadless = "headless"
 )
 
-var templateName = regexp.MustCompile(`^(home|404|search|(entry|index)(/[a-z0-9]+(-[a-z0-9]+)*)?)$`)
+var templateName = regexp.MustCompile(`^(home|404|search|(entry|term|index)(/[a-z0-9]+(-[a-z0-9]+)*)?)$`)
 
 //go:embed theme.schema.json
 var manifestSchemaJSON []byte
@@ -170,7 +171,7 @@ func (m *Manifest) checkTemplates(add adder) {
 		t := m.Templates[name]
 		if !templateName.MatchString(name) {
 			// Checked here rather than with propertyNames, whose errors do not point at the name.
-			add("/templates/"+escapePointer(name), "template", "unknown template "+name+": home, 404, search, entry, index, entry/<collection> or index/<collection>")
+			add("/templates/"+escapePointer(name), "template", "unknown template "+name+": home, 404, search, entry, term, index, entry/<collection>, term/<collection> or index/<collection>")
 		}
 		if len(t.Include) > 0 {
 			add("/templates/"+escapePointer(name)+"/include", "unavailable",
@@ -185,9 +186,14 @@ func insideTheme(p string) bool {
 	return clean == strings.TrimSuffix(p, "/") && clean != ".." && !strings.HasPrefix(clean, "../") && !path.IsAbs(clean)
 }
 
-// EntryTemplate is the template of an entry page: entry/<collection>, then entry.
-func (m *Manifest) EntryTemplate(collection string) (string, bool) {
-	for _, name := range []string{"entry/" + collection, "entry"} {
+// EntryTemplate is the template of an entry page: entry/<collection>, then entry. The page of a term
+// (F-CONT-06) has templates of its own, term/<collection> and term, each before the entry's.
+func (m *Manifest) EntryTemplate(c content.Collection) (string, bool) {
+	names := []string{"entry/" + c.Handle, "entry"}
+	if c.Classification {
+		names = []string{"term/" + c.Handle, "entry/" + c.Handle, "term", "entry"}
+	}
+	for _, name := range names {
 		if _, ok := m.Templates[name]; ok {
 			return name, true
 		}

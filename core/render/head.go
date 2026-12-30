@@ -68,10 +68,14 @@ func (b *Builder) pageHeadOf(built Built) pageHead {
 }
 
 func (b *Builder) entryHead(built Built) pageHead {
-	e := built.View.Entry
+	v := built.View
+	e := v.Entry
 	seo := content.SEOOf(e.Fields)
 	h := pageHead{title: seo.Title, description: seo.Description, noindex: seo.NoIndex, canonical: b.absolute(e.URL)}
 	switch {
+	case v.List != nil && v.List.URL != e.URL:
+		// A later page of a term lists other entries: it is no copy of the first, nor of another address.
+		h.canonical = b.absolute(v.List.URL)
 	case strings.HasPrefix(seo.Canonical, "https://"):
 		h.canonical = seo.Canonical
 	case seo.Canonical != "" && b.SiteURL != "":
