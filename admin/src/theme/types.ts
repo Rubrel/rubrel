@@ -52,6 +52,8 @@ export type View = {
     previousUrl?: string;
     nextUrl?: string;
   };
+  // The languages the page can be read in, its own included, when there are several (ADR 0103).
+  languages?: LanguageLink[];
   // What the template declares in theme.json: published menus and global content, by handle.
   menus?: Record<string, MenuItem[]>;
   globals?: Record<string, Record<string, unknown>>;
@@ -61,6 +63,9 @@ export type ListItem = { title: string; url: string; description?: string; updat
 
 // A link of a menu. Without a url it is a heading over its children.
 export type MenuItem = { label: string; url?: string; current?: boolean; children?: MenuItem[] };
+
+// A page in one language, under the name the language gives itself.
+export type LanguageLink = { locale: string; name: string; url: string; current?: boolean };
 
 export type Head = { title: string; meta?: { name: string; content: string }[] };
 

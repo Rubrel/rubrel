@@ -100,6 +100,8 @@ func (s *Site) serveSearch(w http.ResponseWriter, r *http.Request, languages con
 		return
 	}
 	built.View.Search = view
+	// The words of one language say little in another: its search page opens empty.
+	built.View.Languages = languageLinks(languages, inEveryLanguage(languages, func(in string) string { return prefixed(languages, in, SearchPath) }), locale)
 	item, err := s.respond(r.Context(), built, http.StatusOK, markdownRequest)
 	if err != nil {
 		h.Set("Content-Type", "text/html; charset=utf-8")
