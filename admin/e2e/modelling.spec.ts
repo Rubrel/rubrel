@@ -301,6 +301,36 @@ test("a hierarchical classification is created with a parent for each term", asy
   expect(JSON.stringify(sent[0]?.model)).toContain('"to":["topics"]');
 });
 
+// Spec: F-CONT-01, ADR 0080: a collection may start from ready-made fields.
+test("a collection starts from ready-made fields, or from a title and a content", async ({ page }) => {
+  await open(page, "#/new-collection");
+  const sent: { model: { blueprints: { fields: { key: string }[] }[] } }[] = [];
+  await page.route("**/api/v1/collections", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 422, json: { title: "Unprocessable", detail: "Not now" } });
+  });
+  const keys = async (choose: string) => {
+    await page.getByLabel("Start from").selectOption(choose);
+    const before = sent.length;
+    await page.getByRole("button", { name: "Create collection" }).click();
+    await expect.poll(() => sent.length).toBe(before + 1);
+    return sent.at(-1)?.model.blueprints[0]?.fields.map((field) => field.key);
+  };
+  await page.getByLabel("Name", { exact: true }).fill("Agenda");
+  expect(await keys("events")).toEqual(["title", "starts_at", "ends_at", "place", "registration", "body"]);
+  await expect(page.getByText("A start, an end, a place and a link to register.")).toBeVisible();
+  await noSeriousViolation(page);
+  expect(await keys("")).toEqual(["title", "body"]);
+  // Terms have their own fields: there is nothing to start from.
+  await page.getByLabel("Start from").selectOption("people");
+  await page.getByRole("radio", { name: /Flat classification/ }).click();
+  await expect(page.getByLabel("Start from")).toHaveCount(0);
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await expect.poll(() => sent.length).toBe(3);
+  expect(sent[2]?.model.blueprints[0]?.fields.map((field) => field.key)).toEqual(["title", "body"]);
+});
+
 test("an entry's detail view shows where it is used", async ({ page }) => {
   await open(page, "#/collections/talks/e1");
   const used = { collection: "people", id: "p1", slug: "ada", title: "Ada" };

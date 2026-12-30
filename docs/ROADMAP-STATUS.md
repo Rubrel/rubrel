@@ -53,7 +53,7 @@ modules** (lane F). The largest block of v1.0 left is everything that needs the 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
 | F-EDIT-01 | Partial | Fluid editor: `/` menu, drag and drop, quote, media (image, gallery, file), buttons, table, details, columns: `admin/src/editor/` (the sidebar has an Entry tab for the fields, search and sharing, languages and templates, and a Block tab: `use-side.ts`, `e2e/admin-entry-tabs.spec.ts`), `e2e/slash-menu.spec.ts`, `core-blocks.spec.ts`, `media-blocks.spec.ts` | No callout block, no embed (provider allowlist and CSP decision pending), no video or audio block |
-| F-EDIT-02 | Partial | Page mode through theme blocks, patterns, section and columns, inspector, block styles: `themes/demo`, `core/styles`, `e2e/theme-blocks.spec.ts`, `styles-*.spec.ts`; ADRs 0040 to 0043. **Templates** (article, landing page, FAQ shipped, others saved from an entry) and **locked blocks** enforced in the editor and in Go: `core/templates`, `core/content/blocklocks.go`, `admin/src/editor/locked-blocks.ts`, `admin/src/admin/NewEntryDialog.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | A collection cannot start from a template, locks are not read inside repeaters, no per-region editable parts inside a locked block |
+| F-EDIT-02 | Partial | Page mode through theme blocks, patterns, section and columns, inspector, block styles: `themes/demo`, `core/styles`, `e2e/theme-blocks.spec.ts`, `styles-*.spec.ts`; ADRs 0040 to 0043. **Templates** (article, landing page, FAQ shipped, others saved from an entry) and **locked blocks** enforced in the editor and in Go: `core/templates`, `core/content/blocklocks.go`, `admin/src/editor/locked-blocks.ts`, `admin/src/admin/NewEntryDialog.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | Locks are not read inside repeaters, no per-region editable parts inside a locked block |
 | F-EDIT-03 | Done | Five statuses, schedule and unschedule, publish and unpublish, archive, own and all scopes, conflict on a moved revision, alt text warning: `core/content/workflow.go`, `workflow_test.go`, `scheduler.go`, `core/publishing`, `e2e/admin-workflow.spec.ts`, ADR 0044 | The scheduler polls every 10 s in each instance, as a Laravel Go tick (`cmd/rubrel/run.go`). Email notices do not exist (no mail layer) |
 | F-EDIT-04 | Done | Autosave, revisions, side-by-side comparison, restore: `core/content/revisions.go`, `admin/src/admin/autosave.ts`, `Comparison.tsx`, `History.tsx`, `e2e/admin-workflow.spec.ts` | |
 | F-EDIT-05 | Done | Soft lock per entry in the database, claimed and refreshed by one call, expiring after 45 s, taken over on purpose, never read by a save: `core/entrylock`, `core/entrylock/postgres` (concurrent claims), `admin/src/admin/entry/EntryTools.tsx`, `e2e/templates-locks.spec.ts`; ADR 0080 | Presence is per entry, not per block; no list of who has what open |
@@ -285,7 +285,7 @@ and workflow notices by email.
 
 **L. Editor, the rest (M).** Callout, embeds (provider allowlist and CSP, ADR needed), video and audio blocks close
 F-EDIT-01; then the open parity rows. Also here: the side-by-side live preview (v1.0), block locks inside repeaters,
-collections that start from a template, creating a term from the picker, pagination and a template of their own for term
+creating a term from the picker, pagination and a template of their own for term
 pages. Each in a lazy chunk. No Gutenberg code, styles, icons or text (ADR 0010).
 
 **O. AI layer (L).** `ai_jobs`, provider settings (keys encrypted in the database), budgets, `TaskRunner` with the seven

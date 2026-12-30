@@ -4,7 +4,7 @@ import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEffect, useId, type ComponentProps, type ReactNode } from "react";
+import { lazy, useEffect, useId, type ComponentProps, type ReactNode } from "react";
 import { messagesOf, type Loaded } from "./load";
 import { m } from "./messages";
 
@@ -28,6 +28,10 @@ export function Labelled(props: { label: string; help?: string; children: (contr
     </div>
   );
 }
+
+// The ready-made fields of a new collection. Named here, with the admin's shell, as a chunk that fetches
+// another carries the list of its files.
+export const CollectionStarters = lazy(() => import("./CollectionStarters"));
 
 export function TextField({
   label,
