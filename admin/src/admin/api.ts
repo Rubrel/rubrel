@@ -55,6 +55,8 @@ export type Entry = {
   id: string;
   slug?: string;
   locale?: string;
+  // A translation whose source got new text after it (ADR 0103).
+  outdated?: boolean;
   status?: string;
   data?: Record<string, unknown>;
   updated_at?: string;

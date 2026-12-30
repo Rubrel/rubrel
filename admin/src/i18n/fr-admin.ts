@@ -423,6 +423,9 @@ export const messages: Record<string, string> = {
   "{language}, shown": "{language}, affichée",
   "Open the version in {language}": "Ouvrir la version en {language}",
   "Add a version in {language}": "Ajouter une version en {language}",
+  "out of date": "à mettre à jour",
+  "Any language": "Toutes les langues",
+  "Filter by language": "Filtrer par langue",
   "not online": "hors ligne",
   "A field that is the same in every language is copied to the other versions when this one is saved.":
     "Un champ identique dans toutes les langues est recopié dans les autres versions à l’enregistrement de celle-ci.",

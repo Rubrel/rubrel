@@ -746,6 +746,11 @@
     "limit": "0.25 kB"
   },
   {
+    "name": "Admin entries list filter by language (lazy, fetched on a site with several languages, brotli)",
+    "path": "dist/assets/LanguageFilter-*.js",
+    "limit": "500 B"
+  },
+  {
     "name": "Admin entries list filter by term (lazy, fetched with a collection that has reference fields, brotli)",
     "path": "dist/assets/TermFilter-*.js",
     "limit": "0.95 kB"
