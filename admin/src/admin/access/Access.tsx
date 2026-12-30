@@ -14,7 +14,7 @@ const Ungranted = lazy(() => import("./Ungranted"));
 
 type Props = { page: string; id?: string; session: Session };
 
-function Page({ page, id, session }: Props) {
+function screen({ page, id, session }: Props) {
   if (page === "users") return id ? <User key={id} id={id} self={session.user.id} /> : <Users />;
   if (page === "roles")
     return id ? (
@@ -30,9 +30,5 @@ function Page({ page, id, session }: Props) {
 }
 
 export default function Access(props: Props) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Page {...props} />
-    </Suspense>
-  );
+  return <Suspense fallback={<Loading />}>{screen(props)}</Suspense>;
 }
