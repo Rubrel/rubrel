@@ -38,21 +38,32 @@ func canChangeLocks(ctx context.Context) bool {
 	return held && scope == permission.All
 }
 
-// lockedBlocks lists the locked blocks of every block document among the top-level fields, in the order
-// of the fields' names and then of the documents.
+// lockedBlocks lists the locked blocks of every block document of an entry's data, those inside groups and
+// repeaters included, in the order of the fields' names, of the rows and then of the documents.
 func lockedBlocks(data json.RawMessage) []string {
-	fields := object(data)
-	var locked []string
-	for _, name := range sortedKeys(fields) {
-		doc, ok := decodeExact(fields[name])
-		if !ok {
-			continue
+	value, _ := decodeExact(data)
+	return lockedWithin(nil, value)
+}
+
+// lockedWithin appends the locked blocks of the documents under a value. The other keys of an object that
+// says it is a document are looked at too: a group may have a field named "type" that says "doc".
+func lockedWithin(into []string, value any) []string {
+	switch v := value.(type) {
+	case []any:
+		for _, item := range v {
+			into = lockedWithin(into, item)
 		}
-		if node, isNode := doc.(map[string]any); isNode && node["type"] == "doc" {
-			locked = collectLocked(locked, node)
+	case map[string]any:
+		if v["type"] == "doc" {
+			into = collectLocked(into, v)
+		}
+		for _, key := range sortedKeys(v) {
+			if v["type"] != "doc" || key != "content" {
+				into = lockedWithin(into, v[key])
+			}
 		}
 	}
-	return locked
+	return into
 }
 
 // collectLocked appends the locked nodes under node, outermost first; what is inside a locked node is
