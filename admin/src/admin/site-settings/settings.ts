@@ -1,4 +1,5 @@
 import schema from "../../../../core/seo/settings.schema.json";
+import { localizeSchema } from "../../i18n";
 import { request } from "../api";
 import { fieldOf } from "../scalar";
 
@@ -8,10 +9,10 @@ import { fieldOf } from "../scalar";
 
 export type Settings = Record<string, unknown> & { content_signals: Record<string, string> };
 
-export const properties = schema.properties;
+export const properties = localizeSchema(schema.properties);
 
 export const fieldFor = (key: "title" | "description" | "details" | "llms_txt") =>
-  fieldOf(key, schema.properties[key]);
+  fieldOf(key, properties[key]);
 
 export const getSettings = () => request<Settings>("GET", "/seo/settings");
 

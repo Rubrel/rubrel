@@ -39,7 +39,11 @@ func newWebhooks(db *database.Pool, getenv func(string) string) (webhookParts, e
 			return webhookParts{}, err
 		}
 		service.Sealer = sealer
-		parts.dispatcher = &webhooks.Dispatcher{Store: store, Sealer: sealer, Sender: client}
+		_, keep, _ := readRetention(getenv) // checked with the rest of the configuration
+		if keep == 0 {
+			keep = webhooks.KeepForever
+		}
+		parts.dispatcher = &webhooks.Dispatcher{Store: store, Sealer: sealer, Sender: client, Retention: keep}
 	}
 	return parts, nil
 }

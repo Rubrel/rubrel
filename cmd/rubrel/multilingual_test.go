@@ -66,10 +66,10 @@ func TestMultilingualSiteEndToEnd(t *testing.T) {
 func checkBothLanguages(t *testing.T, get fetch) {
 	t.Helper()
 	for path, wants := range map[string][]string{
-		"/journal/hello":      {`hreflang="fr" href="https://site.example/fr/journal/bonjour"`, `href="/journal/hello"`},
+		"/journal/hello":      {`hreflang="fr" href="https://site.example/fr/journal/bonjour"`, `href="/journal/hello"`, `<a href="/fr/journal/bonjour" lang="fr" hreflang="fr">Français</a>`},
 		"/fr/journal/bonjour": {`<html lang="fr">`, `href="/fr/journal/bonjour"`},
 		"/fr":                 {`/fr/journal/bonjour`},
-		"/fr/search?q=Hello":  {`/fr/journal/bonjour`},
+		"/fr/search?q=Hello":  {`/fr/journal/bonjour`, `<a href="/search" lang="en" hreflang="en">English</a>`},
 		"/sitemap.xml":        {`hreflang="x-default"`},
 	} {
 		body := get(path, "text/html").Body.String()

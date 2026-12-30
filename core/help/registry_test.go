@@ -84,6 +84,24 @@ func TestTheShippedHelp(t *testing.T) {
 	}
 }
 
+// Spec: F-I18N-01, ADR-0103: the shipped help is translated whole, level by level.
+func TestTheShippedHelpIsInFrench(t *testing.T) {
+	r := NewCoreRegistry()
+	for _, key := range r.Keys() {
+		english, french := r.entries[DefaultLocale][key].entry, r.entries["fr"][key].entry
+		same := (english.Hint == "") == (french.Hint == "") && (english.Tooltip == "") == (french.Tooltip == "") &&
+			(english.Panel == "") == (french.Panel == "") && len(english.Steps) == len(french.Steps)
+		if !same {
+			t.Fatalf("%s: catalog/fr.json does not have the levels of catalog/en.json: %+v", key, french)
+		}
+		for i, step := range french.Steps {
+			if step.Target != english.Steps[i].Target {
+				t.Errorf("%s: step %d points to %s, not %s", key, i+1, step.Target, english.Steps[i].Target)
+			}
+		}
+	}
+}
+
 type brokenDeclarer struct{}
 
 func (brokenDeclarer) Declare(string, string, map[string]Entry) error { return errBroken }

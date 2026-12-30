@@ -317,7 +317,8 @@ nightly-failures:
 	tools/with-site.sh tools/failures.sh
 
 # Every test again, three times, with no retry: a test that fails once in three is flaky (non-blocking).
-nightly-flaky: theme-server $(ADMIN)/node_modules/.package-lock.json
+# front-build: Playwright serves the built admin (admin/dist), and the Go tests run the theme's server bundle.
+nightly-flaky: front-build
 	tools/flaky.sh
 
 # --- Generated code, workflows, PR ---

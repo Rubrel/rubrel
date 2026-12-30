@@ -361,3 +361,39 @@ func tighten(t *testing.T, db *database.Pool, collection string, basedOn int, sc
 		t.Fatal(err)
 	}
 }
+
+// ADR 0100: the actions of the modules join the registry as they come and go; an action of the core keeps
+// its name.
+func TestTheActionsOfModulesJoinTheRegistry(t *testing.T) {
+	f := newFixture(t)
+	const schema = `{"type":"object"}`
+	action := func(id string) capability.Definition {
+		return capability.New[struct{}, struct{}](id, "settings.manage").Title("Of a module").Description("Of a module.").Input(schema).Output(schema).
+			Expose(capability.Palette).Handle(func(context.Context, struct{}) (struct{}, error) { return struct{}{}, nil })
+	}
+	var key string
+	var actions []capability.Definition
+	f.catalog.Modules = func() (string, []capability.Definition) { return key, actions }
+	has := func(id string) (*capability.Capability, bool) {
+		t.Helper()
+		registry, err := f.catalog.Registry(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return registry.Lookup(id)
+	}
+	if _, found := has("reports.build"); found {
+		t.Error("an action nobody provides")
+	}
+	key, actions = "one", []capability.Definition{action("reports.build"), action("pages.list")}
+	if _, found := has("reports.build"); !found {
+		t.Error("the module's action is missing")
+	}
+	if c, found := has("pages.list"); !found || c.Title() == "Of a module" {
+		t.Errorf("a module took the name of an action of the core: %v", c)
+	}
+	key, actions = "", nil
+	if _, found := has("reports.build"); found {
+		t.Error("the action stays after its module")
+	}
+}

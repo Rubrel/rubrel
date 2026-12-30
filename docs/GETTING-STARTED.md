@@ -52,7 +52,7 @@ Status: met. One test follows the server's side, from the admin's session to the
 
 Criterion: the MVP scope of the project dossier is covered and every harness gate is green.
 
-Status: not met. Two-factor sign-in and compiled Go modules are missing, and the harness has known gaps.
+Status: not met. Two-factor sign-in is missing, compiled Go modules cannot give collections, blocks or screens yet, and the harness has known gaps.
 
 - [x] Block editor: groups, sections, theme blocks, list view, patterns, templates and locked blocks ([ADR 0080](adr/0080-entry-templates-block-locks-and-soft-locking.md), proposed).
   - Remains from F-EDIT-01: callout, embed, video and audio blocks.
@@ -62,8 +62,8 @@ Status: not met. Two-factor sign-in and compiled Go modules are missing, and the
   - Done: roles, permissions and tokens, the audit log, passkeys, accounts and the access screens.
   - Remains: 2FA by authenticator code, after an owner decision on the sign-in model.
 - [ ] Compiled Go modules and typed extension points (F-EXT-01 to 03).
-  - Done: typed events for the core ([ADR 0088](adr/0088-events-on-a-dispatcher-of-our-own-after-the-commit.md), proposed).
-  - Remains: module registration, filters, interceptors, service replacement, the catalog.
+  - Done: events, filters, interceptors, service replacement, tasks and actions, with time limits; acceptance by an administrator, the catalog and the "Extension points" screen (ADRs [0088](adr/0088-events-on-a-dispatcher-of-our-own-after-the-commit.md) and [0100](adr/0100-compiled-modules-manifest-acceptance-and-guarded-extension-points.md), proposed).
+  - Remains: collections, blocks, routes, admin screens and migrations given by a module.
 - [x] Contextual help: help API, help keys, site overrides and a first guided tour ([ADR 0079](adr/0079-contextual-help-served-overridden-by-the-site-with-a-guided-tour.md), proposed).
 - [x] React SSR rendering and headless mode; basic SEO ([ADR 0051](adr/0051-public-site-for-search-engines-and-agents.md), proposed).
 
