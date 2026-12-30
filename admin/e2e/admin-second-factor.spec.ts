@@ -20,7 +20,6 @@ test("an authenticator app is added with its first code, and its recovery codes 
   await page.getByRole("button", { name: "Add an authenticator app" }).press("Enter");
   await expect(page.getByRole("img", { name: /^QR code/ })).toBeVisible();
   await expect(page.getByText("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP")).toBeVisible();
-  await noSeriousViolation(page);
 
   const code = page.getByLabel("Six-digit code");
   await expect(code).toBeFocused();
@@ -42,6 +41,23 @@ test("an authenticator app is added with its first code, and its recovery codes 
     "POST second-factor/confirm",
   ]);
 });
+
+// Apart from the tests above and below: Firefox crashes when axe runs here (browser-gaps.ts).
+for (const due of [false, true]) {
+  test(`adding an app has no serious or critical axe violation (${due ? "due" : "profile"})`, async ({
+    page,
+  }) => {
+    await fakeApi(page);
+    await fakeAccess(page);
+    await page.route("**/api/v1/session", (route) =>
+      route.fulfill({ json: { ...SESSION, second_factor_due: due } }),
+    );
+    await page.goto("/admin/#/profile");
+    await page.getByRole("button", { name: "Add an authenticator app" }).click();
+    await expect(page.getByRole("img", { name: /^QR code/ })).toBeVisible();
+    await noSeriousViolation(page);
+  });
+}
 
 test("the app is removed after a confirmation with a code", async ({ page }) => {
   await fakeApi(page);
@@ -118,7 +134,6 @@ test("an account that needs a second factor adds one before anything else", asyn
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await page.getByRole("button", { name: "Add an authenticator app" }).click();
   await expect(page.getByRole("img", { name: /^QR code/ })).toBeVisible();
-  await noSeriousViolation(page);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);
