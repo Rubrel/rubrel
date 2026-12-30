@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -215,6 +216,16 @@ func TestATranslationBehindItsSourceIsMarked(t *testing.T) {
 		if f.item(ctx, source.ID).Outdated {
 			t.Errorf("%s: the source is marked", step.name)
 		}
+	}
+
+	// The keys of a block document come back from the store in another order and spacing: not a new text.
+	const document = `{"title":"Cup","price":%s,"intro":{"type":"doc","content":[{"type":"paragraph","attrs":{"id":"b1"}}]}}`
+	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "7")))
+	f.must(f.save(ctx, french.ID, `{"title": "Tasse", "price": 7}`))
+	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "7")))
+	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "8")))
+	if f.item(ctx, french.ID).Outdated {
+		t.Error("a document saved as it was marks the translation")
 	}
 
 	// The public learns nothing of what is being written.
