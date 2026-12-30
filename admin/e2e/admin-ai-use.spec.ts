@@ -107,6 +107,6 @@ test("the site stops telling what AI wrote", async ({ page }) => {
   await expect(box).toBeChecked();
   const saved = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/seo/settings"));
   await box.press("Space");
-  expect((await saved).postDataJSON()).toMatchObject({ ai_marks: false, llms_txt: true });
+  expect((await saved).postDataJSON()).toMatchObject({ hide_ai_marks: true, llms_txt: true });
   await expect(box).not.toBeChecked();
 });

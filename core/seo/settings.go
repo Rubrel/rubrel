@@ -53,14 +53,15 @@ type Settings struct {
 	Details     string  `json:"details"`
 	LLMsTxt     bool    `json:"llms_txt"`
 	Signals     Signals `json:"content_signals"`
-	// AIMarks tells machines, in the pages, what AI wrote in them (ADR 0099).
-	AIMarks bool `json:"ai_marks"`
+	// HideAIMarks stops the pages from telling what AI wrote in them (ADR 0099). Left out when false, so that
+	// the answer of a site that did not choose is the one clients know.
+	HideAIMarks bool `json:"hide_ai_marks,omitempty"`
 }
 
 // Defaults are the settings of a site that has not chosen: indexed by search engines, not used to
 // train models, no preference on AI answers.
 func Defaults() Settings {
-	return Settings{LLMsTxt: true, AIMarks: true, Signals: Signals{Search: "yes", AITrain: "no"}}
+	return Settings{LLMsTxt: true, Signals: Signals{Search: "yes", AITrain: "no"}}
 }
 
 // Service reads and writes the settings and the redirects. It does not check permissions: its

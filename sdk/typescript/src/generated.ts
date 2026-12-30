@@ -665,10 +665,10 @@ export type SearchOutputBody = {
 };
 
 export type Settings = {
-  ai_marks: boolean;
   content_signals: Signals;
   description: string;
   details: string;
+  hide_ai_marks?: boolean;
   llms_txt: boolean;
   title: string;
 };

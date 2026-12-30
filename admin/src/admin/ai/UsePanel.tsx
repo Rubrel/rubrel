@@ -287,15 +287,15 @@ function MarksPart() {
   const { data, set } = useLoad("ai marks", siteSettings);
   const action = useAction();
   if (!data) return null;
-  const save = (ai_marks: boolean) =>
+  const save = (shown: boolean) =>
     action.run(async () => {
       const now = await siteSettings();
-      set(await request<SiteSettings>("PUT", "/seo/settings", { ...now, ai_marks }));
+      set(await request<SiteSettings>("PUT", "/seo/settings", { ...now, hide_ai_marks: !shown }));
     });
   return (
     <Part title={u("marks")} help={u("marks.help")}>
       <Label>
-        <Checkbox checked={data.ai_marks !== false} disabled={action.busy} onCheckedChange={save} />
+        <Checkbox checked={!data.hide_ai_marks} disabled={action.busy} onCheckedChange={save} />
         {u("marks.show")}
       </Label>
       {action.feedback}

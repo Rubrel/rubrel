@@ -2226,9 +2226,6 @@
       "Settings": {
         "additionalProperties": false,
         "properties": {
-          "ai_marks": {
-            "type": "boolean"
-          },
           "content_signals": {
             "$ref": "#/components/schemas/Signals"
           },
@@ -2237,6 +2234,9 @@
           },
           "details": {
             "type": "string"
+          },
+          "hide_ai_marks": {
+            "type": "boolean"
           },
           "llms_txt": {
             "type": "boolean"
@@ -2250,8 +2250,7 @@
           "description",
           "details",
           "llms_txt",
-          "content_signals",
-          "ai_marks"
+          "content_signals"
         ],
         "type": "object"
       },
