@@ -122,25 +122,37 @@ test("what is typed while the library closes is kept with the chosen image", asy
 });
 
 // Spec: F-EDIT-01, ADR-0102: the players take a file of their kind, a still image and captions.
-test("a video takes its file, a poster and captions; each picker offers only its kind", async ({ page }) => {
+async function openVideo(page: Page) {
   const api = await openEntry(page);
   api.assets.push(uploaded("v1", "tour.mp4"), uploaded("c1", "tour.vtt"), uploaded("s1", "talk.mp3"));
   await page.keyboard.press("Enter");
   await page.keyboard.type("/video");
   await page.getByRole("option", { name: "Video" }).first().click();
+  return api;
+}
+
+test("a video takes a file of its kind and shows the browser's player", async ({ page }) => {
+  const api = await openVideo(page);
   const block = page.locator('.rubrel-editor [data-block="video"]');
   await block.getByRole("button", { name: "Choose video" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveAccessibleName("Choose a video");
   await expect(dialog.getByRole("button", { name: /^(tour|talk|harbour)\./ })).toHaveCount(1);
   await dialog.getByRole("button", { name: "tour.mp4" }).press("Enter");
-  // The browser's player, which starts nothing by itself.
+  // It starts nothing by itself.
   const player = block.locator("video");
   await expect(player).toHaveAttribute("controls", "");
   await expect(player).toHaveJSProperty("autoplay", false);
   await expect(player).toHaveAccessibleName("tour.mp4");
+  // axe reads the players in the test of dropped files, below: Firefox 159 crashes (a segmentation fault of its
+  // own, with any block that holds a file) when axe runs right after a file was chosen in the dialog.
+  await expect.poll(() => saved(api)).toContain('"asset":"v1"');
+});
 
+test("a video takes a still image and captions from its settings, with the keyboard", async ({ page }) => {
+  const api = await openVideo(page);
   const settings = page.getByRole("complementary", { name: "Video settings" });
+  const dialog = page.getByRole("dialog");
   const poster = settings.getByRole("group", { name: "Poster image" });
   await poster.getByRole("button", { name: "Choose image" }).press("Enter");
   await dialog.getByRole("button", { name: "harbour.png" }).press("Enter");
@@ -149,7 +161,7 @@ test("a video takes its file, a poster and captions; each picker offers only its
   await captions.getByRole("button", { name: "Choose captions" }).press("Enter");
   await dialog.getByRole("button", { name: "tour.vtt" }).press("Enter");
   await expect.poll(() => saved(api)).toContain('"captions":"c1"');
-  expect(saved(api)).toContain('"asset":"v1","poster":"a1"');
+  expect(saved(api)).toContain('"poster":"a1"');
   await noSeriousViolation(page);
 
   await poster.getByRole("button", { name: "Remove" }).press("Enter");
