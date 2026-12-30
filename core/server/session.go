@@ -10,13 +10,14 @@ import (
 
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/problem"
 )
 
 // Admin sessions over HTTP (ADR 0046). /api/v1/session is the admin's own route, not part of the public
-// API: POST signs in with a token, GET describes the session, DELETE signs out. On every other API
+// API: POST signs in with a token (or answers with the challenge of the second factor), GET describes the session, DELETE signs out. On every other API
 // route a request without an Authorization header may carry the session cookie instead; one that
 // changes something must then repeat the session's CSRF value and come from this origin.
 
@@ -37,8 +38,10 @@ type SessionView struct {
 	} `json:"user"`
 	CSRF string `json:"csrf_token"`
 	// Theme is the name of the active theme: the admin loads that theme's blocks and styles.
-	Theme     string    `json:"theme,omitempty"`
-	ExpiresAt time.Time `json:"expires_at"`
+	Theme string `json:"theme,omitempty"`
+	// SecondFactorDue says the session can only add a second factor (ADR 0096).
+	SecondFactorDue bool      `json:"second_factor_due,omitempty"`
+	ExpiresAt       time.Time `json:"expires_at"`
 	// Permissions decide what the admin offers; the API checks every request whatever they say.
 	Permissions struct {
 		ManageSchema bool `json:"manage_schema"`
@@ -64,7 +67,7 @@ type SessionView struct {
 func (g sessionGate) viewOf(s auth.Session) SessionView {
 	v := SessionView{Theme: g.theme}
 	v.User.ID, v.User.Email, v.User.Name = s.Principal.UserID(), s.Email, s.Name
-	v.CSRF, v.ExpiresAt = s.CSRF, s.ExpiresAt
+	v.CSRF, v.ExpiresAt, v.SecondFactorDue = s.CSRF, s.ExpiresAt, s.SecondFactorDue
 	v.Permissions.ManageSchema = s.Principal.Allows(capability.Permission{Resource: "schema", Action: capability.Manage})
 	v.Permissions.ManageStyles = s.Principal.Allows(capability.Permission{Resource: "styles", Action: capability.Manage})
 	// The account screens ask for these with scope all (ADR 0052).
@@ -115,7 +118,24 @@ func (g sessionGate) serveWithCookie(w http.ResponseWriter, r *http.Request) {
 	if !ok || !g.sameOrigin(w, r, session) {
 		return
 	}
+	if session.SecondFactorDue && !openWithoutFactor[r.Method+" "+r.URL.Path] {
+		writeProblem(w, r, problem.New(problem.Forbidden, "Your account needs a second factor: add a passkey or an authenticator app first."))
+		return
+	}
 	g.next.ServeHTTP(w, r.WithContext(auth.WithSession(r.Context(), session)))
+}
+
+// openWithoutFactor is all that a session waiting for its second factor may do besides describing itself
+// and signing out: add one, and prove who it is for that (ADR 0096). Everything else is refused, routes to
+// come included.
+var openWithoutFactor = map[string]bool{
+	"GET " + accountshttp.AdminPrefix + "me":                     true,
+	"GET " + accountshttp.AdminPrefix + "users/me/second-factor": true,
+	"POST " + accountshttp.AdminPrefix + "second-factor":         true,
+	"POST " + accountshttp.AdminPrefix + "second-factor/confirm": true,
+	"POST " + accountshttp.AdminPrefix + "passkeys/options":      true,
+	"POST " + accountshttp.AdminPrefix + "passkeys":              true,
+	"POST " + accountshttp.AdminPrefix + "reauth":                true,
 }
 
 // resume opens the request's session, or writes the refusal.
@@ -183,7 +203,10 @@ func (g sessionGate) signIn(w http.ResponseWriter, r *http.Request) {
 	}
 	secret, session, err := g.sessions.SignIn(auth.WithUserAgent(r.Context(), r.UserAgent()), body.Token, auth.RemoteAddr(r))
 	var limited auth.RateLimitError
+	var challenged auth.ChallengeError
 	switch {
+	case errors.As(err, &challenged):
+		writeJSON(w, map[string]string{"challenge": challenged.Challenge}) // no cookie yet
 	case errors.As(err, &limited):
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(limited.RetryAfter.Seconds()))))
 		writeProblem(w, r, problem.New(problem.RateLimited, "Too many failed sign-ins. Try again later."))

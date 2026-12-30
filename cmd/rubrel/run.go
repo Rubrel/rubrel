@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/url"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/auth/passkeys"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
+	"github.com/rubrel/rubrel/core/auth/totp"
 	"github.com/rubrel/rubrel/core/botauth"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
@@ -151,7 +153,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service), wpimport.Routes(imports))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service), wpimport.Routes(imports))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
@@ -237,24 +239,55 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecach
 }
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
-// Passkeys (ADR 0052) work at the one origin configured; without it they are off.
-func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string, limits ratelimit.Store, routes ...accountshttp.Extension) error {
+// Passkeys (ADR 0052) work at the one origin configured; without it they are off. Authenticator apps
+// (ADR 0096) need the key their secrets are sealed under.
+func attachSessions(cfg *server.Config, db *database.Pool, getenv func(string) string, limits ratelimit.Store, routes ...accountshttp.Extension) error {
 	store := authpg.NewStore(db)
 	roles := permission.NewService(store)
 	tokens := auth.NewService(store, roles)
 	cfg.Sessions = auth.NewSessions(tokens, store)
 	cfg.Sessions.ShareLimits(limits)
 	var keys *passkeys.Service
+	passkeyOrigin := getenv(webauthnOriginEnv)
 	if passkeyOrigin != "" {
 		var err error
 		if keys, err = passkeys.New(passkeyOrigin, store, cfg.Sessions); err != nil {
 			return fmt.Errorf("%s: %w", webauthnOriginEnv, err)
 		}
 	}
+	sealer, err := totpSealer(getenv)
+	if err != nil {
+		return err
+	}
+	if keys != nil || sealer != nil {
+		cfg.Sessions.OfferSecondFactor()
+	} else {
+		slog.Warn("no second factor is asked of anyone: set " + totp.KeyEnv + " or " + webauthnOriginEnv)
+	}
+	codes := totp.New(store, cfg.Sessions, sealer, issuer(getenv))
 	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
 		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
-	}), cfg.Sessions, append(routes, passkeys.Routes(keys))...)
+	}), cfg.Sessions, append(routes, passkeys.Routes(keys), totp.Routes(codes))...)
 	return nil
+}
+
+// totpSealer reads the key of the authenticator apps' secrets; nil without one.
+func totpSealer(getenv func(string) string) (*totp.Sealer, error) {
+	key := getenv(totp.KeyEnv)
+	if key == "" {
+		return nil, nil
+	}
+	return totp.NewSealer(key)
+}
+
+// issuer names the site in people's authenticator apps: the host they sign in at.
+func issuer(getenv func(string) string) string {
+	for _, name := range []string{webauthnOriginEnv, siteURLEnv} {
+		if u, err := url.Parse(getenv(name)); err == nil && u.Hostname() != "" {
+			return u.Hostname()
+		}
+	}
+	return "Rubrel"
 }
 
 // attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against

@@ -15,7 +15,8 @@ const usage = `usage: rubrel [command]
 
   serve                  serve the site and the API (the default)
   admin <email> [name]   create the first administrator and print their API token
-  recover <email>        print a new token for a technical administrator
+  recover <email>        print a new token for a technical administrator, and remove their passkeys,
+                         authenticator app and recovery codes
   openapi                print the OpenAPI document of the API
   check                  check the configuration in the environment, and report every mistake
   health [ready]         ask the server running here whether it is alive (or ready), for a container health check

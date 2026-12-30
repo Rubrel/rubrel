@@ -44,9 +44,6 @@ func Routes(s *Service) accountshttp.Extension {
 	e.Public["POST "+public+"passkey"] = s.signInRoute
 	e.SignedIn["POST "+admin+"passkeys/options"] = challenged(s.BeginRegistration)
 	e.SignedIn["POST "+admin+"passkeys"] = s.registerRoute
-	e.SignedIn["POST "+admin+"recovery-codes"] = func(r *http.Request, by auth.Session) (any, error) {
-		return codesView(s.NewRecoveryCodes(r.Context(), by))
-	}
 	e.SignedIn["POST "+admin+"reauth/passkey/options"] = challenged(s.BeginReauth)
 	e.SignedIn["POST "+admin+"reauth/passkey"] = s.reauthRoute
 	return e
@@ -96,19 +93,16 @@ func challenged(begin func(context.Context, auth.Session) (string, any, error)) 
 	}
 }
 
-func codesView(codes []string, err error) (any, error) {
-	if err != nil {
-		return nil, problemOf(err)
-	}
-	return map[string][]string{"recovery_codes": append([]string{}, codes...)}, nil
-}
-
 func (s *Service) registerRoute(r *http.Request, by auth.Session) (any, error) {
 	var body response
 	if err := accountshttp.Read(r, &body); err != nil {
 		return nil, err
 	}
-	return codesView(s.Register(r.Context(), by, body.Ceremony, body.Name, body.Credential))
+	codes, err := s.Register(r.Context(), by, body.Ceremony, body.Name, body.Credential)
+	if err != nil {
+		return nil, problemOf(err)
+	}
+	return map[string][]string{"recovery_codes": append([]string{}, codes...)}, nil
 }
 
 func (s *Service) reauthRoute(r *http.Request, by auth.Session) (any, error) {

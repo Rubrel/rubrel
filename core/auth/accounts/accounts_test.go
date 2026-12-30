@@ -461,7 +461,7 @@ func TestPasskeys(t *testing.T) {
 	ed, editor, _ := f.person("ed@example.test", "editor")
 	add := func(user, credential string) string {
 		_, err := f.store.AddPasskey(ctx, passkeys.Passkey{UserID: user, Name: "Key", CredentialID: []byte(credential),
-			Credential: []byte(`{}`)}, [][]byte{bytes.Repeat([]byte{credential[0]}, 32)}, audit.New(ctx, f.owner.Principal.AuditActor(), "passkeys.add", user))
+			Credential: []byte(`{}`)}, "", [][]byte{bytes.Repeat([]byte{credential[0]}, 32)}, audit.New(ctx, f.owner.Principal.AuditActor(), "passkeys.add", user))
 		f.ok(err)
 		all, err := f.service.Passkeys(ctx, f.owner, user)
 		f.ok(err)
@@ -481,4 +481,41 @@ func TestPasskeys(t *testing.T) {
 	_, err = f.db.Exec(ctx, `UPDATE api_tokens SET revoked_at = now()`)
 	f.ok(err)
 	want(t, f.service.RemovePasskey(ctx, f.owner, owner, mine), permission.ErrLastAdmin)
+}
+
+// ADR 0096: where a role needs a second factor, the last one stays until another is added; and removing the
+// last one of an account still takes who may do it.
+func TestTheLastFactorStays(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.sessions.OfferSecondFactor()
+	owner := f.owner.Principal.UserID()
+	add := func(credential string) {
+		_, err := f.store.AddPasskey(ctx, passkeys.Passkey{UserID: owner, Name: credential, CredentialID: []byte(credential),
+			Credential: []byte(`{}`)}, f.owner.ID, nil, audit.New(ctx, f.owner.Principal.AuditActor(), "passkeys.add", owner))
+		f.ok(err)
+	}
+	add("a")
+	keys, err := f.service.Passkeys(ctx, f.owner, owner)
+	f.ok(err)
+	want(t, f.service.RemovePasskey(ctx, f.owner, owner, keys[0].ID), permission.ErrInvalid)
+	state, err := f.service.SecondFactor(ctx, f.owner, owner)
+	if err != nil || !state.Required || !state.Since.IsZero() {
+		t.Fatalf("SecondFactor() = %+v, %v", state, err)
+	}
+	add("b")
+	f.ok(f.service.RemovePasskey(ctx, f.owner, owner, keys[0].ID))
+	want(t, f.service.RemoveSecondFactor(ctx, f.owner, owner), permission.ErrNotFound) // no app
+	_, err = f.service.SecondFactor(ctx, f.owner, "00000000-0000-0000-0000-000000000000")
+	want(t, err, permission.ErrNotFound)
+
+	f.db.Close()
+	for name, err := range map[string]error{
+		"RemovePasskey": f.service.RemovePasskey(ctx, f.owner, owner, keys[0].ID), "RemoveSecondFactor": f.service.RemoveSecondFactor(ctx, f.owner, owner),
+		"RequireSecondFactor": f.service.RequireSecondFactor(ctx, f.owner, "editor", nil),
+	} {
+		if err == nil {
+			t.Errorf("%s on a closed pool succeeded", name)
+		}
+	}
 }

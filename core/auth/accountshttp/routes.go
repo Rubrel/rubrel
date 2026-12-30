@@ -88,7 +88,7 @@ func (h *handler) reauth(r *http.Request, by auth.Session) (any, error) {
 	err := h.sessions.Reauthenticate(r.Context(), by, body.Token, auth.RemoteAddr(r))
 	// Not a 401, which would say that the session ended.
 	if errors.Is(err, auth.ErrInvalidToken) {
-		return nil, problem.New(problem.Forbidden, "This token does not confirm your identity: use one of your own, without restrictions.")
+		return nil, problem.New(problem.Forbidden, "This token does not confirm your identity: use one of your own, without restrictions, or a code of your authenticator app if you have one.")
 	}
 	return nil, err
 }
@@ -281,6 +281,36 @@ func (h *handler) removePasskey(r *http.Request, by auth.Session) (any, error) {
 	return nil, h.accounts.RemovePasskey(r.Context(), by, target(r, by), r.PathValue("passkey"))
 }
 
+type secondFactorView struct {
+	// Since is when the authenticator app was added, null without one.
+	Since         *time.Time `json:"since"`
+	RecoveryCodes int        `json:"recovery_codes"`
+	Required      bool       `json:"required"`
+}
+
+func (h *handler) secondFactor(r *http.Request, by auth.Session) (any, error) {
+	f, err := h.accounts.SecondFactor(r.Context(), by, target(r, by))
+	if err != nil {
+		return nil, err
+	}
+	return secondFactorView{Since: optional(f.Since), RecoveryCodes: f.RecoveryCodes, Required: f.Required}, nil
+}
+
+func (h *handler) removeSecondFactor(r *http.Request, by auth.Session) (any, error) {
+	return nil, h.accounts.RemoveSecondFactor(r.Context(), by, target(r, by))
+}
+
+func (h *handler) requireSecondFactor(r *http.Request, by auth.Session) (any, error) {
+	var body struct {
+		// Required is null to follow the rule.
+		Required *bool `json:"required"`
+	}
+	if err := Read(r, &body); err != nil {
+		return nil, err
+	}
+	return nil, h.accounts.RequireSecondFactor(r.Context(), by, r.PathValue("handle"), body.Required)
+}
+
 type grantView struct {
 	Permission string           `json:"permission"`
 	Scope      permission.Scope `json:"scope"`
@@ -306,10 +336,14 @@ type roleView struct {
 	Unrestricted bool `json:"unrestricted"`
 	Default      bool `json:"default"`
 	Accounts     int  `json:"accounts"`
+	// SecondFactor is the choice made for the role, null when it follows the rule.
+	SecondFactor      *bool `json:"second_factor"`
+	NeedsSecondFactor bool  `json:"needs_second_factor"`
 }
 
 func viewRole(r accounts.RoleSummary) roleView {
 	v := roleView{Unrestricted: r.Unrestricted, Default: accounts.IsDefaultRole(r.Handle), Accounts: r.Accounts,
+		SecondFactor: r.SecondFactor, NeedsSecondFactor: r.NeedsSecondFactor,
 		roleBody: roleBody{Handle: r.Handle, Name: r.Name, ForAgents: r.ForAgents, Version: r.Version,
 			Grants: []grantView{}, FieldRules: []fieldRuleView{}}}
 	for _, g := range r.Grants {
