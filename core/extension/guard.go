@@ -20,6 +20,7 @@ const (
 	listenLimit    = 2 * time.Second
 	filterLimit    = 250 * time.Millisecond
 	interceptLimit = 2 * time.Second
+	actionLimit    = 30 * time.Second
 	taskLimit      = 10 * time.Minute
 )
 
@@ -161,6 +162,7 @@ func (h *Host) call(ctx context.Context, m *module, at Capability, limit time.Du
 // failed keeps the module out of the rest of the request, logs why, and audits it now and then.
 func (h *Host) failed(ctx context.Context, m *module, at Capability, err error) error {
 	requestOf(ctx).turnOff(m)
+	m.failures.Add(1)
 	slog.ErrorContext(ctx, "a module failed", "module", m.manifest.ID, "capability", at.String(),
 		"request_id", audit.RequestID(ctx), "error", err)
 	reason := "error"

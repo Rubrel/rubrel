@@ -68,6 +68,8 @@ type module struct {
 	serving atomic.Bool
 	// abandoned counts its calls that still run after the server gave up on them.
 	abandoned atomic.Int32
+	// failures counts its failures since the server started.
+	failures atomic.Int64
 	// helped is set once its help is declared, which cannot be undone before a restart. Apply guards it.
 	helped bool
 }

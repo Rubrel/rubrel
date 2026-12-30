@@ -29,6 +29,7 @@ const SETTINGS = {
 const NewCollection = lazy(() => import("./NewCollection"));
 // The command palette and the help, with their keys (F-RECH-01, F-AIDE-01).
 const Tools = lazy(() => import("./shell/Tools"));
+const Extensions = lazy(() => import("./extensions/ExtensionsScreen"));
 const SiteScreen = lazy(() => import("./site/SiteScreen"));
 
 // undefined while asking the server, null when signed out.
@@ -114,6 +115,7 @@ const sections = (may: Session["permissions"]) =>
       [href.settings("ai"), "nav.ai", may.manage_settings, "nav.site"],
       [href.settings("traffic"), "nav.traffic", may.manage_settings, "nav.site"],
       [href.access("help"), "nav.help", may.manage_help, "nav.site"],
+      [href.extensions, "nav.extensions", may.manage_extensions, "nav.site"],
       [href.access("users"), "nav.users", may.read_users, "nav.access"],
       [href.access("audit"), "nav.audit", may.read_audit, "nav.access"],
       [href.access("webhooks"), "nav.webhooks", may.manage_webhooks, "nav.access"],
@@ -141,6 +143,8 @@ function guarded(route: Route, may: Session["permissions"]) {
     const Page = SETTINGS[route.page];
     return titled(m(`nav.${route.page}`), <Page />);
   }
+  if (route.screen === "extensions" && may.manage_extensions)
+    return titled(m("nav.extensions"), <Extensions />);
   if (route.screen === "media" && may.read_media) {
     return later(<MediaScreen id={route.id} canDelete={may.delete_media} />);
   }

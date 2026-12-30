@@ -82,7 +82,7 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	cfg.Lifecycle, cfg.AccessLog = life, getenv(accessLogEnv) != "off"
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
-	cfg.Ticks, cfg.ShutdownTimeout = append([]foundation.Tick{publishing(cfg.Content)}, cfg.Extensions.Ticks()...), timeout
+	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content)), timeout
 	if cfg.Media != nil {
 		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
 	}
@@ -114,7 +114,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err != nil {
 		return server.Config{}, nil, err
 	}
-	modules, err := newModules(db, siteModules())
+	modules, err := newModules(ctx, db, siteModules())
 	if err != nil {
 		state.close()
 		return server.Config{}, nil, err
@@ -143,6 +143,8 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		content.WithOnLocales(localesChanged(cache, searching, extension.Listeners(modules.host, events.LocalesChanged)...)),
 		content.WithPublicationGuard(guardPublication(modules.host)))
 	cfg.Extensions = modules.host
+	cfg.Ticks = append(modules.host.Ticks(), modules.admin.Refreshing())
+	modules.admin.Changed = func() { cache.Purge(render.TagCollections, render.TagSite) } // pages may show what a module changed
 	searching.Languages = cfg.Content.Locales
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
@@ -161,13 +163,13 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
 	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
 	imports.PathOf = importPaths(cfg.Content)
-	hooks.service.Sessions = cfg.Sessions
+	hooks.service.Sessions, modules.admin.Sessions = cfg.Sessions, cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)

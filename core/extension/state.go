@@ -30,6 +30,8 @@ type Status struct {
 	New []Capability
 	// Restart is set when a service it replaces changes hands at the next start only.
 	Restart bool
+	// Failures counts how often it failed since this instance started.
+	Failures int64
 }
 
 // missing are the capabilities of a module that are not accepted: none for the core's.
@@ -64,6 +66,17 @@ func (h *Host) Apply(accepted Accepted) error {
 	return errors.Join(problems...)
 }
 
+// running names the modules that run.
+func (h *Host) running() []string {
+	var out []string
+	for _, m := range h.modules {
+		if m.active.Load() {
+			out = append(out, m.manifest.ID)
+		}
+	}
+	return out
+}
+
 // Modules tells where every module stands for these acceptances, in the order they run.
 func (h *Host) Modules(accepted Accepted) []Status {
 	if h == nil {
@@ -71,7 +84,7 @@ func (h *Host) Modules(accepted Accepted) []Status {
 	}
 	out := make([]Status, len(h.modules))
 	for i, m := range h.modules {
-		s := Status{Manifest: m.manifest, Core: m.core, State: Active, New: m.missing(accepted)}
+		s := Status{Manifest: m.manifest, Core: m.core, State: Active, New: m.missing(accepted), Failures: m.failures.Load()}
 		s.Restart = m.replaces() && m.serving.Load() == (len(s.New) > 0)
 		if _, known := accepted[m.manifest.ID]; len(s.New) > 0 {
 			s.State = Pending
