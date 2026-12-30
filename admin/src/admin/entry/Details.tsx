@@ -32,8 +32,7 @@ type Props = {
 
 // What the server refused where no field of this list shows it: the slug, the search and sharing.
 function Unplaced({ shape, problems }: { shape: EntryShape; problems: Record<string, string> }) {
-  const keys = new Set(shape.fields.map((field) => field.key));
-  const rest = Object.entries(problems).filter(([key]) => !keys.has(key));
+  const rest = Object.entries(problems).filter(([key]) => !shape.fields.some((field) => field.key === key));
   if (rest.length === 0) return null;
   return (
     <ul role="alert" className="admin-field-problem">
@@ -58,6 +57,7 @@ export default function Details({
 }: Props) {
   const [initial] = useState(read);
   const [slug, setSlug] = useState(initial.slug);
+  const title = m("editor.details");
   const section = { data: initial.data, readOnly, change };
   const content = (
     <>
@@ -85,13 +85,13 @@ export default function Details({
       {panel && <Unplaced shape={shape} problems={problems} />}
       <TranslationsSlot {...entry} {...translations} fields={shape.fields} />
       {panel ? (
-        <section className="admin-fields" aria-label={m("editor.details")}>
-          <h3 className="admin-fields-title">{m("editor.details")}</h3>
+        <section className="admin-fields" aria-label={title}>
+          <h3 className="admin-fields-title">{title}</h3>
           {content}
         </section>
       ) : (
         <details className="admin-fields" open>
-          <summary>{m("editor.details")}</summary>
+          <summary>{title}</summary>
           {content}
         </details>
       )}

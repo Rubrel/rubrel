@@ -78,7 +78,7 @@ function ModuleCard({ module, onChanged }: { module: Module; onChanged: () => vo
   return (
     <li className="flex flex-col items-start gap-3 rounded-md border bg-card p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h3>{name}</h3>
+        <h3 className="font-semibold">{name}</h3>
         <span className="text-xs text-muted-foreground">
           {m("extensions.version", { version: module.version })}
         </span>
@@ -160,19 +160,23 @@ export default function ExtensionsScreen() {
         <Pending load={load} />
       ) : (
         <>
-          <h2>{m("extensions.modules")}</h2>
-          {data.modules.length === 0 ? (
-            <EmptyState>{m("extensions.modules.empty")}</EmptyState>
-          ) : (
-            <ul className="flex flex-col gap-4">
-              {data.modules.map((module) => (
-                <ModuleCard key={module.id} module={module} onChanged={load.reload} />
-              ))}
-            </ul>
-          )}
-          <h2>{m("extensions.points")}</h2>
-          <p className="text-xs text-muted-foreground">{m("extensions.points.help")}</p>
-          <Points points={data.points} />
+          <div className="mt-6 flex flex-col gap-3">
+            <h2>{m("extensions.modules")}</h2>
+            {data.modules.length === 0 ? (
+              <EmptyState>{m("extensions.modules.empty")}</EmptyState>
+            ) : (
+              <ul className="flex flex-col gap-4">
+                {data.modules.map((module) => (
+                  <ModuleCard key={module.id} module={module} onChanged={load.reload} />
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="mt-8 flex flex-col gap-3">
+            <h2>{m("extensions.points")}</h2>
+            <p className="text-sm text-muted-foreground">{m("extensions.points.help")}</p>
+            <Points points={data.points} />
+          </div>
         </>
       )}
     </section>
