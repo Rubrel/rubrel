@@ -1,7 +1,9 @@
 package postgres
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -38,11 +40,30 @@ func (s *Store) UseIdentity(ctx context.Context, issuer, subject, email string, 
 	return i, translate(err, permission.ErrNotFound, permission.ErrConflict)
 }
 
-const insertIdentity = `INSERT INTO identities (user_id, issuer, subject, email) VALUES ($1, $2, $3, $4) RETURNING id::text`
+// link stores an identity and records it with the pair that names it at the provider: once it is removed, only
+// the log still says whose account this was. The later lines name it by its id.
+func link(ctx context.Context, tx pgx.Tx, n sso.NewIdentity, roles []string, e audit.Event) (id string, err error) {
+	err = tx.QueryRow(ctx, `INSERT INTO identities (user_id, issuer, subject, email) VALUES ($1, $2, $3, $4) RETURNING id::text`,
+		n.UserID, n.Issuer, n.Subject, n.Email).Scan(&id)
+	if err != nil {
+		return "", err
+	}
+	e.Detail, _ = json.Marshal(struct {
+		Identity string   `json:"identity"`
+		Issuer   string   `json:"issuer"`
+		Subject  string   `json:"subject"`
+		Roles    []string `json:"roles,omitempty"`
+	}{id, n.Issuer, n.Subject, roles}) // strings always encode
+	return id, record(ctx, tx, e)
+}
 
 // LinkIdentity implements sso.Store.
 func (s *Store) LinkIdentity(ctx context.Context, n sso.NewIdentity, e audit.Event) error {
-	return s.changeOne(ctx, e, insertIdentity, n.UserID, n.Issuer, n.Subject, n.Email)
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		_, err := link(ctx, tx, n, nil, e)
+		return err
+	})
+	return translate(err, permission.ErrNotFound, permission.ErrConflict)
 }
 
 // CreateLinked implements sso.Store.
@@ -51,19 +72,16 @@ func (s *Store) CreateLinked(ctx context.Context, n sso.NewIdentity, name string
 		if err := tx.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id::text`, n.Email, name).Scan(&i.UserID); err != nil {
 			return err
 		}
-		given, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_id)
-			SELECT $1, id FROM roles WHERE handle = ANY($2) AND NOT for_agents`, i.UserID, roles)
-		if err != nil {
-			return err
+		rows, _ := tx.Query(ctx, `WITH given AS (INSERT INTO user_roles (user_id, role_id)
+			SELECT $1, id FROM roles WHERE handle = ANY($2) AND NOT for_agents RETURNING role_id)
+			SELECT handle FROM roles JOIN given ON role_id = id ORDER BY handle`, i.UserID, roles)
+		given, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil || len(given) == 0 {
+			return cmp.Or(err, permission.ErrInvalid)
 		}
-		if given.RowsAffected() == 0 {
-			return permission.ErrInvalid
-		}
-		if err := tx.QueryRow(ctx, insertIdentity, i.UserID, n.Issuer, n.Subject, n.Email).Scan(&i.ID); err != nil {
-			return err
-		}
-		e.Actor.ID, e.Target = i.UserID, i.UserID
-		return record(ctx, tx, e)
+		n.UserID, e.Actor.ID, e.Target = i.UserID, i.UserID, i.UserID
+		i.ID, err = link(ctx, tx, n, given, e)
+		return err
 	})
 	return i, translate(err, permission.ErrNotFound, permission.ErrConflict)
 }
@@ -79,12 +97,10 @@ func (s *Store) SetManagedRoles(ctx context.Context, userID string, managed, giv
 			return err
 		}
 		return keepingAnAdministrator(ctx, tx, func() error {
-			if _, err := tx.Exec(ctx, `DELETE FROM user_roles ur USING roles r WHERE ur.user_id = $1 AND r.id = ur.role_id
-				AND r.handle = ANY($2) AND r.handle <> ALL($3)`, userID, managed, orEmpty(given)); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_id)
-				SELECT $1, id FROM roles WHERE handle = ANY($2) AND NOT for_agents ON CONFLICT DO NOTHING`, userID, orEmpty(given)); err != nil {
+			if _, err := tx.Exec(ctx, `WITH gone AS (DELETE FROM user_roles ur USING roles r WHERE ur.user_id = $1 AND r.id = ur.role_id
+				AND r.handle = ANY($2) AND r.handle <> ALL($3))
+				INSERT INTO user_roles (user_id, role_id)
+				SELECT $1, id FROM roles WHERE handle = ANY($3) AND NOT for_agents ON CONFLICT DO NOTHING`, userID, managed, orEmpty(given)); err != nil {
 				return err
 			}
 			return record(ctx, tx, e)

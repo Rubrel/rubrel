@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"encoding/json"
 	"net/netip"
 	"time"
 
@@ -185,6 +186,7 @@ func (s *Service) Identities(ctx context.Context, by auth.Session, userID string
 // RemoveIdentity unlinks an account, one's own or one the caller covers.
 func (s *Service) RemoveIdentity(ctx context.Context, by auth.Session, userID, identityID string) error {
 	return s.removeOwn(ctx, by, "accounts.ssoUnlink", userID, func(e audit.Event) error {
+		e.Detail, _ = json.Marshal(map[string]string{"identity": identityID}) // strings always encode
 		return s.Store.RemoveIdentity(ctx, userID, identityID, e)
 	})
 }

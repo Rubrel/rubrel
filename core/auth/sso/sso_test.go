@@ -226,6 +226,11 @@ func TestLinkThenSignIn(t *testing.T) {
 	a.do(in, "DELETE", path+link["id"].(string), nil, 204)
 	a.do(in, "GET", "/admin/me", nil, 401)
 	a.signIn(403)
+	// Once it is gone, the log still says which account of the provider it was.
+	if a.count(`SELECT count(*) FROM audit_log l JOIN audit_log u ON u.action = 'accounts.ssoUnlink' AND u.detail->>'identity' = l.detail->>'identity'
+		WHERE l.action = 'accounts.ssoLink' AND l.detail->>'issuer' = $1 AND l.detail->>'subject' = $2 AND l.detail->>'identity' = $3`, a.acme.url, "ada-at-acme", link["id"]) != 1 {
+		t.Error("the log does not name the link")
+	}
 	for _, action := range []string{"accounts.ssoLink", "accounts.ssoUnlink", "session.ssoRefused"} {
 		if a.count(`SELECT count(*) FROM audit_log WHERE action = $1`, action) == 0 {
 			t.Errorf("no %s line", action)
@@ -452,7 +457,7 @@ func TestAccountsAreCreated(t *testing.T) {
 		t.Fatalf("user = %v", user)
 	}
 	a.opened(a.signIn(204)) // the same account
-	if a.count(`SELECT count(*) FROM users`) != 3 || a.count(`SELECT count(*) FROM audit_log WHERE action = 'accounts.ssoCreate' AND actor_id = $1`, user["id"]) != 1 {
+	if a.count(`SELECT count(*) FROM users`) != 3 || a.count(`SELECT count(*) FROM audit_log WHERE action = 'accounts.ssoCreate' AND actor_id = $1 AND detail->'roles' = '["editor"]' AND detail ? 'subject'`, user["id"]) != 1 {
 		t.Error("one account was not made once")
 	}
 }

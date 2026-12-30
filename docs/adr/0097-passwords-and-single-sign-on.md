@@ -101,8 +101,9 @@ single sign-on (OpenID Connect), which organizations ask for so that an account 
 
 ### Audit
 
-`session.signIn` says `"method": "sso"`. `session.ssoRefused` has the reason; `accounts.ssoLink`, `accounts.ssoUnlink`,
-`accounts.ssoCreate` and `roles.ssoAssign` record the rest. For passwords: `accounts.passwordsOn`, `accounts.passwordsOff`, `accounts.passwordSet`, `accounts.passwordReset`,
+`session.signIn` says `"method": "sso"`. `session.ssoRefused` has the reason. `accounts.ssoLink` and
+`accounts.ssoCreate` keep the issuer and subject, and the roles given: after `accounts.ssoUnlink`, only the log says which
+account of the provider it was. `roles.ssoAssign` is written when roles change. For passwords: `accounts.passwordsOn`, `accounts.passwordsOff`, `accounts.passwordSet`, `accounts.passwordReset`,
 `accounts.passwordRemove`, `session.passwordRefused` and `session.redeemRefused`; `session.signIn` says
 `"method": "password"`. A refused sign-in names the account when there is one: the log is for administrators. The email
 that was typed is not kept, because people type passwords in the wrong field.
@@ -124,6 +125,7 @@ that was typed is not kept, because people type passwords in the wrong field.
 | An answer is stolen, replayed or slipped into someone else's browser (login CSRF) | State and handle, one use, 10 minutes, PKCE, nonce; a sign-in cannot serve as a link, nor for another account | |
 | Someone creates an account at the provider with a colleague's email | Accounts are never found by email | |
 | Another client's token is used here | Audience and authorized party | |
+| Someone fills the table of requests by starting sign-ins | A row is small, forgotten after 10 minutes, and asks nothing of the provider. As for passkeys, starting is not limited: only answers are, 10 per 15 minutes per address | A flood is for the proxy to stop |
 | Requests are sent inside the network through the provider's addresses | The guard of `core/outbound`; the issuer comes from the environment | |
 | Text in the return address deceives (`error_description`) | It is not shown | |
 | Someone at an open computer signs in again, the provider asking nothing | `max_age`, and `auth_time` counts | **A provider that ignores `max_age` and gives no `auth_time` counts as a proof made now** |

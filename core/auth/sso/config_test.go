@@ -1,6 +1,7 @@
 package sso
 
 import (
+	"encoding/json"
 	"reflect"
 	"slices"
 	"strings"
@@ -87,4 +88,33 @@ func TestRolesOfClaims(t *testing.T) {
 			t.Errorf("%s = %v among %v, want %v", name, given, managed, tc.want)
 		}
 	}
+}
+
+// Any configuration and any claims are read without a crash, and never give a role that is not configured.
+func FuzzRoles(f *testing.F) {
+	f.Add("writers=editor; cn=a,ou=b=site_admin", "groups", `{"groups": ["writers", 1, null]}`)
+	f.Add("a=editor", "realm_access.roles", `{"realm_access": {"roles": "a"}}`)
+	f.Add("=;==", "..", `{"": {"": {"": []}}}`)
+	f.Fuzz(func(t *testing.T, roles, claim, token string) {
+		mappings, err := parseRoles(roles)
+		if err != nil {
+			return
+		}
+		for _, m := range mappings {
+			if m.Value == "" || m.Role == "" || strings.Contains(m.Role, "=") {
+				t.Fatalf("parseRoles(%q) = %+v", roles, mappings)
+			}
+		}
+		var claims map[string]any
+		if json.Unmarshal([]byte(token), &claims) != nil {
+			return
+		}
+		c := Config{RolesClaim: claim, Roles: mappings}
+		managed, given := c.roles(claims)
+		for _, role := range given {
+			if !slices.Contains(managed, role) {
+				t.Fatalf("%q given out of %q", role, managed)
+			}
+		}
+	})
 }
