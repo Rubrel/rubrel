@@ -70,6 +70,9 @@ To erase someone:
 
 An hourly task forgets what is past its time. Each setting is a number of days, or `0` to keep everything.
 
+**Before upgrading an older site**, set to `0` what you want to keep: the first start with this version deletes the lines
+of the log and the import reports that are already older than their retention.
+
 | Variable | Default | Least |
 | --- | --- | --- |
 | `RUBREL_AUDIT_RETENTION_DAYS` | 365 | 30 |
