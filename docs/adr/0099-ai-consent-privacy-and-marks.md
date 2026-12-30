@@ -32,21 +32,37 @@ diff to approve before any effect. ADR 0024 asks for traceability per entry and 
 - The screen says that content may itself name people, and that the contract with the provider must allow it: the
   product cannot know what an entry says.
 
-### Effects (next pull requests of the lane)
+### Effects
 
-- **AI only suggests.** A result is a suggestion with the value it would replace. A person who may make the change
-  approves it; it then goes through the same service as their own edits, as a draft revision, never published
-  by itself. A suggestion whose base changed is refused as stale.
-- A person can only ask for what they may read: hidden fields are not sent.
+- **AI only suggests.** A result is a row of `ai_suggestions` with the value it would replace, kept with who asked,
+  the provider, the model and who decided. Approving it goes through the content or media service like the
+  person's own edits, with that person's permissions: a new draft revision, never a publication. The author of
+  the revision is `ai`, with the suggestion as its reference; the audit line names the person.
+- **Stale is decided on the value**, not on the revision. When the text the suggestion would replace is no longer
+  the one it was made for, it is refused and dropped. An edit elsewhere in the entry does not lose it.
+- **A person can only ask for what they may change**, about what they may read: hidden fields are not sent. Next
+  to an entry with fields hidden from someone, that person sees only the suggestions they asked for.
+- One suggestion waits per task and target: a newer one replaces it. Those that were not approved are deleted
+  after 30 days; the approved ones stay, as the record of what AI wrote.
+- Asking, approving and rejecting are for signed-in people, not for API tokens or agents.
 
-### Marks (next pull requests of the lane)
+### Marks
 
 - **Generation is told apart from routine help.** Proofreading, translation and classification are assistance;
   a text, summary or description written by a model is generated. Both are recorded, and only the second carries
   the public mark.
-- **Per entry and per block**, stored with the revision, shown in the admin with the asterism and the `assist`
-  colour, and exposed in the page's markup, its Markdown and its JSON-LD. A site can turn the public mark off,
-  for example when a person reviews and takes responsibility for the text; the record stays.
+- **Marks are data of the entry**, in the core field `_ai`: what was written (a field such as `seo.description`,
+  or a block), when, by which model, from which suggestion. So they are part of each revision, published with
+  it, and restored with it. A write that does not mention the field keeps it.
+- **A person removes a mark** when they rewrote the text. The software cannot tell a rewrite from a comma, so it
+  asks. The history keeps the revision AI wrote.
+- **Shown** in the admin with the asterism, and on public pages as `<meta name="ai-generated">` and as
+  `digitalSourceType` in the JSON-LD. The Markdown of a page says it when the mark concerns text shown there. A
+  site can turn this off, for example when a person reviews and takes responsibility for the text. The record
+  stays, and the content API still gives `_ai` to who may read the entry.
+- An alternative text belongs to a file, used by many pages: its mark is the approved suggestion, shown on the
+  file's page in the admin, and is not in public pages.
+- The attribute on the HTML of a block comes with the first task that writes blocks. None does yet.
 - C2PA marks on images belong to lane R: this layer generates no image.
 
 ## Consequences

@@ -27,7 +27,7 @@ type Props = {
   panel?: boolean;
   readOnly: string[];
   change: (patch: Draft["data"], slug?: string) => void;
-  translations: { canCreate: boolean; leave: () => Promise<boolean> };
+  translations: { canCreate: boolean; leave: () => Promise<boolean>; onReload: () => void };
 };
 
 // What the server refused where no field of this list shows it: the slug, the search and sharing.
@@ -58,7 +58,7 @@ export default function Details({
 }: Props) {
   const [initial] = useState(read);
   const [slug, setSlug] = useState(initial.slug);
-  const section = { data: initial.data, readOnly, change };
+  const section = { ...entry, ...translations, data: initial.data, readOnly, change };
   const content = (
     <>
       {!shape.single && (
@@ -73,9 +73,7 @@ export default function Details({
         />
       )}
       <Suspense fallback={<Loading />}>
-        {shape.fields.length > 0 && (
-          <EntryFields collection={entry.collection} fields={shape.fields} {...section} />
-        )}
+        {shape.fields.length > 0 && <EntryFields fields={shape.fields} {...section} />}
         <UsedIn {...entry} />
       </Suspense>
     </>
@@ -97,7 +95,7 @@ export default function Details({
       )}
       <Suspense>
         <EntryTools {...entry} lock={!panel} templates={!shape.single} />
-        {shape.related && <RelatedPanel {...entry} {...section} titled={!!shape.title} />}
+        {shape.related && <RelatedPanel {...section} titled={!!shape.title} />}
         {shape.seo && <SeoPanel {...section} />}
       </Suspense>
     </FieldProblems>

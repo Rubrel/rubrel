@@ -1,5 +1,6 @@
 import { useState } from "react";
 import schema from "../../../core/content/seo.schema.json";
+import AssistPanel from "./ai/AssistPanel";
 import { fieldOf } from "./scalar";
 import { SchemaControl } from "./SchemaControl";
 
@@ -9,34 +10,41 @@ import { SchemaControl } from "./SchemaControl";
 type Seo = Record<string, unknown>;
 
 type Props = {
+  collection: string;
+  id: string;
   data: Record<string, unknown>;
   readOnly: string[];
-  change: (patch: { seo: Seo }) => void;
+  change: (patch: Record<string, unknown>) => void;
+  leave: () => Promise<boolean>;
+  onReload: () => void;
 };
 
 const fields = Object.entries(schema.properties).map(([key, property]) => fieldOf(key, property));
 
-export default function SeoPanel({ data, readOnly, change }: Props) {
+export default function SeoPanel({ collection, id, data, readOnly, change, ...rest }: Props) {
   const [seo, setSeo] = useState<Seo>({ ...(data.seo as Seo | undefined) });
   // An empty value means the default, so it is not stored.
   const set = (key: string, value: unknown) => {
-    const rest = Object.fromEntries(Object.entries(seo).filter(([name]) => name !== key));
-    const next = value ? { ...rest, [key]: value } : rest;
+    const kept = Object.fromEntries(Object.entries(seo).filter(([name]) => name !== key));
+    const next = value ? { ...kept, [key]: value } : kept;
     setSeo(next);
     change({ seo: next });
   };
   return (
-    <details className="admin-fields">
-      <summary>{schema.title}</summary>
-      {fields.map((field) => (
-        <SchemaControl
-          key={field.key}
-          field={field}
-          initial={seo[field.key]}
-          disabled={readOnly.includes("seo")}
-          onValue={(value) => set(field.key, value)}
-        />
-      ))}
-    </details>
+    <>
+      <details className="admin-fields">
+        <summary>{schema.title}</summary>
+        {fields.map((field) => (
+          <SchemaControl
+            key={field.key}
+            field={field}
+            initial={seo[field.key]}
+            disabled={readOnly.includes("seo")}
+            onValue={(value) => set(field.key, value)}
+          />
+        ))}
+      </details>
+      <AssistPanel {...rest} {...{ data, change }} target={`entries/${collection}/${id}`} />
+    </>
   );
 }

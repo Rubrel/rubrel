@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { lazy, useState, type FormEvent } from "react";
+import { lazy, useReducer, useState, type FormEvent } from "react";
+import AssistPanel from "../ai/AssistPanel";
 import { FieldList } from "../entry/FieldList";
 import "../entry/fields.css";
 import { useLoad } from "../load";
@@ -100,9 +101,11 @@ function Similar({ id }: { id: string }) {
 export default function AssetPage({ id, canDelete }: { id: string; canDelete: boolean }) {
   const load = useLoad(id, () => Promise.all([getAsset(id), listLibraries()]));
   const [asset, libraries] = load.data ?? [];
+  const [round, again] = useReducer((n: number) => n + 1, 0);
   return (
     <>
-      <AssetDetail id={id} canDelete={canDelete} />
+      <AssetDetail key={round} id={id} canDelete={canDelete} />
+      <AssistPanel target={`assets/${id}`} onReload={again} />
       {asset && libraries && (
         <>
           <Filing asset={asset} libraries={libraries.libraries} />
