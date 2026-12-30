@@ -25,6 +25,11 @@
     "limit": "700 B"
   },
   {
+    "name": "Admin choice of what a new entry starts from (lazy, fetched with the dialog of a collection that has templates, brotli)",
+    "path": "dist/assets/TemplatePicker-*.js",
+    "limit": "0.75 kB"
+  },
+  {
     "name": "Admin new entry dialog: title, address, templates to start from (lazy, fetched when the button is pressed, brotli)",
     "path": "dist/assets/NewEntryDialog-*.js",
     "limit": "1.6 kB"

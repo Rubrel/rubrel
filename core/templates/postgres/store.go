@@ -86,6 +86,39 @@ func (s *Store) Delete(ctx context.Context, id string, e audit.Event) error {
 	}))
 }
 
+// startKey names the row of site_settings that holds a collection's starting template. The row also names the
+// collection by its identifier: one created later under the same handle starts from nothing.
+const startKey = "'templates.start:' || c.handle"
+
+// Start implements templates.Store.
+func (s *Store) Start(ctx context.Context, collection string) (string, error) {
+	var id string
+	err := s.db.QueryRow(ctx, `SELECT v.value ->> 'template' FROM schema_definitions c
+		JOIN site_settings v ON v.key = `+startKey+` AND (v.value ->> 'collection')::bigint = c.id
+		WHERE c.kind = 'collection' AND c.handle = $1`, collection).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
+}
+
+// SetStart implements templates.Store.
+func (s *Store) SetStart(ctx context.Context, collection, template string, e audit.Event) error {
+	return translate(pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `INSERT INTO site_settings (key, value)
+			SELECT `+startKey+`, jsonb_build_object('collection', c.id, 'template', $2::text)
+			FROM schema_definitions c WHERE c.kind = 'collection' AND c.handle = $1
+			ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`, collection, template)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = pgx.ErrNoRows
+		}
+		if err != nil {
+			return err
+		}
+		return record(ctx, tx, e)
+	}))
+}
+
 // Record implements templates.Store.
 func (s *Store) Record(ctx context.Context, e audit.Event) error { return record(ctx, s.db, e) }
 
