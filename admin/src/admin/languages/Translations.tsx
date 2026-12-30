@@ -26,6 +26,8 @@ export type TranslationsProps = {
 
 type Translation = { id: string; locale: string; online: boolean; outdated?: boolean };
 
+const mark = (key: "languages.offline" | "languages.outdated") => <Badge variant="outline">{w(key)}</Badge>;
+
 function Versions({ locales, ...props }: TranslationsProps & { locales: Locales }) {
   const path = `${entryPath(props.collection, props.id)}/translations`;
   const load = useLoad(path, () => request<{ translations: Translation[] }>("GET", path));
@@ -37,7 +39,7 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
     setError(undefined);
     setBusy(true);
     const ask = async () => !props.unsaved || confirmAction(m("save.leave"));
-    const open = props.open ?? ((id: string) => window.location.assign(href.entry(props.collection, id)));
+    const open = props.open ?? ((id: string) => location.assign(href.entry(props.collection, id)));
     (props.leave ?? ask)()
       .then(async (may) => may && open(await make()))
       .catch(setError)
@@ -58,30 +60,24 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
             );
           } else if (version) {
             item = (
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                disabled={busy}
-                onClick={() => go(async () => version.id)}
-              >
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => go(async () => version.id)}>
                 {w("languages.open", { language })}
-                {!version.online && <Badge variant="outline">{w("languages.offline")}</Badge>}
+                {!version.online && mark("languages.offline")}
               </Button>
             );
           } else if (props.canCreate) {
             const create = () => request<Entry>("POST", path, { locale }).then((made) => made.id);
             item = (
-              <Button variant="ghost" size="sm" type="button" disabled={busy} onClick={() => go(create)}>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => go(create)}>
                 {w("languages.add", { language })}
               </Button>
             );
           }
           return (
             item && (
-              <li key={locale} className="flex gap-2">
+              <li key={locale} className="flex flex-wrap items-center gap-2">
                 {item}
-                {version?.outdated && <Badge variant="outline">{w("languages.outdated")}</Badge>}
+                {version?.outdated && mark("languages.outdated")}
               </li>
             )
           );
