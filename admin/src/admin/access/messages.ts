@@ -4,6 +4,7 @@ import { format, type Values } from "../../i18n";
 // loaded with these screens. English by default (ADR 0036).
 export const en = {
   "signIn.passkey": "Sign in with a passkey",
+  "signIn.password": "Sign in with a password",
   "signIn.code": "I have a sign-in or recovery code",
   "code.label": "Sign-in or recovery code",
   "code.submit": "Sign in with the code",
@@ -161,8 +162,8 @@ export const en = {
   "audit.anonymous": "Anonymous",
   "reauth.title": "Confirm it is you",
   "reauth.help":
-    "Enter one of your tokens without restrictions, or the code your authenticator app shows if you have one.",
-  "reauth.token": "API token or authenticator code",
+    "Enter one of your tokens without restrictions, the code your authenticator app shows if you have one, or your password if this site uses them.",
+  "reauth.token": "API token, code or password",
   "reauth.submit": "Confirm",
   "reauth.passkey": "Use a passkey",
 };

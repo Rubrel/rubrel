@@ -86,7 +86,7 @@ const (
 		count(*) FILTER (WHERE EXISTS (SELECT 1 FROM api_tokens t WHERE t.owner_id = u.id AND t.kind = 'pat'
 				AND t.revoked_at IS NULL AND t.expires_at > now())
 			OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)
-			OR (EXISTS (SELECT 1 FROM passwords p WHERE p.user_id = u.id) AND ` + passwordsOn + `))
+			OR (EXISTS (SELECT 1 FROM passwords p WHERE p.user_id = u.id) AND ` + signInOn + `))
 		FROM users u WHERE u.disabled_at IS NULL
 		AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.unrestricted)`
 )

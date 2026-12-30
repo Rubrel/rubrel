@@ -535,14 +535,9 @@
     "limit": "0.55 kB"
   },
   {
-    "name": "Admin role list (lazy, brotli)",
-    "path": "dist/assets/RolesScreen-*.js",
-    "limit": "0.6 kB"
-  },
-  {
-    "name": "Admin notice of collections no role can reach (lazy, fetched with the role list, brotli)",
-    "path": "dist/assets/Ungranted-*.js",
-    "limit": "0.45 kB"
+    "name": "Admin role list, collections no role can reach, sign-in with passwords (lazy, brotli)",
+    "path": "dist/assets/RolesPage-*.js",
+    "limit": "1.25 kB"
   },
   {
     "name": "Admin role page, with the second factor of the role (lazy, brotli)",
@@ -610,9 +605,19 @@
     "limit": "0.45 kB"
   },
   {
-    "name": "Admin second factor of an account: app and recovery codes (lazy, brotli)",
-    "path": "dist/assets/SecondFactor-*.js",
-    "limit": "0.8 kB"
+    "name": "Admin second factor (0.8) and password (0.5) of an account (lazy, brotli)",
+    "path": "dist/assets/Factors-*.js",
+    "limit": "1.3 kB"
+  },
+  {
+    "name": "Admin sign-in with a password (lazy, fetched when asked for, brotli)",
+    "path": "dist/assets/PasswordStep-*.js",
+    "limit": "0.75 kB"
+  },
+  {
+    "name": "Admin words of passwords (lazy, brotli)",
+    "path": "dist/assets/password-words-*.js",
+    "limit": "0.5 kB"
   },
   {
     "name": "Admin words of the second factor (lazy, brotli)",

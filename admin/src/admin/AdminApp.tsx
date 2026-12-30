@@ -39,6 +39,7 @@ function useSession() {
   const signedIn = (next: Session) => {
     setCsrf(next.csrf_token);
     may.templates = next.permissions.manage_templates;
+    may.settings = next.permissions.manage_settings;
     setSession(next);
     setExpired(false);
     window.dispatchEvent(new Event("rubrel:signed-in"));

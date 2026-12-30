@@ -45,7 +45,7 @@ const selectSession = `SELECT s.id::text, s.reauthenticated_at, s.last_seen_at, 
 	coalesce(t.restrictions, '{}'::jsonb), t.expires_at, t.revoked_at,
 	s.password_id IS NOT NULL, s.second_factor_at IS NOT NULL, ` + selectFactors + `
 	FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN api_tokens t ON t.id = s.token_id
-	WHERE s.hash = $1 AND (s.password_id IS NULL OR ` + passwordsOn + `)`
+	WHERE s.hash = $1 AND (s.password_id IS NULL OR ` + signInOn + `)`
 
 // Session implements auth.SessionStore.
 func (s *Store) Session(ctx context.Context, hash []byte) (auth.SessionRecord, error) {

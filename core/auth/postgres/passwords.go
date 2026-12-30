@@ -16,14 +16,14 @@ import (
 var _ passwords.Store = (*Store)(nil)
 
 const (
-	// passwordsOn is the setting of the site (ADR 0097): no row is off.
-	passwordsOn    = `EXISTS (SELECT 1 FROM site_settings WHERE key = 'sign_in' AND value @> '{"passwords": true}')`
-	arePasswordsOn = `SELECT ` + passwordsOn
+	// signInOn is the setting of the site (ADR 0097): no row is off.
+	signInOn       = `EXISTS (SELECT 1 FROM site_settings WHERE key = 'sign_in' AND value @> '{"passwords": true}')`
+	selectSignInOn = `SELECT ` + signInOn
 )
 
 // PasswordsOn implements passwords.Store.
 func (s *Store) PasswordsOn(ctx context.Context) (on bool, err error) {
-	err = s.db.QueryRow(ctx, arePasswordsOn).Scan(&on)
+	err = s.db.QueryRow(ctx, selectSignInOn).Scan(&on)
 	return on, err
 }
 

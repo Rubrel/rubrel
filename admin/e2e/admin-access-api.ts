@@ -40,6 +40,9 @@ export type FakeAccess = {
   queries: string[];
   // The second factor of every account (ADR 0096).
   factor: { since: string | null; recovery_codes: number; required: boolean };
+  // Whether the site has passwords, and when the one of every account was set (ADR 0097).
+  passwords: boolean;
+  password: string | null;
 };
 
 const state = () => ({
@@ -161,29 +164,45 @@ function passkeys(api: FakeAccess, route: Route, path: string) {
   return route.fulfill({ status: 204 });
 }
 
+// The password of an account, one's own, and the switch of the site (ADR 0097).
+function passwords(api: FakeAccess, route: Route, path: string) {
+  const request = route.request();
+  const method = request.method();
+  if (method === "GET") return route.fulfill({ json: { since: api.password } });
+  api.writes.push({ route: `${method} ${path}`, body: request.postDataJSON() });
+  if (path === "sign-in") api.passwords = request.postDataJSON().passwords;
+  else api.password = method === "PUT" ? AT : null;
+  return route.fulfill({ status: 204 });
+}
+
+const CREDENTIALS = [
+  [/^(second-factor|recovery-codes|users\/\w+\/second-factor)/, secondFactor],
+  [/^(sign-in|password|users\/\w+\/password)$/, passwords],
+] as const;
+
 function answer(api: FakeAccess, data: State, route: Route) {
   const request = route.request();
   const method = request.method();
   const url = new URL(request.url());
   const path = url.pathname.split("/").slice(4);
-  if (url.pathname.endsWith("/auth/methods")) return route.fulfill({ json: { passkeys: true } });
+  if (url.pathname.endsWith("/auth/methods"))
+    return route.fulfill({ json: { passkeys: true, passwords: api.passwords } });
   // The ceremonies; removing a passkey is an ordinary write.
-  if (/^(passkeys?|reauth\/passkey)(\/|$)/.test(path.join("/")) && method === "POST") {
+  if (method === "POST" && /^(passkeys?|reauth\/passkey)(\/|$)/.test(path.join("/"))) {
     return passkeys(api, route, path.join("/"));
   }
   if (url.pathname.endsWith("/auth/invitation")) {
     return route.fulfill({ json: { token: "good-token" } });
   }
-  if (/^(second-factor|recovery-codes|users\/\w+\/second-factor)/.test(path.join("/")) && !api.stale) {
-    return secondFactor(api, route, path.join("/"));
-  }
+  const credentials = CREDENTIALS.find(([pattern]) => pattern.test(path.join("/")))?.[1];
+  if (credentials && (method === "GET" || !api.stale)) return credentials(api, route, path.join("/"));
   if (method === "GET") {
     api.queries.push(url.search);
     const body = read(data, url, path);
     return body ? route.fulfill({ json: body }) : route.fulfill({ status: 404, json: { detail: "no" } });
   }
   if (path[0] === "reauth") {
-    if (path[1] === "code") api.writes.push({ route: "POST reauth/code", body: request.postDataJSON() });
+    if (path[1]) api.writes.push({ route: `POST reauth/${path[1]}`, body: request.postDataJSON() });
     api.stale = false;
     return route.fulfill({ status: 204 });
   }
@@ -205,6 +224,8 @@ export async function fakeAccess(page: Page): Promise<FakeAccess> {
     stale: false,
     queries: [],
     factor: { since: null, recovery_codes: 0, required: false },
+    passwords: false,
+    password: null,
   };
   const data = state();
   const handle = (route: Route) => answer(api, data, route);

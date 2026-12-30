@@ -85,6 +85,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0094 | [Schema files: export and import](0094-schema-files-export-and-import.md) | Proposed |
 | 0095 | [TypeScript client generated from the OpenAPI document](0095-typescript-client-generated-from-openapi.md) | Proposed |
 | 0096 | [A second factor with authenticator apps, and who needs one](0096-second-factor-with-authenticator-apps.md) | Proposed |
+| 0097 | [Passwords, off by default](0097-passwords-off-by-default.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
