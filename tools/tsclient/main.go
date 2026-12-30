@@ -24,17 +24,17 @@ import (
 )
 
 func main() {
-	write := generate
-	if slices.Contains(os.Args[1:], "-types") {
-		write = generateTypes
-	}
-	if err := run(os.Stdin, os.Stdout, write); err != nil {
+	if err := run(os.Args[1:], os.Stdin, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "tsclient: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(in io.Reader, out io.Writer, write func([]byte) (string, error)) error {
+func run(args []string, in io.Reader, out io.Writer) error {
+	write := generate
+	if slices.Contains(args, "-types") {
+		write = generateTypes
+	}
 	raw, err := io.ReadAll(in)
 	if err != nil {
 		return err
