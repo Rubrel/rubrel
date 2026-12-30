@@ -60,8 +60,8 @@ three metric types and one text format do not pay for the dependency. OTLP metri
 
 ### Memory
 
-**The page cache follows the memory limit**: three eighths of it, 8 MiB at least and 48 MiB at most, in place of a fixed
-64 MiB. After a burst of requests, a minute of quiet gives the freed memory back to the system. `docs/MEASUREMENTS.md`
+**The page cache follows the memory limit** (`GOMEMLIMIT`): three eighths of it, 8 MiB at least and 48 MiB at most, in
+place of a fixed 48 MiB. After a burst of requests, a minute of quiet gives the freed memory back to the system. `docs/MEASUREMENTS.md`
 holds the numbers.
 
 ## Consequences
