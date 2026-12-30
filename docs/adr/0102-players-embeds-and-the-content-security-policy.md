@@ -35,12 +35,13 @@ telling another company who reads it.
 
 ### Embeds from other sites
 
-- **An allowlist of providers, written in the code**: YouTube (through `youtube-nocookie.com`), Vimeo (with `dnt=1`)
-  and Dailymotion. A provider is a pattern of addresses, the origin of its player and the address of its oEmbed
+- **An allowlist of providers, written in the code**: YouTube (through `youtube-nocookie.com`) and Vimeo
+  (with `dnt=1`), the two with a mode that tracks less. A provider is a pattern of addresses, the origin of its player and the address of its oEmbed
   document. An address typed by an editor is matched, and the player's address is built from the video's
   identifier alone: nothing an editor types reaches an `iframe` as it is.
 - **An administrator turns providers on; none is by default.** Showing a provider to visitors is the site's decision
-  about their privacy. An embed whose provider is off is a link to the page of the video.
+  about their privacy. An embed whose provider is off, or whose address no provider
+  has, is a link to the page of the video.
 - **Nothing is asked of the provider before a click.** The page shows the title, an optional still image from the
   site's own library, a button and a link to the provider's page. The button puts the player in place. Without
   scripts, the link remains.
@@ -49,8 +50,8 @@ telling another company who reads it.
   site's. `allow` names full screen, picture in picture, encrypted media and autoplay: the visitor has just asked for
   the video. The referrer is the site's origin only, which YouTube requires.
 - **`frame-src` holds the players a page needs, among the providers turned on.** A page without an embed keeps
-  `default-src 'none'`. The policy travels with the cached page, and changing the settings purges the pages with
-  embeds.
+  `default-src 'none'`. The origins travel with the cached page among its tags, and changing the settings purges the
+  pages with embeds.
 - **oEmbed is read by the server, only to offer a title to the editor**: through the outgoing request guard
   (ADR 0077), from the provider's fixed address, for people who may write content, with a short timeout and a
   bounded cache in memory. Only the title is kept, as text. The HTML that oEmbed offers is never used. A page never
@@ -72,6 +73,7 @@ telling another company who reads it.
 | A free `iframe` or HTML block | Any site could be framed, and the policy would have to allow it: no allowlist left |
 | The provider's `<iframe>` in the page, loaded lazily | It tells the provider about every visitor who scrolls, before any choice |
 | The provider's own thumbnail in the facade | A request to the provider, or a copy of a picture whose rights are unknown |
+| Dailymotion among the providers | It has no mode without tracking, and its player refused the machine this was built on, so nothing could be checked |
 | oEmbed discovery on any address | The server would fetch what an editor types, and trust the HTML it gets |
 | `RUBREL_EMBED_PROVIDERS` in the environment | Only the operator could change it, and the admin could not show it |
 | A player library (Plyr, Video.js) | 20 to 200 kB of script for what browsers do |

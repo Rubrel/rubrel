@@ -431,6 +431,30 @@ templ audioBlock(n *Node, s Style, m *render.Media, label, caption string) {
 	</figure>
 }
 
+templ embedBlock(n *Node, s Style, e *render.Embed, ratio string) {
+	<figure
+		data-block="embed"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-embed") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		data-ratio={ ratio }
+	>
+		if e.Player != "" {
+			<div class="rubrel-embed-player" data-rubrel-player={ e.Player } hidden>
+				if e.Image != "" {
+					<img src={ e.Image } alt="" loading="lazy" decoding="async"/>
+				}
+				<button type="button"><span>{ e.Title }</span></button>
+			</div>
+		}
+		<figcaption><a href={ templ.SafeURL(e.Page) } rel="noopener noreferrer">{ e.Label }</a></figcaption>
+	</figure>
+}
+
 templ galleryBlock(n *Node, s Style, kids templ.Component) {
 	<div
 		data-block="gallery"

@@ -77,3 +77,73 @@
   display: block;
   inline-size: 100%;
 }
+
+/* A video of another site. The box is the size of the player it becomes; its button covers it. */
+.rubrel-embed-player:not([hidden]) {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  max-block-size: 80vh;
+  aspect-ratio: 16 / 9;
+  background: var(--rubrel-color-ink, #1c1a17);
+}
+
+.rubrel-block-embed[data-ratio="square"] .rubrel-embed-player {
+  aspect-ratio: 1;
+}
+
+.rubrel-block-embed[data-ratio="portrait"] .rubrel-embed-player {
+  aspect-ratio: 9 / 16;
+}
+
+.rubrel-embed-player > * {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  border: 0;
+}
+
+.rubrel-embed-player > img {
+  object-fit: cover;
+}
+
+.rubrel-embed-player > button {
+  z-index: 1;
+  display: grid;
+  place-content: end start;
+  justify-items: start;
+  gap: var(--rubrel-spacing-space-2, 0.5rem);
+  padding: var(--rubrel-spacing-space-4, 1rem);
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rubrel-embed-player > button::before {
+  content: "\25B6\FE0E" / "";
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  background: var(--rubrel-color-paper, #fbf9f5);
+  color: var(--rubrel-color-ink, #1c1a17);
+}
+
+/* The mark and the title keep their contrast over any image: they have their own ground. */
+.rubrel-embed-player > button > span {
+  padding: var(--rubrel-spacing-space-1, 0.25rem) var(--rubrel-spacing-space-2, 0.5rem);
+  background: var(--rubrel-color-paper, #fbf9f5);
+  color: var(--rubrel-color-ink, #1c1a17);
+}
+
+.rubrel-embed-player > button:focus-visible {
+  outline: 3px solid var(--rubrel-color-paper, #fbf9f5);
+  outline-offset: -6px;
+}
+
+.rubrel-block-embed > figcaption > a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}

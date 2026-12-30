@@ -73,7 +73,7 @@ func ResolveMedia(ctx context.Context, source MediaSource, locale string, fields
 	}
 	r := &mediaResolver{ctx: ctx, source: source, locale: locale}
 	out, err := mapFields(fields, func(raw json.RawMessage) (json.RawMessage, error) {
-		return mapDocument(raw, r.children)
+		return mapDocument(raw, func(content any, depth int) { eachNode(content, depth, r.node) })
 	})
 	if err != nil {
 		return nil, nil, err
@@ -87,19 +87,6 @@ type mediaResolver struct {
 	locale string
 	ids    []string
 	err    error
-}
-
-func (r *mediaResolver) children(content any, depth int) {
-	nodes, _ := content.([]any)
-	if depth > maxStyleDepth {
-		return
-	}
-	for _, n := range nodes {
-		if node, ok := n.(map[string]any); ok {
-			r.node(node)
-			r.children(node["content"], depth+1)
-		}
-	}
 }
 
 func (r *mediaResolver) node(n map[string]any) {
@@ -129,7 +116,7 @@ func (r *mediaResolver) node(n map[string]any) {
 // file reads the file a prop names, and records its ID. It is false without a file that fits.
 func (r *mediaResolver) file(prop any, kind, ratio string) (Media, bool) {
 	id, _ := prop.(string)
-	if r.err != nil || !assetID.MatchString(id) {
+	if r.err != nil || r.source == nil || !assetID.MatchString(id) {
 		return Media{}, false
 	}
 	id = strings.ToLower(id)

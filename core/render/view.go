@@ -65,6 +65,8 @@ type Builder struct {
 	Assets *Assets
 	// Media resolves what image, file, video and audio blocks show (ADR 0049). Nil, they show nothing.
 	Media MediaSource
+	// Embeds says what videos hosted elsewhere show (ADR 0102). Nil, they show nothing.
+	Embeds EmbedSource
 	// MediaOrigins are the origins pages load those files from, besides their own: the content
 	// security policy allows them.
 	MediaOrigins []string
@@ -301,7 +303,14 @@ func (b *Builder) resolveFields(ctx context.Context, built *Built, raw json.RawM
 	if err != nil {
 		return nil, fmt.Errorf("resolve the files: %w", err)
 	}
-	for _, id := range assets {
+	fields, stills, tags, err := ResolveEmbeds(ctx, b.Embeds, b.Media, fields)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the embeds: %w", err)
+	}
+	for _, tag := range tags {
+		built.Tags.Add(tag)
+	}
+	for _, id := range append(assets, stills...) {
 		built.Tags.Add("asset:" + id)
 	}
 	if built.View.Styles != nil {

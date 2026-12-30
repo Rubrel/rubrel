@@ -200,6 +200,7 @@ func (s *styleState) node(n map[string]any) {
 	delete(n, "classes")
 	delete(n, "id")
 	delete(n, "media") // written by ResolveMedia only
+	delete(n, "embed") // written by ResolveEmbeds only
 	kind, _ := n["type"].(string)
 	if kind == "" || kind == "text" || s.cfg == nil {
 		return

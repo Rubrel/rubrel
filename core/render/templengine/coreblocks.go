@@ -15,7 +15,7 @@ import (
 // generated from core/blocks/schemas (props_gen.go), and the blocks whose meaning needs real elements,
 // a table, a disclosure, a note, a link and a spacer. A theme's block of the same name replaces one.
 func CoreBlocks() []Block {
-	return []Block{ColumnBlock, ColumnsBlock, GroupBlock, SectionBlock, ButtonsBlock, tableBlockType, detailsBlockType, calloutBlockType, buttonBlockType, spacerBlockType, imageBlockType, fileBlockType, galleryBlockType, videoBlockType, audioBlockType}
+	return []Block{ColumnBlock, ColumnsBlock, GroupBlock, SectionBlock, ButtonsBlock, tableBlockType, detailsBlockType, calloutBlockType, buttonBlockType, spacerBlockType, imageBlockType, fileBlockType, galleryBlockType, videoBlockType, audioBlockType, embedBlockType}
 }
 
 // The elements are those of the editor's server components (admin/src/editor/core-components.tsx) and
@@ -107,6 +107,14 @@ var (
 		}
 		caption := strings.TrimSpace(props.Caption)
 		return audioBlock(in.Node, in.Style, m, cmp.Or(strings.TrimSpace(props.Label), caption, m.Filename), caption)
+	}}
+
+	// A video of another site: a link, and the place of a player that Go's script starts on a click.
+	embedBlockType = Block{Name: "embed", Title: "Embed", Render: func(in Input) templ.Component {
+		if in.Node.Embed == nil {
+			return templ.NopComponent
+		}
+		return embedBlock(in.Node, in.Style, in.Node.Embed, DecodeEmbedProps(in.Attrs).Ratio)
 	}}
 
 	galleryBlockType = Block{Name: "gallery", Title: "Gallery", Render: func(in Input) templ.Component {
