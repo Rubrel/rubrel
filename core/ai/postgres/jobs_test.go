@@ -46,6 +46,28 @@ func call(id, job string, tokens int) ai.Call {
 	return ai.Call{ID: id, JobID: job, Task: ai.EntrySummary, Target: "t", ProviderName: "Claude", Model: "m", Usage: ai.Usage{Input: tokens}, Micros: int64(tokens)}
 }
 
+// claimedTogether has four workers claim at once, and counts the jobs they took.
+func (f fixture) claimedTogether(now time.Time) int {
+	f.Helper()
+	taken := map[string]bool{}
+	var mu sync.Mutex
+	var workers sync.WaitGroup
+	for range 4 {
+		workers.Go(func() {
+			for _, j := range f.claim(now, 1) {
+				mu.Lock()
+				if taken[j.ID] || string(j.Material.Data) != `{"text": "Hello"}` || j.Attempts != 1 || j.Provider != first || j.Status != ai.Running {
+					f.Errorf("claimed %+v", j)
+				}
+				taken[j.ID] = true
+				mu.Unlock()
+			}
+		})
+	}
+	workers.Wait()
+	return len(taken)
+}
+
 // Spec: F-IA-01, ADR 0098: a job is taken once, runs, waits for another try and ends.
 func TestTheLifeOfAJob(t *testing.T) {
 	f := newFixture(t)
@@ -57,24 +79,8 @@ func TestTheLifeOfAJob(t *testing.T) {
 	}
 	f.ask("b", first)
 
-	taken := map[string]bool{}
-	var mu sync.Mutex
-	var workers sync.WaitGroup
-	for range 4 {
-		workers.Go(func() {
-			for _, j := range f.claim(now, 1) {
-				mu.Lock()
-				if taken[j.ID] || string(j.Material.Data) != `{"text": "Hello"}` || j.Attempts != 1 || j.Provider != first || j.Status != ai.Running {
-					t.Errorf("claimed %+v", j)
-				}
-				taken[j.ID] = true
-				mu.Unlock()
-			}
-		})
-	}
-	workers.Wait()
-	if len(taken) != 2 {
-		t.Fatalf("%d jobs taken", len(taken))
+	if n := f.claimedTogether(now); n != 2 {
+		t.Fatalf("%d jobs taken", n)
 	}
 
 	later := now.Add(time.Hour)
@@ -92,20 +98,27 @@ func TestTheLifeOfAJob(t *testing.T) {
 	if n := f.count(`SELECT count(*) FROM ai_jobs WHERE status = 'failed' AND reason LIKE 'The server stopped%' AND material = '{}'`); n != 1 {
 		t.Errorf("%d jobs given up", n)
 	}
+	f.ends(one, later)
+}
+
+// ends checks that a running job ends once, is emptied of its content, and is forgotten after a while.
+func (f fixture) ends(one string, later time.Time) {
+	f.Helper()
+	ctx := f.Context()
 	f.must(f.End(ctx, one, ai.Done, json.RawMessage(`{"summary":"x"}`), ""))
 	f.must(f.End(ctx, one, ai.Failed, nil, "too late"))
 	if j := f.job(one); j.Status != ai.Done || j.Ended == nil || j.Reason != "" {
-		t.Errorf("ended job = %+v", j)
+		f.Errorf("ended job = %+v", j)
 	}
 	if n := f.count(`SELECT count(*) FROM ai_jobs WHERE id = $1 AND result = '{"summary":"x"}' AND material = '{}'`, one); n != 1 {
-		t.Error("the result is not kept, or the content is")
+		f.Error("the result is not kept, or the content is")
 	}
 	f.want(f.Cancel(ctx, one, line("cancel")), permission.ErrConflict)
 	f.must(f.Prune(ctx, time.Now().Add(-time.Hour)))
 	f.job(one)
 	f.must(f.Prune(ctx, later.Add(time.Hour)))
 	if n := f.count(`SELECT count(*) FROM ai_jobs`); n != 0 {
-		t.Errorf("%d jobs left", n)
+		f.Errorf("%d jobs left", n)
 	}
 }
 

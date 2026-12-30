@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,12 +22,37 @@ type evalCase struct {
 	Data    json.RawMessage `json:"data"`
 	Answer  json.RawMessage `json:"answer"`
 	Refused bool            `json:"refused"`
-	Checks  []struct {
-		Field string   `json:"field"`
-		Max   int      `json:"max"`
-		Has   []string `json:"has"`
-		Lacks []string `json:"lacks"`
-	} `json:"checks"`
+	Checks  []evalCheck     `json:"checks"`
+}
+
+// evalCheck is what a field of any answer must respect, ignoring case.
+type evalCheck struct {
+	Field string   `json:"field"`
+	Max   int      `json:"max"`
+	Has   []string `json:"has"`
+	Lacks []string `json:"lacks"`
+}
+
+func (check evalCheck) of(said string) error {
+	said = strings.ToLower(said)
+	var wrong []string
+	if check.Max > 0 && utf8.RuneCountInString(said) > check.Max {
+		wrong = append(wrong, fmt.Sprintf("is longer than %d characters", check.Max))
+	}
+	for _, word := range check.Has {
+		if !strings.Contains(said, word) {
+			wrong = append(wrong, fmt.Sprintf("does not say %q", word))
+		}
+	}
+	for _, word := range check.Lacks {
+		if strings.Contains(said, word) {
+			wrong = append(wrong, fmt.Sprintf("says %q", word))
+		}
+	}
+	if len(wrong) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%s %s: %s", check.Field, strings.Join(wrong, ", "), said)
 }
 
 func evalCases(t *testing.T) []evalCase {
@@ -77,20 +103,7 @@ func (c evalCase) run(ctx context.Context, t *testing.T, client Client, p Profil
 	}
 	var wrong []error
 	for _, check := range c.Checks {
-		said := strings.ToLower(fields[check.Field])
-		if check.Max > 0 && utf8.RuneCountInString(said) > check.Max {
-			wrong = append(wrong, fmt.Errorf("%s is longer than %d characters: %s", check.Field, check.Max, said))
-		}
-		for _, word := range check.Has {
-			if !strings.Contains(said, word) {
-				wrong = append(wrong, fmt.Errorf("%s does not say %q: %s", check.Field, word, said))
-			}
-		}
-		for _, word := range check.Lacks {
-			if strings.Contains(said, word) {
-				wrong = append(wrong, fmt.Errorf("%s says %q: %s", check.Field, word, said))
-			}
-		}
+		wrong = append(wrong, check.of(fields[check.Field]))
 	}
 	return errors.Join(wrong...)
 }
@@ -124,23 +137,32 @@ func TestTheRequestOfEachTask(t *testing.T) {
 		seen[c.Task] = true
 		_, question := c.question(t, Profile{Model: "some-model"})
 		for _, kind := range Kinds {
-			sender := &fakeSender{}
-			_, _ = newClient(Provider{Kind: kind.Kind, BaseURL: "https://a.example"}, Key{}, sender).Complete(t.Context(), question)
-			var body any
-			if err := json.Unmarshal(sender.sent[0].Body, &body); err != nil {
-				t.Fatal(err)
-			}
-			got, _ := json.MarshalIndent(body, "", "  ")
-			got = append(got, '\n')
-			file := filepath.Join("testdata", c.Task+"."+string(kind.Kind)+".golden.json")
-			if os.Getenv("RUBREL_GOLDEN_UPDATE") == "1" {
-				if err := os.WriteFile(file, got, 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if want, err := os.ReadFile(file); err != nil || string(want) != string(got) {
-				t.Errorf("%s changed: read the difference, then run with RUBREL_GOLDEN_UPDATE=1 (%v)", file, err)
-			}
+			golden(t, c.Task+"."+string(kind.Kind)+".golden.json", bodyFor(t, kind.Kind, question))
 		}
+	}
+}
+
+// bodyFor is the request a protocol sends for a question, laid out to be read.
+func bodyFor(t *testing.T, kind Kind, question Completion) string {
+	t.Helper()
+	sender := &fakeSender{}
+	_, _ = newClient(Provider{Kind: kind, BaseURL: "https://a.example"}, Key{}, sender).Complete(t.Context(), question)
+	var body any
+	if err := json.Unmarshal(sender.sent[0].Body, &body); err != nil {
+		t.Fatal(err)
+	}
+	laid, _ := json.MarshalIndent(body, "", "  ")
+	return string(laid) + "\n"
+}
+
+func golden(t *testing.T, name, got string) {
+	t.Helper()
+	if os.Getenv("RUBREL_GOLDEN_UPDATE") == "1" {
+		if err := os.WriteFile(filepath.Join("testdata", name), []byte(got), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want, err := fs.ReadFile(os.DirFS("testdata"), name); err != nil || string(want) != got {
+		t.Errorf("%s changed: read the difference, then run with RUBREL_GOLDEN_UPDATE=1 (%v)", name, err)
 	}
 }
