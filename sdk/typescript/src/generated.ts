@@ -122,6 +122,8 @@ export type Collection = {
   name: string;
   /** Fields you may read but not write (single collection only). */
   read_only_fields?: Array<string> | null;
+  /** Its entries show related entries (F-RECH-03). */
+  related?: boolean;
   /** Current JSON Schema of the entries' data (single collection only). */
   schema?: unknown;
   /** Current version of the collection's JSON Schema. */
@@ -167,6 +169,8 @@ export type CreateCollectionInputBody = {
   /** The fields as a content model, compiled into the schema. */
   model?: Model;
   name: string;
+  /** Show related entries: those pinned by editors, then those sharing classification terms. */
+  related?: boolean;
   /** JSON Schema 2020-12 of the entries' data; it becomes version 1. Give it or model. */
   schema?: unknown;
   /** date (default), manual or tree. */
@@ -382,6 +386,11 @@ export type ListRedirectsOutputBody = {
   redirects: Array<Redirect> | null;
 };
 
+export type ListRelatedOutputBody = {
+  /** The entries pinned under _related come first, in their order; none that _related excludes. Empty when the collection does not show related entries. */
+  entries: Array<RelatedEntry> | null;
+};
+
 export type ListRevisionsOutputBody = {
   page: PageInfo;
   revisions: Array<Revision> | null;
@@ -491,6 +500,22 @@ export type Refusal = {
   field: string;
   reason: string;
   slug: string;
+};
+
+export type RelatedEntry = {
+  collection: string;
+  id: string;
+  locale: string;
+  /** A version of it is published. */
+  online: boolean;
+  /** The ID under _related.pinned that led here, when that is the reason: this entry may be a translation of it. */
+  pinned_id?: string;
+  /** Why it is here: an editor pinned it, it shares classification terms, or it resembles the entry. */
+  reason: "pinned" | "terms" | "similar";
+  /** How many classification terms both entries have, when that is the reason. */
+  shared_terms?: number;
+  slug: string;
+  title?: string;
 };
 
 export type ReorderInputBody = {
@@ -740,6 +765,8 @@ export type UpdateAssetInputBody = {
 export type UpdateCollectionInputBody = {
   icon?: string;
   name?: string;
+  /** Show related entries: those pinned by editors, then those sharing classification terms. */
+  related?: boolean;
   sort?: string;
   url_pattern?: string;
 };
@@ -1081,6 +1108,18 @@ export interface Operations {
       id: string;
     };
     output: UsedInOutputBody;
+  };
+  /** List the entries related to an entry */
+  listRelatedEntries: {
+    input: {
+      /** Handle of the collection. */
+      collection: string;
+      /** Entry ID. */
+      id: string;
+      /** How many to return at most. */
+      limit?: number;
+    };
+    output: ListRelatedOutputBody;
   };
   /** Return an entry in review to draft */
   returnEntry: {
@@ -1434,6 +1473,7 @@ export const operations = {
   createEntryPreview: { method: "POST", path: "/api/v1/collections/{collection}/entries/{id}/preview", query: [] },
   publishEntry: { method: "POST", path: "/api/v1/collections/{collection}/entries/{id}/publish", query: [] },
   listEntryReferrers: { method: "GET", path: "/api/v1/collections/{collection}/entries/{id}/references", query: [] },
+  listRelatedEntries: { method: "GET", path: "/api/v1/collections/{collection}/entries/{id}/related", query: ["limit"] },
   returnEntry: { method: "POST", path: "/api/v1/collections/{collection}/entries/{id}/return", query: [] },
   listEntryRevisions: { method: "GET", path: "/api/v1/collections/{collection}/entries/{id}/revisions", query: ["page[size]", "page[after]"] },
   getEntryRevision: { method: "GET", path: "/api/v1/collections/{collection}/entries/{id}/revisions/{revision}", query: [] },

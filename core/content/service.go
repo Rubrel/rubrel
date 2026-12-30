@@ -38,7 +38,9 @@ type Service struct {
 	onChange  func(context.Context, Change)
 	onLocales func(context.Context, Locales)
 	refusals  Recorder
-	now       func() time.Time
+	// similar ranks related entries by likeness, after the terms they share; nil without one.
+	similar RelatedRanker
+	now     func() time.Time
 
 	// trees serializes the writes that move an entry under another one.
 	trees sync.Mutex
@@ -159,11 +161,13 @@ func checkCollection(c Collection) error {
 		return fmt.Errorf("%w: unknown kind %q", ErrInvalid, c.Kind)
 	case c.Kind.Single() && (c.URLPattern != "" || c.Classification):
 		return fmt.Errorf("%w: a %s has no page of its own and holds no terms", ErrInvalid, c.Kind)
+	case c.Kind.Single() && c.Related:
+		return fmt.Errorf("%w: a %s has no related entries", ErrInvalid, c.Kind)
 	}
 	return nil
 }
 
-// UpdateCollection changes a collection's name, URL pattern, icon and sort mode; its handle and schema
+// UpdateCollection changes a collection's name, URL pattern, icon, sort mode and related entries; its handle and schema
 // stay (ReviseSchema changes the schema). An empty sort mode keeps the stored one.
 func (s *Service) UpdateCollection(ctx context.Context, c Collection) (Collection, error) {
 	stored, err := s.repo.Collection(ctx, c.Handle)
@@ -310,7 +314,7 @@ func (s *Service) validate(ctx context.Context, collection string, data json.Raw
 	if err != nil {
 		return 0, err
 	}
-	// A menu and global content have no page, so no SEO field beside their own schema (ADR 0055).
+	// A menu and global content have no page, so no field of the core beside their own schema (ADR 0055).
 	check := validateData
 	if c.Kind.Single() {
 		check = func(schema compiledSchema, data json.RawMessage) error { return schema.validator.Validate(data) }

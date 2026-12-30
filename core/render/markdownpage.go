@@ -36,12 +36,6 @@ func (s *Site) entryMarkdown(e *EntryView) (string, error) {
 
 // listMarkdown is a home or index page: its title, its description, and a link per entry.
 func (s *Site) listMarkdown(l *ListView) string {
-	address := func(path string) string {
-		if absolute := s.Builder.absolute(path); absolute != "" {
-			return absolute
-		}
-		return path
-	}
 	var b strings.Builder
 	title := l.Title
 	if title == "" {
@@ -55,17 +49,13 @@ func (s *Site) listMarkdown(l *ListView) string {
 		b.WriteString("\n")
 	}
 	for _, item := range l.Items {
-		b.WriteString("- " + markdown.Link(item.Title, address(item.URL)))
-		if item.Description != "" {
-			b.WriteString(": " + markdown.Text(item.Description))
-		}
-		b.WriteString("\n")
+		s.linkMarkdown(&b, item)
 	}
 	if l.PreviousURL != "" {
-		b.WriteString("\n" + markdown.Link("Newer entries", address(l.PreviousURL)) + "\n")
+		b.WriteString("\n" + markdown.Link("Newer entries", s.address(l.PreviousURL)) + "\n")
 	}
 	if l.NextURL != "" {
-		b.WriteString("\n" + markdown.Link("Older entries", address(l.NextURL)) + "\n")
+		b.WriteString("\n" + markdown.Link("Older entries", s.address(l.NextURL)) + "\n")
 	}
 	return b.String()
 }

@@ -41,6 +41,7 @@ type collectionFile struct {
 	Classification bool            `json:"classification,omitempty"`
 	URLPattern     string          `json:"url_pattern,omitempty"`
 	Icon           string          `json:"icon,omitempty"`
+	Related        bool            `json:"related,omitempty"`
 	Sort           SortMode        `json:"sort,omitempty"`
 	Model          *model.Model    `json:"model,omitempty"`
 	Schema         json.RawMessage `json:"schema,omitempty"`
@@ -83,7 +84,7 @@ func (s *Service) ExportSchema(ctx context.Context) ([]SchemaFile, error) {
 		if err != nil {
 			return nil, err
 		}
-		f := collectionFile{Name: c.Name, Kind: c.Kind, Classification: c.Classification, URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort}
+		f := collectionFile{Name: c.Name, Kind: c.Kind, Classification: c.Classification, URLPattern: c.URLPattern, Icon: c.Icon, Sort: c.Sort, Related: c.Related}
 		f.writeSource(revision.Schema)
 		add(collectionsDir, c.Handle, f)
 	}

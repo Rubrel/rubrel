@@ -45,6 +45,7 @@ async function loadEntry(collection: string, id: string, themeName?: string): Pr
     import("./entry/Details"),
   ]);
   const shape = shapeOf(found.model as Model, entry.data);
+  shape.related = found.related;
   // Global content has no page: no slug of its own, nothing for search engines.
   if (found.kind) Object.assign(shape, { seo: false, single: true });
   const back = found.kind ? href.globals : href.entries(collection);
