@@ -205,6 +205,8 @@ export const messages: Record<string, string> = {
   Webhooks: "Webhooks",
   "Help texts": "Textes d’aide",
   Templates: "Modèles",
+  "WordPress import": "Import WordPress",
+  "Personal data": "Données personnelles",
   Who: "Qui",
   Category: "Catégorie",
   Everything: "Tout",

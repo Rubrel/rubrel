@@ -153,7 +153,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | Signed webhooks | Done | HMAC signature, retries, delivery log, secrets sealed in the database, several instances: `core/webhooks`, migration 0011, `cmd/rubrel/webhooks_test.go`, `e2e/admin-webhooks.spec.ts`, ADR 0077 |
 | TypeScript SDK | REST client done, not published; `View` types and JSON Schema done | `sdk/typescript`, generated from `api/openapi.json` by `tools/tsclient`, and from the Go view by `tools/viewschema`; gates `make front-sdk` and `generate-check`, ADR 0095, ADR 0104 |
 | MCP client | Not started | Lane U |
-| Tables: entries, revisions, audit, tokens, assets, redirects, `help_entries` | Done | Migrations 0001 to 0014, 0019, 0020, 0022, 0023, each with its `down` (`core/database/migrate_test.go`) |
+| Tables: entries, revisions, audit, tokens, assets, redirects, `help_entries` | Done | Migrations 0001 to 0014, 0019, 0020, 0022, 0023, 0026, 0028, each with its `down` (`core/database/migrate_test.go`) |
 | Tables: `embeddings`, `ai_jobs`, `extensions`, `agents`, `agent_runs` | Not started | None exists. What is accepted of the modules is a row of `site_settings`, so `extensions` is not needed (ADR 0100). `entry_relations` is not built either, and is still an open question (ADR 0082); a `terms` table is not needed (ADR 0082) |
 | Full-page cache | Done | In memory, or shared through Valkey, purged by tag: `core/render/pagecache` (`store_test.go` runs both stores), `cmd/rubrel/shared_test.go`, ADR 0083 |
 | Rate limiting per token and IP | Done | One contract for memory and Valkey, counted locally when Valkey is down: `core/ratelimit`, `ratelimit_test.go` |
@@ -179,7 +179,8 @@ media items on a GitHub runner) are the sources.
 | Idle memory < 150 MB | **Missed after API load on a full page cache**: 169 to 171 MB. Met otherwise, with little margin (147 MB on a full cache). Measured on 16 December |
 | Admin browsers | Chromium runs every test; Firefox and WebKit run all but the 69 entries of `admin/e2e/browser-gaps.ts`, of which 7 are unexplained and 4 intermittent |
 | Accessibility | axe on the admin (`e2e/a11y.spec.ts`) and on the public demo theme (`admin/e2e-public/a11y.spec.ts`). No manual RGAA audit |
-| Not started | Admin timings, availability, backup and restore drill, export and deletion of personal data (GDPR), ASVS review, external audit, upgrade test between versions |
+| Personal data (GDPR) | Export, erasure to a pseudonym, retention with an hourly purge: API and commands, `docs/PRIVACY.md`, ADR 0101. No admin screen; names inside content are not covered |
+| Not started | Admin timings, availability, backup and restore drill, ASVS review, external audit, upgrade test between versions |
 
 ## Harness (`Harness.md`) and milestones
 
@@ -310,8 +311,8 @@ a `content.RelatedRanker` on embeddings.
 **Q. Multilingual, the rest (M).** French admin strings (done, ADR 0103), a language filter in the entry list, a language
 switcher in the themes, an "out of date" mark on translations; assisted translation as a draft after O.
 
-**X. Privacy and operations (M).** Export and deletion of a person's data (GDPR), a backup and restore drill, an upgrade
-test between versions, SLO alerts. New lane: these non-functional requirements had none.
+**X. Privacy and operations (M).** ADR 0101. Done: export and erasure of a person's data, retention. Left: an admin screen
+for them, a backup and restore drill, an upgrade test between versions, SLO alerts.
 
 Also v1.0, not laned: the French documentation, the RGAA audit, the external security audit. *Later*: multisite, premium
 workflow, WASM plugins and registry, agentic commerce, GraphQL.

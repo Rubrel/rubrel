@@ -131,6 +131,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
 | Foundation › Production wiring | [0083](0083-production-wiring-valkey-object-storage-proxies-and-the-image.md) |
 | Content › WordPress import | [0084](0084-wordpress-import.md) |
+| Foundation › Personal data, backups, metrics, memory | [0101](0101-personal-data-backups-metrics-and-memory.md) |
 | Media › Libraries, smart collections, rights | [0090](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |

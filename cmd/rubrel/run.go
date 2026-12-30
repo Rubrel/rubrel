@@ -82,7 +82,8 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	cfg.Lifecycle, cfg.AccessLog = life, getenv(accessLogEnv) != "off"
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
-	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content)), timeout
+	keep, _, _ := readRetention(getenv) // checked with the configuration, above
+	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content), purging(db, keep)), timeout
 	if cfg.Tracing, err = readTracing(getenv); err != nil {
 		return errors.Join(err, listener.Close())
 	}
