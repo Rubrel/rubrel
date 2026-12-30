@@ -51,6 +51,8 @@ type SessionView struct {
 		ManageWebhooks bool `json:"manage_webhooks"`
 		// ManageHelp opens the screen where the help texts are overridden (ADR 0079).
 		ManageHelp bool `json:"manage_help"`
+		// ManageExtensions opens the screen of the modules and the extension points (F-EXT-02).
+		ManageExtensions bool `json:"manage_extensions"`
 		// ManageTemplates saves templates and changes the blocks they lock (ADR 0080).
 		ManageTemplates bool `json:"manage_templates"`
 		// ManageImports opens the WordPress import (ADR 0084).
@@ -76,6 +78,7 @@ func (g sessionGate) viewOf(s auth.Session) SessionView {
 	v.Permissions.ManageSettings = s.Principal.Allows(capability.Permission{Resource: "settings", Action: capability.Manage})
 	v.Permissions.ManageWebhooks = everywhere("webhooks", capability.Manage)
 	v.Permissions.ManageHelp = everywhere("help", capability.Manage)
+	v.Permissions.ManageExtensions = everywhere("extensions", capability.Manage)
 	v.Permissions.ManageTemplates = everywhere("templates", capability.Manage)
 	v.Permissions.ManageImports = everywhere("imports", capability.Manage)
 	if g.media {

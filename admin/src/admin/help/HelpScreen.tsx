@@ -173,7 +173,7 @@ const summary = (e: HelpEntry) =>
   e.hint || e.tooltip || e.panel || e.steps?.map((s) => s.title).join(" · ") || "";
 
 export default function HelpScreen() {
-  const [locale, setLocale] = useState("en");
+  const [locale, setLocale] = useState(document.documentElement.lang || "en");
   const [filter, setFilter] = useState("");
   const [kind, setKind] = useState("");
   const [only, setOnly] = useState(false);

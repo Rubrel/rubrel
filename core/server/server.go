@@ -18,6 +18,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/problem"
 	"github.com/rubrel/rubrel/core/render/pagecache"
@@ -83,6 +84,8 @@ type Config struct {
 	Metrics *Metrics
 	// PageCache is the cache of the site's pages, for its counters.
 	PageCache interface{ Stats() pagecache.Stats }
+	// Extensions are the modules compiled in (ADR 0100); nil has none.
+	Extensions *extension.Host
 	// ShutdownTimeout bounds how long a tick in progress may take once the server has stopped.
 	ShutdownTimeout time.Duration
 }
@@ -106,6 +109,9 @@ func Application(cfg Config) (*foundation.App, error) {
 	}
 	if cfg.AccessLog {
 		around = append(around, withAccessLog)
+	}
+	if cfg.Extensions != nil {
+		around = append(around, extension.PerRequest)
 	}
 	return foundation.New(foundation.Config{
 		Routes:          routes(cfg),

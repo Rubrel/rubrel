@@ -139,6 +139,8 @@ export const en = {
   "resource.webhooks": "Webhooks",
   "resource.help": "Help texts",
   "resource.templates": "Templates",
+  "resource.imports": "WordPress import",
+  "resource.privacy": "Personal data",
   "audit.title": "Audit log",
   "audit.actor": "Who",
   "audit.category": "Category",
