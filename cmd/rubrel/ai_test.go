@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -154,6 +156,21 @@ func (p *person) approveFromAI(cfg server.Config, target, task string) {
 	}
 }
 
+// giveTasksTo adds a provider, agrees to what it is sent, and gives it tasks.
+func (p *person) giveTasksTo(model string, tasks ...string) {
+	p.t.Helper()
+	const root = "/admin/ai/"
+	base := model + "/v1"
+	id := p.admin(http.MethodPost, root+"providers", `{"name":"Local","kind":"openai","base_url":"`+base+`","model":"local-model"}`, http.StatusOK)["id"].(string)
+	p.admin(http.MethodPut, root+"providers/"+id+"/consent", `{"base_url":"`+base+`","classes":["text","media"]}`, http.StatusNoContent)
+	profiles := make([]string, len(tasks))
+	for i, task := range tasks {
+		profiles[i] = `"` + task + `":{"provider":"` + id + `","model":"","max_tokens":0,"temperature":null,"effort":"","limit":{"tokens":null,"amount":null}}`
+	}
+	p.admin(http.MethodPut, root+"settings", `{"version":0,"settings":{"currency":"EUR","limit":{"tokens":100000,"amount":null},"prices":{},"tasks":{`+
+		strings.Join(profiles, ",")+`}}}`, http.StatusNoContent)
+}
+
 // Spec: F-IA-02, F-IA-04, F-MED-04, ADR 0099: on the real server, a person asks for an alternative text and
 // a summary, and what they approve is a draft revision that says AI wrote it.
 func TestAISuggestions(t *testing.T) {
@@ -174,12 +191,7 @@ func TestAISuggestions(t *testing.T) {
 	}))
 	t.Cleanup(model.Close)
 	cfg, p := siteWithModel(t, model.URL)
-	const root = "/admin/ai/"
-	base := model.URL + "/v1"
-	id := p.admin(http.MethodPost, root+"providers", `{"name":"Local","kind":"openai","base_url":"`+base+`","model":"local-model"}`, http.StatusOK)["id"].(string)
-	p.admin(http.MethodPut, root+"providers/"+id+"/consent", `{"base_url":"`+base+`","classes":["text","media"]}`, http.StatusNoContent)
-	profile := `{"provider":"` + id + `","model":"","max_tokens":0,"temperature":null,"effort":"","limit":{"tokens":null,"amount":null}}`
-	p.admin(http.MethodPut, root+"settings", `{"version":0,"settings":{"currency":"EUR","limit":{"tokens":100000,"amount":null},"prices":{},"tasks":{"image.alt":`+profile+`,"entry.summary":`+profile+`,"entry.translation":`+profile+`,"entry.title":`+profile+`}}}`, http.StatusNoContent)
+	p.giveTasksTo(model.URL, "image.alt", "entry.summary", "entry.translation", "entry.title")
 
 	handle := "cats" + strings.ToLower(rand.Text()[:8])
 	p.admin(http.MethodPost, "/collections", `{"handle":"`+handle+`","name":"Cats","schema":{"type":"object","properties":{"title":{"type":"string","maxLength":12},
@@ -218,5 +230,35 @@ func TestAISuggestions(t *testing.T) {
 	translated := p.admin(http.MethodGet, entries+"/"+french, "", http.StatusOK)
 	if translated["locale"] != "fr" || !strings.Contains(p.lastRaw, "Les chats mangent du poisson.") || strings.Contains(p.lastRaw, "Cats eat") {
 		t.Errorf("the translation is %s", p.lastRaw)
+	}
+}
+
+// Spec: F-IA-02, ADR 0082, ADR 0099: on the real server, the terms a model chose join those of the entry.
+func TestAITerms(t *testing.T) {
+	var answer string
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"model":"local-model","choices":[{"message":{"content":` + strconv.Quote(answer) + `},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`))
+	}))
+	t.Cleanup(model.Close)
+	cfg, p := siteWithModel(t, model.URL)
+	p.giveTasksTo(model.URL, "entry.terms")
+
+	suffix := strings.ToLower(rand.Text()[:8])
+	topics, posts := "/collections/topics"+suffix, "/collections/posts"+suffix
+	p.admin(http.MethodPost, "/collections", `{"handle":"topics`+suffix+`","name":"Topics","classification":true,"model":{"blueprints":[{"key":"default","fields":[{"key":"title","type":"text"}]}]}}`, http.StatusCreated)
+	p.admin(http.MethodPost, "/collections", `{"handle":"posts`+suffix+`","name":"Posts","model":{"blueprints":[{"key":"default","fields":[{"key":"title","type":"text"},{"key":"body","type":"blocks"},
+		{"key":"topics","type":"reference","to":["topics`+suffix+`"],"multiple":true},{"key":"main","type":"reference","to":["topics`+suffix+`"]}]}]}}`, http.StatusCreated)
+	term := func(slug string) string {
+		return p.admin(http.MethodPost, topics+"/entries", `{"slug":"`+slug+`","data":{"title":"`+slug+`"}}`, http.StatusCreated)["id"].(string)
+	}
+	cats, food := term("cats"), term("food")
+	post := p.admin(http.MethodPost, posts+"/entries", `{"slug":"a","data":{"title":"A","topics":["`+cats+`"],"body":{"type":"doc","content":[
+		{"type":"paragraph","content":[{"type":"text","text":"Cats eat fish."}]}]}}}`, http.StatusCreated)["id"].(string)
+
+	answer = `{"terms":[{"id":"` + food + `","name":"food"}]}`
+	p.admin(http.MethodPost, p.suggestionFromAI(cfg, "entries/posts"+suffix+"/"+post, "entry.terms"), "", http.StatusNoContent)
+	data := p.admin(http.MethodGet, posts+"/entries/"+post, "", http.StatusOK)["data"].(map[string]any)
+	if got := fmt.Sprint(data["topics"]); got != "["+cats+" "+food+"]" || data["main"] != nil {
+		t.Errorf("the entry is %s", p.lastRaw)
 	}
 }

@@ -103,14 +103,14 @@ func (e entry) question(ctx context.Context, task string) (ai.Material, error) {
 		about["title"], about["text"] = e.title, text
 	}
 	if task == ai.EntryTerms {
-		terms, err := e.offeredTerms(ctx)
+		groups, err := e.offeredTerms(ctx)
 		if err != nil {
 			return ai.Material{}, err
 		}
-		if len(terms) == 0 {
+		if len(groups) == 0 {
 			return ai.Material{}, fmt.Errorf("%w: there is no other term to choose from", permission.ErrInvalid)
 		}
-		about["terms"] = terms
+		about["groups"] = groups
 	}
 	data, err := json.Marshal(about)
 	return ai.Material{Data: data}, err

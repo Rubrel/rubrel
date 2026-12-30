@@ -61,9 +61,18 @@ func (e entry) termsFor(ctx context.Context, f content.TermField) ([]content.Ter
 	return out, nil
 }
 
-func (e entry) offeredTerms(ctx context.Context) ([]content.Term, error) {
-	var out []content.Term
-	err := e.choices(ctx, func(_ content.TermField, term content.Term) { out = append(out, term) })
+// offeredTerms groups the terms to choose from by the field that takes them.
+func (e entry) offeredTerms(ctx context.Context) ([]ai.TermGroup, error) {
+	var out []ai.TermGroup
+	last := ""
+	err := e.choices(ctx, func(f content.TermField, term content.Term) {
+		if f.Key != last {
+			last = f.Key
+			out = append(out, ai.TermGroup{OnlyOne: !f.Multiple})
+		}
+		group := &out[len(out)-1]
+		group.Terms = append(group.Terms, ai.Term(term))
+	})
 	return out, err
 }
 

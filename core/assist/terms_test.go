@@ -27,7 +27,7 @@ func TestTermsAreAddedToAnEntry(t *testing.T) {
 	}
 	f := classified(t)
 	f.want(f.Service.Ask(ada, page, ai.EntryTerms), nil)
-	if data := string(f.asked[0].Data); !strings.Contains(data, `"terms":[{"id":"t2","name":"Two"},{"id":"s1","name":"News"},{"id":"s2","name":"Sport"}]`) ||
+	if data := string(f.asked[0].Data); !strings.Contains(data, `"groups":[{"only_one":false,"terms":[{"id":"t2","name":"Two"}]},{"only_one":true,"terms":[{"id":"s1","name":"News"},{"id":"s2","name":"Sport"}]}]`) ||
 		f.bases[0] != `entry.terms entries/pages/1 {"terms":["t1","t9"]}` {
 		t.Errorf("asked %s for %v", data, f.bases)
 	}
