@@ -33,6 +33,7 @@ may be given as `NAME_FILE=/path` (Docker and Kubernetes secrets); the variable 
 | `RUBREL_LOG_FORMAT`, `RUBREL_LOG_LEVEL`, `RUBREL_ACCESS_LOG` | `json` or `text`; `debug`..`error`; `off` to drop the access line |
 | `RUBREL_DRAIN_DELAY`, `RUBREL_SHUTDOWN_TIMEOUT` | time `/ready` answers 503 before stopping (image: 5s); time given to requests in flight (30s) |
 | `RUBREL_TRACING_ENDPOINT` | base URL of an OpenTelemetry collector (OTLP over HTTP), such as `https://collector.example.org`. Unset: nothing is traced. Goes through the outgoing guard: an internal address or another port than 80 and 443 needs `RUBREL_OUTBOUND_NETWORKS`, `RUBREL_OUTBOUND_PORTS`, which open them to webhooks and imports too (ADR 0087) |
+| `GOMEMLIMIT` | soft limit of the Go process, 128 MiB by default (ADR 0058); the page cache takes three eighths of it, 48 MiB at most. The Node renderer is beside it |
 
 ## Probes
 

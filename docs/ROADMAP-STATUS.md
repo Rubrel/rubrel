@@ -175,7 +175,7 @@ media items on a GitHub runner) are the sources.
 | Media list, p95 < 100 ms with 50,000 items | **Unstable**: 73.8 ms on 27 December, but 631, 1,369 and 891 ms on 18, 21 and 22 December, on the same commit. The cause is not known |
 | Public front end | Lighthouse CI on the demo theme: score at least 0.9, LCP under 2.5 s, CLS under 0.1, blocking time under 200 ms (`tools/lighthouse/lighthouserc.json`). INP is not measured (blocking time stands for it) |
 | Binary < 100 MB | Met on 16 December, not measured since: 83 MB from `make build`, 58 MB with the image's flags |
-| Idle memory < 150 MB | **Missed after API load on a full page cache**: 169 to 171 MB. Met otherwise, with little margin (147 MB on a full cache). Measured on 16 December |
+| Idle memory < 150 MB | Met on Linux: 89 to 90 MB three minutes after API load on a full page cache, 145 to 153 MB right after it (30 December, `docs/MEASUREMENTS.md`, ADR 0101). The 169 to 171 MB of 16 December were read on macOS |
 | Admin browsers | Chromium runs every test; Firefox and WebKit run all but the 69 entries of `admin/e2e/browser-gaps.ts`, of which 7 are unexplained and 4 intermittent |
 | Accessibility | axe on the admin (`e2e/a11y.spec.ts`) and on the public demo theme (`admin/e2e-public/a11y.spec.ts`). No manual RGAA audit |
 | Not started | Admin timings, availability, backup and restore drill, export and deletion of personal data (GDPR), ASVS review, external audit, upgrade test between versions |
@@ -274,7 +274,7 @@ capabilities. Rewrite one core feature as a module to prove the design rule. The
 says that `core/extension` does not exist. Land it before lane R.
 
 **M. Production wiring, the rest (M).** Built: Valkey for limits, lockout and page cache, S3 storage, trusted proxies,
-images, SBOM, release workflow, `/health`, traces (ADR 0083, 0087). Left: metrics; idle memory after API load; a first
+images, SBOM, release workflow, `/health`, traces (ADR 0083, 0087). Left: metrics; a first
 version tag, which is the first run of the signing workflow; imgproxy tested for real; uploads in progress still need
 sticky sessions or a shared volume (`docs/DEPLOYMENT.md`).
 
@@ -345,7 +345,7 @@ Lanes A, L, M, N and Q were built in part (ADR 0075, 0048, 0083 and 0087, 0059 a
    `SECURITY.md`.
 3. **Review the 36 proposed ADRs**; the code already rests on them. ADR 0083 has no row in the status table of
    `docs/adr/README.md`.
-4. **Decide**: the sign-in model (lane E); the memory target (lane M); AI providers and key storage (lane O); the open
+4. **Decide**: the sign-in model (lane E); AI providers and key storage (lane O); the open
    Rendering questions; the CLA, without which `CONTRIBUTING.md` cannot say how outside code is accepted; the logo.
 5. **Vulnerability response times.** `Harness.md` and the Vision promise a fix within 72 hours for a critical flaw, and
    `Harness.md` a dedicated address. `SECURITY.md` promises neither: confirm it, or fund the promise.

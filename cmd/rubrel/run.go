@@ -80,6 +80,8 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
 	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
+	idle := newIdleMemory()
+	cfg.Ticks = append(cfg.Ticks, idle.tick())
 	if cfg.Media != nil {
 		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
 	}
@@ -93,7 +95,7 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	defer func() { err = errors.Join(err, app.Close()) }()
 	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix, "version", version.String())
 	return app.Run(ctx, func(ctx context.Context) error {
-		return server.Serve(ctx, listener, app, server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
+		return server.Serve(ctx, listener, idle.count(app), server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
 	})
 }
 

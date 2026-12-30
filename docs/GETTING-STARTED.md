@@ -46,7 +46,7 @@ Status: met. One test follows the server's side, from the admin's session to the
   - Remains: WebMCP and modules registering their own capabilities.
 - [x] MCP (specification 2026-07-28): list and read entries, create a draft ([`docs/MCP.md`](MCP.md)).
 - [x] Negotiated Markdown: a public page responds in Markdown to `Accept: text/markdown`.
-- [x] Measure: API response time, binary size, idle memory: [`docs/MEASUREMENTS.md`](MEASUREMENTS.md). Every target is met except idle memory after load.
+- [x] Measure: API response time, binary size, idle memory: [`docs/MEASUREMENTS.md`](MEASUREMENTS.md). Every target is met.
 
 ## Step 3 — alpha (MVP scope)
 
