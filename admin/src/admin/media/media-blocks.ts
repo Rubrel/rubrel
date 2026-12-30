@@ -16,6 +16,7 @@ export function addMedia(
   return {
     pick: async (kind) => (await host()).pick(kind),
     get: async (id) => (await host()).get(id),
+    embed: async (url) => (await host()).describe(url),
     upload: async (source) => (await host()).upload(source),
   };
 }

@@ -31,6 +31,8 @@ export const get = async (id: string) => fileOf(await getAsset(id));
 
 export const upload = async (file: File) => get(await send(file));
 
+export { describeEmbed as describe } from "./api";
+
 // The library in a modal dialog over the editor: the focus stays in it, Escape closes it, and the focus
 // goes back where it was.
 export function pick(kind?: MediaKind): Promise<MediaFile | null> {

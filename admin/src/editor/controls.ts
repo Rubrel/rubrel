@@ -6,3 +6,4 @@ export { ToolbarMenuList } from "./ToolbarMenuList";
 export { TableControls } from "./TableControls";
 export { BlockAndTextControls } from "./BlockControls";
 export { RichControl } from "./RichControl";
+export { EmbedCheck } from "./EmbedCheck";

@@ -12,8 +12,7 @@ import type { MediaHost } from "./types";
 
 const load = () => import("./media-view");
 
-const holdsFile = (schema: BlockSchema) =>
-  Object.values(schema.properties ?? {}).some((property) => property["x-rubrel-widget"] === "asset");
+const holdsFile = (schema: BlockSchema) => schema.properties?.asset?.["x-rubrel-widget"] === "asset";
 
 // An empty frame at once, filled when the view's code is there.
 function assetView(schema: BlockSchema, host: MediaHost | undefined) {

@@ -27,6 +27,9 @@ export type MediaFile = { id: string; name: string; alt?: string; preview?: stri
 // "file" is any file but an image; "captions" is a WebVTT file.
 export type MediaKind = "image" | "file" | "video" | "audio" | "captions";
 
+// A video of another site: whether the site lets visitors play it, and its title when known.
+export type EmbedInfo = { provider: string; enabled: boolean; title?: string };
+
 // What a host with a media library gives the editor, which knows no API: without it, image and file
 // blocks keep what they hold and offer no file.
 export type MediaHost = {
@@ -34,6 +37,8 @@ export type MediaHost = {
   pick(kind: MediaKind): Promise<MediaFile | null>;
   get(id: string): Promise<MediaFile>;
   upload(file: File): Promise<MediaFile>;
+  // What the page would show of a video at this address; null when it can only be a link (ADR 0102).
+  embed?(url: string): Promise<EmbedInfo | null>;
 };
 
 export type BlockEditorProps = {

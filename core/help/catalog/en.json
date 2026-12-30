@@ -30,7 +30,7 @@
     "panel": "The files of the site. Drop files to upload them, and open one to set its alternative text, rights and focal point."
   },
   "screen.settings.general": {
-    "panel": "The site's name and description, which search results and llms.txt show, and the languages it is written in."
+    "panel": "The site's name and description, which search results and llms.txt show, the languages it is written in, and the other sites whose videos can be played on its pages."
   },
   "screen.settings.redirects": {
     "panel": "The old addresses of the site and where they lead. Renaming a published entry adds one by itself."

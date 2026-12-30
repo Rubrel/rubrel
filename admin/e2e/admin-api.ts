@@ -120,6 +120,8 @@ export type FakeApi = {
   toursSeen: string[];
   settings: Data;
   redirects: FakeRedirect[];
+  // The providers of embedded videos turned on.
+  embeds: string[];
 };
 
 type FakeRedirect = { id: string; from: string; to: string; status: number; automatic: boolean };
@@ -264,6 +266,22 @@ function entries(api: FakeApi, route: Route, [id, ...rest]: string[]) {
   return method === "PUT" ? save(api, route, found) : json(route, found);
 }
 
+function embeds(api: FakeApi, route: Route, handle: string | undefined) {
+  const request = route.request();
+  if (handle === "video") {
+    const url = new URL(request.url()).searchParams.get("url") ?? "";
+    if (!url.startsWith("https://vimeo.com/")) return refuse(route, 422, "No provider has it.");
+    const enabled = api.embeds.includes("vimeo");
+    return json(route, { provider: "Vimeo", page: url, enabled, ...(enabled ? { title: "Our tour" } : {}) });
+  }
+  if (request.method() === "PUT") api.embeds = request.postDataJSON().providers;
+  const providers = [
+    { name: "youtube", title: "YouTube" },
+    { name: "vimeo", title: "Vimeo" },
+  ];
+  return json(route, { providers: providers.map((p) => ({ ...p, enabled: api.embeds.includes(p.name) })) });
+}
+
 function redirects(api: FakeApi, route: Route, id: string | undefined) {
   const request = route.request();
   if (request.method() === "DELETE") {
@@ -312,6 +330,13 @@ function notHere(route: Route, handle: string | undefined, method: string) {
 }
 
 // The media library: its files, their uploads, the libraries and the smart collections.
+// The settings of the site.
+const SITE_ROUTES: Record<string, (api: FakeApi, route: Route, handle?: string) => unknown> = {
+  seo: settings,
+  embeds,
+  redirects,
+};
+
 const FILE_ROUTES = /^(assets|uploads|asset-libraries|asset-searches)$/;
 
 function files(api: FakeApi, route: Route, [root, handle, sub]: (string | undefined)[]) {
@@ -333,9 +358,9 @@ function answer(api: FakeApi, route: Route) {
     return refuse(route, 403, "no CSRF value");
   }
   if (root && FILE_ROUTES.test(root)) return files(api, route, [root, handle, sub]);
-  if (root === "seo") return settings(api, route);
   if (root === "admin" && handle === "help") return help(api, route, [handle, sub, rest[0]]);
-  if (root === "redirects") return redirects(api, route, handle);
+  const site = root && SITE_ROUTES[root];
+  if (site) return site(api, route, handle);
   if (sub === "entries") return entries(api, route, rest);
   return collections(api, route, handle);
 }
@@ -359,6 +384,7 @@ export async function fakeApi(page: Page, initial: Partial<FakeApi> = {}): Promi
       llms_txt: true,
       content_signals: { search: "yes", ai_input: "", ai_train: "no" },
     },
+    embeds: [],
     redirects: [{ id: "moved-1", from: "/old", to: "/articles/first", status: 301, automatic: true }],
     ...initial,
   };

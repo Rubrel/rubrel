@@ -64,7 +64,7 @@ Notes on inline formatting (lot B):
 | Image, gallery, file                                      | Done    | Media library (ADR 0049)                                 |
 | Video, audio                                              | Done    | The browser's players, poster, WebVTT captions, never autoplay (ADR 0102) |
 | Cover, media and text                                     | Later   | Sections and columns do most of it                       |
-| Embeds (YouTube, Vimeo)                                   | Partial | On the site: allowlist, player after a click (ADR 0102). The editor has no block for them yet |
+| Embeds (YouTube, Vimeo)                                   | Done    | Allowlist chosen by an administrator, player after a click (ADR 0102)  |
 | Custom HTML block, code editor mode for HTML              | Won't   | Raw HTML is an XSS risk; Markdown and JSON views instead |
 | Shortcode, legacy widgets, classic block                  | Won't   | WordPress-specific                                       |
 | Query loop, post template, site blocks                    | Later   | Collections API and full-site editing                    |

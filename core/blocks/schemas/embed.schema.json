@@ -11,7 +11,8 @@
       "description": "The page of the video, on YouTube or Vimeo. Any other address is shown as a link.",
       "format": "uri",
       "maxLength": 2048,
-      "default": ""
+      "default": "",
+      "x-rubrel-widget": "embed"
     },
     "title": {
       "type": "string",

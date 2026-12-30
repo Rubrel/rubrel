@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { chosen, mediaHost, mediaKind } from "./media-host";
 import type { Editor } from "@tiptap/core";
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import { t, type MessageKey } from "../i18n";
 import { words } from "./words";
 import { updateAttributes } from "./inspector-update";
@@ -235,13 +235,17 @@ export function SchemaForm(props: {
         />
       )
     ) : (
-      <Control
-        key={`${selected.pos}-${field.key}`}
-        field={field}
-        {...choices(field, config, selected.attrs[field.key])}
-        value={selected.attrs[field.key]}
-        onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-      />
+      <Fragment key={`${selected.pos}-${field.key}`}>
+        <Control
+          field={field}
+          {...choices(field, config, selected.attrs[field.key])}
+          value={selected.attrs[field.key]}
+          onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
+        />
+        {controls && field.property["x-rubrel-widget"] === "embed" && (
+          <controls.EmbedCheck editor={editor} selected={selected} />
+        )}
+      </Fragment>
     );
   // Props of a group are folded into a section of their own, after the ungrouped ones (K5).
   const groups = [...new Set(shown.map((field) => field.property["x-rubrel-group"]))].filter(Boolean);

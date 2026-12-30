@@ -18,8 +18,9 @@ export type PropertySchema = {
   maximum?: number;
   pattern?: string;
   format?: "uri";
+  // "embed" is the address of a video of another site, which the host reads (ADR 0102).
   // "asset" is the ID of a file of the media library, chosen with the host's picker (ADR 0049).
-  "x-rubrel-widget"?: "textarea" | "asset";
+  "x-rubrel-widget"?: "textarea" | "asset" | "embed";
   // What kind of file an asset prop takes; any but an image without it.
   "x-rubrel-accept"?: MediaKind;
   // The prop's choices are the tokens of a scale of the theme's styles.json ("spacing"), not an enum.
@@ -135,7 +136,9 @@ function checkProperty(id: string, key: string, raw: unknown): void {
   if (role !== undefined && !(MARKDOWN_ROLES as readonly unknown[]).includes(role)) {
     fail(id, `property "${key}" has an unknown Markdown role`);
   }
-  if (![undefined, "textarea", "asset"].includes(property["x-rubrel-widget"] as string | undefined)) {
+  if (
+    ![undefined, "textarea", "asset", "embed"].includes(property["x-rubrel-widget"] as string | undefined)
+  ) {
     fail(id, `property "${key}" has an unknown x-rubrel-widget value`);
   }
   checkInline(id, key, property);
