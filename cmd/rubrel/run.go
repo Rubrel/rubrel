@@ -80,6 +80,8 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
 	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
+	keep, _, _ := readRetention(getenv) // checked with the configuration, above
+	cfg.Ticks = append(cfg.Ticks, purging(db, keep))
 	if cfg.Media != nil {
 		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
 	}

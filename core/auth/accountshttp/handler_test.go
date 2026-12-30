@@ -209,6 +209,33 @@ func TestAdministrationOverHTTP(t *testing.T) {
 	owner.do("GET", "/admin/nothing", "", 404)
 }
 
+// Spec: ADR 0101: a person's data is exported, and erased once the account is disabled and its address repeated.
+func TestExportAndErasureOverHTTP(t *testing.T) {
+	a := newApp(t)
+	owner := a.signIn(a.token)
+	id := owner.do("POST", "/admin/users", `{"email":"ed@example.test","name":"Ed","roles":["editor"]}`, 200)["id"].(string)
+	export := owner.do("POST", "/admin/users/"+id+"/export", "", 200)
+	if account := export["account"].([]any)[0].(map[string]any); account["email"] != "ed@example.test" {
+		t.Fatalf("export = %v", export)
+	}
+	owner.do("POST", "/admin/users/me/export", "", 200)
+	preview := owner.do("POST", "/admin/users/"+id+"/erasure/preview", "", 200)
+	if preview["pseudonym"] != nil || preview["changed"].(map[string]any)["account"] != 1.0 {
+		t.Fatalf("preview = %v", preview)
+	}
+	erasure := "/admin/users/" + id + "/erasure"
+	owner.do("POST", erasure, "nope", 400)
+	refused := owner.do("POST", erasure, `{"confirm":"ed@example.test"}`, 409)
+	if refused["detail"] != "this account cannot be erased: disable it first" {
+		t.Fatalf("refusal = %v", refused)
+	}
+	owner.do("POST", "/admin/users/"+id+"/disable", "", 204)
+	if done := owner.do("POST", erasure, `{"confirm":"ed@example.test"}`, 200); !strings.HasPrefix(done["pseudonym"].(string), "erased-") {
+		t.Fatalf("erasure = %v", done)
+	}
+	owner.do("GET", "/admin/users/"+id, "", 404)
+}
+
 // ADR 0052: the routes answer a signed-in person only, with the session's CSRF value, and a change asks
 // for a fresh proof of identity.
 func TestWhoIsAnswered(t *testing.T) {
@@ -307,6 +334,7 @@ func TestEveryRouteReportsAStoreFailure(t *testing.T) {
 		"POST users/x/code", `PATCH users/x {"name":"a"}`, "POST users/x/disable", "POST users/x/enable",
 		"GET users/x/tokens", "GET users/x/sessions", "DELETE users/x/sessions/y", "DELETE users/x/sessions",
 		"GET users/x/passkeys", "DELETE users/x/passkeys/y",
+		"POST users/x/export", "POST users/x/erasure/preview", `POST users/x/erasure {"confirm":"a@b.test"}`,
 		"DELETE tokens/x", "GET roles", `POST roles {"handle":"a","name":"a"}`, `PUT roles/a {"name":"a"}`,
 		"DELETE roles/a", "GET audit",
 	} {
