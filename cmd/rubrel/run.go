@@ -83,9 +83,6 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
 	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content)), timeout
-	if cfg.Media != nil {
-		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
-	}
 	if cfg.Tracing, err = readTracing(getenv); err != nil {
 		return errors.Join(err, listener.Close())
 	}
@@ -179,7 +176,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	if err == nil && cfg.Media != nil {
 		cfg.Media.Service.OnAction(hooks.notifyAsset)
-		imports.Library = cfg.Media.Service
+		imports.Library, modules.core.MediaRights.Library = cfg.Media.Service, cfg.Media.Service
 	}
 	if err == nil && library != nil {
 		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)

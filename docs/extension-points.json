@@ -1,4 +1,14 @@
 {
+  "modules": [
+    {
+      "id": "media-rights",
+      "name": "Media rights",
+      "description": "Warns when the right to use a file of the media library is about to end.",
+      "capabilities": [
+        "task:media-rights"
+      ]
+    }
+  ],
   "points": [
     {
       "kind": "filter",
