@@ -42,7 +42,7 @@ export type FakeAccess = {
   factor: { since: string | null; recovery_codes: number; required: boolean };
   // Whether the site has passwords, and when the one of every account was set (ADR 0097).
   passwords: boolean;
-  password: string | null;
+  chosenAt: string | null;
 };
 
 const state = () => ({
@@ -225,7 +225,7 @@ export async function fakeAccess(page: Page): Promise<FakeAccess> {
     queries: [],
     factor: { since: null, recovery_codes: 0, required: false },
     passwords: false,
-    password: null,
+    chosenAt: null,
   };
   const data = state();
   const handle = (route: Route) => answer(api, data, route);

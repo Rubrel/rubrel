@@ -110,7 +110,7 @@ test("the profile with a password has no serious or critical axe violation", asy
   await fakeApi(page);
   const access = await fakeAccess(page);
   access.passwords = true;
-  access.password = "2026-12-14T09:00:00Z";
+  access.chosenAt = "2026-12-14T09:00:00Z";
   await page.goto("/admin/#/profile");
   await expect(page.getByRole("button", { name: "Remove the password" })).toBeVisible();
   await noSeriousViolation(page);
