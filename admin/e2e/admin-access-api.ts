@@ -168,10 +168,10 @@ function passkeys(api: FakeAccess, route: Route, path: string) {
 function passwords(api: FakeAccess, route: Route, path: string) {
   const request = route.request();
   const method = request.method();
-  if (method === "GET") return route.fulfill({ json: { since: api.password } });
+  if (method === "GET") return route.fulfill({ json: { since: api.chosenAt } });
   api.writes.push({ route: `${method} ${path}`, body: request.postDataJSON() });
   if (path === "sign-in") api.passwords = request.postDataJSON().passwords;
-  else api.password = method === "PUT" ? AT : null;
+  else api.chosenAt = method === "PUT" ? AT : null;
   return route.fulfill({ status: 204 });
 }
 
