@@ -53,6 +53,9 @@
   "screen.webhooks": {
     "panel": "Les systèmes prévenus par une requête signée quand un contenu change, et le journal de ce qui a été envoyé."
   },
+  "screen.extensions": {
+    "panel": "Les modules compilés dans ce serveur et ce que fait chacun. Un module de votre site ne fait rien tant que vous ne l’avez pas accepté.\n\nAccepter est une décision, pas un cloisonnement : un module s’exécute avec tout ce que le serveur peut atteindre. Si une nouvelle version fait plus de choses, il s’arrête jusqu’à ce que vous l’acceptiez de nouveau."
+  },
   "screen.profile": {
     "panel": "Vos moyens de connexion, vos jetons et vos sessions."
   },

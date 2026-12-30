@@ -199,7 +199,7 @@ export default function EntryTable(props: Props) {
                   <TermIndent depth={terms?.depth(entry.id) ?? 0}>
                     <a href={to}>{title}</a>
                     {entry.outdated && (
-                      <Badge variant="outline" className="ml-2">
+                      <Badge variant="outline" className="ms-1">
                         {l("entries.outdated")}
                       </Badge>
                     )}

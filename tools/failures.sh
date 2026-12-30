@@ -2,8 +2,9 @@
 # Harness gate "Simulated failures" (docs/specs/Harness.md, nightly): the database goes away while the server
 # runs. Controlled degradation means: every request is answered (a 5xx, quickly, never a hang or a dropped
 # connection), the process stays up, and once the database is back the server serves again with no data lost.
-# Valkey, the AI provider and external storage are not part of the product yet: they are listed as skipped, so
-# that the day one exists this script must grow a case for it.
+# Owed: a case for Valkey and one for the S3-compatible storage. Both are now part of the product (ADR 0083), and only
+# Go tests cover their outages so far; this script says so at each run. No AI provider is wired yet: the day one
+# is, this script must grow a case for it too.
 #
 # Usage: tools/with-site.sh tools/failures.sh      (needs the database container that with-site.sh starts)
 set -euo pipefail
@@ -41,4 +42,5 @@ read -r title < <(call "$base/api/v1/collections/notes/entries/$id" | python3 -c
 [[ "$(code -X POST "$base/api/v1/collections/notes/entries" -d '{"slug":"after","data":{"title":"After"}}')" == 201 ]] || fail "writes do not work after the outage"
 echo "database: back, data intact, writes work"
 
-for missing in Valkey "the AI provider" "external storage"; do echo "skipped: $missing is not part of the product yet"; done
+for missing in Valkey "the S3-compatible storage"; do echo "::warning::simulated failures: no case for an outage of $missing yet"; done
+echo "skipped: no AI provider is part of the product yet"
