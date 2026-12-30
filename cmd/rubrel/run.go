@@ -80,7 +80,7 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	cfg.Lifecycle, cfg.AccessLog = life, getenv(accessLogEnv) != "off"
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
-	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
+	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content)), timeout
 	if cfg.Media != nil {
 		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
 	}
@@ -152,13 +152,14 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service), wpimport.Routes(imports), ai.Routes(models))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service), wpimport.Routes(imports), ai.Routes(models.Providers), ai.UseRoutes(models))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
 	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
 	imports.PathOf = importPaths(cfg.Content)
-	hooks.service.Sessions, models.Sessions = cfg.Sessions, cfg.Sessions
+	hooks.service.Sessions, models.Providers.Sessions = cfg.Sessions, cfg.Sessions
+	cfg.Ticks = aiTicks(models)
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)

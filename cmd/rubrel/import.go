@@ -20,7 +20,7 @@ const importDirEnv = "RUBREL_IMPORT_DIR"
 
 // newOutgoing makes the services that send requests to other systems, webhooks, the import and the AI
 // providers, all under the operator's outgoing policy.
-func newOutgoing(db *database.Pool, getenv func(string) string) (webhookParts, *wpimport.Service, *ai.Service, error) {
+func newOutgoing(db *database.Pool, getenv func(string) string) (webhookParts, *wpimport.Service, *ai.Runner, error) {
 	hooks, err := newWebhooks(db, getenv)
 	if err != nil {
 		return webhookParts{}, nil, nil, err
