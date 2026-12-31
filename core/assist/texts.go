@@ -28,6 +28,9 @@ type slot struct {
 // errTexts refuses texts that do not go back where they were taken.
 var errTexts = fmt.Errorf("%w: the suggestion does not match the texts of the entry", permission.ErrInvalid)
 
+// errTerms refuses terms that are no longer there to add.
+var errTerms = fmt.Errorf("%w: a suggested term is no longer available", permission.ErrInvalid)
+
 // maxDepth is deeper than any document the editor writes.
 const maxDepth = 50
 
