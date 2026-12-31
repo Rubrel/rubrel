@@ -78,12 +78,6 @@ const en = {
   "type.set": "Field set",
   "type.setNamed": "Field set: {set}",
   "sets.title": "Field sets",
-  "sets.intro": "Fields shared by several blueprints. A change reaches every collection that includes them.",
-  "sets.name": "Name of the field set",
-  "sets.add": "Add a field set",
-  "sets.save": "Save {set}",
-  "sets.delete": "Delete {set}",
-  "sets.saved": "{set} is saved.",
 };
 
 export type ModelKey = keyof typeof en;

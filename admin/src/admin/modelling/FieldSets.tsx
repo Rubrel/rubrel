@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
+import { format, type Values } from "../../i18n";
 import { request } from "../api";
 import { useLoad } from "../load";
 import { slugify, type Field } from "../model";
@@ -10,6 +11,17 @@ import { Fields } from "./ModelFields";
 import type { Target } from "./Settings";
 import "../entry/fields.css";
 import "./modelling.css";
+
+// Words only this screen says, so they travel with it.
+const words = {
+  "sets.intro": "Fields shared by several blueprints. A change reaches every collection that includes them.",
+  "sets.name": "Name of the field set",
+  "sets.add": "Add a field set",
+  "sets.save": "Save {set}",
+  "sets.delete": "Delete {set}",
+  "sets.saved": "{set} is saved.",
+};
+const w = (key: keyof typeof words, values?: Values) => format(words[key], values);
 
 // Spec: F-CONT-03, F-CONT-09: the field sets. A change that would lose data is refused by the server.
 
@@ -48,13 +60,13 @@ function Editor(props: { set: FieldSet; targets: Target[]; onChanged: () => void
     <details className="admin-field-row">
       <summary className="admin-field-head">{set.name}</summary>
       <div className="admin-field-settings">
-        <TextField label={m("sets.name")} value={name} onValue={setName} />
+        <TextField label={w("sets.name")} value={name} onValue={setName} />
         <Fields fields={fields} targets={props.targets} onFields={setFields} />
         <Problems error={error} />
-        <p role="status">{saved && m("sets.saved", { set: name })}</p>
+        <p role="status">{saved && w("sets.saved", { set: name })}</p>
         <div className="flex w-full flex-wrap items-end gap-3">
           <Button type="button" onClick={save}>
-            {m("sets.save", { set: set.name })}
+            {w("sets.save", { set: set.name })}
           </Button>
           <Button
             variant="outline"
@@ -62,7 +74,7 @@ function Editor(props: { set: FieldSet; targets: Target[]; onChanged: () => void
 
             onClick={() => send(() => request("DELETE", pathOf(set.handle)), props.onChanged)}
           >
-            {m("sets.delete", { set: set.name })}
+            {w("sets.delete", { set: set.name })}
           </Button>
         </div>
       </div>
@@ -82,10 +94,10 @@ function NewSet({ onChanged }: { onChanged: () => void }) {
     }, setError);
   };
   return (
-    <form className="flex w-full flex-wrap items-end gap-3" aria-label={m("sets.add")} onSubmit={submit}>
-      <TextField label={m("sets.name")} required value={name} onValue={setName} />
+    <form className="flex w-full flex-wrap items-end gap-3" aria-label={w("sets.add")} onSubmit={submit}>
+      <TextField label={w("sets.name")} required value={name} onValue={setName} />
       <Button variant="outline" type="submit">
-        {m("sets.add")}
+        {w("sets.add")}
       </Button>
       <Problems error={error} />
     </form>
@@ -107,7 +119,7 @@ export default function FieldSets() {
   return (
     <>
       <Heading>{m("sets.title")}</Heading>
-      <p>{m("sets.intro")}</p>
+      <p>{w("sets.intro")}</p>
       {!data ? (
         <Pending load={load} />
       ) : (
