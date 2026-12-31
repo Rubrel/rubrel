@@ -1,4 +1,3 @@
-import file from "../../../../core/blocks/schemas/file.schema.json";
 import gallery from "../../../../core/blocks/schemas/gallery.schema.json";
 import image from "../../../../core/blocks/schemas/image.schema.json";
 import { localizeSchema } from "../../i18n";
@@ -12,7 +11,7 @@ export function addMedia(
   registry: BlockRegistry,
   players: unknown[] = [],
 ): NonNullable<BlockEditorProps["media"]> {
-  for (const schema of [image, gallery, file, ...players]) registry.register(localizeSchema(schema));
+  for (const schema of [image, gallery, ...players]) registry.register(localizeSchema(schema));
   return {
     pick: (kind) => host().then((library) => library.pick(kind)),
     get: (id) => host().then((library) => library.get(id)),

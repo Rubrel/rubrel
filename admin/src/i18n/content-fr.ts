@@ -50,4 +50,6 @@ export const content: Record<string, string> = {
   "It starts as a draft: publish it for the site to show it.":
     "Il commence en brouillon : publiez-le pour que le site l’affiche.",
   "“{name}” was added as a draft and chosen here.": "« {name} » a été ajouté comme brouillon et choisi ici.",
+  "Start every new entry here from this": "Partir de ce modèle pour chaque nouvelle entrée",
+  "Every new entry here starts from this.": "Chaque nouvelle entrée part de ce modèle.",
 };

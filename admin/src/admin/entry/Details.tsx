@@ -4,7 +4,7 @@ import { FieldProblems } from "./problems";
 import { TranslationsSlot } from "../languages/slot";
 import { m } from "../messages";
 import type { EntryShape } from "../model";
-import { Loading, TextField } from "../ui";
+import { EntryTools, Loading, TextField } from "../ui";
 
 // The slug and the fields that are neither the title nor the document, fetched with the entry.
 
@@ -14,7 +14,6 @@ const EntryFields = lazy(() => import("./EntryFields"));
 const UsedIn = lazy(() => import("./UsedIn"));
 const SeoPanel = lazy(() => import("../SeoPanel"));
 const RelatedPanel = lazy(() => import("./RelatedPanel"));
-const EntryTools = lazy(() => import("./EntryTools"));
 
 type Props = {
   shape: EntryShape;

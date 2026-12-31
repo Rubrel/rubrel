@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -18,6 +19,7 @@ import (
 
 type memory struct {
 	saved []Template
+	start string
 	lines []string
 	lost  error
 }
@@ -50,6 +52,14 @@ func (m *memory) Delete(_ context.Context, id string, e audit.Event) error {
 		}
 	}
 	return permission.ErrNotFound
+}
+
+func (m *memory) Start(context.Context, string) (string, error) { return m.start, m.lost }
+
+func (m *memory) SetStart(_ context.Context, _, template string, e audit.Event) error {
+	m.start = template
+	m.lines = append(m.lines, e.Action)
+	return nil
 }
 
 func (m *memory) Record(_ context.Context, e audit.Event) error {
@@ -155,6 +165,50 @@ func TestSavingATemplateNeedsThePermissionAndIsLogged(t *testing.T) {
 	}
 }
 
+// F-EDIT-02, ADR 0080: a collection may start its new entries from a template; choosing it takes the permission.
+func TestACollectionStartsFromATemplate(t *testing.T) {
+	s, m := newService()
+	ctx := t.Context()
+	m.saved = []Template{{ID: "x", Name: "Mine"}}
+	admin := session(t, "templates.manage")
+	usable, _ := s.List(ctx, session(t, "entries:articles.create"), "articles")
+	for _, id := range []string{"faq", "x", ""} {
+		if err := s.SetStart(ctx, admin, "articles", id); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := s.Start(ctx, "articles", usable); err != nil || got != id {
+			t.Errorf("Start() = %q, %v; want %q", got, err, id)
+		}
+	}
+	if err := s.SetStart(ctx, admin, "articles", "nope"); !errors.Is(err, permission.ErrInvalid) {
+		t.Errorf("an unknown template = %v", err)
+	}
+	if err := s.SetStart(ctx, admin, "pages", "faq"); !errors.Is(err, permission.ErrNotFound) {
+		t.Errorf("an unknown collection = %v", err)
+	}
+	if err := s.SetStart(ctx, session(t, "entries:articles.create"), "articles", "x"); !errors.Is(err, permission.ErrForbidden) || m.start != "" {
+		t.Errorf("an author chose the template: %v", err)
+	}
+	if got := strings.Join(m.lines, ","); got != "templates.start,templates.start,templates.start,templates.start:refused" {
+		t.Errorf("log = %s", got)
+	}
+	// A template deleted since is no start.
+	m.start = "gone"
+	if got, err := s.Start(ctx, "articles", usable); got != "" || err != nil {
+		t.Errorf("Start() of a deleted template = %q, %v", got, err)
+	}
+	m.lost = errors.New("database down")
+	if _, err := Routes(s).SignedIn["GET /api/v1/admin/collections/{collection}/templates"](listRequest(), session(t, "entries:articles.create")); !errors.Is(err, m.lost) {
+		t.Errorf("the list with a store that fails = %v", err)
+	}
+}
+
+func listRequest() *http.Request {
+	r := httptest.NewRequest("GET", "/", nil)
+	r.SetPathValue("collection", "articles")
+	return r
+}
+
 func TestWhatIsWrongWithATemplate(t *testing.T) {
 	s, m := newService()
 	admin := session(t, "templates.manage")
@@ -177,28 +231,31 @@ func TestWhatIsWrongWithATemplate(t *testing.T) {
 	}
 }
 
+// call sends a request to one of the routes, as the articles collection, and reads the answer.
+func call(t *testing.T, s *Service, by auth.Session, route, body string) (map[string]any, error) {
+	t.Helper()
+	handler := Routes(s).SignedIn[route]
+	if handler == nil {
+		t.Fatalf("no route %q", route)
+	}
+	method, target, _ := strings.Cut(route, " ")
+	r := httptest.NewRequest(method, target, strings.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	r.SetPathValue("collection", "articles")
+	out, err := handler(r, by)
+	if err != nil || out == nil {
+		return nil, err
+	}
+	raw, _ := json.Marshal(out)
+	var view map[string]any
+	_ = json.Unmarshal(raw, &view)
+	return view, nil
+}
+
 func TestTheRoutes(t *testing.T) {
 	s, _ := newService()
 	admin := session(t, "templates.manage", "entries:articles.create")
-	do := func(by auth.Session, route, body string) (map[string]any, error) {
-		t.Helper()
-		handler := Routes(s).SignedIn[route]
-		if handler == nil {
-			t.Fatalf("no route %q", route)
-		}
-		method, target, _ := strings.Cut(route, " ")
-		r := httptest.NewRequest(method, target, strings.NewReader(body))
-		r.Header.Set("Content-Type", "application/json")
-		r.SetPathValue("collection", "articles")
-		out, err := handler(r, by)
-		if err != nil || out == nil {
-			return nil, err
-		}
-		raw, _ := json.Marshal(out)
-		var view map[string]any
-		_ = json.Unmarshal(raw, &view)
-		return view, nil
-	}
+	do := func(by auth.Session, route, body string) (map[string]any, error) { return call(t, s, by, route, body) }
 	const list, one = "/api/v1/admin/collections/{collection}/templates", "/api/v1/admin/templates/{id}"
 	saved, err := do(admin, "POST "+list, `{"entry":"entry-1","name":"Mine"}`)
 	if err != nil || saved["name"] != "Mine" || saved["shipped"] != false {
@@ -225,6 +282,21 @@ func TestTheRoutes(t *testing.T) {
 	r.SetPathValue("id", "saved-Mine")
 	if out, err := Routes(s).SignedIn["DELETE "+one](r, admin); err != nil || out != nil {
 		t.Errorf("delete = %v, %v", out, err)
+	}
+}
+
+func TestTheRouteOfTheStart(t *testing.T) {
+	s, _ := newService()
+	admin := session(t, "templates.manage", "entries:articles.create")
+	const list = "/api/v1/admin/collections/{collection}/templates"
+	if _, err := call(t, s, admin, "PUT "+list+"/start", `{"template":"faq"}`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := call(t, s, admin, "GET "+list, ""); err != nil || got["start"] != "faq" {
+		t.Errorf("list = %v, %v", got, err)
+	}
+	if _, err := call(t, s, admin, "PUT "+list+"/start", `{"other":1}`); err == nil {
+		t.Error("an unknown field was accepted")
 	}
 }
 

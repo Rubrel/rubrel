@@ -1,15 +1,16 @@
 import { AdminDialog } from "./modal";
-import { NativeSelect, NativeSelectOption, NativeSelectOptGroup } from "@/components/ui/native-select";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useEffectEvent, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ariaShortcut, format, formatShortcut, type Values } from "../i18n";
 import { collectionPath, request, type Collection, type Entry } from "./api";
 import { l } from "./lists/words";
 import { m } from "./messages";
 import { BLUEPRINT, blueprintOf, emptyDocument, shapeOf, slugify, type Model } from "./model";
 import { go, href } from "./router";
-import { Labelled, Problems, TextField } from "./ui";
+import type { Template } from "./TemplatePicker";
+import { Labelled, Problems, TemplatePicker, TextField } from "./ui";
 
 // Spec: F-EDIT-02, ADR 0080. The dialog of the new entry button: a title, an address made from it that
 // can be changed under "Advanced", and what the entry starts from. Creates a draft, then opens it.
@@ -19,20 +20,8 @@ const ANOTHER = "Mod-Enter";
 
 const words = {
   "entries.made": "“{title}” was created.",
-  "template.start": "Start from",
-  "template.blank": "A blank page",
-  "template.saved": "Saved by your team",
-  "template.shipped": "Ready-made",
 };
 const w = (key: keyof typeof words, values?: Values) => format(words[key], values);
-
-type Template = {
-  id: string;
-  name: string;
-  description: string;
-  shipped: boolean;
-  data: Record<string, unknown>;
-};
 
 // A template's data in the fields of this collection's blueprint: the document goes where the collection
 // has one, and a field the blueprint lacks, or the person may not write, is left out.
@@ -51,7 +40,10 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
   const [title, setTitle] = useState("");
   const [typed, setTyped] = useState<string | null>(null);
   const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
+  // Until the templates are known: the collection may start its entries from one.
+  const [busy, setBusy] = useState(true);
+  const [start, setStart] = useState("");
+  const [canManage, setCanManage] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [chosen, setChosen] = useState("");
   const [open, setOpen] = useState(true);
@@ -61,16 +53,33 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
   const slug = typed ?? slugify(title);
   // What "create and add another" made so far, said in the dialog that stays open.
   const [made, setMade] = useState("");
+  // A ready-made template needs a document to fill; a saved one only what its fields hold.
+  const usableOf = (all: Template[]) => all.filter((template) => !template.shipped || shape.document);
+  const usable = usableOf(templates);
+  const template = usable.find((candidate) => candidate.id === chosen);
+  // A template brings the blueprint it was saved with. One that cannot be used is a blank page.
+  const choose = (id: string, among = templates) => {
+    const next = usableOf(among).find((candidate) => candidate.id === id);
+    setChosen(next?.id ?? "");
+    const asked = next?.data[BLUEPRINT];
+    if (blueprints.some((b) => b.key === asked)) setBlueprint(asked as string);
+  };
+  const loaded = useEffectEvent((found: { templates: Template[]; start: string; can_manage: boolean }) => {
+    setTemplates(found.templates);
+    setCanManage(found.can_manage);
+    setStart(found.start);
+    choose(found.start, found.templates);
+  });
   useEffect(() => {
     // Without templates the dialog is the same: a refusal or a failure is not worth telling.
-    request<{ templates: Template[] }>("GET", `/admin${collectionPath(collection.handle)}/templates`).then(
-      (found) => setTemplates(found.templates),
-      () => undefined,
-    );
+    request<{ templates: Template[]; start: string; can_manage: boolean }>(
+      "GET",
+      `/admin${collectionPath(collection.handle)}/templates`,
+    )
+      .then((found) => loaded(found))
+      .catch(() => undefined)
+      .finally(() => setBusy(false));
   }, [collection.handle]);
-  // A ready-made template needs a document to fill; a saved one only what its fields hold.
-  const usable = templates.filter((template) => !template.shipped || shape.document);
-  const template = usable.find((candidate) => candidate.id === chosen);
   const create = (another: boolean) => {
     setBusy(true);
     setError(undefined);
@@ -119,36 +128,17 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
           {made}
         </p>
         {usable.length > 0 && (
-          <Labelled label={w("template.start")} help={template?.description}>
-            {(control) => (
-              <NativeSelect
-                {...control}
-                className="w-full"
-                value={chosen}
-                onChange={(e) => {
-                  setChosen(e.target.value);
-                  const asked = usable.find((candidate) => candidate.id === e.target.value)?.data[BLUEPRINT];
-                  if (blueprints.some((b) => b.key === asked)) setBlueprint(asked as string);
-                }}
-              >
-                <NativeSelectOption value="">{w("template.blank")}</NativeSelectOption>
-                {[true, false].map((shipped) => (
-                  <NativeSelectOptGroup
-                    key={String(shipped)}
-                    label={w(shipped ? "template.shipped" : "template.saved")}
-                  >
-                    {usable
-                      .filter((candidate) => candidate.shipped === shipped)
-                      .map((candidate) => (
-                        <NativeSelectOption key={candidate.id} value={candidate.id}>
-                          {candidate.name}
-                        </NativeSelectOption>
-                      ))}
-                  </NativeSelectOptGroup>
-                ))}
-              </NativeSelect>
-            )}
-          </Labelled>
+          <Suspense>
+            <TemplatePicker
+              collection={collection.handle}
+              templates={usable}
+              start={usable.some((candidate) => candidate.id === start) ? start : ""}
+              canManage={canManage}
+              value={chosen}
+              onChoose={choose}
+              onStart={setStart}
+            />
+          </Suspense>
         )}
         {blueprints.length > 1 && (
           <Labelled label={m("entries.blueprint")}>
