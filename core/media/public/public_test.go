@@ -277,3 +277,37 @@ func TestFailuresSayNothing(t *testing.T) {
 		t.Errorf("render() = %v, want context.Canceled", err)
 	}
 }
+
+// Spec: ADR-0099: what an AI task is sent is small, encoded anew and without the metadata of the file.
+func TestImagesAreReduced(t *testing.T) {
+	f := newFixture(t)
+	r := NewReducer(f.svc)
+	a := f.ingest(t, "wide.png", halves(t, 3000, 1500))
+	data, err := r.Reduce(t.Context(), a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _, err := image.DecodeConfig(bytes.NewReader(data)); err != nil || got.Width != 1024 || got.Height != 512 {
+		t.Errorf("reduced to %d x %d, %v", got.Width, got.Height, err)
+	}
+	if turned, err := r.Reduce(t.Context(), f.ingest(t, "sideways.jpg", sideways(t)).ID); err != nil || bytes.Contains(turned, []byte("Exif")) {
+		t.Errorf("the metadata is still there, %v", err)
+	}
+	if _, err := r.Reduce(t.Context(), "nope"); err == nil {
+		t.Error("a file that does not exist was reduced")
+	}
+	busy, stop := context.WithCancel(t.Context())
+	stop()
+	r.slot <- struct{}{}
+	if _, err := r.Reduce(busy, a.ID); !errors.Is(err, context.Canceled) {
+		t.Errorf("while busy: %v", err)
+	}
+	<-r.slot
+	down := errors.New("down")
+	if _, err := NewReducer(stubbed{asset: a, original: func() (io.ReadCloser, error) { return nil, down }}).Reduce(t.Context(), a.ID); !errors.Is(err, down) {
+		t.Errorf("without its original: %v", err)
+	}
+	if _, err := NewReducer(stubbed{}).Reduce(t.Context(), a.ID); !errors.Is(err, ErrNotImage) {
+		t.Errorf("a file that is no image: %v", err)
+	}
+}

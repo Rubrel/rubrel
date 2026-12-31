@@ -45,3 +45,34 @@ export async function fakeUse(page: Page, use = aiUse()) {
   });
   return writes;
 }
+
+// fakeAssist answers the suggestions of one target in memory: a job is done at the second look, and an
+// approval calls back what the server would write.
+export async function fakeAssist(page: Page, task: string, before: object, after: object, apply: () => void) {
+  const one = { id: "s1", task, provider: "Claude", model: "claude-haiku-5-5", before, after };
+  const state = {
+    tasks: [task],
+    jobs: [] as unknown[],
+    suggestions: [] as unknown[],
+    applied: [] as unknown[],
+  };
+  const calls: string[] = [];
+  await page.route(/\/api\/v1\/admin\/ai\/(assist|suggestions)/, (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api/v1/admin/ai", "");
+    if (request.method() === "GET") {
+      const answer = structuredClone(state);
+      if (state.jobs.length > 0) Object.assign(state, { jobs: [], suggestions: [one] });
+      return route.fulfill({ json: answer });
+    }
+    calls.push(`${request.method()} ${path}`);
+    if (path === "/assist") state.jobs = [{ task, status: "queued", reason: "" }];
+    else state.suggestions = [];
+    if (path.endsWith("/approval")) {
+      state.applied = [one];
+      apply();
+    }
+    return route.fulfill({ status: 204 });
+  });
+  return { state, calls };
+}
