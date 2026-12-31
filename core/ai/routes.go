@@ -2,14 +2,12 @@ package ai
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
-	"github.com/rubrel/rubrel/core/problem"
 )
 
 // Routes returns the admin's routes for the providers, served to signed-in people only: like the
@@ -117,7 +115,7 @@ func (r routes) setKey(req *http.Request, by auth.Session) (any, error) {
 	if err := accountshttp.Read(req, &b); err != nil {
 		return nil, err
 	}
-	return nil, told(r.s.SetKey(req.Context(), by, req.PathValue("id"), b.Key))
+	return nil, Told(r.s.SetKey(req.Context(), by, req.PathValue("id"), b.Key))
 }
 
 func (r routes) consent(req *http.Request, by auth.Session) (any, error) {
@@ -134,23 +132,9 @@ func (r routes) consent(req *http.Request, by auth.Session) (any, error) {
 func (r routes) test(req *http.Request, by auth.Session) (any, error) {
 	models, err := r.s.Test(req.Context(), by, req.PathValue("id"))
 	if err != nil {
-		return nil, told(err)
+		return nil, Told(err)
 	}
 	return map[string]any{"models": models}, nil
-}
-
-// told turns what keeps a provider from being called into a problem with its reason.
-func told(err error) error {
-	var failed *CallError
-	if errors.As(err, &failed) {
-		return problem.New(problem.Conflict, sentence(failed))
-	}
-	for _, known := range []error{ErrNoConsent, ErrNoKey, ErrUnavailable, ErrUnreadable} {
-		if errors.Is(err, known) {
-			return problem.New(problem.Conflict, sentence(known))
-		}
-	}
-	return err
 }
 
 func sentence(err error) string {
