@@ -50,7 +50,7 @@ export type AssetQuery = {
 
 export type AssetPage = { assets: Asset[]; page: { next?: string } };
 
-const assetPath = (id: string) => `/assets/${encodeURIComponent(id)}`;
+export const assetPath = (id: string) => `/assets/${encodeURIComponent(id)}`;
 
 export function listAssets({ after, ...filters }: AssetQuery): Promise<AssetPage> {
   const given = Object.entries({ ...filters, "page[after]": after }).filter(([, value]) => value);
@@ -59,20 +59,6 @@ export function listAssets({ after, ...filters }: AssetQuery): Promise<AssetPage
 }
 
 export const getAsset = (id: string) => request<Asset>("GET", assetPath(id));
-
-export const describeAsset = (
-  id: string,
-  details: { alt: string; credit: string; license: string; expires_on: string },
-) => request<Asset>("PATCH", assetPath(id), details);
-
-export const setFocalPoint = (id: string, point: { x: number; y: number }) =>
-  request<Asset>("PUT", `${assetPath(id)}/focal-point`, point);
-
-export const setCrop = (id: string, ratio: Ratio, rect: Rect) =>
-  request<Asset>("PUT", `${assetPath(id)}/crops/${ratio}`, rect);
-
-export const removeCrop = (id: string, ratio: Ratio) =>
-  request<Asset>("DELETE", `${assetPath(id)}/crops/${ratio}`);
 
 export const usagesOf = (id: string) =>
   request<{ usages: Usage[]; hidden: number }>("GET", `${assetPath(id)}/usages`);

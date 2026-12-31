@@ -5,19 +5,8 @@ import { useState, type FormEvent, type MouseEvent } from "react";
 import { useLoad } from "../load";
 import { go, href } from "../router";
 import { Heading, Labelled, Pending, Problems, TextField } from "../ui";
-import {
-  deleteAsset,
-  describeAsset,
-  getAsset,
-  removeCrop,
-  setCrop,
-  setFocalPoint,
-  usagesOf,
-  type Asset,
-  type Ratio,
-  type Rect,
-  type Usage,
-} from "./api";
+import { deleteAsset, usagesOf, getAsset, type Asset, type Ratio, type Rect, type Usage } from "./api";
+import { describeAsset, removeCrop, setCrop, setFocalPoint } from "./asset-api";
 import { automaticCrop, fitCrop, RATIOS } from "./geometry";
 import { mm } from "./media-messages";
 import { isDuplicate, rightsLabel } from "./rights";
