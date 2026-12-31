@@ -29,9 +29,10 @@ export function Labelled(props: { label: string; help?: string; children: (contr
   );
 }
 
-// What a new entry and a new collection may start from. Named here, with the admin's shell, as a chunk that
-// fetches another carries the list of its files.
+// What a new entry or collection may start from, and the lock and templates of an open one. Named here, with the admin's
+// shell, as a chunk that fetches another carries the list of its files.
 export const TemplatePicker = lazy(() => import("./TemplatePicker"));
+export const EntryTools = lazy(() => import("./entry/EntryTools"));
 export const CollectionStarters = lazy(() => import("./CollectionStarters"));
 
 export function TextField({

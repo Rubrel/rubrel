@@ -14,6 +14,7 @@ import (
 	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
+	"github.com/rubrel/rubrel/core/assist"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/auth/accounts"
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
@@ -175,7 +176,8 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin), ai.Routes(models.Providers), ai.UseRoutes(models))...); err != nil {
+	suggestions := newAssist(models, cfg.Content, pages)
+	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin), ai.Routes(models.Providers), ai.UseRoutes(models), assist.Routes(suggestions))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
@@ -193,6 +195,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	if err == nil && cfg.Media != nil {
 		cfg.Media.Service.OnAction(hooks.notifyAsset)
 		imports.Library, modules.core.MediaRights.Library = cfg.Media.Service, cfg.Media.Service
+		attachImages(suggestions, models, cfg.Media.Service)
 	}
 	if err == nil && library != nil {
 		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
@@ -257,7 +260,7 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecach
 	pages.pages.Builder.EntryMeta = entryMeta(cfg.Extensions)
 	pages.pages.Builder.Info = func(ctx context.Context) (render.SiteInfo, error) {
 		settings, err := service.Settings(ctx)
-		return render.SiteInfo{Title: settings.Title, Description: settings.Description}, err
+		return render.SiteInfo{Title: settings.Title, Description: settings.Description, HideAI: settings.HideAIMarks}, err
 	}
 	public := &seo.Public{Service: service, Manifest: pages.manifest, SiteURL: pages.siteURL, Cache: cache, Blocked: blocked}
 	cfg.Site = public.Routes(cfg.Site)

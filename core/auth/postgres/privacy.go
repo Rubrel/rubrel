@@ -84,6 +84,8 @@ var exports = map[string]string{
 		FROM ai_consents WHERE given_by = ANY($1) OR revoked_by = ANY($1) ORDER BY given_at` + end,
 	"ai_requests": rowsOf + `SELECT task, target, provider_name, model, status, created_at, ended_at FROM ai_jobs
 		WHERE requested_by = ANY($1) ORDER BY created_at` + end,
+	"ai_suggestions": rowsOf + `SELECT task, target, status, created_at, requested_by = ANY($1) AS requested, decided_at, decided_by = ANY($1) AS decided
+		FROM ai_suggestions WHERE requested_by = ANY($1) OR decided_by = ANY($1) ORDER BY created_at` + end,
 	"actions":       rowsOf + `SELECT occurred_at, action, target, address, detail FROM audit_log WHERE actor_id = ANY($1) ORDER BY id` + end,
 	"actions_about": rowsOf + `SELECT occurred_at, action FROM audit_log WHERE target = ANY($1) AND actor_id <> ALL($1) ORDER BY id` + end,
 }
@@ -134,6 +136,8 @@ var pseudonyms = []statement{
 	{"ai_agreements", `UPDATE ai_consents SET given_by = CASE WHEN given_by = ANY($1) THEN $2 ELSE given_by END,
 		revoked_by = CASE WHEN revoked_by = ANY($1) THEN $2 ELSE revoked_by END WHERE given_by = ANY($1) OR revoked_by = ANY($1)`},
 	{"ai_requests", `UPDATE ai_jobs SET requested_by = $2, result = NULL WHERE requested_by = ANY($1)`},
+	{"ai_suggestions", `UPDATE ai_suggestions SET requested_by = CASE WHEN requested_by = ANY($1) THEN $2 ELSE requested_by END,
+		decided_by = CASE WHEN decided_by = ANY($1) THEN $2 ELSE decided_by END WHERE requested_by = ANY($1) OR decided_by = ANY($1)`},
 	// A target or a detail may hold an identifier among other things, such as the path of a refused request.
 	// Identifiers are UUIDs, so their alternation is a safe pattern. A link to a provider also keeps who the
 	// person is there (ADR 0097), even once removed: it leads back to them as an email does.
@@ -152,6 +156,9 @@ var deletions = []statement{
 	// What still waits for an AI provider is not sent any more, nor its answer kept.
 	{"ai_requests_stopped", `UPDATE ai_jobs SET status = 'cancelled', material = '{}', ended_at = now(), locked_until = NULL
 		WHERE requested_by = ANY($1) AND status IN ('queued', 'running')`},
+	// A suggestion that was approved is the text of an entry or a file, and stays with it. The others are
+	// what the person asked for and nobody used; none can arrive once the requests are stopped.
+	{"ai_suggestions_unused", `DELETE FROM ai_suggestions WHERE requested_by = ANY($1) AND status <> 'approved'`},
 	{"autosaves", `DELETE FROM entry_revisions WHERE reason = 'autosave' AND author_id = ANY($1)`},
 	{"sessions", `DELETE FROM sessions WHERE user_id = ` + self},
 	{"passkeys", `DELETE FROM passkeys WHERE user_id = ` + self},

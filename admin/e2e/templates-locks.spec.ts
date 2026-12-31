@@ -40,6 +40,8 @@ async function open(page: Page, route: string, may = false, start = "") {
   await page.route("**/api/v1/admin/**", async (r) => {
     const request = r.request();
     const { pathname } = new URL(request.url());
+    // What AI may do for the entry is asked for too (ADR 0099), and has specs of its own.
+    if (pathname.includes("/admin/ai/")) return r.fulfill({ status: 404 });
     calls.push(`${request.method()} ${pathname.replace("/api/v1/admin", "")}`);
     if (pathname.endsWith("/templates") && request.method() === "GET") {
       return r.fulfill({ json: { templates: TEMPLATES, start, can_manage: may } });

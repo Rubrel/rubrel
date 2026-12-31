@@ -97,4 +97,7 @@ export const schemas: Record<string, string> = {
   "schema:Wide, 16:9": "Large, 16:9",
   "schema:Portrait, 3:4": "Portrait, 3:4",
   "schema:Search": "Recherche",
+  "schema:Do not tell what AI wrote": "Ne pas indiquer ce que l’IA a écrit",
+  "schema:Pages no longer tell search engines and agents which parts a model wrote. The record in the entries stays.":
+    "Les pages n’indiquent plus aux moteurs de recherche et aux agents quelles parties un modèle a écrites. La trace dans les entrées est conservée.",
 };

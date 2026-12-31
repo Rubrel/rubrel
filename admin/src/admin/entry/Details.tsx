@@ -4,7 +4,7 @@ import { FieldProblems } from "./problems";
 import { TranslationsSlot } from "../languages/slot";
 import { m } from "../messages";
 import type { EntryShape } from "../model";
-import { Loading, TextField } from "../ui";
+import { EntryTools, Loading, TextField } from "../ui";
 
 // The slug and the fields that are neither the title nor the document, fetched with the entry.
 
@@ -14,7 +14,6 @@ const EntryFields = lazy(() => import("./EntryFields"));
 const UsedIn = lazy(() => import("./UsedIn"));
 const SeoPanel = lazy(() => import("../SeoPanel"));
 const RelatedPanel = lazy(() => import("./RelatedPanel"));
-const EntryTools = lazy(() => import("./EntryTools"));
 
 type Props = {
   shape: EntryShape;
@@ -27,7 +26,7 @@ type Props = {
   panel?: boolean;
   readOnly: string[];
   change: (patch: Draft["data"], slug?: string) => void;
-  translations: { canCreate: boolean; leave: () => Promise<boolean> };
+  translations: { canCreate: boolean; leave: () => Promise<boolean>; onReload: () => void };
 };
 
 // What the server refused where no field of this list shows it: the slug, the search and sharing.
@@ -60,7 +59,7 @@ export default function Details({
   const [slug, setSlug] = useState(initial.slug);
   const title = m("editor.details");
   const { fields } = shape;
-  const section = { data: initial.data, readOnly, change };
+  const section = { ...entry, ...translations, data: initial.data, readOnly, change };
   const content = (
     <>
       {!shape.single && (
@@ -75,7 +74,7 @@ export default function Details({
         />
       )}
       <Suspense fallback={<Loading />}>
-        {fields[0] && <EntryFields collection={entry.collection} fields={fields} {...section} />}
+        {fields[0] && <EntryFields fields={fields} {...section} />}
         <UsedIn {...entry} />
       </Suspense>
     </>
@@ -97,7 +96,7 @@ export default function Details({
       )}
       <Suspense>
         <EntryTools {...entry} lock={!panel} templates={!shape.single} />
-        {shape.related && <RelatedPanel {...entry} {...section} shape={shape} />}
+        {shape.related && <RelatedPanel {...section} shape={shape} />}
         {shape.seo && <SeoPanel {...section} />}
       </Suspense>
     </FieldProblems>
