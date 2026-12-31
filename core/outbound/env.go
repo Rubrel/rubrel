@@ -69,6 +69,23 @@ func Import(operator Policy, maxResponse int64) Policy {
 	return operator
 }
 
+// AI is the policy of calls to an AI provider (ADR 0098): the operator's, with no redirect (a request
+// carries content and a key, which go where the setting says), a long wait, since a model takes its time,
+// and an answer of a few megabytes. HTTPS only: the content must not travel in the clear.
+func AI(operator Policy) Policy {
+	operator.Schemes = []string{"https"}
+	operator.MaxRedirects, operator.Timeout, operator.MaxResponse = 0, 90*time.Second, 4<<20
+	return operator
+}
+
+// LocalAI is the same for a model served on the operator's own network, over plain HTTP: only the
+// addresses of RUBREL_OUTBOUND_NETWORKS are reached.
+func LocalAI(operator Policy) Policy {
+	operator = AI(operator)
+	operator.Schemes, operator.OnlyNetworks = []string{"http"}, true
+	return operator
+}
+
 func split(s string) []string {
 	var out []string
 	for _, part := range strings.Split(s, ",") {
