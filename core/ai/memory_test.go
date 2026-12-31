@@ -288,6 +288,16 @@ func (m jobsInMemory) Use(context.Context, time.Time) ([]TaskUse, error) {
 	return []TaskUse{{Task: EntrySummary, Calls: 1}}, m.failWith
 }
 
+func (m jobsInMemory) About(context.Context, string) ([]Job, []Suggestion, error) {
+	return nil, nil, nil
+}
+
+func (m jobsInMemory) Suggestion(context.Context, string) (Suggestion, error) {
+	return Suggestion{}, nil
+}
+
+func (m jobsInMemory) Decide(context.Context, string, string, audit.Event) error { return nil }
+
 func (m jobsInMemory) Prune(_ context.Context, before time.Time) error {
 	m.jobs = slices.DeleteFunc(m.jobs, func(j *Job) bool { return j.Created.Before(before) })
 	return nil
