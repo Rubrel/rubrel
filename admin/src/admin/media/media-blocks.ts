@@ -8,8 +8,11 @@ import { mediaLibrary as host } from "../api";
 // Spec: F-MED-01, F-MED-03, ADR-0049: the media blocks of the admin's editor and the library they
 // choose from. The picker and the upload are fetched when first used.
 
-export function addMedia(registry: BlockRegistry): NonNullable<BlockEditorProps["media"]> {
-  for (const schema of [image, gallery, file]) registry.register(localizeSchema(schema));
+export function addMedia(
+  registry: BlockRegistry,
+  players: unknown[] = [],
+): NonNullable<BlockEditorProps["media"]> {
+  for (const schema of [image, gallery, file, ...players]) registry.register(localizeSchema(schema));
   return {
     pick: (kind) => host().then((library) => library.pick(kind)),
     get: (id) => host().then((library) => library.get(id)),

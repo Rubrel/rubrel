@@ -8,4 +8,21 @@ export const content: Record<string, string> = {
   "schema:Tone": "Ton",
   "schema:Say what it is, such as Warning: a color alone does not.":
     "Dites ce que c’est, par exemple Avertissement : une couleur seule ne le dit pas.",
+  "schema:Audio": "Audio",
+  "schema:A sound recording from the media library. It never plays by itself.":
+    "Un enregistrement sonore de la médiathèque. Il ne démarre jamais seul.",
+  "schema:Name of the player": "Nom du lecteur",
+  "schema:Read by screen readers. Without one, the caption or the file name.":
+    "Lu par les lecteurs d’écran. À défaut, la légende ou le nom du fichier.",
+  "schema:Video": "Vidéo",
+  "schema:A video from the media library. It never plays by itself.":
+    "Une vidéo de la médiathèque. Elle ne démarre jamais seule.",
+  "schema:Poster image": "Image d’attente",
+  "schema:Portrait, 9:16": "Portrait, 9:16",
+  "schema:Captions": "Sous-titres",
+  "schema:A WebVTT file (.vtt) with what is said and heard.":
+    "Un fichier WebVTT (.vtt) avec ce qui est dit et entendu.",
+  "Choose a video": "Choisir une vidéo",
+  "Choose a recording": "Choisir un enregistrement",
+  "Choose captions": "Choisir des sous-titres",
 };

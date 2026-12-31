@@ -21,9 +21,11 @@ export type ThemeCanvas = {
 };
 
 // A file of the host's media library, as the editor shows it (ADR 0049).
-export type MediaFile = { id: string; name: string; alt?: string; preview?: string };
+// `preview` is a picture of it, `url` where a file that is not an image is read.
+export type MediaFile = { id: string; name: string; alt?: string; preview?: string; url?: string };
 
-export type MediaKind = "image" | "file";
+// "file" is any file but an image; "captions" is a WebVTT file.
+export type MediaKind = "image" | "file" | "video" | "audio" | "captions";
 
 // What a host with a media library gives the editor, which knows no API: without it, image and file
 // blocks keep what they hold and offer no file.
@@ -35,7 +37,7 @@ export type MediaHost = {
 };
 
 export type BlockEditorProps = {
-  // The host's media library, for image and file blocks.
+  // The host's media library, for the blocks that hold files.
   media?: MediaHost;
   value: BlockDocument;
   onChange: (value: BlockDocument) => void;

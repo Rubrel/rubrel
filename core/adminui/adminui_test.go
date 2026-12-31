@@ -59,11 +59,11 @@ func TestUnbuiltAdminSaysSo(t *testing.T) {
 	}
 }
 
-// Spec: ADR-0049: the admin shows the library's images from the configured origins, http ones included.
+// Spec: ADR-0049: the admin shows the library's files from the configured origins, http ones included.
 func TestTheMediaOriginsMayShowImages(t *testing.T) {
 	files := fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}}
 	rec := get(Handler(files, "http://localhost:8082"), http.MethodGet, "/admin/")
-	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "img-src 'self' data: blob: https: http://localhost:8082;") {
+	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "img-src 'self' data: blob: https: http://localhost:8082; media-src 'self' https: http://localhost:8082;") {
 		t.Errorf("Content-Security-Policy = %q", csp)
 	}
 }

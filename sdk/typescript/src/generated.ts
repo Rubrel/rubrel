@@ -869,8 +869,8 @@ export interface Operations {
       q?: string;
       /** Only the files of this library. */
       library?: string;
-      /** Images, or everything else. */
-      kind?: "image" | "file";
+      /** Images, everything else (file), or one of the kinds a player takes. */
+      kind?: "image" | "file" | "video" | "audio" | "captions";
       /** Only files whose rights end within 30 days or have ended. */
       expiring?: boolean;
       /** Only files that another file of the library duplicates (same bytes). */

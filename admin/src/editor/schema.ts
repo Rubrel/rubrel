@@ -1,3 +1,5 @@
+import type { MediaKind } from "./types";
+
 // The subset of JSON Schema a block's props may use. Anything else is rejected at registration,
 // so the inspector, the node spec and server-side validation always understand the same schema.
 export const RICH_SCHEMA_ID = "urn:rubrel:schema:inline-rich";
@@ -18,6 +20,8 @@ export type PropertySchema = {
   format?: "uri";
   // "asset" is the ID of a file of the media library, chosen with the host's picker (ADR 0049).
   "x-rubrel-widget"?: "textarea" | "asset";
+  // What kind of file an asset prop takes; any but an image without it.
+  "x-rubrel-accept"?: MediaKind;
   // The prop's choices are the tokens of a scale of the theme's styles.json ("spacing"), not an enum.
   "x-rubrel-token"?: string;
   // Role of the prop in the block's Markdown export; unmarked props are not exported.
@@ -107,6 +111,7 @@ const PROPERTY_KEYS = new Set([
   "x-rubrel-inline",
   "x-rubrel-titles",
   "x-rubrel-group",
+  "x-rubrel-accept",
 ]);
 
 function fail(id: string, message: string): never {

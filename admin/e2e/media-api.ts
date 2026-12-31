@@ -47,10 +47,27 @@ export const photoOf = (id: string, filename: string): FakeAsset => ({
 });
 
 // As the server answers: only an image has renditions to preview, another file has its name.
-const uploaded = (id: string, filename: string): FakeAsset =>
-  filename.endsWith(".pdf")
-    ? { id, filename, mime_type: "application/pdf", size: 2048, url: `/media/${id}/${filename}` }
+const TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  mp4: "video/mp4",
+  mp3: "audio/mpeg",
+  vtt: "text/vtt",
+};
+
+export function uploaded(id: string, filename: string): FakeAsset {
+  const type = TYPES[filename.split(".").pop() ?? ""];
+  return type
+    ? { id, filename, mime_type: type, size: 2048, url: `/media/${id}/${filename}` }
     : photoOf(id, filename);
+}
+
+const isOf = (kind: string | null, { mime_type: type }: FakeAsset) =>
+  !kind ||
+  (kind === "file"
+    ? !type.startsWith("image/")
+    : kind === "captions"
+      ? type === "text/vtt"
+      : type.startsWith(`${kind}/`));
 
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, json: body });
 
@@ -110,6 +127,7 @@ function list(assets: FakeAsset[], route: Route) {
   const library = query.get("library");
   const found = assets.filter(
     (asset) =>
+      isOf(query.get("kind"), asset) &&
       asset.filename.includes(query.get("q") ?? "") &&
       (!library || (asset.library ?? "default") === library) &&
       (query.get("expiring") !== "true" || asset.rights) &&

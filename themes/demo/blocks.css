@@ -1,4 +1,5 @@
-/* How the demo theme shows the core blocks that came after content.css was cut (ADR 0047): the callout.
+/* How the demo theme shows the core blocks that came after content.css was cut (ADR 0047): the callout,
+   the video and the audio players.
    Linked after it, and taken by the editor's canvas the same way. */
 
 /* Callout. The title and the mark say what it is: the colour only repeats it. */
@@ -53,4 +54,26 @@
 
 :where(.rubrel-block-callout) > :where(* + *) {
   margin-block-start: var(--rubrel-spacing-space-2, 0.5rem);
+}
+
+/* Players. A video keeps the room of its format from the start, so that nothing moves when it loads. */
+.rubrel-block-video video {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 80vh;
+  aspect-ratio: 16 / 9;
+  background: var(--rubrel-color-ink, #1c1a17);
+}
+
+.rubrel-block-video[data-ratio="square"] video {
+  aspect-ratio: 1;
+}
+
+.rubrel-block-video[data-ratio="portrait"] video {
+  aspect-ratio: 9 / 16;
+}
+
+.rubrel-block-audio audio {
+  display: block;
+  inline-size: 100%;
 }

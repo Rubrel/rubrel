@@ -1,6 +1,8 @@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { createRoot } from "react-dom/client";
+import { ACCEPT } from "../../editor/media-accept";
+import { format } from "../../i18n";
 import type { MediaFile, MediaKind } from "../../editor/types";
 import { getAsset, type Asset } from "./api";
 import { MediaBrowser } from "./MediaBrowser";
@@ -9,11 +11,21 @@ import { upload as send } from "./upload";
 
 // The library as the editor's blocks use it.
 
+// The dialog's words, by what it is opened for.
+const TITLES: Record<MediaKind, string> = {
+  image: "Choose an image",
+  file: "Choose a file",
+  video: "Choose a video",
+  audio: "Choose a recording",
+  captions: "Choose captions",
+};
+
 const fileOf = (asset: Asset): MediaFile => ({
   id: asset.id,
   name: asset.filename,
   alt: asset.alt,
   preview: asset.preview_url,
+  url: asset.url,
 });
 
 export const get = async (id: string) => fileOf(await getAsset(id));
@@ -26,7 +38,7 @@ export function pick(kind?: MediaKind): Promise<MediaFile | null> {
   return new Promise((resolve) => {
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
-    const title = mm(`media.pick.${kind ?? "file"}`);
+    const title = format(TITLES[kind ?? "file"]);
     const before = document.activeElement;
     let chosen: MediaFile | null = null;
     const close = () => {
@@ -48,7 +60,7 @@ export function pick(kind?: MediaKind): Promise<MediaFile | null> {
               {mm("media.cancel")}
             </Button>
           </div>
-          <MediaBrowser kind={kind} onSelect={select} onUploaded={select} />
+          <MediaBrowser kind={kind} accept={kind && ACCEPT[kind]} onSelect={select} onUploaded={select} />
         </DialogContent>
       </Dialog>,
     );

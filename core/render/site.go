@@ -72,7 +72,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	nonce := rand.Text()
 	h := w.Header()
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self' 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
-		"'; img-src "+s.Builder.imageSources()+"; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		"'; "+s.Builder.fileSources()+"; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	// The same URL answers HTML or Markdown: shared caches must key on Accept.
 	h.Add("Vary", "Accept")
 	if s.Mode == Preview {

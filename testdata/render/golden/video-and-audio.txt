@@ -1,0 +1,45 @@
+status: 200
+title: Players
+---
+<main>
+  <article class="rubrel-content">
+    <h1>
+      "Players"
+    </h1>
+    <figure class="rubrel-block rubrel-block-video" data-block="video" data-id="v1" data-ratio="portrait">
+      <video aria-label="Harbour tour" controls crossorigin="anonymous" playsinline poster="/media/11111111-1111-1111-1111-111111111111/1280-" preload="none" src="/media/44444444-4444-4444-4444-444444444444/file/v.mp4">
+        <track default kind="captions" src="/media/66666666-6666-6666-6666-666666666666/file/c.vtt" srclang="en">
+      </video>
+      <figcaption>
+        "Boats &amp; &lt;masts&gt;"
+      </figcaption>
+    </figure>
+    <figure class="rubrel-block rubrel-block-video" data-block="video" data-id="v2" data-ratio="wide">
+      <video aria-label="v&lt;1&gt;.mp4" controls playsinline preload="metadata" src="/media/44444444-4444-4444-4444-444444444444/file/v.mp4">
+      </video>
+    </figure>
+    <figure class="rubrel-block rubrel-block-video" data-block="video" data-id="v4" data-ratio="wide">
+      <video aria-label="v&lt;1&gt;.mp4" controls playsinline preload="metadata" src="/media/44444444-4444-4444-4444-444444444444/file/v.mp4">
+      </video>
+    </figure>
+    <figure class="rubrel-block rubrel-block-audio" data-block="audio" data-id="a1">
+      <audio aria-label="An interview" controls preload="metadata" src="/media/55555555-5555-5555-5555-555555555555/file/a.mp3">
+      </audio>
+      <figcaption>
+        "An interview"
+      </figcaption>
+    </figure>
+    <figure class="rubrel-block rubrel-block-audio" data-block="audio" data-id="a2">
+      <audio aria-label="a.mp3" controls preload="metadata" src="/media/55555555-5555-5555-5555-555555555555/file/a.mp3">
+      </audio>
+    </figure>
+    <div class="rubrel-block rubrel-block-file" data-block="file" data-id="f1">
+      <a download href="/media/44444444-4444-4444-4444-444444444444/file/v.mp4">
+        "v&lt;1&gt;.mp4"
+      </a>
+      <span>
+        "MP4, 9 MB"
+      </span>
+    </div>
+  </article>
+</main>

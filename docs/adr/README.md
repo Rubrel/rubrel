@@ -137,6 +137,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Content › WordPress import | [0084](0084-wordpress-import.md) |
 | Foundation › Personal data, backups, metrics, memory | [0101](0101-personal-data-backups-metrics-and-memory.md) |
 | Media › Libraries, smart collections, rights | [0090](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) |
+| Editing › Players, embeds, content security policy | [0102](0102-players-embeds-and-the-content-security-policy.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |
 | Structure › Backer | [0033](0033-project-backer-rubee.md) |
 | Structure › Name | [0035](0035-product-name-rubrel.md) (supersedes [0034](0034-product-name-lettrine.md)) |

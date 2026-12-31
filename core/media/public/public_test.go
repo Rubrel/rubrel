@@ -206,6 +206,13 @@ func TestFilesAreDownloadedAndImagesNeverAreSentAsUploaded(t *testing.T) {
 	if part.Code != http.StatusPartialContent || part.Body.String() != "ftyp" || !strings.HasPrefix(part.Header().Get("Content-Disposition"), "inline") {
 		t.Fatalf("video range = %d %q", part.Code, part.Body)
 	}
+	// A player reads captions from the media origin; a document stays out of other sites' reach.
+	captions := f.ingest(t, "clip.vtt", []byte("WEBVTT\n"))
+	for id, want := range map[string]string{video.ID: "*", captions.ID: "*", pdf.ID: ""} {
+		if got := f.get(http.MethodGet, "/media/"+id+"/file/x").Header().Get("Access-Control-Allow-Origin"); got != want {
+			t.Errorf("%s: Access-Control-Allow-Origin = %q, want %q", id, got, want)
+		}
+	}
 	for name, target := range map[string]string{
 		"the bytes of an image": "/media/" + photo.ID + "/file/a.png",
 		"an arbitrary width":    "/media/" + photo.ID + "/3/x",

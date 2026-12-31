@@ -1,9 +1,11 @@
 import type { Editor } from "@tiptap/core";
+import type { PropertySchema } from "./schema";
 import type { MediaFile, MediaHost, MediaKind } from "./types";
 
 // What the media extension, its node views and the inspector share (ADR 0049).
 
-export const mediaKind = (block: string): MediaKind => (block === "image" ? "image" : "file");
+// What an asset prop takes, by its schema.
+export const mediaKind = (property?: PropertySchema): MediaKind => property?.["x-rubrel-accept"] ?? "file";
 
 // The host's library, kept by the media extension; undefined without one.
 export const mediaHost = (editor: Editor): MediaHost | undefined =>

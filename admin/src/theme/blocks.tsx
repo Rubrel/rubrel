@@ -205,6 +205,43 @@ const CORE: Record<string, CoreBlock> = {
       </div>
     ),
   gallery: (n, inner) => <div {...blockAttributes(n)}>{inner()}</div>,
+  // The players are the browser's own, with their controls; nothing starts by itself (ADR 0102).
+  video: (n) => {
+    const media = n.media;
+    if (!media) return null;
+    const ratio = typeof n.attrs?.ratio === "string" ? n.attrs.ratio : "wide";
+    return (
+      <figure {...blockAttributes(n)} data-ratio={ratio}>
+        <video
+          src={media.src}
+          controls
+          playsInline
+          poster={media.poster}
+          preload={media.poster ? "none" : "metadata"}
+          crossOrigin={media.captions ? "anonymous" : undefined}
+          aria-label={playerName(n)}
+        >
+          {media.captions && <track kind="captions" src={media.captions} srcLang={media.lang} default />}
+        </video>
+        {captionOf(n)}
+      </figure>
+    );
+  },
+  audio: (n) =>
+    n.media && (
+      <figure {...blockAttributes(n)}>
+        <audio src={n.media.src} controls preload="metadata" aria-label={playerName(n)} />
+        {captionOf(n)}
+      </figure>
+    ),
+};
+
+const playerName = (n: Node) =>
+  trimmed(n.attrs?.label) || trimmed(n.attrs?.caption) || (n.media?.filename ?? "");
+
+const captionOf = (n: Node) => {
+  const caption = trimmed(n.attrs?.caption);
+  return caption !== "" && <figcaption>{caption}</figcaption>;
 };
 
 const SPECIAL: Record<string, (n: Node, inner: ReactNode[]) => ReactNode> = {

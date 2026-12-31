@@ -213,6 +213,7 @@ func (s *Service) SaveSearch(ctx context.Context, name string, f Filter) (SavedS
 	switch {
 	case name == "" || utf8.RuneCountInString(name) > maxNameLength:
 		return SavedSearch{}, fmt.Errorf("%w: a smart collection needs a name of at most %d characters", ErrInvalid, maxNameLength)
+	// The kinds a player takes narrow a picker, not a saved search, whose contract lists these two.
 	case f.Kind != "" && f.Kind != KindImage && f.Kind != KindFile:
 		return SavedSearch{}, fmt.Errorf("%w: unknown kind %q", ErrInvalid, f.Kind)
 	case utf8.RuneCountInString(f.Search) > maxSearchLength || utf8.RuneCountInString(f.Library) > maxNameLength:

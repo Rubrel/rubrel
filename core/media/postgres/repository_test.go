@@ -41,6 +41,25 @@ func create(t *testing.T, r *Repository, key, name string, width int) media.Asse
 	return a
 }
 
+// Spec: F-EDIT-01, ADR-0102: the library narrows to what a player takes.
+func TestAssetsNarrowToAKindOfPlayer(t *testing.T) {
+	_, r := open(t)
+	want := map[string]string{}
+	for kind, mime := range map[string]string{media.KindVideo: "video/webm", media.KindAudio: "audio/mpeg", media.KindCaptions: "text/vtt", "": "application/pdf"} {
+		a, err := r.Create(t.Context(), media.Asset{Library: media.DefaultLibrary, Filename: "f", MIMEType: mime, Size: 3, SHA256: mime, StorageKey: mime}, line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want[kind] = a.ID
+	}
+	for _, kind := range []string{media.KindVideo, media.KindAudio, media.KindCaptions} {
+		page, err := r.Assets(t.Context(), media.Query{Kind: kind, Limit: 10})
+		if err != nil || len(page.Assets) != 1 || page.Assets[0].ID != want[kind] {
+			t.Errorf("%s: %+v, %v", kind, page.Assets, err)
+		}
+	}
+}
+
 func TestAssetsRoundTrip(t *testing.T) {
 	db, r := open(t)
 	ctx := t.Context()

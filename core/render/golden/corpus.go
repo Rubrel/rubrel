@@ -98,7 +98,7 @@ func resolveStyles(repo fs.FS, cases []Case) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", cases[i].Name, err)
 		}
-		if fields, _, err = render.ResolveMedia(gocontext.Background(), corpusMedia{}, fields); err != nil {
+		if fields, _, err = render.ResolveMedia(gocontext.Background(), corpusMedia{}, v.Locale, fields); err != nil {
 			return fmt.Errorf("%s: %w", cases[i].Name, err)
 		}
 		v.Entry.Fields, v.Styles.Custom = fields, custom
@@ -106,7 +106,8 @@ func resolveStyles(repo fs.FS, cases []Case) error {
 	return nil
 }
 
-// corpusMedia is the media library of the corpus: one photograph with other formats, one document.
+// corpusMedia is the media library of the corpus: one photograph with other formats, one
+// document, one video, one recording and one captions file.
 type corpusMedia struct{}
 
 func (corpusMedia) Media(_ gocontext.Context, id, ratio string) (render.Media, bool, error) {
@@ -119,7 +120,13 @@ func (corpusMedia) Media(_ gocontext.Context, id, ratio string) (render.Media, b
 			Sources: []render.MediaFormat{{Type: "image/avif", Srcset: src + ".avif 1280w"}},
 		}, true, nil
 	case "22222222-2222-2222-2222-222222222222":
-		return render.Media{Src: "/media/" + id + "/file/r.pdf", Filename: "r<1>.pdf", Detail: "PDF, 1.2 MB"}, true, nil
+		return render.Media{Type: "application/pdf", Src: "/media/" + id + "/file/r.pdf", Filename: "r<1>.pdf", Detail: "PDF, 1.2 MB"}, true, nil
+	case "44444444-4444-4444-4444-444444444444":
+		return render.Media{Type: "video/mp4", Src: "/media/" + id + "/file/v.mp4", Filename: "v<1>.mp4", Detail: "MP4, 9 MB"}, true, nil
+	case "55555555-5555-5555-5555-555555555555":
+		return render.Media{Type: "audio/mpeg", Src: "/media/" + id + "/file/a.mp3", Filename: "a.mp3", Detail: "MPEG, 3 MB"}, true, nil
+	case "66666666-6666-6666-6666-666666666666":
+		return render.Media{Type: "text/vtt", Src: "/media/" + id + "/file/c.vtt", Filename: "c.vtt", Detail: "VTT, 2 KB"}, true, nil
 	}
 	return render.Media{}, false, nil
 }

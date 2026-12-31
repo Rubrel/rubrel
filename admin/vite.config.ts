@@ -39,7 +39,7 @@ export default defineConfig({
     // The entry is on the page before any other chunk: naming it again in each one's preload list is
     // weight without use.
     modulePreload: {
-      resolveDependencies: (_, dependencies) => dependencies.filter((name) => !/\/index-\w+\./.test(name)),
+      resolveDependencies: (_, dependencies) => dependencies.filter((name) => !/index-\w+\./.test(name)),
     },
   },
   test: {

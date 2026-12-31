@@ -41,7 +41,7 @@ export type Usage = {
 export type AssetQuery = {
   q?: string;
   library?: string;
-  kind?: "image" | "file" | "";
+  kind?: "image" | "file" | "video" | "audio" | "captions" | "";
   expiring?: boolean;
   duplicates?: boolean;
   after?: string;
