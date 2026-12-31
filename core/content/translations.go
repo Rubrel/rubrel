@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 
@@ -138,8 +139,9 @@ func (s *Service) insertTranslation(ctx context.Context, draft Entry, source str
 }
 
 // sharedRewrites are the translations that take the shared values this save changes. It refuses the
-// save when one of them cannot: nothing is then written (ADR 0091).
-func (s *Service) sharedRewrites(ctx context.Context, e, stored Entry, expect Expect) ([]Rewrite, error) {
+// save when one of them cannot: nothing is then written (ADR 0091). It also notes in e whether the
+// text to translate changes (ADR 0103).
+func (s *Service) sharedRewrites(ctx context.Context, e *Entry, stored Entry, expect Expect) ([]Rewrite, error) {
 	if stored.Group == "" {
 		return nil, nil
 	}
@@ -158,6 +160,7 @@ func (s *Service) sharedRewrites(ctx context.Context, e, stored Entry, expect Ex
 	if err != nil {
 		return nil, err
 	}
+	e.TextChanged = textChanged(before, next, keys)
 	keys = slices.DeleteFunc(keys, func(k string) bool { return bytes.Equal(before[k], next[k]) })
 	if len(keys) == 0 {
 		return nil, nil
@@ -181,6 +184,23 @@ func (s *Service) sharedRewrites(ctx context.Context, e, stored Entry, expect Ex
 		}
 	}
 	return out, nil
+}
+
+// notText are the properties a translator has nothing to do about: the place in a tree, the related
+// entries, which are IDs, and the marks of what AI wrote.
+var notText = []string{ParentField, RelatedField, AIField}
+
+// textChanged reports whether a property that each language has for itself differs.
+func textChanged(before, next map[string]json.RawMessage, shared []string) bool {
+	return !maps.EqualFunc(own(before, shared), own(next, shared), func(a, b json.RawMessage) bool { return bytes.Equal(a, b) })
+}
+
+func own(values map[string]json.RawMessage, shared []string) map[string]json.RawMessage {
+	out := maps.Clone(values)
+	maps.DeleteFunc(out, func(k string, _ json.RawMessage) bool {
+		return slices.Contains(shared, k) || slices.Contains(notText, k)
+	})
+	return out
 }
 
 // rewrite is a translation with the shared values, false when it has them already.

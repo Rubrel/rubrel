@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/auth/accounts"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
@@ -16,7 +17,8 @@ import (
 )
 
 // recoverAdmin prints a new personal API token for an existing technical administrator, once: the way
-// back in for one who lost theirs and has no passkey (ADR 0052). Like `rubrel admin`, it runs on the
+// back in for one who lost theirs and has no passkey (ADR 0052). What could still bar the way goes: the
+// authenticator app, the passkeys and the recovery codes of the account, and its open sessions (ADR 0096). Like `rubrel admin`, it runs on the
 // server, where whoever can run it already holds the site.
 //
 //	rubrel recover <email>
@@ -46,6 +48,10 @@ func recoverAdmin(ctx context.Context, args []string, getenv func(string) string
 		set, err := permissions.For(ctx, a.ID)
 		if err != nil {
 			return err
+		}
+		e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: a.ID}, "accounts.recoverOnServer", a.ID)
+		if err := store.ClearFactors(ctx, a.ID, e); err != nil {
+			return fmt.Errorf("remove the second factors: %w", err)
 		}
 		_, secret, err := auth.NewService(store, permissions).CreateToken(ctx, auth.UserPrincipal(a.ID, set), auth.NewToken{
 			Kind: auth.Personal, Name: "Recovery token (rubrel recover)", ExpiresAt: time.Now().Add(adminTokenLifetime),

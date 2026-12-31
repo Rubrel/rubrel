@@ -37,7 +37,7 @@ LICENSES := $(shell grep -vE '^\s*(\#|$$)' harness/licenses-allowlist.txt | past
 PLAYWRIGHT_INSTALL_FLAGS ?=
 
 .PHONY: build check image-check go-check theme-server front-check sec-check generate generate-check ci-lint pr-check \
-        contract-check api-contract api-breaking bench-check \
+        contract-check api-contract api-breaking bench-check drills restore-drill upgrade-drill \
         browsers-check front-browsers front-visual front-visual-update site-check site-a11y site-lighthouse \
         authz-matrix traceability nightly-fuzz nightly-contract nightly-load nightly-zap nightly-failures nightly-flaky \
         sec-secrets sec-deps sec-sast \
@@ -244,7 +244,7 @@ tools/lighthouse/node_modules/.package-lock.json: tools/lighthouse/package-lock.
 
 # --- API contract and benchmarks (harness/contract/, docs/specs/Harness.md) ---
 
-contract-check: api-contract api-breaking bench-check
+contract-check: api-contract api-breaking bench-check drills
 
 # Schemathesis on api/openapi.json against a real server on an empty database: no response outside the
 # schema, no 5xx. Without RUBREL_SITE_DATABASE_URL a throwaway pgvector container is started.
@@ -263,6 +263,22 @@ api-breaking: $(BIN)/.oasdiff-$(OASDIFF_VERSION)
 # go test -bench on the base ref and on this tree, compared by benchstat: no regression over 10%.
 bench-check: $(BIN)/.benchstat-$(BENCHSTAT_VERSION)
 	BENCHSTAT=$(BIN)/benchstat BENCH_BASE_REF=$(CONTRACT_BASE_REF) tools/bench-gate.sh
+
+# --- Drills (docs/specs/Harness.md, "Automated drills"; ADR 0101) ---
+
+# They run with the contract gates, whose job already has Go, Docker and the whole history.
+drills: restore-drill upgrade-drill
+
+# Backs a site up with deploy/backup.sh, restores it elsewhere with deploy/restore.sh and compares both. The files
+# stay in a folder of bin/, to look at after a failure.
+restore-drill:
+	mkdir -p $(BIN); folder="$$(mktemp -d $(BIN)/restore-drill.XXXXXX)"; mkdir "$$folder/media"; \
+	RUBREL_SITE_THEME=themes/demo RUBREL_SITE_ENV="RUBREL_RENDER_ENGINE=templ RUBREL_MEDIA_DIR=$$folder/media" \
+	  tools/with-site.sh tools/seed-public-site.sh tools/restore-drill.sh "$$folder"
+
+# The previous version (its last tag, or the base branch) creates a site, this one opens it, then back.
+upgrade-drill:
+	mkdir -p $(BIN); CONTRACT_BASE_REF=$(CONTRACT_BASE_REF) tools/upgrade-drill.sh "$$(mktemp -d $(BIN)/upgrade-drill.XXXXXX)"
 
 # --- Reports and the nightly workflow (.github/workflows/nightly.yml) ---
 
@@ -301,7 +317,8 @@ nightly-failures:
 	tools/with-site.sh tools/failures.sh
 
 # Every test again, three times, with no retry: a test that fails once in three is flaky (non-blocking).
-nightly-flaky: theme-server $(ADMIN)/node_modules/.package-lock.json
+# front-build: Playwright serves the built admin (admin/dist), and the Go tests run the theme's server bundle.
+nightly-flaky: front-build
 	tools/flaky.sh
 
 # --- Generated code, workflows, PR ---

@@ -25,6 +25,7 @@ diff to approve before any effect. ADR 0024 asks for traceability per entry and 
   Moving the provider ends it.
 - **It is recorded**: who, when, for which provider and address and which classes, in `ai_consents`. A record is
   ended and never deleted, and outlives the provider. Giving and revoking are audit lines too.
+  When a person is erased, their pseudonym takes their place in the record (ADR 0101).
 - **Revoking is immediate** and asks for no new proof of identity. The consent is read from the database before
   each request, never from a cache, so no request starts afterwards. One already under way cannot be called back
   from the provider; its result is discarded.
@@ -46,6 +47,9 @@ diff to approve before any effect. ADR 0024 asks for traceability per entry and 
 - One suggestion waits per task and target: a newer one replaces it. Those that were not approved are deleted
   after 30 days; the approved ones stay, as the record of what AI wrote, until
   the entry or the file is deleted for good.
+- **When a person is erased** (ADR 0101), a pseudonym takes their place in the approved suggestions and in those others
+  asked for: what was approved is the text of the entry, which stays. What they asked for and nobody approved is
+  deleted, and their requests under way are stopped.
 - Asking, approving and rejecting are for signed-in people, not for API tokens or agents.
 
 ### Marks

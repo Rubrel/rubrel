@@ -24,7 +24,9 @@ export type TranslationsProps = {
   open?: (id: string) => void;
 };
 
-type Translation = { id: string; locale: string; online: boolean };
+type Translation = { id: string; locale: string; online: boolean; outdated?: boolean };
+
+const mark = (key: "languages.offline" | "languages.outdated") => <Badge variant="outline">{w(key)}</Badge>;
 
 function Versions({ locales, ...props }: TranslationsProps & { locales: Locales }) {
   const path = `${entryPath(props.collection, props.id)}/translations`;
@@ -33,15 +35,22 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
   const [busy, setBusy] = useState(false);
   if (!load.data) return <Problems error={load.error} />;
   const found = load.data.translations;
-  const go = (make: () => Promise<string>) => {
+  const go = async (make: () => Promise<string>) => {
     setError(undefined);
     setBusy(true);
-    const ask = async () => !props.unsaved || confirmAction(m("save.leave"));
-    const open = props.open ?? ((id: string) => window.location.assign(href.entry(props.collection, id)));
-    (props.leave ?? ask)()
-      .then(async (may) => may && open(await make()))
-      .catch(setError)
-      .finally(() => setBusy(false));
+    try {
+      const may = props.leave
+        ? await props.leave()
+        : !props.unsaved || (await confirmAction(m("save.leave")));
+      if (may) {
+        const id = await make();
+        if (props.open) props.open(id);
+        else location.assign(href.entry(props.collection, id));
+      }
+    } catch (failure) {
+      setError(failure);
+    }
+    setBusy(false);
   };
   return (
     <nav aria-label={w("languages.title")} className="flex w-full flex-col items-start gap-2">
@@ -58,26 +67,27 @@ function Versions({ locales, ...props }: TranslationsProps & { locales: Locales 
             );
           } else if (version) {
             item = (
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                disabled={busy}
-                onClick={() => go(async () => version.id)}
-              >
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => go(async () => version.id)}>
                 {w("languages.open", { language })}
-                {!version.online && <Badge variant="outline">{w("languages.offline")}</Badge>}
+                {!version.online && mark("languages.offline")}
               </Button>
             );
           } else if (props.canCreate) {
             const create = () => request<Entry>("POST", path, { locale }).then((made) => made.id);
             item = (
-              <Button variant="ghost" size="sm" type="button" disabled={busy} onClick={() => go(create)}>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => go(create)}>
                 {w("languages.add", { language })}
               </Button>
             );
           }
-          return item && <li key={locale}>{item}</li>;
+          return (
+            item && (
+              <li key={locale} className="flex flex-wrap items-center gap-2">
+                {item}
+                {version?.outdated && mark("languages.outdated")}
+              </li>
+            )
+          );
         })}
       </ul>
       <Problems error={error} />

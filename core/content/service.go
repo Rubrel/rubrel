@@ -37,6 +37,7 @@ type Service struct {
 
 	onChange  func(context.Context, Change)
 	onLocales func(context.Context, Locales)
+	guard     PublicationGuard
 	refusals  Recorder
 	// similar ranks related entries by likeness, after the terms they share; nil without one.
 	similar RelatedRanker
@@ -109,6 +110,14 @@ type Change struct {
 func WithOnChange(f func(context.Context, Change)) Option {
 	return func(s *Service) { s.onChange = f }
 }
+
+// PublicationGuard stands between a decision to publish, now or at t.PublishAt, and the change: it returns
+// an error to refuse it, or calls publish once and returns its error. It runs inside the transaction,
+// with the entry locked, on this goroutine.
+type PublicationGuard func(ctx context.Context, e Entry, t Transition, publish func() error) error
+
+// WithPublicationGuard sets the guard of publications.
+func WithPublicationGuard(guard PublicationGuard) Option { return func(s *Service) { s.guard = guard } }
 
 func (s *Service) changed(ctx context.Context, err error, c Change) error {
 	if err == nil && s.onChange != nil {
@@ -279,7 +288,8 @@ func (s *Service) update(ctx context.Context, e Entry, reason, action string, ex
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}
-	translations, err := s.sharedRewrites(ctx, e, stored, expect)
+	e.TextChanged = false
+	translations, err := s.sharedRewrites(ctx, &e, stored, expect)
 	if err != nil {
 		return Entry{}, rules.conceal(err)
 	}

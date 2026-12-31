@@ -30,7 +30,7 @@ type Engine interface {
 }
 ```
 
-- **What a renderer receives**: a `View`, everything the page shows, already resolved by Go: the entry with its block tree and resolved references, the menus and globals the template declared, the site settings, the locale, the mode (public or preview) and the CSP nonce. It is plain JSON. The renderer never reads the database, the network or the clock.
+- **What a renderer receives**: a `View`, everything the page shows, already resolved by Go: the entry with its block tree and resolved references, the menus and globals the template declared, the site settings, the locale, the languages the page can be read in (ADR 0103), the mode (public or preview) and the CSP nonce. It is plain JSON. The renderer never reads the database, the network or the clock.
 - **What it returns**: a `Page`, made of a status, a head (title, meta, links, structured data) and the body HTML. Go assembles the document: it injects the nonce, the security headers and the assets the theme declared.
 - **Errors**: `ErrNoTemplate`, `ErrUnavailable`, `ErrTimeout`, and `*BlockError` with the block id and type. The handler maps them:
 
@@ -173,7 +173,7 @@ A theme with `"engine": "headless"`:
 - The public routes of entries are not served by Rubrel. The API, MCP, `llms.txt` and the Markdown variant stay available.
 - It still contributes block schemas and their React components, so the editor previews and edits theme blocks in place, as with a React theme.
 - It declares a preview URL template, such as `https://front.example/api/preview?token={token}&path={path}`. The device preview opens it in the same sandboxed iframe, with the same signed token, which the front end exchanges through the API.
-- The `View` types are published as JSON Schema with the TypeScript SDK, so a headless front end can reuse the same block components if it wants.
+- The `View` types are published as JSON Schema with the TypeScript SDK (`@rubrel/client/view`, generated from the Go types, ADR 0104), so a headless front end can reuse the same block components if it wants.
 
 ## 5. The templ engine
 

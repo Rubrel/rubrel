@@ -27,6 +27,8 @@ const role = (handle: string, name: string, more = {}) => ({
   unrestricted: false,
   default: true,
   accounts: 1,
+  second_factor: null as boolean | null,
+  needs_second_factor: false,
   ...more,
 });
 
@@ -36,12 +38,24 @@ export type FakeAccess = {
   // The next write asks for a confirmation of identity.
   stale: boolean;
   queries: string[];
+  // The second factor of every account (ADR 0096).
+  factor: { since: string | null; recovery_codes: number; required: boolean };
+  // Whether the site has passwords, and when the one of every account was set (ADR 0097).
+  passwords: boolean;
+  chosenAt: string | null;
+  // The name of the sign-in provider, and the links of every account to it (ADR 0097).
+  sso: string;
+  identities: { id: string; issuer: string; email: string; last_used_at: string | null }[];
 };
 
 const state = () => ({
   users: [account("u1", "Ada", ["technical_admin"]), account("u2", "Grace", ["editor"])],
   roles: [
-    role("technical_admin", "Technical administrator", { unrestricted: true, grants: [] }),
+    role("technical_admin", "Technical administrator", {
+      unrestricted: true,
+      grants: [],
+      needs_second_factor: true,
+    }),
     role("editor", "Editor"),
     role("ai_agent", "AI agent", { for_agents: true }),
   ],
@@ -83,6 +97,29 @@ function auditPage(query: URLSearchParams) {
 }
 
 const PASSKEYS = [{ id: "p1", name: "Laptop key", created_at: AT, last_used_at: null }];
+
+// An authenticator app is added with a code, and comes with recovery codes.
+const APP = {
+  secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+  uri: "otpauth://totp/Rubrel:ada%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Rubrel",
+};
+
+function secondFactor(api: FakeAccess, route: Route, path: string) {
+  const request = route.request();
+  if (request.method() === "GET") return route.fulfill({ json: api.factor });
+  if (path === "second-factor") return route.fulfill({ json: APP });
+  api.writes.push({ route: `${request.method()} ${path}`, body: request.postDataJSON() });
+  if (request.method() === "DELETE") {
+    api.factor.since = null;
+    return route.fulfill({ status: 204 });
+  }
+  if (path === "second-factor/confirm") {
+    if (request.postDataJSON().code !== "123456")
+      return route.fulfill({ status: 403, json: { detail: "This code was not accepted." } });
+    api.factor = { ...api.factor, since: AT, recovery_codes: 10 };
+  }
+  return route.fulfill({ json: { recovery_codes: ["rbi_first", "rbi_second"] } });
+}
 
 function read(data: State, url: URL, [root, id, sub]: string[]) {
   if (root === "audit") return auditPage(url.searchParams);
@@ -130,25 +167,64 @@ function passkeys(api: FakeAccess, route: Route, path: string) {
   return route.fulfill({ status: 204 });
 }
 
+// The password of an account, one's own, and the switch of the site (ADR 0097).
+function passwords(api: FakeAccess, route: Route, path: string) {
+  const request = route.request();
+  const method = request.method();
+  if (method === "GET") return route.fulfill({ json: { since: api.chosenAt } });
+  api.writes.push({ route: `${method} ${path}`, body: request.postDataJSON() });
+  if (path === "sign-in") api.passwords = request.postDataJSON().passwords;
+  else api.chosenAt = method === "PUT" ? AT : null;
+  return route.fulfill({ status: 204 });
+}
+
+// The links to the sign-in provider. A trip there starts here, and the tests bring the answer back.
+function identities(api: FakeAccess, route: Route, path: string) {
+  const request = route.request();
+  if (request.method() === "GET") return route.fulfill({ json: { identities: api.identities } });
+  api.writes.push({ route: `${request.method()} ${path}`, body: request.postDataJSON() });
+  if (path === "sso/start")
+    return route.fulfill({ json: { url: "https://id.example.test/authorize?state=link.s", handle: "h" } });
+  api.identities = path === "sso" ? [LINK] : [];
+  return route.fulfill({ status: 204 });
+}
+
+export const LINK = {
+  id: "i1",
+  issuer: "https://id.example.test",
+  email: "ada@acme.test",
+  last_used_at: null,
+};
+
+const CREDENTIALS = [
+  [/^(sso(\/start)?|users\/\w+\/identities.*)$/, identities],
+  [/^(second-factor|recovery-codes|users\/\w+\/second-factor)/, secondFactor],
+  [/^(sign-in|password|users\/\w+\/password)$/, passwords],
+] as const;
+
 function answer(api: FakeAccess, data: State, route: Route) {
   const request = route.request();
   const method = request.method();
   const url = new URL(request.url());
   const path = url.pathname.split("/").slice(4);
-  if (url.pathname.endsWith("/auth/methods")) return route.fulfill({ json: { passkeys: true } });
+  if (url.pathname.endsWith("/auth/methods"))
+    return route.fulfill({ json: { passkeys: true, passwords: api.passwords, sso: api.sso } });
   // The ceremonies; removing a passkey is an ordinary write.
-  if (/^(passkeys?|reauth\/passkey)(\/|$)/.test(path.join("/")) && method === "POST") {
+  if (method === "POST" && /^(passkeys?|reauth\/passkey)(\/|$)/.test(path.join("/"))) {
     return passkeys(api, route, path.join("/"));
   }
   if (url.pathname.endsWith("/auth/invitation")) {
     return route.fulfill({ json: { token: "good-token" } });
   }
+  const credentials = CREDENTIALS.find(([pattern]) => pattern.test(path.join("/")))?.[1];
+  if (credentials && (method === "GET" || !api.stale)) return credentials(api, route, path.join("/"));
   if (method === "GET") {
     api.queries.push(url.search);
     const body = read(data, url, path);
     return body ? route.fulfill({ json: body }) : route.fulfill({ status: 404, json: { detail: "no" } });
   }
   if (path[0] === "reauth") {
+    if (path[1]) api.writes.push({ route: `POST reauth/${path[1]}`, body: request.postDataJSON() });
     api.stale = false;
     return route.fulfill({ status: 204 });
   }
@@ -165,7 +241,16 @@ function answer(api: FakeAccess, data: State, route: Route) {
 }
 
 export async function fakeAccess(page: Page): Promise<FakeAccess> {
-  const api: FakeAccess = { writes: [], stale: false, queries: [] };
+  const api: FakeAccess = {
+    writes: [],
+    stale: false,
+    queries: [],
+    factor: { since: null, recovery_codes: 0, required: false },
+    passwords: false,
+    chosenAt: null,
+    sso: "",
+    identities: [],
+  };
   const data = state();
   const handle = (route: Route) => answer(api, data, route);
   await page.route("**/api/v1/admin/**", handle);

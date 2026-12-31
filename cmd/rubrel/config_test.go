@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rubrel/rubrel/core/auth/sso"
 	"github.com/rubrel/rubrel/core/server"
 )
 
@@ -26,6 +27,8 @@ func TestCheckReportsEveryMistakeAtOnce(t *testing.T) {
 		mediaDirEnv: "x", s3BucketEnv: "b", searchRateEnv: "fast", siteURLEnv: "example.com", webauthnOriginEnv: "cms",
 		processesEnv: "0", queueEnv: "many", engineEnv: "fancy", mcpEnv: "yes", logFormatEnv: "xml", logLevelEnv: "loud",
 		drainDelayEnv: "soon", shutdownTimeoutEnv: "1h", accessLogEnv: "maybe", unauthenticatedEnv: "sure", "RUBREL_OUTBOUND_PORTS": "http",
+		sso.IssuerEnv: "http://id.example.test", sso.ClientIDEnv: "rubrel",
+		auditRetentionEnv: "29", importRetentionEnv: "a year", webhookRetentionEnv: "-1",
 	}
 	err := checkConfig(env(vars))
 	if err == nil {
@@ -33,7 +36,7 @@ func TestCheckReportsEveryMistakeAtOnce(t *testing.T) {
 	}
 	for _, name := range []string{addrEnv, databaseURLEnv, valkeyURLEnv, trustedProxiesEnv, s3BucketEnv, searchRateEnv, siteURLEnv,
 		webauthnOriginEnv, processesEnv, queueEnv, engineEnv, mcpEnv, logFormatEnv, logLevelEnv, drainDelayEnv, shutdownTimeoutEnv, accessLogEnv,
-		unauthenticatedEnv, "RUBREL_OUTBOUND_PORTS"} {
+		unauthenticatedEnv, "RUBREL_OUTBOUND_PORTS", auditRetentionEnv, importRetentionEnv, webhookRetentionEnv, sso.IssuerEnv} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("the report does not mention %s:\n%v", name, err)
 		}
@@ -43,7 +46,8 @@ func TestCheckReportsEveryMistakeAtOnce(t *testing.T) {
 	}
 	// A configuration that works is valid, and the server refuses to start on the other.
 	good := map[string]string{databaseURLEnv: "postgres://db.example:5432/rubrel?sslmode=disable", valkeyURLEnv: "valkey://cache:6379",
-		trustedProxiesEnv: "10.0.0.0/8", logFormatEnv: "json", logLevelEnv: "debug", drainDelayEnv: "5s", accessLogEnv: "off"}
+		trustedProxiesEnv: "10.0.0.0/8", logFormatEnv: "json", logLevelEnv: "debug", drainDelayEnv: "5s", accessLogEnv: "off",
+		auditRetentionEnv: "0", importRetentionEnv: "30"}
 	if err := checkConfig(env(good)); err != nil {
 		t.Fatalf("a good configuration: %v", err)
 	}

@@ -56,6 +56,9 @@
   "screen.webhooks": {
     "panel": "The systems told with a signed request when content changes, and the log of what was sent."
   },
+  "screen.extensions": {
+    "panel": "The modules compiled into this server and what each one does. A module of your site does nothing until you accept it.\n\nAccepting is a decision, not a sandbox: a module runs with everything the server can reach. If a new version does more, it stops until you accept it again."
+  },
   "screen.profile": {
     "panel": "Your sign-in methods, tokens and sessions."
   },

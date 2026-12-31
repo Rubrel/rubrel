@@ -1,3 +1,12 @@
 # osv-scanner configuration (protected zone). Every vulnerability is blocking, Medium included (stricter
 # than docs/specs/Harness.md). An [[IgnoredVulns]] entry needs an id, an ignoreUntil date and a reason,
 # and must be approved in its pull request.
+
+# Approved by the owner on 2026-12-30 in PR #160. False positive: GHSA-fjhj-hvgg-j937 concerns the retry code of
+# otlptracehttp, which #160 bumps to the fixed 1.48.0. The advisory also matches the base module otlptrace, where the
+# OSV record has no upper bound (so every version matches), and there is no fixed version to move to; otlptrace 1.48.0
+# has no retry code. Upstream correction: github/advisory-database#13506. Remove this entry when that is merged.
+[[IgnoredVulns]]
+id = "GHSA-fjhj-hvgg-j937"
+ignoreUntil = 2027-02-28
+reason = "False positive on the base module otlptrace (no upper bound in the OSV record); the real flaw in otlptracehttp is fixed by the 1.48.0 bump. See github/advisory-database#13506."
