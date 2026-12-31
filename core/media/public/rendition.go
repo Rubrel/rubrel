@@ -3,6 +3,8 @@ package public
 import (
 	"bufio"
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -81,4 +83,46 @@ func orient(source image.Image, orientation int) image.Image {
 		bounds = image.Rect(0, 0, h, w)
 	}
 	return turned{Image: source, bounds: bounds, at: at}
+}
+
+// reducedSize is the longest side of a reduced image.
+const reducedSize = 1024
+
+// Reducer makes small copies of images for a use other than a page, such as an AI task (ADR 0099): encoded
+// anew, without the metadata of the file, which may say where and by whom a picture was taken.
+type Reducer struct {
+	assets Assets
+	slot   chan struct{}
+}
+
+// NewReducer returns a reducer that decodes one image at a time.
+func NewReducer(assets Assets) *Reducer {
+	return &Reducer{assets: assets, slot: make(chan struct{}, 1)}
+}
+
+// ErrNotImage reports a file that has no picture to reduce.
+var ErrNotImage = errors.New("the file is not an image")
+
+// Reduce returns the whole image, at most 1024 pixels on its longest side, as JPEG or PNG.
+func (r *Reducer) Reduce(ctx context.Context, id string) ([]byte, error) {
+	a, err := r.assets.Lookup(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if !a.IsImage() {
+		return nil, ErrNotImage
+	}
+	select {
+	case r.slot <- struct{}{}:
+		defer func() { <-r.slot }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	original, err := r.assets.Original(ctx, a)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = original.Close() }()
+	longest := max(a.Width, a.Height)
+	return rendition(original, a, max(1, a.Width*min(reducedSize, longest)/longest), "")
 }

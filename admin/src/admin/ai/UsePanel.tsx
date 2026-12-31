@@ -1,5 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { dateTime } from "../access/api";
@@ -277,6 +279,30 @@ function JobTable({ jobs, onCancel }: { jobs: Job[]; onCancel: (job: Job) => voi
   );
 }
 
+type SiteSettings = Record<string, unknown>;
+const siteSettings = () => request<SiteSettings>("GET", "/seo/settings");
+
+// Whether public pages tell what AI wrote (ADR 0099): one of the site's settings, saved when it is ticked.
+function MarksPart() {
+  const { data, set } = useLoad("ai marks", siteSettings);
+  const action = useAction();
+  if (!data) return null;
+  const save = (shown: boolean) =>
+    action.run(async () => {
+      const now = await siteSettings();
+      set(await request<SiteSettings>("PUT", "/seo/settings", { ...now, hide_ai_marks: !shown }));
+    });
+  return (
+    <Part title={u("marks")} help={u("marks.help")}>
+      <Label>
+        <Checkbox checked={!data.hide_ai_marks} disabled={action.busy} onCheckedChange={save} />
+        {u("marks.show")}
+      </Label>
+      {action.feedback}
+    </Part>
+  );
+}
+
 export default function UsePanel({ providers }: { providers: Named[] }) {
   const load = useLoad("ai use", () => request<Use>("GET", "/admin/ai/use"));
   const [saved, setSaved] = useState(false);
@@ -293,6 +319,7 @@ export default function UsePanel({ providers }: { providers: Named[] }) {
     <>
       <SettingsForm key={use.version} use={use} providers={providers} onSaved={done} />
       <p role="status">{saved && u("saved")}</p>
+      <MarksPart />
       <Part title={u("use")}>
         <UseTable use={use} />
       </Part>

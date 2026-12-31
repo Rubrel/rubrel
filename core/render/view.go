@@ -51,6 +51,8 @@ type Built struct {
 	Sort content.SortMode
 	// Alternates are the page in each language, for search engines; none on a one-language site.
 	Alternates []Alternate
+	// ByAI names the fields and blocks of the entry a model wrote, unless the site does not tell (ADR 0099).
+	ByAI []string
 }
 
 // Builder resolves the view of a request.
@@ -290,8 +292,30 @@ func (b *Builder) showEntry(ctx context.Context, built *Built, languages content
 		return fmt.Errorf("entry %s: %w", e.ID, err)
 	}
 	v.Entry.Fields = fields
+	if err := b.markAI(ctx, built, e); err != nil {
+		return err
+	}
 	if err := b.related(ctx, built, languages, e); err != nil {
 		return fmt.Errorf("entries related to %s: %w", e.ID, err)
+	}
+	return nil
+}
+
+// markAI tells what a model wrote in the entry. The site's settings are read only when there is something
+// to tell.
+func (b *Builder) markAI(ctx context.Context, built *Built, e content.Entry) error {
+	marks := content.AIMarksOf(e.Data)
+	if len(marks) == 0 {
+		return nil
+	}
+	if b.Info != nil {
+		built.Tags.Add(TagSite)
+		if info, err := b.Info(ctx); err != nil || info.HideAI {
+			return err
+		}
+	}
+	for _, m := range marks {
+		built.ByAI = append(built.ByAI, m.On)
 	}
 	return nil
 }

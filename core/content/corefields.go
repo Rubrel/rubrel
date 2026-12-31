@@ -21,6 +21,7 @@ type coreField struct {
 var coreFields = []coreField{
 	{SEOField, seoSchema, seoSchemaJSON},
 	{RelatedField, relatedSchema, relatedSchemaJSON},
+	{AIField, aiSchema, aiSchemaJSON},
 }
 
 // mustCompile compiles a schema that ships in the binary: one that does not compile fails every test of
