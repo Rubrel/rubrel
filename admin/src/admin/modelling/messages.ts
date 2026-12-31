@@ -56,9 +56,6 @@ const en = {
   "history.version": "Version {version}",
   "history.current": "current",
   "history.restore": "Restore version {version}",
-  "related.setting": "Show related entries",
-  "related.setting.help":
-    "Pages list the entries an editor pinned, then those sharing the most terms. Saved at once.",
   "type.text": "Text",
   "type.textarea": "Long text",
   "type.richtext": "Rich text",
