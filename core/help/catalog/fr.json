@@ -1,0 +1,101 @@
+{
+  "screen.home": {
+    "panel": "Votre point de départ : ce qui demande votre attention, et les accès les plus rapides. Recherchez au clavier depuis n’importe où."
+  },
+  "screen.collections": {
+    "panel": "Une collection est un type de contenu, comme des articles ou des pages. Ouvrez-en une pour voir et écrire ses entrées."
+  },
+  "screen.newCollection": {
+    "panel": "Nommez le type de contenu. Il commence avec un titre et un corps ; vous pourrez changer ses champs plus tard."
+  },
+  "screen.entries": {
+    "panel": "Les entrées de cette collection, les dernières modifiées d’abord. Un brouillon n’est visible qu’ici ; le publier le met en ligne."
+  },
+  "screen.entry": {
+    "panel": "Ce que vous écrivez est enregistré au fil de la frappe, comme brouillon. Publier le met en ligne. Dans le texte, saisissez / pour ajouter un bloc. La barre latérale a deux onglets : Entrée pour les champs, la recherche et le partage, et Bloc pour le bloc sélectionné."
+  },
+  "screen.fields": {
+    "panel": "Les champs de toutes les entrées de cette collection. Un changement qui ferait perdre du contenu enregistré est refusé tant que vous n’avez pas dit ce qu’il devient."
+  },
+  "screen.menus": {
+    "panel": "Les menus du site. Un thème affiche chacun par son identifiant ; ouvrez-en un pour organiser ses liens et le publier."
+  },
+  "screen.globals": {
+    "panel": "Ce que toutes les pages partagent, comme un texte de pied de page. Le publier change toutes les pages qui l’affichent."
+  },
+  "screen.fieldSets": {
+    "panel": "Un jeu de champs est un groupe de champs que plusieurs collections partagent."
+  },
+  "screen.media": {
+    "panel": "Les fichiers du site. Déposez des fichiers pour les téléverser, et ouvrez-en un pour régler son texte alternatif, ses droits et son point focal."
+  },
+  "screen.settings.general": {
+    "panel": "Le nom et la description du site, affichés dans les résultats de recherche et dans llms.txt, et les langues dans lesquelles il est écrit."
+  },
+  "screen.settings.redirects": {
+    "panel": "Les anciennes adresses du site et leur destination. Renommer une entrée publiée en ajoute une automatiquement."
+  },
+  "screen.settings.ai": {
+    "panel": "Ce que le site dit aux agents d’IA : son llms.txt, et les usages de son contenu qu’il autorise. Ce sont des souhaits, pas des blocages."
+  },
+  "screen.settings.providers": {
+    "panel": "Les services d’IA auxquels ce site peut demander des suggestions. Aucun n’est interrogé tant que vous ne l’avez pas ajouté ici et accepté ce qui peut lui être envoyé. Désactiver un fournisseur arrête toute demande vers lui."
+  },
+  "screen.settings.traffic": {
+    "panel": "Quels agents visitent le site, et la politique pour chacun : autoriser, ralentir ou refuser."
+  },
+  "screen.users": {
+    "panel": "Les personnes qui peuvent se connecter, leurs rôles et leurs jetons d’accès."
+  },
+  "screen.roles": {
+    "panel": "Un rôle dit ce que ses membres peuvent lire, écrire et publier, collection par collection."
+  },
+  "screen.audit": {
+    "panel": "Qui s’est connecté, a publié ou changé quoi, et quand."
+  },
+  "screen.webhooks": {
+    "panel": "Les systèmes prévenus par une requête signée quand un contenu change, et le journal de ce qui a été envoyé."
+  },
+  "screen.extensions": {
+    "panel": "Les modules compilés dans ce serveur et ce que fait chacun. Un module de votre site ne fait rien tant que vous ne l’avez pas accepté.\n\nAccepter est une décision, pas un cloisonnement : un module s’exécute avec tout ce que le serveur peut atteindre. Si une nouvelle version fait plus de choses, il s’arrête jusqu’à ce que vous l’acceptiez de nouveau."
+  },
+  "screen.profile": {
+    "panel": "Vos moyens de connexion, vos jetons et vos sessions."
+  },
+  "screen.help": {
+    "panel": "Les textes d’aide de l’administration. Chaque clé a une indication sous un champ, une infobulle, un panneau et, pour les visites, des étapes. Remplacez le texte fourni avec le produit pour votre site ; réinitialisez-le pour retrouver le texte d’origine.\n\nUn niveau laissé vide garde le texte d’origine. L’aide est en texte brut."
+  },
+  "action.entry.publish": {
+    "tooltip": "Met en ligne le brouillon enregistré. Vous choisissez s’il paraît maintenant ou à une date fixée."
+  },
+  "action.entry.new": {
+    "tooltip": "Commence un brouillon. Il est enregistré au fil de la frappe et reste privé jusqu’à sa publication."
+  },
+  "action.media.upload": {
+    "tooltip": "Ajoute des fichiers à la médiathèque. Donnez à chaque image un texte alternatif avant de publier."
+  },
+  "tour.first-article": {
+    "steps": [
+      {
+        "target": "entry.title",
+        "title": "Donnez-lui un titre",
+        "body": "Commencez par le titre. Tout ce que vous saisissez est enregistré comme brouillon : inutile de chercher un bouton d’enregistrement."
+      },
+      {
+        "target": "entry.body",
+        "title": "Écrivez par blocs",
+        "body": "Écrivez dans le corps. Saisissez / sur une ligne vide pour ajouter un titre, une image ou tout autre bloc."
+      },
+      {
+        "target": "entry.status",
+        "title": "Brouillon ou en ligne",
+        "body": "Vous seul voyez un brouillon. Ceci indique où en est l’entrée."
+      },
+      {
+        "target": "entry.publish",
+        "title": "Publiez quand c’est prêt",
+        "body": "Publier met l’entrée en ligne. Vous pourrez revenir à cette visite avec le bouton Aide."
+      }
+    ]
+  }
+}

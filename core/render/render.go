@@ -76,6 +76,8 @@ type View struct {
 	Styles *StylesView `json:"styles,omitempty"`
 	// Search is what the search page shows (F-RECH-02).
 	Search *SearchView `json:"search,omitempty"`
+	// Languages are the languages the page can be read in, its own included; none when it has one only.
+	Languages []LanguageLink `json:"languages,omitempty"`
 	// Menus and Globals are those the template declares, by handle (F-CONT-07): the published links of
 	// each menu, and the published fields of each global.
 	Menus   map[string][]MenuItem      `json:"menus,omitempty"`

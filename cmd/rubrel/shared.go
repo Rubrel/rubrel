@@ -41,7 +41,7 @@ func openSharing(ctx context.Context, getenv func(string) string) (*sharing, err
 	}
 	url := getenv(valkeyURLEnv)
 	if url == "" {
-		return &sharing{limits: ratelimit.NewMemory(nil), cache: pagecache.New(pagecache.Config{}), trusted: trusted}, nil
+		return &sharing{limits: ratelimit.NewMemory(nil), cache: pagecache.New(pagecache.Config{MaxBytes: pageCacheBytes()}), trusted: trusted}, nil
 	}
 	conn, err := shared.Open(ctx, url)
 	if err != nil {

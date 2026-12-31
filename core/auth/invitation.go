@@ -30,6 +30,24 @@ func NewInviteCode() (Secret, []byte) {
 	return code, hash(code.value)
 }
 
+// recoveryCodes is how many recovery codes an account gets.
+const recoveryCodes = 10
+
+// NewRecoveryCodes draws the recovery codes of an account, and returns them with the hashes to store.
+func NewRecoveryCodes() (codes []string, hashes [][]byte) {
+	for range recoveryCodes {
+		code, hash := NewInviteCode()
+		codes, hashes = append(codes, code.Reveal()), append(hashes, hash)
+	}
+	return codes, hashes
+}
+
+// HashCode returns the hash a sign-in or recovery code is stored under, and whether code has the form of one.
+func HashCode(code string) ([]byte, bool) {
+	code = strings.TrimSpace(code)
+	return hash(code), strings.HasPrefix(code, codePrefix)
+}
+
 // Redeem exchanges a sign-in code for a personal token of its account, shown once. A code that is
 // unknown, used or expired, or whose account is disabled, is ErrInvalidToken. Failures count against
 // the sign-in rate limit and are audited.
@@ -41,10 +59,10 @@ func (s *Sessions) Redeem(ctx context.Context, code string, from netip.Addr) (Se
 	secret := newSecret(Personal)
 	t := Token{Kind: Personal, Name: "Sign-in code", DisplayPrefix: secret.value[:displayLength], ExpiresAt: now.Add(invitedTokenLifetime)}
 	err := ErrNotFound
-	if code = strings.TrimSpace(code); strings.HasPrefix(code, codePrefix) {
+	if stored, ok := HashCode(code); ok {
 		e := audit.New(ctx, audit.Actor{Kind: audit.User}, "accounts.redeem", "")
 		e.Address = from
-		err = s.store.RedeemInvitation(ctx, hash(code), now, t, hash(secret.value), e)
+		err = s.store.RedeemInvitation(ctx, stored, now, t, hash(secret.value), e)
 	}
 	if errors.Is(err, ErrNotFound) {
 		e := audit.New(ctx, audit.Actor{Kind: audit.Anonymous}, "session.redeemRefused", "")

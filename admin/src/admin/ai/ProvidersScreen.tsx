@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { dateTime } from "../access/api";
 import { useAction } from "../access/Reauth";
-import { RowButton } from "../access/RowButton";
+import { RowButton } from "../access/RoleChoices";
 import { request } from "../api";
 import { confirmAction } from "../confirm";
 import { useLoad } from "../load";
@@ -227,7 +227,7 @@ function ProviderCard({ provider, list, reload }: { provider: Provider; list: Li
   };
   const closing = { onDone: reload, onCancel: () => setOpen(null) };
   return (
-    <Card>
+    <Card className="w-full">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <h2 className="wrap-anywhere">{name}</h2>
@@ -279,7 +279,7 @@ export default function ProvidersScreen() {
       {!list ? (
         <Pending load={load} />
       ) : (
-        <div className="flex w-full max-w-xl flex-col items-start gap-4 [&>[data-slot=card]]:w-full">
+        <div className="flex w-full max-w-xl flex-col items-start gap-4">
           {!list.can_store_keys && <p role="status">{p("noKeys")}</p>}
           {list.providers.length === 0 && <EmptyState>{p("empty")}</EmptyState>}
           {list.providers.map((provider) => (

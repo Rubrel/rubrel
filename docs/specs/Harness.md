@@ -98,7 +98,7 @@ The harness does not stop at the merge: it continues in production with measured
 
 - **Error budget exhausted**: freeze on new features, priority on reliability until the following month.
 - **Monitoring**: OpenTelemetry, alerts on the SLOs, the queue, the AI budget and webhook failures.
-- **Automated drills**: monthly restore of a backup into a disposable environment, with integrity check; quarterly failover test.
+- **Automated drills**: monthly restore of a backup into a disposable environment, with integrity check; quarterly failover test. `make restore-drill` and `make upgrade-drill` run on every pull request, on a site made for them (ADR 0101); restoring the backups of production is the operator's.
 - **Incidents**: incident log, blameless post-mortem, mandatory regression test.
 - **Vulnerabilities**: `SECURITY.md`, dedicated address, fix within 72 h for a critical flaw, published security advisory.
 

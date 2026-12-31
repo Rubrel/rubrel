@@ -85,9 +85,15 @@ func checkConfig(getenv func(string) string) error {
 	add(err)
 	_, err = searchRate(getenv(searchRateEnv))
 	add(err)
+	_, _, err = readRetention(getenv)
+	add(err)
 	_, err = publicAddress(getenv(siteURLEnv))
 	add(err)
 	add(checkOrigin(webauthnOriginEnv, getenv(webauthnOriginEnv)))
+	_, err = totpSealer(getenv)
+	add(err)
+	_, err = ssoConfig(getenv)
+	add(err)
 	add(checkRenderer(getenv))
 	if mcp := getenv(mcpEnv); mcp != "" && mcp != "on" {
 		add(fmt.Errorf("%s must be empty or on, not %q", mcpEnv, mcp))
@@ -101,6 +107,7 @@ func checkConfig(getenv func(string) string) error {
 	_, err = ai.EnvKeysFrom(getenv)
 	add(err)
 	add(checkOperation(getenv))
+	add(checkMetrics(getenv))
 	return errors.Join(problems...)
 }
 

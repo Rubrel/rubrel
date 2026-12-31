@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { locale } from "../../i18n";
 import { collectionPath, request, type Collection } from "../api";
 import { useLoad } from "../load";
 import { Pending, Problems } from "../ui";
@@ -21,7 +22,7 @@ export function History({
     request<{ revisions: Version[] }>("GET", `${path}/revisions`).then((body) => body.revisions),
   );
   const [error, setError] = useState<unknown>(null);
-  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   const restore = (to: number) => {
     setError(null);
     request<Collection>("POST", `${path}/revert`, { based_on: collection.schema_version, to }).then(

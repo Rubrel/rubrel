@@ -107,6 +107,40 @@ type Definition interface {
 	build() (*Capability, error)
 }
 
+// Describe checks a declaration and returns what it declares, without registering it.
+func Describe(d Definition) (*Capability, error) { return d.build() }
+
+// Guard returns the declaration with every run of its handler passed to around, which calls run, or not,
+// and returns its error or another. It is how a module's code is given a time limit (ADR 0100).
+func Guard(d Definition, around func(ctx context.Context, run func(context.Context) error) error) Definition {
+	return guarded{d, around}
+}
+
+type guarded struct {
+	Definition
+	around func(context.Context, func(context.Context) error) error
+}
+
+func (g guarded) build() (*Capability, error) {
+	c, err := g.Definition.build()
+	if err != nil {
+		return nil, err
+	}
+	call := c.call
+	c.call = func(ctx context.Context, input []byte) (any, error) {
+		var out any
+		err := g.around(ctx, func(ctx context.Context) (err error) {
+			out, err = call(ctx, input)
+			return err
+		})
+		if err != nil {
+			return nil, err // and out is left alone: an abandoned run may still write to it
+		}
+		return out, nil
+	}
+	return c, nil
+}
+
 // Builder declares a capability whose handler takes In and returns Out.
 type Builder[In, Out any] struct {
 	id, permission, title, description string

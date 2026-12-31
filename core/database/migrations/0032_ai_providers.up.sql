@@ -26,7 +26,7 @@ CREATE TABLE ai_consents (
     base_url      text NOT NULL,
     -- What may be sent: the text of entries, the files of the media library.
     classes       text[] NOT NULL CHECK (cardinality(classes) > 0 AND classes <@ ARRAY['text', 'media']),
-    -- A user's identifier, kept after the account is gone, like the audit log's.
+    -- A user's identifier, or the pseudonym that replaces it when the person is erased (ADR 0101).
     given_by      text NOT NULL,
     given_at      timestamptz NOT NULL DEFAULT now(),
     revoked_by    text NOT NULL DEFAULT '',

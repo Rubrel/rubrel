@@ -1,0 +1,38 @@
+status: 200
+title: Page not found
+---
+<header class="site-header">
+  <nav aria-label="Main">
+    <ul>
+      <li>
+        <a href="/fr">
+          "Accueil"
+        </a>
+      </li>
+    </ul>
+  </nav>
+  <nav aria-label="Languages">
+    <ul>
+      <li>
+        <a href="/a" hreflang="en" lang="en">
+          "English"
+        </a>
+      </li>
+      <li>
+        <a aria-current="true" href="/fr/a?b=1&amp;c=2" hreflang="fr" lang="fr">
+          "Français"
+        </a>
+      </li>
+      <li>
+        <a href="/ar/a" hreflang="ar" lang="ar">
+          "العربية"
+        </a>
+      </li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <h1>
+    "Page not found"
+  </h1>
+</main>
