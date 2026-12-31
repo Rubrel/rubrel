@@ -38,6 +38,9 @@
   "screen.settings.ai": {
     "panel": "Ce que le site dit aux agents d’IA : son llms.txt, et les usages de son contenu qu’il autorise. Ce sont des souhaits, pas des blocages."
   },
+  "screen.settings.providers": {
+    "panel": "Les services d’IA auxquels ce site peut demander des suggestions. Aucun n’est interrogé tant que vous ne l’avez pas ajouté ici et accepté ce qui peut lui être envoyé. Désactiver un fournisseur arrête toute demande vers lui."
+  },
   "screen.settings.traffic": {
     "panel": "Quels agents visitent le site, et la politique pour chacun : autoriser, ralentir ou refuser."
   },

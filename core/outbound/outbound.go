@@ -49,6 +49,8 @@ type Policy struct {
 	// Networks are exceptions to the internal ranges, for a receiver on the operator's own network. Only
 	// the operator sets them, from the environment: no screen, API or entry can.
 	Networks []netip.Prefix
+	// OnlyNetworks refuses every address outside Networks: what is sent stays on the operator's own.
+	OnlyNetworks bool
 	// MaxRedirects is how many redirects are followed; with none, a redirect is the answer.
 	MaxRedirects int
 	// Timeout bounds a whole exchange, answer included. It defaults to 15 seconds.
@@ -186,6 +188,9 @@ func (c *Client) checkURL(u *url.URL) error {
 	case u.Hostname() == "":
 		return fmt.Errorf("%w: no host", ErrPolicy)
 	}
+	if c.policy.OnlyNetworks && len(c.policy.Networks) == 0 {
+		return fmt.Errorf("%w: %s, without a network the operator allows (%s)", ErrPolicy, u.Scheme, NetworksEnv)
+	}
 	port, err := portOf(u)
 	if err != nil || !slices.Contains(c.policy.Ports, port) {
 		return fmt.Errorf("%w: the port", ErrPolicy)
@@ -312,6 +317,9 @@ func (c *Client) allow(a netip.Addr) error {
 	}
 	if Internal(a) {
 		return fmt.Errorf("%w: %s", ErrBlocked, a)
+	}
+	if c.policy.OnlyNetworks {
+		return fmt.Errorf("%w: %s is not on a network the operator allows", ErrPolicy, a)
 	}
 	return nil
 }

@@ -27,6 +27,7 @@ const SETTINGS = {
   general: lazy(() => import("./site-settings/GeneralScreen")),
   redirects: lazy(() => import("./site-settings/RedirectsScreen")),
   ai: lazy(() => import("./site-settings/AiScreen")),
+  providers: lazy(() => import("./ai/ProvidersScreen")),
   traffic: lazy(() => import("./agents/AgentTraffic")),
 };
 // A form of its own at the end of the general settings: the sites whose videos pages may play (ADR 0102).
@@ -93,6 +94,7 @@ const sections = (may: Session["permissions"]) =>
       [href.settings("general"), "nav.general", may.manage_settings, "nav.site"],
       [href.settings("redirects"), "nav.redirects", may.manage_settings, "nav.site"],
       [href.settings("ai"), "nav.ai", may.manage_settings, "nav.site"],
+      [href.settings("providers"), "nav.providers", may.manage_settings, "nav.site"],
       [href.settings("traffic"), "nav.traffic", may.manage_settings, "nav.site"],
       [href.access("help"), "nav.help", may.manage_help, "nav.site"],
       [href.extensions, "nav.extensions", may.manage_extensions, "nav.site"],

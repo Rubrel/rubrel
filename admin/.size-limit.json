@@ -600,6 +600,11 @@
     "limit": "1.4 kB"
   },
   {
+    "name": "Admin AI providers screen: address, key, agreement and connection test (lazy, brotli)",
+    "path": "dist/assets/ProvidersScreen-*.js",
+    "limit": "3.6 kB"
+  },
+  {
     "name": "Admin webhooks screen: receivers, secrets and the delivery log (lazy, brotli)",
     "path": "dist/assets/WebhooksScreen-*.js",
     "limit": "2.6 kB"
@@ -989,6 +994,11 @@
     "name": "Admin ways to sign in, in French (lazy, fetched by French readers only, brotli)",
     "path": "dist/assets/signing-in-fr-*.js",
     "limit": "2.7 kB"
+  },
+  {
+    "name": "Admin AI screens, in French (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/ai-fr-*.js",
+    "limit": "4.2 kB"
   },
   {
     "name": "Admin blocks, terms and templates, in French (lazy, fetched by French readers only, brotli)",
