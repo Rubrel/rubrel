@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import seo from "../../../core/content/seo.schema.json";
 import settings from "../../../core/seo/settings.schema.json";
+import { ai } from "./ai-fr";
 import { content } from "./content-fr";
 import { en } from "./en";
 import { messages as screens } from "./fr-admin";
@@ -16,6 +17,7 @@ const isSchema = ([key]: [string, string]) => key.startsWith("schema:");
 const messages: Record<string, string> = {
   ...screens,
   ...signingIn,
+  ...ai,
   ...Object.fromEntries(Object.entries(content).filter((entry) => !isSchema(entry))),
 };
 const schemas: Record<string, string> = {
@@ -55,13 +57,14 @@ describe("the French of the admin", () => {
 
   it("translates every message, and nothing else", () => {
     const missing = [...found.messages].filter(([text]) => !messages[text]);
-    expect(missing, "add them to src/i18n/fr-admin.ts, signing-in-fr.ts or content-fr.ts").toEqual([]);
+    expect(missing, "add them to fr-admin.ts, signing-in-fr.ts, ai-fr.ts or content-fr.ts").toEqual([]);
     expect(Object.keys(messages).filter((text) => !found.messages.has(text))).toEqual([]);
   });
 
   it("translates a message in one file", () => {
-    expect(Object.keys(signingIn).filter((text) => screens[text])).toEqual([]);
-    const others: Record<string, string> = { ...screens, ...signingIn, ...fields };
+    expect(Object.keys({ ...signingIn, ...ai }).filter((text) => screens[text])).toEqual([]);
+    expect(Object.keys(ai).filter((text) => signingIn[text])).toEqual([]);
+    const others: Record<string, string> = { ...screens, ...signingIn, ...ai, ...fields };
     expect(Object.keys(content).filter((text) => others[text])).toEqual([]);
   });
 

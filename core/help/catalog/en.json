@@ -38,6 +38,9 @@
   "screen.settings.ai": {
     "panel": "What the site tells AI agents: its llms.txt, and the uses of its content that it allows. These are wishes, not blocks."
   },
+  "screen.settings.providers": {
+    "panel": "The AI services this site may ask for suggestions. None is asked until you add it here and agree to what may be sent. Turning a provider off stops every request to it."
+  },
   "screen.settings.traffic": {
     "panel": "Which agents visit, and the policy for each: allow, slow down or turn away."
   },
