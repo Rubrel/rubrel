@@ -5,9 +5,11 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/rubrel/rubrel/core/audit"
@@ -37,6 +39,25 @@ func create(t *testing.T, r *Repository, key, name string, width int) media.Asse
 		t.Fatalf("Create() = %v", err)
 	}
 	return a
+}
+
+// Spec: F-EDIT-01, ADR-0102: the library narrows to what a player takes.
+func TestAssetsNarrowToAKindOfPlayer(t *testing.T) {
+	_, r := open(t)
+	want := map[string]string{}
+	for kind, mime := range map[string]string{media.KindVideo: "video/webm", media.KindAudio: "audio/mpeg", media.KindCaptions: "text/vtt", "": "application/pdf"} {
+		a, err := r.Create(t.Context(), media.Asset{Library: media.DefaultLibrary, Filename: "f", MIMEType: mime, Size: 3, SHA256: mime, StorageKey: mime}, line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want[kind] = a.ID
+	}
+	for _, kind := range []string{media.KindVideo, media.KindAudio, media.KindCaptions} {
+		page, err := r.Assets(t.Context(), media.Query{Kind: kind, Limit: 10})
+		if err != nil || len(page.Assets) != 1 || page.Assets[0].ID != want[kind] {
+			t.Errorf("%s: %+v, %v", kind, page.Assets, err)
+		}
+	}
 }
 
 func TestAssetsRoundTrip(t *testing.T) {
@@ -69,6 +90,51 @@ func TestAssetsRoundTrip(t *testing.T) {
 	if err := db.QueryRow(ctx, `SELECT count(*) FROM audit_log WHERE target = $1`, edit.Target).Scan(&lines); err != nil || lines != 4 {
 		t.Fatalf("audit lines = %d, %v; want one per write", lines, err)
 	}
+}
+
+// Spec: F-MED-05. A page is read in order from an index, and the duplicates of its files by their sha256, whatever
+// the size of the library and whether PostgreSQL has statistics on it yet: a large import has none until the next
+// ANALYZE. Files imported together share their date, so the ID is part of the order.
+func TestAPageReadsOnlyItsOwnFiles(t *testing.T) {
+	db, r := open(t)
+	if _, err := db.Exec(t.Context(), `INSERT INTO assets (filename, mime_type, size, sha256, storage_key)
+		SELECT 'photo-' || n || '.jpg', 'image/jpeg', 1, md5(n::text), 'bulk/' || n FROM generate_series(1, 50000) AS n`); err != nil {
+		t.Fatalf("insert = %v", err)
+	}
+	first, err := r.Assets(t.Context(), media.Query{Limit: 50})
+	if err != nil {
+		t.Fatalf("Assets() = %v", err)
+	}
+	created, id, err := media.ParseCursor(first.Next)
+	if err != nil {
+		t.Fatalf("ParseCursor() = %v", err)
+	}
+	for _, statement := range []string{"VACUUM assets", "ANALYZE assets"} { // VACUUM counts the rows, and nothing else
+		if _, err := db.Exec(t.Context(), statement); err != nil {
+			t.Fatalf("%s = %v", statement, err)
+		}
+		for name, args := range map[string][]any{
+			"first page":  {"%%", "", nil, nil, "", 51, false, ""},
+			"next page":   {"%%", "", nil, created, id, 51, false, ""},
+			"one library": {"%%", "", nil, nil, "", 51, false, media.DefaultLibrary},
+		} {
+			got := plan(t, db, listAssets, args...)
+			if strings.Contains(got, "Sort Key: assets.") || strings.Contains(got, "Seq Scan") || !strings.Contains(got, "Index Cond: (sha256 = assets.sha256)") {
+				t.Errorf("after %s, %s: the plan reads more than the page:\n%s", statement, name, got)
+			}
+		}
+	}
+}
+
+// plan is what PostgreSQL would do for a query. The simple protocol gives it the values, as it has them when it runs one.
+func plan(t *testing.T, db *pgxpool.Pool, query string, args ...any) string {
+	t.Helper()
+	rows, _ := db.Query(t.Context(), "EXPLAIN "+query, append([]any{pgx.QueryExecModeSimpleProtocol}, args...)...)
+	lines, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatalf("EXPLAIN = %v", err)
+	}
+	return strings.Join(lines, "\n")
 }
 
 func TestMissingAssetsAreNotFound(t *testing.T) {

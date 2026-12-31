@@ -18,8 +18,11 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/embeds"
+	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/render/pagecache"
 	"github.com/rubrel/rubrel/core/search"
 	"github.com/rubrel/rubrel/core/seo"
 	"github.com/rubrel/rubrel/core/styles"
@@ -58,6 +61,8 @@ type Config struct {
 	Capabilities api.Capabilities
 	// SEO serves the settings and redirect routes of the API (ADR 0051); nil leaves them out.
 	SEO *seo.Service
+	// Embeds serves the providers of embedded videos (ADR 0102); nil leaves them out.
+	Embeds *embeds.Service
 	// Search answers GET /api/v1/search; nil leaves the route out (ADR 0076).
 	Search *search.Service
 	// SearchLimit limits how often a client searches, by the API or the page; nil limits nothing.
@@ -78,6 +83,12 @@ type Config struct {
 	Ticks []foundation.Tick
 	// Tracing exports spans to a collector (ADR 0087); nil traces nothing.
 	Tracing *foundation.Tracing
+	// Metrics counts the requests (ADR 0101); nil counts nothing.
+	Metrics *Metrics
+	// PageCache is the cache of the site's pages, for its counters.
+	PageCache interface{ Stats() pagecache.Stats }
+	// Extensions are the modules compiled in (ADR 0100); nil has none.
+	Extensions *extension.Host
 	// ShutdownTimeout bounds how long a tick in progress may take once the server has stopped.
 	ShutdownTimeout time.Duration
 }
@@ -96,8 +107,14 @@ func Handler(cfg Config) http.Handler {
 // panic recovery, security and cache headers, then its area, which authenticates it when it is the API.
 func Application(cfg Config) (*foundation.App, error) {
 	around := []func(http.Handler) http.Handler{api.WithRequestID}
+	if cfg.Metrics != nil {
+		around = append(around, cfg.Metrics.around)
+	}
 	if cfg.AccessLog {
 		around = append(around, withAccessLog)
+	}
+	if cfg.Extensions != nil {
+		around = append(around, extension.PerRequest)
 	}
 	return foundation.New(foundation.Config{
 		Routes:          routes(cfg),
@@ -122,6 +139,9 @@ func apiHandler(cfg Config) http.Handler {
 	}
 	if cfg.SEO != nil {
 		options = append(options, api.WithSEO(cfg.SEO))
+	}
+	if cfg.Embeds != nil {
+		options = append(options, api.WithEmbeds(cfg.Embeds))
 	}
 	if cfg.Capabilities != nil {
 		options = append(options, api.WithPalette(cfg.Capabilities))
@@ -208,7 +228,7 @@ func problemsForUnknownRoutes(mux *http.ServeMux) http.Handler {
 			writeProblem(w, r, problem.New(problem.NotFound, "No such route."))
 			return
 		}
-		foundation.NameRoute(r.Context(), pattern)
+		nameRoute(r.Context(), pattern)
 		mux.ServeHTTP(w, r)
 	})
 }

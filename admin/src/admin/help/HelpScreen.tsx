@@ -8,7 +8,7 @@ import { Table, TableBody, TableRow, TableHead, TableCell } from "@/components/u
 import { useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useAction } from "../access/Reauth";
-import { RowButton } from "../access/RowButton";
+import { RowButton } from "../access/RoleChoices";
 import { useLoad } from "../load";
 import { Heading, Labelled, Pending, TextField, EmptyState, TableCard } from "../ui";
 import { forgetHelp, type HelpEntry, type HelpStep } from "./catalog";
@@ -173,7 +173,7 @@ const summary = (e: HelpEntry) =>
   e.hint || e.tooltip || e.panel || e.steps?.map((s) => s.title).join(" · ") || "";
 
 export default function HelpScreen() {
-  const [locale, setLocale] = useState("en");
+  const [locale, setLocale] = useState(document.documentElement.lang || "en");
   const [filter, setFilter] = useState("");
   const [kind, setKind] = useState("");
   const [only, setOnly] = useState(false);

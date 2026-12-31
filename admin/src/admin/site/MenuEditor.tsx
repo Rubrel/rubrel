@@ -169,9 +169,6 @@ function useFocusAfterMove() {
   return { form, focus: (key?: number, move?: Move) => (target.current = { key, move }) };
 }
 
-const flat = (links: Link[]): Link[] => links.flatMap((link) => [link, ...flat(link.children)]);
-const linkOf = (links: Link[], key: number) => flat(links).find((link) => link.key === key);
-
 function useLinks(initial: Link[], pages: Page[], edited: () => void) {
   const [links, setLinks] = useState(initial);
   const [said, setSaid] = useState("");
@@ -181,13 +178,16 @@ function useLinks(initial: Link[], pages: Page[], edited: () => void) {
     edited();
   };
   const move = (key: number, how: Move) => {
-    const name = nameOf(links, linkOf(links, key) as Link, pages);
+    const at = links.flatMap(function flat(l): Link[] {
+      return [l, ...l.children.flatMap(flat)];
+    });
+    const name = nameOf(links, at.find((l) => l.key === key) as Link, pages);
     const next = moved(links, key, how);
     if (how === "remove") {
       focus(neighbour(links, key));
       setSaid(t("item.removed", { name }));
     } else if (how === "child") {
-      focus(linkOf(next, key)?.children.at(-1)?.key);
+      focus(childKey(next, key));
     } else {
       focus(key, how);
       setSaid(t("item.moved", { name, position: positionOf(next, key) }));
@@ -201,6 +201,14 @@ function useLinks(initial: Link[], pages: Page[], edited: () => void) {
   };
   const change = (key: number, patch: Partial<Link>) => update(changed(links, key, patch));
   return { links, said, form, move, add, change };
+}
+
+function childKey(links: Link[], parent: number): number | undefined {
+  for (const link of links) {
+    const found = link.key === parent ? link.children.at(-1)?.key : childKey(link.children, parent);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 // Asks before unsaved links are left behind.

@@ -95,6 +95,57 @@ func storedFiles(t *testing.T, dir string) []string {
 	return files
 }
 
+// oggPage is the first page of an Ogg file whose stream opens with these bytes.
+func oggPage(stream string) []byte {
+	return append(append([]byte("OggS\x00\x02"), make([]byte, 22)...), stream+"\x01\x02"...)
+}
+
+// mp3 is two layer III frames of a length, with this header.
+func mp3(version, rate byte, length int) []byte {
+	frame := append([]byte{0xFF, version, rate, 0}, make([]byte, length-4)...)
+	return append(frame, frame...)
+}
+
+// What only looks like audio or captions is refused (ADR 0102).
+func TestIngestRefusesWhatIsNearlyAudioOrCaptions(t *testing.T) {
+	f := newFixture(t, DefaultLimits())
+	for name, content := range map[string][]byte{
+		"one mp3 frame":            mp3(0xFB, 0x90, 417)[:417],
+		"frames of a wrong length": append([]byte{0}, mp3(0xFB, 0x90, 417)...),
+		"a reserved version":       mp3(0xEB, 0x90, 417),
+		"no bit rate":              mp3(0xFB, 0x00, 417),
+		"a header cut short":       append(mp3(0xFB, 0x90, 417)[:417], 0xFF, 0xFB),
+		"ogg video":                oggPage("\x80theora"),
+		"another word":             []byte("WEBVTTX\n"),
+		"captions with a NUL":      []byte("WEBVTT\n\x00<script>"),
+		"plain text":               []byte("Hello"),
+	} {
+		if a, err := f.svc.Ingest(t.Context(), upload("x", content)); !errors.Is(err, ErrUnsupportedType) {
+			t.Errorf("%s: Ingest() = %+v, %v", name, a.MIMEType, err)
+		}
+	}
+}
+
+func TestAssetsNarrowToWhatAPlayerTakes(t *testing.T) {
+	f := newFixture(t, DefaultLimits())
+	ids := map[string]string{}
+	for kind, content := range map[string][]byte{
+		KindVideo: []byte("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"), KindAudio: mp3(0xFB, 0x90, 417), KindCaptions: []byte("WEBVTT\n"),
+	} {
+		a, err := f.svc.Ingest(t.Context(), upload(kind, content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[kind] = a.ID
+	}
+	for kind, id := range ids {
+		page, err := f.svc.Assets(t.Context(), Query{Kind: kind})
+		if err != nil || len(page.Assets) != 1 || page.Assets[0].ID != id {
+			t.Errorf("%s: %+v, %v", kind, page.Assets, err)
+		}
+	}
+}
+
 func TestIngestSniffsTheTypeFromTheContent(t *testing.T) {
 	f := newFixture(t, DefaultLimits())
 	cases := map[string]struct {
@@ -108,6 +159,15 @@ func TestIngestSniffsTheTypeFromTheContent(t *testing.T) {
 		"gif":                   {"anim.gif", encoded(t, "gif", 3, 2), "image/gif", 3, 2},
 		"webp":                  {"photo.webp", webp1x1, "image/webp", 1, 1},
 		"pdf named as jpeg":     {"report.jpg", []byte("%PDF-1.7\n%âãÏÓ\n1 0 obj\n"), "application/pdf", 0, 0},
+		"m4a":                   {"talk.mp4", []byte("\x00\x00\x00\x18ftypM4A \x00\x00\x00\x00mp42isom"), "audio/mp4", 0, 0},
+		"opus":                  {"talk.ogg", oggPage("OpusHead"), "audio/ogg", 0, 0},
+		"vorbis":                {"talk.ogg", oggPage("\x01vorbis"), "audio/ogg", 0, 0},
+		"mp3 with a tag":        {"talk.mp3", []byte("ID3\x04\x00\x00\x00\x00\x00\x00"), "audio/mpeg", 0, 0},
+		"mp3 without a tag":     {"talk.mp3", mp3(0xFB, 0x90, 417), "audio/mpeg", 0, 0},
+		"mp3 of MPEG 2":         {"talk.mp3", mp3(0xF3, 0x80, 208), "audio/mpeg", 0, 0},
+		"mp3 of MPEG 2.5":       {"talk.mp3", mp3(0xE3, 0x80, 417), "audio/mpeg", 0, 0},
+		"captions":              {"talk.txt", []byte("WEBVTT\n\n00:00.000 --> 00:01.000\nHello"), "text/vtt", 0, 0},
+		"captions with a mark":  {"talk.vtt", []byte("\xEF\xBB\xBFWEBVTT - Talk\n"), "text/vtt", 0, 0},
 		"mp4 without extension": {"clip", []byte("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"), "video/mp4", 0, 0},
 	}
 	for name, tc := range cases {
@@ -428,7 +488,7 @@ func TestAssetsSearchFiltersAndPages(t *testing.T) {
 		t.Fatalf("second page = %v %q, %v", ids(page), page.Next, err)
 	}
 	for name, q := range map[string]Query{
-		"unknown kind": {Kind: "video"}, "long search": {Search: strings.Repeat("a", maxSearchLength+1)},
+		"unknown kind": {Kind: "font"}, "long search": {Search: strings.Repeat("a", maxSearchLength+1)},
 		"huge page": {Limit: MaxPageSize + 1}, "negative page": {Limit: -1}, "bad cursor": {After: "%%%"},
 		"cursor without an id":  {After: base64.RawURLEncoding.EncodeToString([]byte("2027-01-01T00:00:00Z|"))},
 		"cursor without a date": {After: base64.RawURLEncoding.EncodeToString([]byte("yesterday|x"))},

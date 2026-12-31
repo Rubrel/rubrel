@@ -1,7 +1,7 @@
 import { AdminDialog } from "../modal";
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { format, type Values } from "../../i18n";
+import { format, locale, type Values } from "../../i18n";
 import { ApiError, collectionPath, entryPath, may, request } from "../api";
 import { Problems, TextField } from "../ui";
 import "./tools.css";
@@ -31,7 +31,8 @@ const w = (key: keyof typeof words, values?: Values) => format(words[key], value
 
 type Claim = { held: boolean; holder?: { name: string; you: boolean; since: string }; beat: number };
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
 // The lock is soft: a claim that fails never stops a save, and nothing here reads the lock before one.
 function useLock(path: string) {

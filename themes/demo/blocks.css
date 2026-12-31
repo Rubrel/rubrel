@@ -1,0 +1,149 @@
+/* How the demo theme shows the core blocks that came after content.css was cut (ADR 0047): the callout,
+   the video and the audio players.
+   Linked after it, and taken by the editor's canvas the same way. */
+
+/* Callout. The title and the mark say what it is: the colour only repeats it. */
+.rubrel-block-callout {
+  position: relative;
+  border: var(--rubrel-border-width-thin, 1px) solid color-mix(in srgb, currentcolor 20%, transparent);
+  border-radius: var(--rubrel-radius-sm, 2px);
+  padding: var(--rubrel-spacing-space-4, 1rem);
+  padding-inline-start: var(--rubrel-spacing-space-8, 3rem);
+}
+
+.rubrel-block-callout[data-tone="note"] {
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+}
+
+.rubrel-block-callout[data-tone="warning"] {
+  border-color: var(--rubrel-color-cinnabar, #b8361a);
+  background: var(--rubrel-color-cinnabar-soft, #f6e4dd);
+  color: var(--rubrel-color-ink, #1c1a17);
+}
+
+/* The mark: a letter in a ring, never read out (the empty text after the slash). On the site only, where the
+   block is a note: in the canvas this place is the editor's label. */
+.rubrel-block-callout[role="note"]::before {
+  content: "i" / "";
+  position: absolute;
+  inset-block-start: var(--rubrel-spacing-space-4, 1rem);
+  inset-inline-start: var(--rubrel-spacing-space-4, 1rem);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: var(--rubrel-border-width-thin, 1px) solid currentcolor;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.rubrel-block-callout[role="note"][data-tone="tip"]::before {
+  content: "\2192" / "";
+}
+
+.rubrel-block-callout[role="note"][data-tone="warning"]::before {
+  content: "!" / "";
+}
+
+.rubrel-callout-title {
+  font-weight: 600;
+}
+
+:where(.rubrel-block-callout) > :where(* + *) {
+  margin-block-start: var(--rubrel-spacing-space-2, 0.5rem);
+}
+
+/* Players. A video keeps the room of its format from the start, so that nothing moves when it loads. */
+.rubrel-block-video video {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 80vh;
+  aspect-ratio: 16 / 9;
+  background: var(--rubrel-color-ink, #1c1a17);
+}
+
+.rubrel-block-video[data-ratio="square"] video {
+  aspect-ratio: 1;
+}
+
+.rubrel-block-video[data-ratio="portrait"] video {
+  aspect-ratio: 9 / 16;
+}
+
+.rubrel-block-audio audio {
+  display: block;
+  inline-size: 100%;
+}
+
+/* A video of another site. The box is the size of the player it becomes; its button covers it. */
+.rubrel-embed-player:not([hidden]) {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  max-block-size: 80vh;
+  aspect-ratio: 16 / 9;
+  background: var(--rubrel-color-ink, #1c1a17);
+}
+
+.rubrel-block-embed[data-ratio="square"] .rubrel-embed-player {
+  aspect-ratio: 1;
+}
+
+.rubrel-block-embed[data-ratio="portrait"] .rubrel-embed-player {
+  aspect-ratio: 9 / 16;
+}
+
+.rubrel-embed-player > * {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  border: 0;
+}
+
+.rubrel-embed-player > img {
+  object-fit: cover;
+}
+
+.rubrel-embed-player > button {
+  z-index: 1;
+  display: grid;
+  place-content: end start;
+  justify-items: start;
+  gap: var(--rubrel-spacing-space-2, 0.5rem);
+  padding: var(--rubrel-spacing-space-4, 1rem);
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rubrel-embed-player > button::before {
+  content: "\25B6\FE0E" / "";
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  background: var(--rubrel-color-paper, #fbf9f5);
+  color: var(--rubrel-color-ink, #1c1a17);
+}
+
+/* The mark and the title keep their contrast over any image: they have their own ground. */
+.rubrel-embed-player > button > span {
+  padding: var(--rubrel-spacing-space-1, 0.25rem) var(--rubrel-spacing-space-2, 0.5rem);
+  background: var(--rubrel-color-paper, #fbf9f5);
+  color: var(--rubrel-color-ink, #1c1a17);
+}
+
+.rubrel-embed-player > button:focus-visible {
+  outline: 3px solid var(--rubrel-color-paper, #fbf9f5);
+  outline-offset: -6px;
+}
+
+.rubrel-block-embed > figcaption > a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}

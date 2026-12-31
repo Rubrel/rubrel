@@ -23,15 +23,15 @@ func TestPasskeyStore(t *testing.T) {
 
 	key := passkeys.Passkey{UserID: id, Name: "Key", CredentialID: []byte("one"), Credential: []byte(`{}`)}
 	codes := [][]byte{sessionKey("r1"), sessionKey("r2")}
-	first, err := s.AddPasskey(ctx, key, codes, event(t, "passkeys.add"))
+	first, err := s.AddPasskey(ctx, key, "", codes, event(t, "passkeys.add"))
 	if err != nil || !first {
 		t.Fatalf("first passkey = %v, %v", first, err)
 	}
-	if _, err := s.AddPasskey(ctx, key, codes, event(t, "passkeys.add")); !errors.Is(err, permission.ErrConflict) {
+	if _, err := s.AddPasskey(ctx, key, "", codes, event(t, "passkeys.add")); !errors.Is(err, permission.ErrConflict) {
 		t.Fatalf("same credential = %v", err)
 	}
 	key.CredentialID = []byte("two")
-	if first, err = s.AddPasskey(ctx, key, codes, event(t, "passkeys.add")); err != nil || first {
+	if first, err = s.AddPasskey(ctx, key, "", codes, event(t, "passkeys.add")); err != nil || first {
 		t.Fatalf("second passkey = %v, %v", first, err)
 	}
 	ok(t, s.RenewRecoveryCodes(ctx, id, [][]byte{sessionKey("r3"), sessionKey("r4")}, event(t, "passkeys.codes")))

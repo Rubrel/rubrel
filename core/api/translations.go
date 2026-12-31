@@ -70,6 +70,7 @@ type Translation struct {
 	Title     string    `json:"title,omitempty"`
 	Status    string    `json:"status"`
 	Online    bool      `json:"online" doc:"A version of it is published."`
+	Outdated  bool      `json:"outdated,omitempty" doc:"The entry it was made from got new text after it."`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
@@ -98,7 +99,7 @@ func (h *Handlers) ListTranslations(ctx context.Context, in *EntryPath) (*Transl
 		_ = json.Unmarshal(e.Data, &fields) // a title that is not a string is not shown
 		out.Body.Translations = append(out.Body.Translations, Translation{
 			ID: e.ID, Locale: e.Locale, Slug: e.Slug, Title: fields.Title, Status: e.Status,
-			Online: e.Publication.PublishedRevision > 0, UpdatedAt: e.UpdatedAt,
+			Online: e.Publication.PublishedRevision > 0, Outdated: e.Outdated, UpdatedAt: e.UpdatedAt,
 		})
 	}
 	return out, nil

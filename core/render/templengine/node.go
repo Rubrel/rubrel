@@ -28,6 +28,8 @@ type Node struct {
 	ID      string   `json:"id,omitempty"`
 	// Media is what an image or file block shows, resolved by the view builder (ADR 0049).
 	Media *render.Media `json:"media,omitempty"`
+	// Embed is what an embed block shows, resolved by the view builder (ADR 0102).
+	Embed *render.Embed `json:"embed,omitempty"`
 }
 
 // Style is the resolved style of a block: the classes and the HTML id its element carries.

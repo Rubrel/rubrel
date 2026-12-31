@@ -6,7 +6,7 @@ import { Pending, TableCard } from "../ui";
 import { dateTime, userPath, type OpenSession } from "./api";
 import { m } from "./messages";
 import { useAction } from "./Reauth";
-import { RowButton } from "./RowButton";
+import { RowButton } from "./RoleChoices";
 
 export function Sessions({ user, own }: { user: string; own: boolean }) {
   const path = `${userPath(user)}/sessions`;
@@ -27,10 +27,11 @@ export function Sessions({ user, own }: { user: string; own: boolean }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">{m("sessions.device")}</TableHead>
-                <TableHead scope="col">{m("sessions.address")}</TableHead>
-                <TableHead scope="col">{m("sessions.opened")}</TableHead>
-                <TableHead scope="col">{m("sessions.lastSeen")}</TableHead>
+                {(["device", "address", "opened", "lastSeen"] as const).map((column) => (
+                  <TableHead key={column} scope="col">
+                    {m(`sessions.${column}`)}
+                  </TableHead>
+                ))}
                 <TableCell />
               </TableRow>
             </TableHeader>

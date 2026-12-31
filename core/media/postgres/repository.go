@@ -25,10 +25,14 @@ var _ media.Repository = (*Repository)(nil)
 // NewRepository returns a repository on a migrated database.
 func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
+// The other files with the same bytes come last. OFFSET 0 makes PostgreSQL look them up by sha256, then sort them:
+// without it, and before the first ANALYZE that follows a large import, it reads the whole library in date order
+// for each row instead, hoping to meet ten duplicates soon.
 const columns = `id::text, library, filename, mime_type, size, sha256, storage_key, width, height, focal_x, focal_y,
 	crops, alt, credit, license, expires_on, data, provenance, uploaded_by, created_at, updated_at,
-	ARRAY(SELECT other.id::text FROM assets other WHERE other.sha256 = assets.sha256 AND other.id <> assets.id
-		ORDER BY other.created_at, other.id LIMIT 10), perceptual_hash`
+	ARRAY(SELECT same.id::text FROM (SELECT other.id, other.created_at FROM assets other
+		WHERE other.sha256 = assets.sha256 AND other.id <> assets.id OFFSET 0) same
+		ORDER BY same.created_at, same.id LIMIT 10), perceptual_hash`
 
 // idPattern keeps anything that is not a UUID away from the database: it names no asset.
 var idPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -117,14 +121,17 @@ var escapeLike = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // listAssets takes: the search pattern, the kind, the expiry bound, the cursor's time and ID, the number
 // of rows, whether only files with a duplicate are wanted and the library. The sha256 index serves the duplicates.
+// The order names assets.id: a bare id is the output column there, the ID as text, which no index holds, so that
+// PostgreSQL would read and sort every file of the same date, the whole library after a bulk import.
 const listAssets = `SELECT ` + columns + ` FROM assets
 	WHERE (filename ILIKE $1 OR alt ILIKE $1 OR credit ILIKE $1)
-		AND ($2 = '' OR ($2 = 'image') = (width > 0 AND height > 0))
+		AND CASE WHEN $2 IN ('', 'image', 'file') THEN $2 = '' OR ($2 = 'image') = (width > 0 AND height > 0)
+			WHEN $2 = 'captions' THEN mime_type = 'text/vtt' ELSE starts_with(mime_type, $2 || '/') END
 		AND ($3::date IS NULL OR expires_on < $3::date)
 		AND ($4::timestamptz IS NULL OR (created_at, id) < ($4, NULLIF($5, '')::uuid))
 		AND (NOT $7 OR EXISTS (SELECT 1 FROM assets other WHERE other.sha256 = assets.sha256 AND other.id <> assets.id))
 		AND ($8 = '' OR library = $8)
-	ORDER BY created_at DESC, id DESC LIMIT $6`
+	ORDER BY assets.created_at DESC, assets.id DESC LIMIT $6`
 
 // Assets implements media.Repository.
 func (r *Repository) Assets(ctx context.Context, q media.Query) (media.Page, error) {
