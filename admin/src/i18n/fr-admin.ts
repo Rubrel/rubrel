@@ -1079,7 +1079,4 @@ export const messages: Record<string, string> = {
   "Interface language": "Langue de l’interface",
   "Kept in this browser. It does not change the languages of the site.":
     "Conservée dans ce navigateur. Elle ne change pas les langues du site.",
-  "Choose a video": "Choisir une vidéo",
-  "Choose a recording": "Choisir un enregistrement",
-  "Choose captions": "Choisir des sous-titres",
 };
