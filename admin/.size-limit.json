@@ -1003,7 +1003,7 @@
   {
     "name": "Admin AI screens, in French (lazy, fetched by French readers only, brotli)",
     "path": "dist/assets/ai-fr-*.js",
-    "limit": "4.2 kB"
+    "limit": "3.5 kB"
   },
   {
     "name": "Admin blocks, terms and templates, in French (lazy, fetched by French readers only, brotli)",
