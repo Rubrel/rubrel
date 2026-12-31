@@ -52,22 +52,9 @@ export type AssetPage = { assets: Asset[]; page: { next?: string } };
 
 const assetPath = (id: string) => `/assets/${encodeURIComponent(id)}`;
 
-export function listAssets({
-  q,
-  library,
-  kind,
-  expiring,
-  duplicates,
-  after,
-}: AssetQuery): Promise<AssetPage> {
-  const query = new URLSearchParams({
-    ...(q ? { q } : {}),
-    ...(library ? { library } : {}),
-    ...(kind ? { kind } : {}),
-    ...(expiring ? { expiring: "true" } : {}),
-    ...(duplicates ? { duplicates: "true" } : {}),
-    ...(after ? { "page[after]": after } : {}),
-  });
+export function listAssets({ after, ...filters }: AssetQuery): Promise<AssetPage> {
+  const given = Object.entries({ ...filters, "page[after]": after }).filter(([, value]) => value);
+  const query = new URLSearchParams(given.map(([key, value]) => [key, String(value)]));
   return request<AssetPage>("GET", `/assets?${query}`);
 }
 
