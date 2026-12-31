@@ -8,6 +8,7 @@ export const en = {
   "task.image.alt": "Alternative text of an image",
   "task.entry.summary": "Summary for search engines",
   "task.entry.title": "Title of an entry",
+  "task.entry.terms": "Classification of an entry",
   "task.entry.translation": "Translation of an entry",
   "task.entry.proofreading": "Proofreading of an entry",
   "task.off": "Off",
