@@ -30,7 +30,7 @@
     "panel": "Les fichiers du site. Déposez des fichiers pour les téléverser, et ouvrez-en un pour régler son texte alternatif, ses droits et son point focal."
   },
   "screen.settings.general": {
-    "panel": "Le nom et la description du site, affichés dans les résultats de recherche et dans llms.txt, et les langues dans lesquelles il est écrit."
+    "panel": "Le nom et la description du site, affichés dans les résultats de recherche et dans llms.txt, les langues dans lesquelles il est écrit, et les autres sites dont les vidéos peuvent être lues sur ses pages."
   },
   "screen.settings.redirects": {
     "panel": "Les anciennes adresses du site et leur destination. Renommer une entrée publiée en ajoute une automatiquement."

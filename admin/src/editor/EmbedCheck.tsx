@@ -53,7 +53,7 @@ export function EmbedCheck({ editor, selected }: { editor: Editor; selected: Sel
         <Button
           variant="outline"
           type="button"
-          className="h-auto justify-start py-2 text-left whitespace-normal"
+          className="h-auto justify-between py-2 text-left whitespace-normal"
           onClick={() => updateAttributes(editor, selected, { title: offered })}
         >
           {w("title", { title: offered })}
