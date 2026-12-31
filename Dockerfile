@@ -22,12 +22,14 @@ WORKDIR /src/admin
 COPY admin/package.json admin/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY admin/ ./
-# The admin reads the JSON schemas, help catalog and test data of the Go side, and the theme's sources.
+# The admin reads the JSON schemas, help catalog and test data of the Go side, the theme's sources and the
+# types of the view.
 COPY core/ /src/core/
 COPY api/ /src/api/
 COPY testdata/ /src/testdata/
 COPY themes/ /src/themes/
 COPY design/ /src/design/
+COPY sdk/ /src/sdk/
 RUN npm run build && npm run build:server
 
 # One static binary with the admin inside (ADR 0046).

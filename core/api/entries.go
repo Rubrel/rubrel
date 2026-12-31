@@ -19,6 +19,7 @@ type Entry struct {
 	SchemaVersion int             `json:"schema_version,omitempty" doc:"Schema version the data was validated against."`
 	Slug          string          `json:"slug,omitempty"`
 	Locale        string          `json:"locale,omitempty"`
+	Outdated      bool            `json:"outdated,omitempty" doc:"A translation whose source got new text after it. Comes with locale."`
 	Status        string          `json:"status,omitempty"`
 	Data          json.RawMessage `json:"data,omitempty" doc:"The entry's fields, described by the collection's JSON Schema."`
 	CreatedAt     *time.Time      `json:"created_at,omitempty"`
@@ -58,6 +59,7 @@ func entryOf(e content.Entry, fields content.Fields) Entry {
 	}
 	out.Slug = when(fields.Includes("slug"), e.Slug)
 	out.Locale = when(fields.Includes("locale"), e.Locale)
+	out.Outdated = fields.Includes("locale") && e.Outdated
 	out.Status = when(fields.Includes("status"), e.Status)
 	if fields.Includes("created_at") {
 		out.CreatedAt = &e.CreatedAt

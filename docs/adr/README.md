@@ -84,6 +84,11 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0093 | [Related entries: pins, shared terms, and a place for likeness](0093-related-entries-pins-shared-terms-and-a-place-for-likeness.md) | Proposed |
 | 0094 | [Schema files: export and import](0094-schema-files-export-and-import.md) | Proposed |
 | 0095 | [TypeScript client generated from the OpenAPI document](0095-typescript-client-generated-from-openapi.md) | Proposed |
+| 0096 | [A second factor with authenticator apps, and who needs one](0096-second-factor-with-authenticator-apps.md) | Proposed |
+| 0097 | [Passwords and single sign-on, off by default](0097-passwords-and-single-sign-on.md) | Proposed |
+| 0100 | [Compiled modules: manifest, acceptance and guarded extension points](0100-compiled-modules-manifest-acceptance-and-guarded-extension-points.md) | Proposed |
+| 0103 | [The admin in French, translations out of date, and a language switcher in themes](0103-admin-in-french-outdated-translations-and-language-switcher.md) | Proposed |
+| 0104 | [View types from Go, no approval in an MCP App, WebMCP when it ships](0104-view-types-mcp-apps-and-webmcp.md) | Proposed |
 
 ## Mapping to `docs/DECISIONS.md`
 
@@ -128,6 +133,7 @@ Each row of `DECISIONS.md` is covered by exactly one ADR. ADR 0036 comes from an
 | Content › Terms, term pages, ordering screen | [0082](0082-terms-term-pages-and-the-ordering-screen.md) |
 | Foundation › Production wiring | [0083](0083-production-wiring-valkey-object-storage-proxies-and-the-image.md) |
 | Content › WordPress import | [0084](0084-wordpress-import.md) |
+| Foundation › Personal data, backups, metrics, memory | [0101](0101-personal-data-backups-metrics-and-memory.md) |
 | Media › Libraries, smart collections, rights | [0090](0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md) |
 | Editing › Players, embeds, content security policy | [0102](0102-players-embeds-and-the-content-security-policy.md) |
 | Content › Global content and menus | [0055](0055-global-content-and-menus-as-collections.md) |

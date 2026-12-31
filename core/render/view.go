@@ -73,6 +73,9 @@ type Builder struct {
 	SiteURL string
 	// Info, when set, names the site on its home page.
 	Info func(ctx context.Context) (SiteInfo, error)
+	// EntryMeta, when set, has the last word on the title and description of an entry's page. What it
+	// returns is escaped like any other text, and cached with the page.
+	EntryMeta func(ctx context.Context, m EntryMeta, page EntryPage) EntryMeta
 }
 
 // Request is what the view builder needs to know about a request.
@@ -130,7 +133,7 @@ func (b *Builder) entryByPath(ctx context.Context, built *Built, languages conte
 		built.Tags.Add(lookupTag(c.Handle, params))
 		entry, found, err := b.entryPage(ctx, built, languages, c.Handle, pattern, params, r.Mode)
 		if err == nil && found {
-			built.Alternates, err = b.entryAlternates(ctx, built, languages, pattern, entry)
+			err = b.translated(ctx, built, languages, pattern, entry)
 			if err == nil && c.Classification {
 				err = b.termList(ctx, built, languages, c, entry, r.Mode)
 			}

@@ -4,6 +4,7 @@ import { format, type Values } from "../../i18n";
 // loaded with these screens. English by default (ADR 0036).
 export const en = {
   "signIn.passkey": "Sign in with a passkey",
+  "signIn.password": "Sign in with a password",
   "signIn.code": "I have a sign-in or recovery code",
   "code.label": "Sign-in or recovery code",
   "code.submit": "Sign in with the code",
@@ -92,10 +93,6 @@ export const en = {
   "passkeys.remove.label": "Remove the passkey {name}",
   "passkeys.remove.confirm":
     "Remove the passkey {name}? The sessions it opened end. If you signed in with it, you are signed out.",
-  "codes.title": "Recovery codes",
-  "codes.help":
-    "Keep them somewhere safe: each signs you in once if you lose your passkeys. They are not shown again.",
-  "codes.renew": "New recovery codes",
   "roles.title": "Roles",
   "roles.new": "New role",
   "roles.accounts": "Accounts",
@@ -139,6 +136,8 @@ export const en = {
   "resource.webhooks": "Webhooks",
   "resource.help": "Help texts",
   "resource.templates": "Templates",
+  "resource.imports": "WordPress import",
+  "resource.privacy": "Personal data",
   "audit.title": "Audit log",
   "audit.actor": "Who",
   "audit.category": "Category",
@@ -164,8 +163,9 @@ export const en = {
   "audit.more": "Older lines",
   "audit.anonymous": "Anonymous",
   "reauth.title": "Confirm it is you",
-  "reauth.help": "Enter one of your tokens without restrictions to carry on.",
-  "reauth.token": "API token",
+  "reauth.help":
+    "Enter one of your tokens without restrictions, the code your authenticator app shows if you have one, or your password if this site uses them.",
+  "reauth.token": "API token, code or password",
   "reauth.submit": "Confirm",
   "reauth.passkey": "Use a passkey",
 };

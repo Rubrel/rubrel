@@ -37,7 +37,7 @@ type Account struct {
 	CreatedAt  time.Time
 	// Roles are role handles, sorted.
 	Roles []string
-	// SignedUp says the account has had a token or a passkey.
+	// SignedUp says the account has had a token, a passkey, a password or a link to the single sign-on provider.
 	SignedUp bool
 	// InvitedUntil is when its pending sign-in code expires, zero without one.
 	InvitedUntil time.Time
@@ -60,6 +60,7 @@ type Invitation struct {
 // Store persists what the service administers. Every write appends its audit event in the same
 // transaction.
 type Store interface {
+	PrivacyStore
 	Accounts(ctx context.Context) ([]Account, error)
 	// Account returns one account, or permission.ErrNotFound.
 	Account(ctx context.Context, id string) (Account, error)
@@ -85,6 +86,24 @@ type Store interface {
 	// RemovePasskey removes one passkey of a user and ends its sessions, or returns permission.ErrNotFound,
 	// or permission.ErrLastAdmin rather than leave no technical administrator able to sign in.
 	RemovePasskey(ctx context.Context, userID, passkeyID string, e audit.Event) error
+	SecondFactor(ctx context.Context, userID string) (SecondFactor, error)
+	// RemoveSecondFactor removes the authenticator app of an account, with its recovery codes when it has no
+	// passkey, and ends its sessions but keep. It returns permission.ErrNotFound without an app.
+	RemoveSecondFactor(ctx context.Context, userID, keep string, e audit.Event) error
+	// RequireSecondFactor sets whether the holders of a role need a second factor; nil follows the rule.
+	RequireSecondFactor(ctx context.Context, roleID int64, required *bool, e audit.Event) error
+	// Password returns when the password of an account was set, zero without one.
+	Password(ctx context.Context, userID string) (time.Time, error)
+	// RemovePassword removes the password of an account and ends the sessions it opened. It returns
+	// permission.ErrNotFound without one, or permission.ErrLastAdmin like RemovePasskey.
+	RemovePassword(ctx context.Context, userID string, e audit.Event) error
+	// TurnPasswords lets the site use passwords, or not: then the sessions they opened end. It returns
+	// permission.ErrLastAdmin like RemovePasskey.
+	TurnPasswords(ctx context.Context, on bool, e audit.Event) error
+	Identities(ctx context.Context, userID string) ([]Identity, error)
+	// RemoveIdentity unlinks an account from the single sign-on provider and ends the sessions opened there. It
+	// returns permission.ErrNotFound for one that is not there.
+	RemoveIdentity(ctx context.Context, userID, identityID string, e audit.Event) error
 	Record(ctx context.Context, e audit.Event) error
 }
 
@@ -131,7 +150,9 @@ var (
 	readUsers    = capability.Permission{Resource: "users", Action: capability.Read}
 	manageUsers  = capability.Permission{Resource: "users", Action: capability.Manage}
 	manageAgents = capability.Permission{Resource: "agents", Action: capability.Manage}
-	readAudit    = capability.Permission{Resource: "audit", Action: capability.Read}
+	// manageSettings says who chooses which roles need a second factor.
+	manageSettings = capability.Permission{Resource: "settings", Action: capability.Manage}
+	readAudit      = capability.Permission{Resource: "audit", Action: capability.Read}
 )
 
 // action is one thing a caller asks for, as the audit log names it.
@@ -302,11 +323,12 @@ func (s *Service) rolesFor(ctx context.Context, by auth.Session, agent bool, han
 	return ids, nil
 }
 
-const maxName, maxEmail = 100, 254
+// MaxName and MaxEmail bound the name, in characters, and the email of an account.
+const MaxName, MaxEmail = 100, 254
 
 func checkName(name string) error {
-	if name == "" || utf8.RuneCountInString(name) > maxName {
-		return fmt.Errorf("%w: the name must have 1 to %d characters", permission.ErrInvalid, maxName)
+	if name == "" || utf8.RuneCountInString(name) > MaxName {
+		return fmt.Errorf("%w: the name must have 1 to %d characters", permission.ErrInvalid, MaxName)
 	}
 	return nil
 }
@@ -314,7 +336,7 @@ func checkName(name string) error {
 // CheckEmail refuses what is not a bare email address, for every way an account is made.
 func CheckEmail(email string) error {
 	parsed, err := mail.ParseAddress(email)
-	if err != nil || parsed.Address != email || len(email) > maxEmail {
+	if err != nil || parsed.Address != email || len(email) > MaxEmail {
 		return fmt.Errorf("%w: enter an email address", permission.ErrInvalid)
 	}
 	return nil
