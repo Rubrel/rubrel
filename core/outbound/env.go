@@ -45,6 +45,18 @@ func PolicyFromEnv(getenv func(string) string) (Policy, error) {
 // moves says so in its settings), a short wait and an answer that is only looked at.
 func Webhooks(operator Policy) Policy {
 	operator.MaxRedirects, operator.Timeout, operator.MaxResponse = 0, 10*time.Second, 4<<10
+	operator.Purpose = "webhooks"
+	return operator
+}
+
+// SignIn is the policy of talking to the single sign-on provider the operator names (ADR 0097): the operator's,
+// over HTTPS only, with no redirect and a short wait. local allows HTTP too, for a provider on this machine
+// that the operator's networks and ports let through.
+func SignIn(operator Policy, local bool) Policy {
+	operator.Schemes, operator.MaxRedirects, operator.Timeout, operator.MaxResponse = []string{"https"}, 0, 10*time.Second, 512<<10
+	if local {
+		operator.Schemes = append(operator.Schemes, "http")
+	}
 	return operator
 }
 
@@ -53,6 +65,7 @@ func Webhooks(operator Policy) Policy {
 // maxResponse bytes, which the caller sizes for a page of the REST API or for a file.
 func Import(operator Policy, maxResponse int64) Policy {
 	operator.MaxRedirects, operator.Timeout, operator.MaxResponse = 3, 30*time.Second, maxResponse
+	operator.Purpose = "import"
 	return operator
 }
 
@@ -72,5 +85,6 @@ func split(s string) []string {
 // hosts that may be reached limits the agents that can be verified to them.
 func KeyDirectories(operator Policy) Policy {
 	operator.Schemes, operator.MaxRedirects, operator.Timeout, operator.MaxResponse = []string{"https"}, 0, 3*time.Second, 64<<10
+	operator.Purpose = "key_directories"
 	return operator
 }

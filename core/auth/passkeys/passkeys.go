@@ -1,4 +1,4 @@
-// Package passkeys signs people in with WebAuthn and gives them recovery codes (ADR 0052). The
+// Package passkeys signs people in with WebAuthn (ADR 0052). The
 // cryptography is github.com/go-webauthn/webauthn; here are the rules: who may add a passkey, single-use
 // challenges, user verification, and the rate limit of signing in.
 package passkeys
@@ -28,9 +28,7 @@ import (
 const (
 	// ceremonyLifetime is how long a challenge may be answered.
 	ceremonyLifetime = 5 * time.Minute
-	// recoveryCodes is how many codes an account gets.
-	recoveryCodes = 10
-	maxName       = 100
+	maxName          = 100
 )
 
 // The purposes of a ceremony: an answer given to one does not serve another.
@@ -84,13 +82,12 @@ type Store interface {
 	SaveCeremony(ctx context.Context, c Ceremony, now time.Time) error
 	// TakeCeremony removes and returns the challenge with this hash and purpose, or permission.ErrNotFound.
 	TakeCeremony(ctx context.Context, hash []byte, purpose string, now time.Time) (Ceremony, error)
-	// AddPasskey stores a passkey, and codes as the recovery codes of an account that has none, which it
-	// reports. It returns permission.ErrConflict for a credential already stored.
-	AddPasskey(ctx context.Context, p Passkey, codes [][]byte, e audit.Event) (bool, error)
+	// AddPasskey stores a passkey added in a session, which it marks as having given a second factor, and
+	// codes as the recovery codes of an account that has none, which it reports. It returns
+	// permission.ErrConflict for a credential already stored.
+	AddPasskey(ctx context.Context, p Passkey, sessionID string, codes [][]byte, e audit.Event) (bool, error)
 	// UsePasskey records a use, with the credential's new counters.
 	UsePasskey(ctx context.Context, id string, credential []byte, at time.Time) error
-	// RenewRecoveryCodes replaces the recovery codes of an account.
-	RenewRecoveryCodes(ctx context.Context, userID string, codes [][]byte, e audit.Event) error
 	Append(ctx context.Context, e audit.Event) error
 }
 
@@ -187,30 +184,9 @@ func hashOf(s string) []byte {
 	return sum[:]
 }
 
-// sensitive lets a change of one's credentials through with full access and a fresh proof of identity,
-// and records a refusal.
-func (s *Service) sensitive(ctx context.Context, by auth.Session, action string) error {
-	var reason string
-	var err error
-	switch {
-	case !by.Principal.FullAccess():
-		reason, err = "permission", fmt.Errorf("this session is restricted by its token: %w", permission.ErrForbidden)
-	case !s.sessions.Fresh(by):
-		reason, err = "reauthentication", auth.ErrReauth
-	default:
-		return nil
-	}
-	e := audit.New(ctx, by.Principal.AuditActor(), action, by.Principal.UserID())
-	e.Detail = json.RawMessage(`{"outcome":"refused","reason":"` + reason + `"}`)
-	if lost := s.store.Append(context.WithoutCancel(ctx), e); lost != nil {
-		return errors.Join(err, lost)
-	}
-	return err
-}
-
 // BeginRegistration starts adding a passkey to the caller's account.
 func (s *Service) BeginRegistration(ctx context.Context, by auth.Session) (string, any, error) {
-	if err := s.sensitive(ctx, by, "passkeys.add"); err != nil {
+	if err := s.sessions.Sensitive(ctx, by, "passkeys.add"); err != nil {
 		return "", nil, err
 	}
 	a, err := s.account(ctx, by.Principal.UserID())
@@ -228,7 +204,7 @@ func (s *Service) BeginRegistration(ctx context.Context, by auth.Session) (strin
 
 // Register stores the passkey the browser made. The first one comes with recovery codes, returned once.
 func (s *Service) Register(ctx context.Context, by auth.Session, handle, name string, response []byte) ([]string, error) {
-	if err := s.sensitive(ctx, by, "passkeys.add"); err != nil {
+	if err := s.sessions.Sensitive(ctx, by, "passkeys.add"); err != nil {
 		return nil, err
 	}
 	if name = strings.TrimSpace(name); name == "" || utf8.RuneCountInString(name) > maxName {
@@ -254,43 +230,13 @@ func (s *Service) Register(ctx context.Context, by auth.Session, handle, name st
 	if err != nil {
 		return nil, err
 	}
-	codes, hashes := newCodes()
+	codes, hashes := auth.NewRecoveryCodes()
 	p := Passkey{UserID: a.ID, Name: name, CredentialID: credential.ID, Credential: raw}
-	first, err := s.store.AddPasskey(ctx, p, hashes, audit.New(ctx, by.Principal.AuditActor(), "passkeys.add", a.ID))
+	first, err := s.store.AddPasskey(ctx, p, by.ID, hashes, audit.New(ctx, by.Principal.AuditActor(), "passkeys.add", a.ID))
 	if err != nil || !first {
 		return nil, err
 	}
 	return codes, nil
-}
-
-// NewRecoveryCodes replaces the caller's recovery codes and returns them once.
-func (s *Service) NewRecoveryCodes(ctx context.Context, by auth.Session) ([]string, error) {
-	if err := s.sensitive(ctx, by, "passkeys.codes"); err != nil {
-		return nil, err
-	}
-	a, err := s.account(ctx, by.Principal.UserID())
-	if err != nil {
-		return nil, err
-	}
-	// Recovery codes stand in for passkeys and go with the last one.
-	if len(a.Passkeys) == 0 {
-		return nil, fmt.Errorf("%w: add a passkey first", ErrInvalid)
-	}
-	codes, hashes := newCodes()
-	e := audit.New(ctx, by.Principal.AuditActor(), "passkeys.codes", a.ID)
-	if err := s.store.RenewRecoveryCodes(ctx, a.ID, hashes, e); err != nil {
-		return nil, err
-	}
-	return codes, nil
-}
-
-// newCodes draws recovery codes. They are redeemed like sign-in codes (auth.Sessions.Redeem).
-func newCodes() (codes []string, hashes [][]byte) {
-	for range recoveryCodes {
-		code, hash := auth.NewInviteCode()
-		codes, hashes = append(codes, code.Reveal()), append(hashes, hash)
-	}
-	return codes, hashes
 }
 
 // BeginSignIn starts a sign-in: the browser offers the passkeys it holds for this site. It counts as

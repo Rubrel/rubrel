@@ -32,6 +32,7 @@ export const en = {
   "nav.webhooks": "Webhooks",
   "nav.import": "Import from WordPress",
   "nav.help": "Help texts",
+  "nav.extensions": "Extension points",
   "nav.profile": "Your profile",
   "nav.classifications": "Classifications",
   "nav.general": "General",

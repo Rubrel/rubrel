@@ -21,6 +21,7 @@ export const RESOURCES = [
   { name: "help", actions: ["manage"] },
   { name: "templates", actions: ["manage"] },
   { name: "imports", actions: ["manage"] },
+  { name: "privacy", actions: ["manage"] },
 ] as const;
 
 const PEOPLE_ONLY = [
@@ -34,6 +35,7 @@ const PEOPLE_ONLY = [
   "help",
   "templates",
   "imports",
+  "privacy",
 ];
 
 // An agent never holds these (ADR 0013, ADR 0016); the server refuses them too.

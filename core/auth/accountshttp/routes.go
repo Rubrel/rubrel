@@ -88,7 +88,7 @@ func (h *handler) reauth(r *http.Request, by auth.Session) (any, error) {
 	err := h.sessions.Reauthenticate(r.Context(), by, body.Token, auth.RemoteAddr(r))
 	// Not a 401, which would say that the session ended.
 	if errors.Is(err, auth.ErrInvalidToken) {
-		return nil, problem.New(problem.Forbidden, "This token does not confirm your identity: use one of your own, without restrictions.")
+		return nil, problem.New(problem.Forbidden, "This token does not confirm your identity: use one of your own, without restrictions, or a code of your authenticator app if you have one.")
 	}
 	return nil, err
 }
@@ -167,6 +167,33 @@ func (h *handler) disable(r *http.Request, by auth.Session) (any, error) {
 
 func (h *handler) enable(r *http.Request, by auth.Session) (any, error) {
 	return nil, h.accounts.Enable(r.Context(), by, target(r, by))
+}
+
+// export answers what the site knows of a person, as a file to hand over.
+func (h *handler) export(r *http.Request, by auth.Session) (any, error) {
+	data, err := h.accounts.Export(r.Context(), by, target(r, by))
+	return json.RawMessage(data), err
+}
+
+type erasureView struct {
+	Pseudonym string           `json:"pseudonym,omitempty"`
+	Changed   map[string]int64 `json:"changed"`
+}
+
+func (h *handler) previewErasure(r *http.Request, by auth.Session) (any, error) {
+	e, err := h.accounts.PreviewErasure(r.Context(), by, target(r, by))
+	return erasureView(e), err
+}
+
+func (h *handler) erase(r *http.Request, by auth.Session) (any, error) {
+	var body struct {
+		Confirm string `json:"confirm"`
+	}
+	if err := Read(r, &body); err != nil {
+		return nil, err
+	}
+	e, err := h.accounts.Erase(r.Context(), by, target(r, by), body.Confirm)
+	return erasureView(e), err
 }
 
 type tokenView struct {
@@ -281,6 +308,83 @@ func (h *handler) removePasskey(r *http.Request, by auth.Session) (any, error) {
 	return nil, h.accounts.RemovePasskey(r.Context(), by, target(r, by), r.PathValue("passkey"))
 }
 
+type secondFactorView struct {
+	// Since is when the authenticator app was added, null without one.
+	Since         *time.Time `json:"since"`
+	RecoveryCodes int        `json:"recovery_codes"`
+	Required      bool       `json:"required"`
+}
+
+func (h *handler) secondFactor(r *http.Request, by auth.Session) (any, error) {
+	f, err := h.accounts.SecondFactor(r.Context(), by, target(r, by))
+	if err != nil {
+		return nil, err
+	}
+	return secondFactorView{Since: optional(f.Since), RecoveryCodes: f.RecoveryCodes, Required: f.Required}, nil
+}
+
+func (h *handler) removeSecondFactor(r *http.Request, by auth.Session) (any, error) {
+	return nil, h.accounts.RemoveSecondFactor(r.Context(), by, target(r, by))
+}
+
+func (h *handler) requireSecondFactor(r *http.Request, by auth.Session) (any, error) {
+	var body struct {
+		// Required is null to follow the rule.
+		Required *bool `json:"required"`
+	}
+	if err := Read(r, &body); err != nil {
+		return nil, err
+	}
+	return nil, h.accounts.RequireSecondFactor(r.Context(), by, r.PathValue("handle"), body.Required)
+}
+
+type identityView struct {
+	ID         string     `json:"id"`
+	Issuer     string     `json:"issuer"`
+	Email      string     `json:"email"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at"`
+}
+
+func (h *handler) identities(r *http.Request, by auth.Session) (any, error) {
+	all, err := h.accounts.Identities(r.Context(), by, target(r, by))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"identities": each(all, func(i accounts.Identity) identityView {
+		return identityView{ID: i.ID, Issuer: i.Issuer, Email: i.Email, CreatedAt: i.CreatedAt, LastUsedAt: optional(i.LastUsedAt)}
+	})}, nil
+}
+
+func (h *handler) removeIdentity(r *http.Request, by auth.Session) (any, error) {
+	return nil, h.accounts.RemoveIdentity(r.Context(), by, target(r, by), r.PathValue("identity"))
+}
+
+func (h *handler) password(r *http.Request, by auth.Session) (any, error) {
+	since, err := h.accounts.Password(r.Context(), by, target(r, by))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"since": optional(since)}, nil
+}
+
+func (h *handler) removePassword(r *http.Request, by auth.Session) (any, error) {
+	return nil, h.accounts.RemovePassword(r.Context(), by, target(r, by))
+}
+
+func (h *handler) turnPasswords(r *http.Request, by auth.Session) (any, error) {
+	var body struct {
+		Passwords *bool `json:"passwords"`
+	}
+	if err := Read(r, &body); err != nil {
+		return nil, err
+	}
+	if body.Passwords == nil {
+		return nil, problem.New(problem.ValidationFailed, `Send {"passwords": true} or {"passwords": false}.`)
+	}
+	return nil, h.accounts.TurnPasswords(r.Context(), by, *body.Passwords)
+}
+
 type grantView struct {
 	Permission string           `json:"permission"`
 	Scope      permission.Scope `json:"scope"`
@@ -306,10 +410,14 @@ type roleView struct {
 	Unrestricted bool `json:"unrestricted"`
 	Default      bool `json:"default"`
 	Accounts     int  `json:"accounts"`
+	// SecondFactor is the choice made for the role, null when it follows the rule.
+	SecondFactor      *bool `json:"second_factor"`
+	NeedsSecondFactor bool  `json:"needs_second_factor"`
 }
 
 func viewRole(r accounts.RoleSummary) roleView {
 	v := roleView{Unrestricted: r.Unrestricted, Default: accounts.IsDefaultRole(r.Handle), Accounts: r.Accounts,
+		SecondFactor: r.SecondFactor, NeedsSecondFactor: r.NeedsSecondFactor,
 		roleBody: roleBody{Handle: r.Handle, Name: r.Name, ForAgents: r.ForAgents, Version: r.Version,
 			Grants: []grantView{}, FieldRules: []fieldRuleView{}}}
 	for _, g := range r.Grants {

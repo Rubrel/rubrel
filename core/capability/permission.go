@@ -36,6 +36,8 @@ var resources = map[string]bool{
 	"templates": false,
 	// imports bring content in from WordPress, reading a site chosen by the person who asks (ADR 0084, amending ADR 0013).
 	"imports": false,
+	// privacy is the export and the erasure of a person's data (ADR 0101, amending ADR 0013).
+	"privacy": false,
 }
 
 var qualifierPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -92,11 +94,11 @@ func (p Permission) ReadOnly() bool {
 }
 
 // ForbiddenToTokens reports whether MCP and agent tokens can never hold the permission: they can neither
-// publish, nor delete, nor touch users, settings, schema, extensions or custom styles, webhooks, templates or
-// imports (ADR 0013, ADR 0016, ADR 0042, ADR 0077, ADR 0080, ADR 0084).
+// publish, nor delete, nor touch users, settings, schema, extensions or custom styles, webhooks, templates,
+// imports or personal data (ADR 0013, ADR 0016, ADR 0042, ADR 0077, ADR 0080, ADR 0084, ADR 0101).
 func (p Permission) ForbiddenToTokens() bool {
 	switch p.Resource {
-	case "users", "settings", "schema", "extensions", "styles", "audit", "webhooks", "templates", "imports":
+	case "users", "settings", "schema", "extensions", "styles", "audit", "webhooks", "templates", "imports", "privacy":
 		return true
 	}
 	return p.Action == Publish || p.Action == Delete
