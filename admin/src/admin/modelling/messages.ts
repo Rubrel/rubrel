@@ -56,9 +56,6 @@ const en = {
   "history.version": "Version {version}",
   "history.current": "current",
   "history.restore": "Restore version {version}",
-  "related.setting": "Show related entries",
-  "related.setting.help":
-    "Pages list the entries an editor pinned, then those sharing the most terms. Saved at once.",
   "type.text": "Text",
   "type.textarea": "Long text",
   "type.richtext": "Rich text",
@@ -81,12 +78,6 @@ const en = {
   "type.set": "Field set",
   "type.setNamed": "Field set: {set}",
   "sets.title": "Field sets",
-  "sets.intro": "Fields shared by several blueprints. A change reaches every collection that includes them.",
-  "sets.name": "Name of the field set",
-  "sets.add": "Add a field set",
-  "sets.save": "Save {set}",
-  "sets.delete": "Delete {set}",
-  "sets.saved": "{set} is saved.",
 };
 
 export type ModelKey = keyof typeof en;
