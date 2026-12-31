@@ -186,9 +186,9 @@ func (s *Service) sharedRewrites(ctx context.Context, e *Entry, stored Entry, ex
 	return out, nil
 }
 
-// notText are the properties a translator has nothing to do about: the place in a tree and the related
-// entries, which are IDs.
-var notText = []string{ParentField, RelatedField}
+// notText are the properties a translator has nothing to do about: the place in a tree, the related
+// entries, which are IDs, and the marks of what AI wrote.
+var notText = []string{ParentField, RelatedField, AIField}
 
 // textChanged reports whether a property that each language has for itself differs.
 func textChanged(before, next map[string]json.RawMessage, shared []string) bool {

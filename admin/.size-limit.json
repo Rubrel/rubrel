@@ -585,6 +585,11 @@
     "limit": "3.2 kB"
   },
   {
+    "name": "Admin AI suggestions next to an entry or a file: ask, compare, approve (lazy, brotli)",
+    "path": "dist/assets/AssistPanel-*.js",
+    "limit": "1.9 kB"
+  },
+  {
     "name": "Admin webhooks screen: receivers, secrets and the delivery log (lazy, brotli)",
     "path": "dist/assets/WebhooksScreen-*.js",
     "limit": "2.6 kB"

@@ -66,19 +66,24 @@ func attachMCP(cfg *server.Config, getenv func(string) string, db *database.Pool
 // newCatalog declares the content capabilities of the site's collections, which the MCP server and the
 // palette (F-RECH-01) are generated from (ADR 0014).
 func newCatalog(cfg *server.Config, pages site) (*entrycapability.Catalog, error) {
-	writer := pages.markdown
-	if writer == nil {
-		core, err := blocks.Core()
-		if err != nil {
-			return nil, err
-		}
-		writer = &markdown.Writer{Blocks: core}
+	writer, err := writerOf(pages)
+	if err != nil {
+		return nil, err
 	}
 	catalog := &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content, Modules: cfg.Extensions.Actions}
 	if cfg.Media != nil {
 		catalog.Media = cfg.Media.Service
 	}
 	return catalog, nil
+}
+
+// writerOf writes entries as Markdown: with the theme's blocks, or the core's on a site without a theme.
+func writerOf(pages site) (*markdown.Writer, error) {
+	if pages.markdown != nil {
+		return pages.markdown, nil
+	}
+	core, err := blocks.Core()
+	return &markdown.Writer{Blocks: core}, err
 }
 
 func splitOrigins(raw string) []string {

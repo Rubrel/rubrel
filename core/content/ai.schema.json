@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:schema:entry-ai",
+  "title": "Written by AI",
+  "description": "What a model wrote in this entry (F-IA-09, ADR 0099). Stored under data._ai, so it is published with the content. A person who rewrote the text may take a mark away.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "marks": {
+      "type": "array",
+      "title": "Marks",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["on", "at"],
+        "properties": {
+          "on": {
+            "type": "string",
+            "description": "What was written: a field, such as seo.description, or a block, as block: and its ID.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "at": { "type": "string", "format": "date-time" },
+          "model": { "type": "string", "maxLength": 200 },
+          "suggestion": { "type": "string", "maxLength": 100 }
+        }
+      }
+    }
+  }
+}
