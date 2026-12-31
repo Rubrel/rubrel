@@ -29,7 +29,8 @@ admin/src/<name>-theme/                React components, templates, server entry
 1. Copy `themes/demo` and `admin/src/demo-theme` under the new name; rename in `theme.json`, `server.ts`,
    `index.ts`, `components.ts`, and the paths in `admin/vite.server.config.ts` (its `ssr` entry and `outDir`).
 2. `theme.json` declares, per template, the menus and global content to load (`menus`, `globals`: collection
-   handles). Templates: `home` renders `/`; `entry` renders a collection's page at its `url_pattern`; `index` or
+   handles). Templates: `home` renders `/`; `entry` renders a collection's page at its `url_pattern`; `term` or
+   `term/<collection>` renders the page of a term with its `list` (`entry` does without it); `index` or
    `index/<collection>` renders a list; `search`; `404`.
 3. Write the templates in `admin/src/<name>-theme/templates.tsx` and register them in `server.ts`
    (`templates: { entry: { Body, head } }`). `head` returns the title and metadata. An entry's view has `related`

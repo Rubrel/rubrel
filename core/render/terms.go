@@ -13,8 +13,12 @@ import (
 // entry page; what it adds is the list of the entries that point to it.
 
 const (
-	// termItems is how many entries a term page lists.
-	termItems = 50
+	// termPageItems is how many entries one page of a term lists.
+	termPageItems = 50
+	// maxMergedTermPage is the last page of a term whose entries come from several collections: they are read
+	// from the start of each one to be put in order, so a later page costs more. One collection has
+	// maxIndexPage pages, as its index.
+	maxMergedTermPage = 20
 	// maxTermFamily bounds the terms whose entries a page gathers: the term and its first descendants.
 	// The filter grammar allows 20 conditions (ADR 0011).
 	maxTermFamily = 20
@@ -28,49 +32,99 @@ type TermSource interface {
 	ReferenceFields(ctx context.Context, target string) ([]content.ReferenceField, error)
 }
 
+// termByPath fills the view with a later page of a term, "/topics/news/page/2". The entry that owns the
+// first page's address owns the later ones.
+func (b *Builder) termByPath(ctx context.Context, built *Built, languages content.Locales, collections []content.Collection, r Request) (bool, error) {
+	base, number := pageOf(r.Path)
+	if number == 1 {
+		return false, nil
+	}
+	// A copy: an entry without that page leaves nothing of itself behind but its tags.
+	later := *built
+	later.View.Styles = b.stylesView()
+	r.Path, r.page = base, number
+	found, err := b.entryByPath(ctx, &later, languages, collections, r)
+	if err == nil && found {
+		*built = later
+	}
+	return found, err
+}
+
+// tagged is a collection whose entries may carry a term, and what tells which do.
+type tagged struct {
+	collection string
+	pattern    Pattern
+	conditions []map[string]any
+}
+
 // termList lists the entries tagged with the term the view shows, or with a term below it: a page of
 // "News" shows what is tagged "Local news". It adds the tag of every collection it read, so that
 // publishing an entry there renews the page.
-func (b *Builder) termList(ctx context.Context, built *Built, languages content.Locales, term content.Collection, shown content.Entry, mode Mode) error {
+//
+// It is false when the list has no such page.
+func (b *Builder) termList(ctx context.Context, built *Built, languages content.Locales, term content.Collection, shown content.Entry, number int, mode Mode) (bool, error) {
 	source, ok := b.Content.(TermSource)
 	if !ok {
-		return nil
+		return number == 1, nil
 	}
 	fields, err := source.ReferenceFields(ctx, term.Handle)
 	if err != nil {
-		return err
+		return false, err
 	}
-	e := built.View.Entry
 	roots, err := b.termTranslations(ctx, languages, shown, &built.Tags)
 	if err != nil {
-		return err
+		return false, err
 	}
 	family, err := b.termFamily(ctx, term.Handle, roots, fields, mode, &built.Tags)
 	if err != nil {
-		return err
+		return false, err
 	}
-	list := &ListView{Title: titleOf(content.Entry{Data: e.Fields, Slug: e.Slug}), URL: e.URL, Items: []ListItem{}}
 	collections, err := b.Content.Collections(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
+	var sources []tagged
 	for _, c := range collections {
 		pattern, routed := ParsePattern(c.URLPattern)
 		conditions := termConditions(fields, c.Handle, term.Handle, family)
-		if !routed || len(conditions) == 0 {
-			continue
+		if routed && len(conditions) > 0 {
+			built.Tags.Add("collection:" + c.Handle)
+			sources = append(sources, tagged{c.Handle, pattern, conditions})
 		}
-		built.Tags.Add("collection:" + c.Handle)
-		items, err := b.taggedItems(ctx, c.Handle, pattern, languages, built.View.Locale, conditions, mode)
-		if err != nil {
-			return err
-		}
-		list.Items = append(list.Items, items...)
 	}
-	slices.SortStableFunc(list.Items, func(a, b ListItem) int { return b.UpdatedAt.Compare(a.UpdatedAt) })
-	list.Items = list.Items[:min(len(list.Items), termItems)]
+	items, last, err := b.termItems(ctx, sources, languages, built.View.Locale, number, mode)
+	if err != nil || (number > 1 && len(items) == 0) {
+		return false, err
+	}
+	e := built.View.Entry
+	list := &ListView{Title: titleOf(content.Entry{Data: e.Fields, Slug: e.Slug}), URL: addressOf(e.URL, number), Items: items}
+	list.paginate(e.URL, number, termPageItems, last)
 	built.View.List = list
-	return nil
+	return true, nil
+}
+
+// termItems reads one page of what is tagged, newest change first, and one item more when there is a next
+// page. last is the last page there may be.
+func (b *Builder) termItems(ctx context.Context, sources []tagged, languages content.Locales, locale string, number int, mode Mode) (items []ListItem, last int, err error) {
+	skip := (number - 1) * termPageItems
+	if len(sources) == 1 {
+		items, err = b.taggedItems(ctx, sources[0], languages, locale, skip, termPageItems+1, mode)
+		return items, maxIndexPage, err
+	}
+	items = []ListItem{}
+	if number > maxMergedTermPage {
+		return items, maxMergedTermPage, nil
+	}
+	for _, s := range sources {
+		found, err := b.taggedItems(ctx, s, languages, locale, 0, skip+termPageItems+1, mode)
+		if err != nil {
+			return nil, 0, err
+		}
+		items = append(items, found...)
+	}
+	slices.SortStableFunc(items, func(a, b ListItem) int { return b.UpdatedAt.Compare(a.UpdatedAt) })
+	items = items[min(len(items), skip):min(len(items), skip+termPageItems+1)]
+	return items, maxMergedTermPage, nil
 }
 
 // termConditions are the filters that keep the entries of a collection that carry one of the terms. The
@@ -97,17 +151,24 @@ func termFilter(f content.ReferenceField, terms []string) map[string]any {
 	return map[string]any{"or": either}
 }
 
-func (b *Builder) taggedItems(ctx context.Context, collection string, pattern Pattern, languages content.Locales, locale string, conditions []map[string]any, mode Mode) ([]ListItem, error) {
-	filter, _ := json.Marshal(map[string]any{"or": conditions, "locale": map[string]string{"eq": locale}}) // always encodes
-	page, err := b.Content.Entries(ctx, collection, content.QueryParams{
-		Filter: string(filter), Sort: "-updated_at", PageSize: termItems, Published: mode == Public,
-	})
-	if err != nil {
-		return nil, err
-	}
-	items := make([]ListItem, 0, len(page.Entries))
-	for _, e := range page.Entries {
-		items = append(items, itemOf(languages, pattern, e))
+// taggedItems reads limit entries of a collection that carry the term, after the first offset ones.
+func (b *Builder) taggedItems(ctx context.Context, s tagged, languages content.Locales, locale string, offset, limit int, mode Mode) ([]ListItem, error) {
+	filter, _ := json.Marshal(map[string]any{"or": s.conditions, "locale": map[string]string{"eq": locale}}) // always encodes
+	items := make([]ListItem, 0, min(limit, content.MaxPageSize))
+	for len(items) < limit {
+		size := min(limit-len(items), content.MaxPageSize)
+		page, err := b.Content.Entries(ctx, s.collection, content.QueryParams{
+			Filter: string(filter), Sort: latest, PageSize: size, Offset: offset + len(items), Published: mode == Public,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range page.Entries {
+			items = append(items, itemOf(languages, s.pattern, e))
+		}
+		if len(page.Entries) < size {
+			break
+		}
 	}
 	return items, nil
 }

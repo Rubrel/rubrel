@@ -130,7 +130,7 @@
           "type": "string"
         },
         "previousUrl": {
-          "description": "PreviousURL and NextURL are the neighbouring pages of an index, \"\" at its ends.",
+          "description": "PreviousURL and NextURL are the neighbouring pages of an index or of a term, \"\" at its ends.",
           "type": "string"
         },
         "title": {

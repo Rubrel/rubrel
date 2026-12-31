@@ -43,7 +43,7 @@ export type ListView = {
   description?: string;
   items: Array<ListItem>;
   nextUrl?: string;
-  /** PreviousURL and NextURL are the neighbouring pages of an index, "" at its ends. */
+  /** PreviousURL and NextURL are the neighbouring pages of an index or of a term, "" at its ends. */
   previousUrl?: string;
   title: string;
   url: string;

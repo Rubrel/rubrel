@@ -164,10 +164,10 @@ func TestBuildHomeNotFoundAndFailures(t *testing.T) {
 
 func TestTemplateFallback(t *testing.T) {
 	m := &Manifest{Templates: map[string]Template{"entry/articles": {}, "entry": {}}}
-	if got, _ := m.EntryTemplate("articles"); got != "entry/articles" {
+	if got, _ := m.EntryTemplate(content.Collection{Handle: "articles"}); got != "entry/articles" {
 		t.Errorf("got %s", got)
 	}
-	if got, _ := m.EntryTemplate("notes"); got != "entry" {
+	if got, _ := m.EntryTemplate(content.Collection{Handle: "notes"}); got != "entry" {
 		t.Errorf("got %s", got)
 	}
 }
@@ -178,6 +178,28 @@ type stubEngine struct {
 	err  error
 	wait bool
 	seen View
+}
+
+// Spec: F-CONT-06, ADR-0082: a term page may have a template of its own; a theme without one shows it as an entry.
+func TestTheTemplateOfATerm(t *testing.T) {
+	topics := content.Collection{Handle: "topics", Classification: true}
+	for _, c := range []struct{ templates, want string }{
+		{`"entry": {}`, "entry"},
+		{`"entry": {}, "term": {}`, "term"},
+		{`"entry": {}, "term": {}, "entry/topics": {}`, "entry/topics"},
+		{`"entry": {}, "term": {}, "entry/topics": {}, "term/topics": {}`, "term/topics"},
+	} {
+		m, err := ParseManifest("theme.json", []byte(`{"name": "t", "version": "1.0.0", "engine": "react", "templates": {`+c.templates+`}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := m.EntryTemplate(topics); got != c.want {
+			t.Errorf("%s: %q, want %q", c.templates, got, c.want)
+		}
+		if got, _ := m.EntryTemplate(content.Collection{Handle: "notes"}); got != "entry" {
+			t.Errorf("%s: an entry that is no term has %q", c.templates, got)
+		}
+	}
 }
 
 func (s *stubEngine) Render(ctx context.Context, v View) (Page, error) {

@@ -115,27 +115,66 @@ func resultsNote(s *render.SearchView) string {
 templ Entry(w *templengine.Walker, v render.View) {
 	@page(v) {
 		<main>
-			<article class="rubrel-content">
-				if title := templengine.Title(v); title != "" {
-					<h1>{ title }</h1>
-				}
-				for _, doc := range templengine.DocumentsOf(v) {
-					@w.Blocks(doc)
-				}
-			</article>
-			if v.List != nil {
-				<section class="rubrel-content" aria-label="Entries">
-					<h2>Entries</h2>
-					@list(v)
-				</section>
-			}
-			if len(v.Related) > 0 {
-				<section class="rubrel-content" aria-label="Related">
-					<h2>Related</h2>
-					@itemLinks(v.Related)
-				</section>
-			}
+			@article(w, v)
+			@related(v)
 		</main>
+	}
+}
+
+// Term is the page of a term (F-CONT-06): its content and what is tagged with it. The later pages of the
+// list say which term it is and leave its content to the first one.
+templ Term(w *templengine.Walker, v render.View) {
+	@page(v) {
+		<main>
+			if v.List != nil && v.List.PreviousURL != "" {
+				<div class="rubrel-content">
+					<h1>{ v.List.Title }</h1>
+				</div>
+			} else {
+				@article(w, v)
+			}
+			<section class="rubrel-content" aria-label="Entries">
+				<h2>Entries</h2>
+				@list(v)
+				@pagination(v)
+			</section>
+			@related(v)
+		</main>
+	}
+}
+
+templ article(w *templengine.Walker, v render.View) {
+	<article class="rubrel-content">
+		if title := templengine.Title(v); title != "" {
+			<h1>{ title }</h1>
+		}
+		for _, doc := range templengine.DocumentsOf(v) {
+			@w.Blocks(doc)
+		}
+	</article>
+}
+
+templ related(v render.View) {
+	if len(v.Related) > 0 {
+		<section class="rubrel-content" aria-label="Related">
+			<h2>Related</h2>
+			@itemLinks(v.Related)
+		</section>
+	}
+}
+
+// pagination is the neighbours of a page of a list.
+templ pagination(v render.View) {
+	if v.List != nil && (v.List.PreviousURL != "" || v.List.NextURL != "") {
+		<nav aria-label="Pagination">
+			if v.List.PreviousURL != "" {
+				<a href={ templ.URL(v.List.PreviousURL) }>Newer entries</a>
+			}
+			{ " " }
+			if v.List.NextURL != "" {
+				<a href={ templ.URL(v.List.NextURL) }>Older entries</a>
+			}
+		</nav>
 	}
 }
 
@@ -186,17 +225,7 @@ templ Index(_ *templengine.Walker, v render.View) {
 					<h1>{ v.List.Title }</h1>
 				}
 				@list(v)
-				if v.List != nil && (v.List.PreviousURL != "" || v.List.NextURL != "") {
-					<nav aria-label="Pagination">
-						if v.List.PreviousURL != "" {
-							<a href={ templ.URL(v.List.PreviousURL) }>Newer entries</a>
-						}
-						{ " " }
-						if v.List.NextURL != "" {
-							<a href={ templ.URL(v.List.NextURL) }>Older entries</a>
-						}
-					</nav>
-				}
+				@pagination(v)
 			</div>
 		</main>
 	}

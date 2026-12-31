@@ -107,30 +107,71 @@ function List({ view }: { view: View }) {
   return items.length > 0 ? <EntryLinks items={items} /> : <p>Nothing is published here yet.</p>;
 }
 
-// The page of a term (F-CONT-06) is an entry page that also lists what is tagged with it.
-export function Entry({ view }: { view: View }) {
+// An entry's title and its documents.
+function Article({ view }: { view: View }) {
   const title = view.entry?.fields.title;
+  return (
+    <article className="rubrel-content">
+      {typeof title === "string" && title !== "" && <h1>{title}</h1>}
+      {documents(view.entry?.fields).map((doc, i) => (
+        <Blocks key={i} doc={doc} />
+      ))}
+    </article>
+  );
+}
+
+function Related({ view }: { view: View }) {
+  if (!view.related?.length) return null;
+  return (
+    <section className="rubrel-content" aria-label="Related">
+      <h2>Related</h2>
+      <EntryLinks items={view.related} />
+    </section>
+  );
+}
+
+// The neighbours of a page of a list.
+function Pagination({ view }: { view: View }) {
+  const { previousUrl, nextUrl } = view.list ?? {};
+  if (!previousUrl && !nextUrl) return null;
+  return (
+    <nav aria-label="Pagination">
+      {previousUrl && <a href={previousUrl}>Newer entries</a>}{" "}
+      {nextUrl && <a href={nextUrl}>Older entries</a>}
+    </nav>
+  );
+}
+
+export function Entry({ view }: { view: View }) {
   return (
     <Page view={view}>
       <main>
-        <article className="rubrel-content">
-          {typeof title === "string" && title !== "" && <h1>{title}</h1>}
-          {documents(view.entry?.fields).map((doc, i) => (
-            <Blocks key={i} doc={doc} />
-          ))}
-        </article>
-        {view.list && (
-          <section className="rubrel-content" aria-label="Entries">
-            <h2>Entries</h2>
-            <List view={view} />
-          </section>
+        <Article view={view} />
+        <Related view={view} />
+      </main>
+    </Page>
+  );
+}
+
+// The page of a term (F-CONT-06): its content and what is tagged with it. The later pages of the list say
+// which term it is and leave its content to the first one.
+export function Term({ view }: { view: View }) {
+  return (
+    <Page view={view}>
+      <main>
+        {view.list?.previousUrl ? (
+          <div className="rubrel-content">
+            <h1>{view.list.title}</h1>
+          </div>
+        ) : (
+          <Article view={view} />
         )}
-        {!!view.related?.length && (
-          <section className="rubrel-content" aria-label="Related">
-            <h2>Related</h2>
-            <EntryLinks items={view.related} />
-          </section>
-        )}
+        <section className="rubrel-content" aria-label="Entries">
+          <h2>Entries</h2>
+          <List view={view} />
+          <Pagination view={view} />
+        </section>
+        <Related view={view} />
       </main>
     </Page>
   );
@@ -151,19 +192,13 @@ export function Home({ view }: { view: View }) {
 }
 
 export function Index({ view }: { view: View }) {
-  const { previousUrl, nextUrl } = view.list ?? {};
   return (
     <Page view={view}>
       <main>
         <div className="rubrel-content">
           <h1>{view.list?.title}</h1>
           <List view={view} />
-          {(previousUrl || nextUrl) && (
-            <nav aria-label="Pagination">
-              {previousUrl && <a href={previousUrl}>Newer entries</a>}{" "}
-              {nextUrl && <a href={nextUrl}>Older entries</a>}
-            </nav>
-          )}
+          <Pagination view={view} />
         </div>
       </main>
     </Page>

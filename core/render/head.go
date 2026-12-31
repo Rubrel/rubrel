@@ -78,7 +78,8 @@ type EntryMeta struct{ Title, Description string }
 type EntryPage struct{ ID, Collection, Locale, Slug, URL string }
 
 func (b *Builder) entryHead(ctx context.Context, built Built) pageHead {
-	e := built.View.Entry
+	v := built.View
+	e := v.Entry
 	seo := content.SEOOf(e.Fields)
 	if b.EntryMeta != nil {
 		m := b.EntryMeta(ctx, EntryMeta{seo.Title, seo.Description}, EntryPage{e.ID, e.Collection, e.Locale, e.Slug, e.URL})
@@ -86,6 +87,9 @@ func (b *Builder) entryHead(ctx context.Context, built Built) pageHead {
 	}
 	h := pageHead{title: seo.Title, description: seo.Description, noindex: seo.NoIndex, canonical: b.absolute(e.URL)}
 	switch {
+	case v.List != nil && v.List.URL != e.URL:
+		// A later page of a term lists other entries: it is no copy of the first, nor of another address.
+		h.canonical = b.absolute(v.List.URL)
 	case strings.HasPrefix(seo.Canonical, "https://"):
 		h.canonical = seo.Canonical
 	case seo.Canonical != "" && b.SiteURL != "":

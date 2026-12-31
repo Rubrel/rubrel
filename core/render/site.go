@@ -140,18 +140,9 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	}
 	tags := built.Tags.List()
 	if markdownRequest && status == http.StatusOK {
-		var text string
-		switch {
-		case built.View.Entry != nil:
-			var err error
-			if text, err = s.entryMarkdown(built.View.Entry); err != nil {
-				return pagecache.Item{}, err
-			}
-			text += aiMarkdown(built.ByAI) + s.relatedMarkdown(built.View.Related)
-		case built.View.List != nil:
-			text = s.listMarkdown(built.View.List)
-		case built.View.Search != nil:
-			text = s.searchMarkdown(built.View.Search)
+		text, err := s.viewMarkdown(built)
+		if err != nil {
+			return pagecache.Item{}, err
 		}
 		return pagecache.Item{Status: http.StatusOK, ContentType: markdownType, Body: []byte(text), Tags: tags}, nil
 	}
@@ -169,6 +160,24 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	head.noindex = head.noindex || status != http.StatusOK
 	head.players = len(framesOf(tags)) > 0
 	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: s.document(built.View.Locale, page, head, built.View.Styles, built.View.Nonce), Tags: tags}, nil
+}
+
+// viewMarkdown is the content of a page. A later page of a term is the rest of its list: its text is on the first.
+func (s *Site) viewMarkdown(built Built) (string, error) {
+	v := built.View
+	switch {
+	case v.Entry != nil && (v.List == nil || v.List.PreviousURL == ""):
+		text, err := s.entryMarkdown(v.Entry)
+		if err != nil {
+			return "", err
+		}
+		return text + aiMarkdown(built.ByAI) + s.relatedMarkdown(v.Related), nil
+	case v.List != nil:
+		return s.listMarkdown(v.List), nil
+	case v.Search != nil:
+		return s.searchMarkdown(v.Search), nil
+	}
+	return "", nil
 }
 
 // write sends an item, giving the page the request's nonce in place of the cached placeholder.
