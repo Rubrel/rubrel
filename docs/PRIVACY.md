@@ -40,11 +40,12 @@ the export or the erasure does not know of it. It cannot see inside a JSON docum
 | `import_runs` | Who started it; the names of the WordPress authors in its report | `RUBREL_IMPORT_RETENTION_DAYS`, 365 by default | Pseudonym |
 | `site_settings` | Who accepted a module (key `extensions`) | Until the module is withdrawn | Pseudonym |
 | `ai_consents` | Who agreed to send data to an AI provider, and who withdrew it | For good: it is the proof of the agreement | Pseudonym |
+| `ai_jobs` | Who asked a task of AI | 30 days after it ended | Pseudonym; what is under way is stopped |
 | `audit_log` | Who did what, when, from which IP address; the identifier at the provider of an account that was linked, even once removed | `RUBREL_AUDIT_RETENTION_DAYS`, 365 by default | Pseudonym, for the identifier at the provider too; address removed |
 
 Two more hold none, and are kept for a time all the same: `webhook_deliveries` (`RUBREL_WEBHOOK_RETENTION_DAYS`, 30 by
-default) and `agent_traffic` (counts, a setting of the admin). `ai_providers` holds none
-either: addresses of services, and their API keys, sealed. Visitors of the public site leave nothing in the
+default) and `agent_traffic` (counts, a setting of the admin). `ai_providers` (addresses of services, and their API keys, sealed), `ai_settings` and `ai_calls` (what each request used)
+hold none either. Visitors of the public site leave nothing in the
 database: no account, no cookie, no address. A failed sign-in leaves its address in the audit log, under no name.
 
 **What Rubrel cannot know**: names, portraits, quotes or contact details written *in* entries and files, including the
