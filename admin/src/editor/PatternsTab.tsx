@@ -15,22 +15,26 @@ import type { ThemeCanvas } from "./types";
 // The previews (PatternPreview.tsx), fetched when the patterns are first listed.
 const PREVIEW = lazyModule(() => Promise.all([import("./PatternPreview"), import("./PreviewFit")]));
 
-function Preview({
-  styles,
-  ...props
-}: ComponentProps<typeof PatternPreview> & { styles: StylesRuntime | null }) {
+function Preview(props: ComponentProps<typeof PatternPreview> & { styles: StylesRuntime | null }) {
   const loaded = PREVIEW.use();
   // The frame holds its place while the preview loads.
   if (!loaded) return <div className="rubrel-preview-wait" />;
   const [preview, fit] = loaded;
   return (
-    <fit.Fitted styles={styles}>
+    <fit.Fitted styles={props.styles}>
       <preview.default {...props} />
     </fit.Fitted>
   );
 }
 
-export default function PatternsTab(props: {
+export default function PatternsTab({
+  drag,
+  registry,
+  theme,
+  styles,
+  insert,
+  onEscape,
+}: {
   // Makes a pattern draggable onto the page (inserter-drag.ts).
   drag?: (pattern: Pattern) => Entry["drag"];
   registry: BlockRegistry;
@@ -39,7 +43,6 @@ export default function PatternsTab(props: {
   insert: (pattern: Pattern) => void;
   onEscape: () => void;
 }) {
-  const { registry, theme, styles } = props;
   const patterns = registry.patterns();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
@@ -52,11 +55,9 @@ export default function PatternsTab(props: {
     items: group.items.map((pattern) => ({
       ...pattern,
       key: pattern.name,
-      choose: () => props.insert(pattern),
-      drag: props.drag?.(pattern),
-      preview: theme && (
-        <Preview content={pattern.content} registry={registry} theme={theme} styles={styles} />
-      ),
+      choose: () => insert(pattern),
+      drag: drag?.(pattern),
+      preview: theme && <Preview {...{ registry, theme, styles }} content={pattern.content} />,
     })),
   }));
   return (
@@ -67,7 +68,7 @@ export default function PatternsTab(props: {
       groups={groups}
       query={query}
       onQuery={setQuery}
-      onEscape={props.onEscape}
+      onEscape={onEscape}
       filters={
         categories.length > 1 && (
           <div role="group" aria-label={t("editor.inserter.categories")} className="rubrel-chips">

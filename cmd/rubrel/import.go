@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/outbound"
 	"github.com/rubrel/rubrel/core/seo"
@@ -17,15 +18,19 @@ import (
 // system's temporary one.
 const importDirEnv = "RUBREL_IMPORT_DIR"
 
-// newOutgoing makes the services that send requests to other sites, webhooks and the import, both
-// under the operator's outgoing policy.
-func newOutgoing(db *database.Pool, getenv func(string) string) (webhookParts, *wpimport.Service, error) {
+// newOutgoing makes the services that send requests to other systems, webhooks, the import and the AI
+// providers, all under the operator's outgoing policy.
+func newOutgoing(db *database.Pool, getenv func(string) string) (webhookParts, *wpimport.Service, *ai.Service, error) {
 	hooks, err := newWebhooks(db, getenv)
 	if err != nil {
-		return webhookParts{}, nil, err
+		return webhookParts{}, nil, nil, err
 	}
 	imports, err := newImport(db, getenv)
-	return hooks, imports, err
+	if err != nil {
+		return webhookParts{}, nil, nil, err
+	}
+	models, err := newAI(db, getenv)
+	return hooks, imports, models, err
 }
 
 // newImport wires the WordPress import (ADR 0084). Everything it reads from another site goes through

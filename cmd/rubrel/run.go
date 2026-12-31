@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/rubrel/rubrel/core/adminui"
+	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/api/humaapi"
 	"github.com/rubrel/rubrel/core/auth"
@@ -143,7 +144,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 func assembleOn(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool, state *sharing, modules installed) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
 	cache := state.cache
-	hooks, imports, err := newOutgoing(db, getenv)
+	hooks, imports, models, err := newOutgoing(db, getenv)
 	if err != nil {
 		return server.Config{}, nil, err
 	}
@@ -174,13 +175,13 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin), ai.Routes(models))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
 	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
 	imports.PathOf = importPaths(cfg.Content)
-	hooks.service.Sessions, modules.admin.Sessions = cfg.Sessions, cfg.Sessions
+	hooks.service.Sessions, modules.admin.Sessions, models.Sessions = cfg.Sessions, cfg.Sessions, cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)
