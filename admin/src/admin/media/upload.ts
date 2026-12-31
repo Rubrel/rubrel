@@ -32,13 +32,12 @@ const remember = (key: string, url: string | null) => {
   }
 };
 
-async function send(url: string, init: RequestInit & { headers?: Record<string, string> }) {
-  return fetch(url, {
+const send = (url: string, init: RequestInit & { headers?: Record<string, string> }) =>
+  fetch(url, {
     ...init,
     credentials: "same-origin",
     headers: { "Tus-Resumable": "1.0.0", ...csrfHeaders(), ...init.headers },
   });
-}
 
 // The server's refusal is "ERR_CODE: reason"; only the reason is shown.
 async function refusal(response: Response): Promise<ApiError> {
@@ -80,7 +79,7 @@ async function resumeOrCreate(file: File, key: string, library?: string) {
 }
 
 const worthRetrying = (error: unknown) =>
-  !(error instanceof ApiError) || error.status >= 500 || error.status === 423 || error.status === 409;
+  !(error instanceof ApiError) || error.status >= 500 || [409, 423].includes(error.status);
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
