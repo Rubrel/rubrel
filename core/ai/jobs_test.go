@@ -208,7 +208,7 @@ func TestWhatIsRefusedBeforeTheQueue(t *testing.T) {
 			t.Errorf("offered %v, %v, want %s", got, err, want)
 		}
 	}
-	offered("image.alt entry.summary entry.title entry.translation entry.proofreading")
+	offered("image.alt entry.summary entry.title entry.terms entry.translation entry.proofreading")
 	r.want(ask("write.novel", ""), permission.ErrInvalid)
 	r.want(ask(EntrySummary, strings.Repeat("x", maxMaterial+1)), ErrTooLong)
 	r.want(ask(EntryTranslation, strings.Repeat("x", maxTexts+1)), ErrTooLong)
