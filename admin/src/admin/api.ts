@@ -130,3 +130,7 @@ export const collectionPath = (handle: string) => `/collections/${encodeURICompo
 
 export const entryPath = (handle: string, id: string) =>
   `${collectionPath(handle)}/entries/${encodeURIComponent(id)}`;
+
+// The library behind the editor's media blocks. Named here, with the admin's shell, as a chunk that fetches
+// another carries the list of its files.
+export const mediaLibrary = () => import("./media/library-host");

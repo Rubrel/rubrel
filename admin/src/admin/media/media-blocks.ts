@@ -2,11 +2,10 @@ import gallery from "../../../../core/blocks/schemas/gallery.schema.json";
 import image from "../../../../core/blocks/schemas/image.schema.json";
 import { localizeSchema } from "../../i18n";
 import type { BlockEditorProps, BlockRegistry } from "../../editor";
+import { mediaLibrary as host } from "../api";
 
 // Spec: F-MED-01, F-MED-03, ADR-0049: the media blocks of the admin's editor and the library they
 // choose from. The picker and the upload are fetched when first used.
-
-const host = () => import("./library-host");
 
 export function addMedia(
   registry: BlockRegistry,
