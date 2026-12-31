@@ -31,8 +31,13 @@ type Store interface {
 	SetKey(ctx context.Context, p Provider, sealed []byte, hint string, e audit.Event) error
 	// Consent records an agreement for the destination p has, ending the one before.
 	Consent(ctx context.Context, p Provider, classes []Class, by string, e audit.Event) error
-	// Revoke ends the current consent, if there is one.
+	// Revoke ends the current consent, if there is one. Whatever ends a consent cancels the provider's
+	// jobs in the same transaction: the answer to a request under way is not kept.
 	Revoke(ctx context.Context, id, by string, e audit.Event) error
+	// Settings returns the settings as saved and their version, 0 when they never were.
+	Settings(ctx context.Context) (raw json.RawMessage, version int, err error)
+	// SaveSettings replaces the settings when they are at version.
+	SaveSettings(ctx context.Context, raw json.RawMessage, version int, e audit.Event) error
 	// Record appends a line of the audit log.
 	Record(ctx context.Context, e audit.Event) error
 }
@@ -55,9 +60,9 @@ type Service struct {
 // The providers are settings of the site: whoever manages those, which no token ever may.
 var manage = capability.Permission{Resource: "settings", Action: capability.Manage}
 
-// Every action but reading and revoking asks for a fresh proof of identity: it decides where the
+// Every action but reading, cancelling and revoking asks for a fresh proof of identity: it decides where the
 // content of the site may go. Taking the consent back never waits.
-var unhurried = map[string]bool{"ai.providers.list": true, "ai.consent.revoke": true}
+var unhurried = map[string]bool{"ai.providers.list": true, "ai.consent.revoke": true, "ai.use.read": true, "ai.jobs.cancel": true}
 
 func (s *Service) allow(by auth.Session, action string) (reason string, err error) {
 	if scope, ok := by.Principal.Scope(manage); !ok || scope != permission.All {
