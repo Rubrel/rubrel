@@ -9,7 +9,7 @@ The "Measure" step of the POC (`docs/GETTING-STARTED.md`), against the targets o
 | --- | --- | --- | --- |
 | Binary size | < 100 MB | 29.0 MB | Met |
 | Idle memory at startup, Go binary | < 150 MB | 26 MB | Met |
-| Idle memory after load, Go binary | < 150 MB | 139 to 140 MB, 144 to 145 MB with a full page cache, 176 MB after API load on a full cache | **Partly met** |
+| Idle memory after load, Go binary | < 150 MB | In a Linux container, after API load on a full page cache: 145 to 153 MB at once, 89 to 90 MB after 3 minutes ("Idle memory on Linux") | Met |
 | Idle memory, Node renderer (two processes) | ≤ 128 MB | 88 to 92 MB | Met |
 | Content API, 50 entries, p95 | < 100 ms | 7 ms alone, 24 to 29 ms with 10 clients | Met |
 | Cached public page, p95 | < 50 ms | under 0.3 ms | Met |
@@ -125,6 +125,35 @@ clients on lists of 50 entries for 20 s (every request answered 200).
 
 The framework costs 7 to 10 MB of resident memory, most of the margin ADR 0058 had left on a full cache. Cached
 page throughput and latency did not move beyond the variation between runs.
+
+## Idle memory on Linux (30 December 2026)
+
+The figures above come from macOS, whose resident size keeps pages the process gave back and drops others when
+the machine is short of memory. Production is Linux, so these were read in a container (`node:26-alpine`, arm64, 1 GB,
+no swap) from `/proc/1/status`. Before is `main` (`c7d84f8`), after is [ADR 0101](adr/0101-personal-data-backups-metrics-and-memory.md).
+Same seed of 10,000 entries, same loads (every page as HTML and Markdown, then 10 clients on lists of 50 entries for
+20 s, every request answered 200), React engine, two runs of each, alternated. In MB: **resident size, and in brackets the
+part that is the process's own** (`RssAnon`); the rest is the binary's file, which the system takes back when it needs to.
+
+| State | Before | After | Target |
+| --- | --- | --- | --- |
+| Idle, 30 s after start | 44.5 and 45.0 (12) | 45.3 and 44.5 (12) | < 150 |
+| 30 s after reading all pages (full cache) | 143.5 and 124.7 (121 and 119) | 154.1 and 143.7 (121 and 120) | |
+| 30 s after the API load on the full cache | 148.3 and 136.5 (123 and 122) | 144.9 and 146.2 (123 and 123) | |
+| **180 s after it: idle** | 125.7 and 121.9 (103 and 119) | **90.4 and 88.9 (83 and 83)** | < 150 |
+| The same with `GOMEMLIMIT=64MiB` (one run) | 76.2 (72) | 63.2 (59) | |
+
+- **On Linux the target was already met** once idle, with 24 to 28 MB to spare; it is now met with 60. The miss recorded
+  above (169 to 171 MB) was read on macOS, 30 s after the load.
+- Where the memory goes, once idle on a full cache: about 50 MB for the 48 MiB page cache, 12 MB for the server at rest,
+  about 20 MB for the rest of the heap. Before the change, 20 to 35 MB more was memory already freed that the
+  runtime kept for later.
+- **What changed**: after a minute with 60 requests at most, that memory goes back to the system. In the first minutes
+  after a load nothing changes, by design: a busy server keeps what it is about to use again.
+- **The page cache now follows a lower `GOMEMLIMIT`** (three eighths of it). At the default limit of 128 MiB it stays at 48 MiB
+  and this changes nothing. At 64 MiB it goes to 24 MiB, where a cache of 48 left the collector 16 to work in.
+- With the templ engine, one run after the change: 153.4 MB (123) 30 s after the load, 86.3 MB (84) once idle.
+- Other work ran on the machine: the response times of these runs are not comparable, and are not given.
 
 ## Faults found by these measurements
 

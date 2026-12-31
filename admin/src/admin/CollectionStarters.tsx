@@ -1,5 +1,6 @@
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
+import { format } from "../i18n";
 import starters from "./collection-starters.json";
 import type { Field, Model } from "./model";
 import { Labelled } from "./ui";
@@ -14,11 +15,23 @@ const words = {
   help: "The fields can be changed at any time.",
 };
 
+const w = (key: keyof typeof words) => format(words[key]);
+
+// The texts of the file, which translations.test.ts reads too. The labels are written into the model in the
+// interface's language, as those of a plain collection are.
+const say = (text: string) => format(text);
+const labelled = (fields: Field[]): Field[] =>
+  fields.map((field) => ({
+    ...field,
+    label: say(field.label ?? ""),
+    ...(field.fields && { fields: labelled(field.fields) }),
+  }));
+
 export default function CollectionStarters({ onModel }: { onModel: (model?: Model) => void }) {
   const [key, setKey] = useState("");
   const chosen = starters.find((starter) => starter.key === key);
   return (
-    <Labelled label={words.start} help={chosen ? `${chosen.about} ${words.help}` : words.help}>
+    <Labelled label={w("start")} help={chosen ? `${say(chosen.about)} ${w("help")}` : w("help")}>
       {(control) => (
         <NativeSelect
           {...control}
@@ -27,13 +40,13 @@ export default function CollectionStarters({ onModel }: { onModel: (model?: Mode
           onChange={(event) => {
             const next = starters.find((starter) => starter.key === event.target.value);
             setKey(event.target.value);
-            onModel(next && { blueprints: [{ key: "default", fields: next.fields as Field[] }] });
+            onModel(next && { blueprints: [{ key: "default", fields: labelled(next.fields as Field[]) }] });
           }}
         >
-          <NativeSelectOption value="">{words.plain}</NativeSelectOption>
+          <NativeSelectOption value="">{w("plain")}</NativeSelectOption>
           {starters.map((starter) => (
             <NativeSelectOption key={starter.key} value={starter.key}>
-              {starter.name}
+              {say(starter.name)}
             </NativeSelectOption>
           ))}
         </NativeSelect>

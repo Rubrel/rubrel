@@ -44,13 +44,16 @@ type Dispatcher struct {
 	// other instances: a crash gives them back.
 	Batch int
 	Lease time.Duration
-	// Retention is how long finished deliveries stay in the log.
+	// Retention is how long finished deliveries stay in the log: 30 days by default, or KeepForever.
 	Retention time.Duration
 }
 
 const (
-	defaultBatch     = 16
-	defaultLease     = 2 * time.Minute
+	defaultBatch = 16
+	defaultLease = 2 * time.Minute
+	// KeepForever is a Retention that forgets nothing.
+	KeepForever time.Duration = -1
+
 	defaultRetention = 30 * 24 * time.Hour
 	parallel         = 8
 )
@@ -189,6 +192,9 @@ func (d *Dispatcher) Start(ctx context.Context, interval time.Duration) (stop fu
 
 func (d *Dispatcher) prune(ctx context.Context, now time.Time) {
 	retention := d.Retention
+	if retention == KeepForever {
+		return
+	}
 	if retention <= 0 {
 		retention = defaultRetention
 	}

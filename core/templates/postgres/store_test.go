@@ -81,6 +81,52 @@ func TestTemplatesRoundTrip(t *testing.T) {
 	}
 }
 
+// F-EDIT-02: what the new entries of a collection start from belongs to that collection, not to its handle.
+func TestTheStartOfACollection(t *testing.T) {
+	s, db := fixture(t)
+	ctx := t.Context()
+	starts := func(collection, want string) {
+		t.Helper()
+		if got, err := s.Start(ctx, collection); err != nil || got != want {
+			t.Errorf("Start(%s) = %q, %v; want %q", collection, got, err, want)
+		}
+	}
+	starts("articles", "")
+	for _, id := range []string{"faq", "article"} {
+		if err := s.SetStart(ctx, "articles", id, line("templates.start")); err != nil {
+			t.Fatal(err)
+		}
+		starts("articles", id)
+	}
+	starts("pages", "")
+	if err := s.SetStart(ctx, "nope", "faq", line("templates.start")); !errors.Is(err, permission.ErrNotFound) {
+		t.Errorf("an unknown collection = %v", err)
+	}
+	if n := logged(t, db, "templates.start"); n != 2 {
+		t.Errorf("%d lines; want 2", n)
+	}
+	for _, q := range []string{
+		`DELETE FROM schema_definitions WHERE handle = 'articles'`,
+		`INSERT INTO schema_definitions (kind, handle, name, current_version) VALUES ('collection', 'articles', 'Articles', 1)`,
+	} {
+		if _, err := db.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	starts("articles", "")
+	if err := s.SetStart(ctx, "articles", "faq", line("templates.start")); err != nil {
+		t.Fatal(err)
+	}
+	starts("articles", "faq")
+	db.Close()
+	if _, err := s.Start(ctx, "articles"); err == nil {
+		t.Error("Start() with the database closed succeeded")
+	}
+	if err := s.SetStart(ctx, "articles", "faq", line("templates.start")); err == nil {
+		t.Error("SetStart() with the database closed succeeded")
+	}
+}
+
 func TestACollectionThatIsNotThere(t *testing.T) {
 	s, db := fixture(t)
 	ctx := t.Context()

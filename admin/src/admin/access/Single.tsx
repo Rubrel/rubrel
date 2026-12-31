@@ -6,10 +6,10 @@ const screens: Record<string, ComponentType> = {
   audit: lazy(() => import("./AuditScreen")),
   webhooks: lazy(() => import("../webhooks/WebhooksScreen")),
   help: lazy(() => import("../help/HelpScreen")),
+  profile: lazy(() => import("./ProfileScreen")),
 };
-const Profile = lazy(() => import("./ProfileScreen"));
 
-// Not JSX, which would add the JSX runtime to the imports of this one line.
+// The router leads here with one of these names only.
 export default function Single({ page }: { page: string }) {
-  return createElement(screens[page] ?? Profile);
+  return createElement(screens[page] as ComponentType);
 }

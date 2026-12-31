@@ -13,6 +13,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { format, type Values } from "../../i18n";
 import { request, type Collection } from "../api";
 import { useLoad } from "../load";
+import type { EntryShape } from "../model";
 import { Labelled, Pending } from "../ui";
 import { entryChoices } from "./options";
 import { choicesOf, find, full, moved, put, stored, without, type Choices, type Names } from "./related";
@@ -196,13 +197,13 @@ type Props = {
   collection: string;
   id: string;
   // The entries of the collection have a title.
-  titled: boolean;
+  shape: EntryShape;
   data: Record<string, unknown>;
   readOnly: string[];
   change: (patch: Record<string, unknown>) => void;
 };
 
-function Panel({ collection, id, titled, data, readOnly, change: write }: Props) {
+function Panel({ collection, id, shape, data, readOnly, change: write }: Props) {
   const disabled = readOnly.includes(RELATED);
   const [choices, setChoices] = useState(() => choicesOf(data[RELATED]));
   const [names, setNames] = useState<Names>({});
@@ -210,7 +211,7 @@ function Panel({ collection, id, titled, data, readOnly, change: write }: Props)
   const body = useRef<HTMLDivElement>(null);
   const used = useRef<{ id: string; action: Action["key"] }>(undefined);
   const load = useLoad(`${collection}/${id}`, async () => {
-    const found = await find(collection, id, choices.excluded, titled);
+    const found = await find(collection, id, choices.excluded, !!shape.title);
     setNames((known) => ({ ...known, ...found.names }));
     return found.suggestions;
   });

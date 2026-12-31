@@ -30,7 +30,7 @@
     "panel": "The files of the site. Drop files to upload them, and open one to set its alternative text, rights and focal point."
   },
   "screen.settings.general": {
-    "panel": "The site's name and description, which search results and llms.txt show, and the languages it is written in."
+    "panel": "The site's name and description, which search results and llms.txt show, the languages it is written in, and the other sites whose videos can be played on its pages."
   },
   "screen.settings.redirects": {
     "panel": "The old addresses of the site and where they lead. Renaming a published entry adds one by itself."
@@ -52,6 +52,9 @@
   },
   "screen.webhooks": {
     "panel": "The systems told with a signed request when content changes, and the log of what was sent."
+  },
+  "screen.extensions": {
+    "panel": "The modules compiled into this server and what each one does. A module of your site does nothing until you accept it.\n\nAccepting is a decision, not a sandbox: a module runs with everything the server can reach. If a new version does more, it stops until you accept it again."
   },
   "screen.profile": {
     "panel": "Your sign-in methods, tokens and sessions."

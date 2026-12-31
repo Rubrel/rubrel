@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -177,6 +178,56 @@ func TestAlternatesLeaveOutWhatIsNotIndexed(t *testing.T) {
 	for _, path := range []string{"/blog/hello", "/fr/blog/bonjour"} {
 		if body := getAccept(site, path, "text/html").Body.String(); strings.Contains(body, "hreflang") {
 			t.Errorf("%s: %s", path, body)
+		}
+	}
+}
+
+// Spec: ADR-0103: a reader changes language from any page that has another one.
+func TestThePageListsItsLanguages(t *testing.T) {
+	site, m := multilingualSite(t)
+	hidden := translated("f2", "articles", "discret", "fr", "e2", "Discret")
+	hidden.Data = json.RawMessage(`{"title": "Discret", "seo": {"noindex": true}}`)
+	for i := range m.entries {
+		if m.entries[i].ID == "e2" {
+			m.entries[i].Group = "e2"
+		}
+	}
+	for i := range 21 {
+		m.entries = append(m.entries, translated(fmt.Sprint("p", i), "articles", fmt.Sprint("page-", i), "en", "", "Page"))
+	}
+	m.entries = append(m.entries, hidden, translated("g1", "articles", "hallo", "de", "e1", "Hallo"))
+	site.Builder.Content = m
+	english := func(url string, current bool) LanguageLink { return LanguageLink{"en", "English", url, current} }
+	french := func(url string, current bool) LanguageLink { return LanguageLink{"fr", "Français", url, current} }
+	for path, want := range map[string][]LanguageLink{
+		"/":                {english("/", true), french("/fr", false)},
+		"/fr/blog":         {english("/blog", false), french("/fr/blog", true)},
+		"/blog/page/2":     {english("/blog", true), french("/fr/blog", false)},
+		"/fr/blog/bonjour": {english("/blog/hello", false), french("/fr/blog/bonjour", true)},
+		"/blog/alone":      {english("/blog/alone", true), french("/fr/blog/discret", false)},
+		"/blog/page-1":     nil,
+		"/en/news/launch":  {english("/en/news/launch", true), french("/fr/news/lancement", false)},
+	} {
+		built, err := site.Builder.Build(t.Context(), Request{Path: path, Mode: Public})
+		if err != nil || !slices.Equal(built.View.Languages, want) {
+			t.Errorf("%s: %+v, %v", path, built.View.Languages, err)
+		}
+	}
+	// A page kept from search engines is offered to readers, and not to search engines.
+	if body := getAccept(site, "/blog/alone", "text/html").Body.String(); strings.Contains(body, "hreflang") {
+		t.Errorf("an alternate that is not to be indexed: %s", body)
+	}
+	m.locales = content.SingleLocale()
+	site.Builder.Content = m
+	if built, err := site.Builder.Build(t.Context(), Request{Path: "/", Mode: Public}); err != nil || built.View.Languages != nil {
+		t.Errorf("a site with one language: %+v, %v", built.View.Languages, err)
+	}
+}
+
+func TestLanguagesAreNamedInTheirOwnLanguage(t *testing.T) {
+	for tag, want := range map[string]string{"fr": "Français", "fr-CA": "Français (CA)", "zh-Hant": "中文 (Hant)", "tlh": "tlh"} {
+		if got := languageName(tag); got != want {
+			t.Errorf("%s: %q", tag, got)
 		}
 	}
 }

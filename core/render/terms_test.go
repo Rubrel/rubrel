@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -13,6 +15,7 @@ import (
 	"github.com/rubrel/rubrel/core/database/databasetest"
 	"github.com/rubrel/rubrel/core/model"
 	"github.com/rubrel/rubrel/core/render"
+	"github.com/rubrel/rubrel/core/render/markdown"
 	"github.com/rubrel/rubrel/core/render/pagecache"
 )
 
@@ -25,6 +28,22 @@ type termSite struct {
 	site               *render.Site
 	news, local, sport string
 	create             func(handle, slug, data string) string
+	collection         func(c content.Collection, fields ...model.Field)
+}
+
+// listedItems prints the template, the list of a page and the links to its neighbours.
+func listedItems(_ context.Context, v render.View) (render.Page, error) {
+	var items []string
+	if v.List != nil {
+		for _, i := range v.List.Items {
+			items = append(items, i.Title+"="+i.URL)
+		}
+	}
+	links := ""
+	if v.List != nil && v.List.NextURL+v.List.PreviousURL != "" {
+		links = " next=" + v.List.NextURL + " previous=" + v.List.PreviousURL + " "
+	}
+	return render.Page{Body: []byte("<p>" + v.Template + " [" + strings.Join(items, " ") + "]" + links + "</p>")}, nil
 }
 
 func newTermSite(t *testing.T) *termSite {
@@ -53,7 +72,7 @@ func newTermSite(t *testing.T) *termSite {
 		model.Field{Key: "topic", Type: model.Reference, To: []string{"topics"}},
 		model.Field{Key: "tags", Type: model.Reference, To: []string{"topics"}, Multiple: true})
 	collection(content.Collection{Handle: "notes", Name: "Notes"}, title, model.Field{Key: "topic", Type: model.Reference, To: []string{"topics"}})
-	s := &termSite{service: service}
+	s := &termSite{service: service, collection: collection}
 	s.create = func(handle, slug, data string) string {
 		t.Helper()
 		e, err := service.CreateEntry(ctx, content.Entry{Collection: handle, Slug: slug, Data: json.RawMessage(data)})
@@ -72,16 +91,7 @@ func newTermSite(t *testing.T) *termSite {
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine := render.EngineFunc(func(_ context.Context, v render.View) (render.Page, error) {
-		var items []string
-		if v.List != nil {
-			for _, i := range v.List.Items {
-				items = append(items, i.Title+"="+i.URL)
-			}
-		}
-		return render.Page{Body: []byte("<p>" + v.Template + " [" + strings.Join(items, " ") + "]</p>")}, nil
-	})
-	s.site = &render.Site{Builder: &render.Builder{Content: service, Manifest: manifest}, Engine: engine, Mode: render.Public, Cache: cache}
+	s.site = &render.Site{Builder: &render.Builder{Content: service, Manifest: manifest}, Engine: render.EngineFunc(listedItems), Mode: render.Public, Cache: cache}
 	return s
 }
 
@@ -118,6 +128,69 @@ func TestTheTermPageListsWhatIsTaggedWithIt(t *testing.T) {
 	// An ordinary entry page carries no list.
 	if got := page("/blog/budget"); !strings.Contains(got, "[]") {
 		t.Errorf("/blog/budget = %s", got)
+	}
+}
+
+// Spec: F-CONT-06, ADR-0051: a term with more entries than a page holds has numbered pages, as an index.
+func TestATermHasPages(t *testing.T) {
+	s := newTermSite(t)
+	s.site.Builder.SiteURL, s.site.Markdown = "https://site.example", &markdown.Writer{}
+	for i := range 51 {
+		s.create("posts", fmt.Sprintf("post-%02d", i), fmt.Sprintf(`{"title": "Post %02d", "topic": %q}`, i, s.news))
+	}
+	contains := func(path, accept string, status int, parts ...string) {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		request.Header.Set("Accept", accept)
+		got := httptest.NewRecorder()
+		s.site.ServeHTTP(got, request)
+		if got.Code != status {
+			t.Errorf("%s = %d, want %d: %s", path, got.Code, status, got.Body)
+		}
+		for _, part := range parts {
+			if !strings.Contains(got.Body.String(), part) {
+				t.Errorf("%s has no %q: %s", path, part, got.Body)
+			}
+		}
+	}
+	// The newest change comes first, so the oldest is alone on the last page.
+	contains("/topics/news", "text/html", http.StatusOK, "Post 50=/blog/post-50", "Post 01=/blog/post-01]", "next=/topics/news/page/2 previous= ",
+		`<link rel="canonical" href="https://site.example/topics/news">`)
+	contains("/topics/news/page/2", "text/html", http.StatusOK, "[Post 00=/blog/post-00]", "next= previous=/topics/news ",
+		`<link rel="canonical" href="https://site.example/topics/news/page/2">`)
+	// A later page is the rest of the list in Markdown too.
+	contains("/topics/news/page/2", "text/markdown", http.StatusOK, "# News", "[Post 00](https://site.example/blog/post-00)", "[Newer entries](https://site.example/topics/news)")
+	// Past the end, page 1 by another address, an unknown term, a term without a second page, an entry that is no term.
+	for _, path := range []string{"/topics/news/page/3", "/topics/news/page/1", "/topics/none/page/2", "/topics/sport/page/2", "/blog/post-01/page/2"} {
+		contains(path, "text/html", http.StatusNotFound)
+	}
+
+	// Entries of two collections are put in one order, over the pages.
+	s.collection(content.Collection{Handle: "events", Name: "Events", URLPattern: "/events/{slug}"},
+		model.Field{Key: "title", Type: model.Text}, model.Field{Key: "topic", Type: model.Reference, To: []string{"topics"}})
+	for i := range 60 {
+		s.create("events", fmt.Sprintf("event-%02d", i), fmt.Sprintf(`{"title": "Event %02d", "topic": %q}`, i, s.news))
+	}
+	contains("/topics/news", "text/html", http.StatusOK, "[Event 59=", "Event 10=/events/event-10]")
+	contains("/topics/news/page/2", "text/html", http.StatusOK, "[Event 09=", "Event 00=/events/event-00 Post 50=", "Post 11=/blog/post-11]", "next=/topics/news/page/3 previous=/topics/news ")
+	contains("/topics/news/page/3", "text/html", http.StatusOK, "[Post 10=", "Post 00=/blog/post-00]", "next= previous=/topics/news/page/2 ")
+	contains("/topics/news/page/21", "text/html", http.StatusNotFound)
+}
+
+// Spec: F-CONT-06, ADR-0041: the preview of a term lists what visitors will find under it, and no draft.
+func TestThePreviewOfATermListsItsEntries(t *testing.T) {
+	s := newTermSite(t)
+	s.create("posts", "budget", fmt.Sprintf(`{"title": "Budget", "topic": %q}`, s.news))
+	if _, err := s.service.CreateEntry(t.Context(), content.Entry{Collection: "posts", Slug: "draft", Data: json.RawMessage(fmt.Sprintf(`{"title": "Draft", "topic": %q}`, s.news))}); err != nil {
+		t.Fatal(err)
+	}
+	term, err := s.service.Entry(t.Context(), "topics", s.news)
+	if err != nil {
+		t.Fatal(err)
+	}
+	built, err := s.site.Builder.ForEntry(t.Context(), term, "nonce")
+	if err != nil || built.View.List == nil || len(built.View.List.Items) != 1 || built.View.List.Items[0].Title != "Budget" {
+		t.Errorf("ForEntry() = %+v, %v", built.View.List, err)
 	}
 }
 
@@ -229,5 +302,26 @@ func TestTheTermPageOfAnotherLanguage(t *testing.T) {
 	translate("posts", post, "recit", fmt.Sprintf(`{"title": "Récit", "topic": %q}`, s.sport))
 	if got := pageBody(s.site, "/fr/topics/le-sport"); !strings.Contains(got, "<p>entry [Récit=/fr/blog/recit]</p>") {
 		t.Errorf("%s", got)
+	}
+	for i := range 51 {
+		s.create("posts", fmt.Sprintf("more-%02d", i), fmt.Sprintf(`{"title": "More %02d", "topic": %q}`, i, s.sport))
+	}
+	languagesOf(t, s.site.Builder, "/topics/sport", true)
+	languagesOf(t, s.site.Builder, "/topics/sport/page/2", false)
+}
+
+// languagesOf checks that a page of the sport leads to its first page in French. A later page does not tell search
+// engines that the two are the same.
+func languagesOf(t *testing.T, b *render.Builder, path string, alternates bool) {
+	t.Helper()
+	built, err := b.Build(t.Context(), render.Request{Path: path, Mode: render.Public})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := built.View.Languages; len(l) != 2 || l[1].URL != "/fr/topics/le-sport" {
+		t.Errorf("%s: languages = %+v", path, l)
+	}
+	if got := len(built.Alternates) > 0; got != alternates {
+		t.Errorf("%s: alternates = %+v", path, built.Alternates)
 	}
 }

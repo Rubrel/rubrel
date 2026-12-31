@@ -13,28 +13,21 @@ type MappingProps = {
   renderElement: (props: { content: PMNode; parent: PMNode }) => ReactNode;
 };
 
+const string = (value: unknown) => (typeof value === "string" ? value : undefined);
+const text = (value: unknown) => string(value)?.trim() ?? "";
+
 const blockAttributes = (node: PMNode) => ({
   "data-block": node.type.name,
-  "data-id": typeof node.attrs.id === "string" ? node.attrs.id : undefined,
+  "data-id": string(node.attrs.id),
   className: `rubrel-block rubrel-block-${node.type.name}`,
 });
 
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-
 export function Table({ node, renderElement }: MappingProps) {
-  const rows: PMNode[][] = [];
-  node.forEach((row) => {
-    const cells: PMNode[] = [];
-    row.forEach((cell) => cells.push(cell));
-    rows.push(cells);
-  });
+  const rows = node.children.map((row) => row.children);
   // Rows from the API may be ragged: every row gets as many cells as the widest one.
   const columns = Array.from({ length: Math.max(0, ...rows.map((cells) => cells.length)) }, (_, i) => i);
-  const inline = (cell: PMNode | undefined) => {
-    const parts: ReactNode[] = [];
-    cell?.forEach((child) => parts.push(renderElement({ content: child, parent: cell })));
-    return parts;
-  };
+  const inline = (cell: PMNode | undefined) =>
+    cell?.children.map((child) => renderElement({ content: child, parent: cell }));
   const header = node.attrs.headerRow !== false && rows.length > 0;
   const [head = [], ...body] = header ? rows : [[], ...rows];
   const caption = text(node.attrs.caption);
@@ -74,20 +67,22 @@ export function Details({ node, children }: MappingProps) {
   );
 }
 
+export function Callout({ node, children }: MappingProps) {
+  const title = text(node.attrs.title);
+  return (
+    <div {...blockAttributes(node)} data-tone={string(node.attrs.tone)} role="note">
+      {title && <p className="rubrel-callout-title">{title}</p>}
+      {children}
+    </div>
+  );
+}
+
 export function Button({ node, children }: MappingProps) {
   const href = safeUrl(node.attrs.url);
-  const newTab = href !== null && node.attrs.newTab === true;
   return (
-    <div
-      {...blockAttributes(node)}
-      data-variant={typeof node.attrs.variant === "string" ? node.attrs.variant : undefined}
-    >
+    <div {...blockAttributes(node)} data-variant={string(node.attrs.variant)}>
       {href ? (
-        <a
-          href={href}
-          target={newTab ? "_blank" : undefined}
-          rel={newTab ? "noopener noreferrer" : undefined}
-        >
+        <a href={href} {...(node.attrs.newTab === true && { target: "_blank", rel: "noopener noreferrer" })}>
           {children}
         </a>
       ) : (

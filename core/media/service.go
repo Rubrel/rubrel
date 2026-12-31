@@ -240,7 +240,7 @@ func (s *Service) Assets(ctx context.Context, q Query) (Page, error) {
 		return Page{}, err
 	}
 	switch {
-	case q.Kind != "" && q.Kind != KindImage && q.Kind != KindFile:
+	case !knownKind(q.Kind):
 		return Page{}, fmt.Errorf("%w: unknown kind %q", ErrInvalid, q.Kind)
 	case utf8.RuneCountInString(q.Search) > maxSearchLength:
 		return Page{}, fmt.Errorf("%w: the search is over %d characters", ErrInvalid, maxSearchLength)

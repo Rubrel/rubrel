@@ -207,6 +207,25 @@ describe("details", () => {
   });
 });
 
+describe("callout", () => {
+  const callout: BlockDocument = {
+    type: "callout",
+    attrs: { tone: "warning", title: "Before *you* start" },
+    content: [p("Save your work.")],
+  };
+
+  it("renders a note, with its title when it has one", () => {
+    expect(html(doc(callout))).toMatch(
+      /<div[^>]*data-block="callout"[^>]*data-tone="warning" role="note"><p class="rubrel-callout-title">Before \*you\* start<\/p><p>Save your work.<\/p><\/div>/,
+    );
+    expect(html(doc({ ...callout, attrs: {} }))).toMatch(/data-tone="note" role="note"><p>Save/);
+  });
+
+  it("exports the title as a bold line followed by the content", () => {
+    expect(md(doc(callout))).toBe("**Before \\*you\\* start**\n\nSave your work.");
+  });
+});
+
 describe("spacer", () => {
   it("renders an empty, hidden block with its height token", () => {
     expect(html(doc({ type: "spacer", attrs: { height: "space-9" } }))).toMatch(

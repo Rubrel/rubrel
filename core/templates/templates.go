@@ -74,6 +74,9 @@ type Store interface {
 	// already used by the collection replaces nothing: permission.ErrConflict.
 	Save(ctx context.Context, collection, createdBy string, t Template, e audit.Event) (Template, error)
 	Delete(ctx context.Context, id string, e audit.Event) error
+	// Start is the template new entries of the collection start from, "" for none.
+	Start(ctx context.Context, collection string) (string, error)
+	SetStart(ctx context.Context, collection, template string, e audit.Event) error
 	// Record appends a line of the audit log: a refusal.
 	Record(ctx context.Context, e audit.Event) error
 }
@@ -107,6 +110,41 @@ func (s *Service) List(ctx context.Context, by auth.Session, collection string) 
 	}
 	saved, err := s.Store.Templates(ctx, collection)
 	return append(all, saved...), err
+}
+
+// Start is the template that new entries of a collection start from unless their author chooses another,
+// among those a person may use: "" for a blank page, and once the template was deleted.
+func (s *Service) Start(ctx context.Context, collection string, usable []Template) (string, error) {
+	id, err := s.Store.Start(ctx, collection)
+	if err != nil || !has(usable, id) {
+		return "", err
+	}
+	return id, nil
+}
+
+// SetStart chooses the template that new entries of a collection start from, "" for a blank page.
+func (s *Service) SetStart(ctx context.Context, by auth.Session, collection, id string) error {
+	if err := s.allow(ctx, by, "templates.start", collection); err != nil {
+		return err
+	}
+	all, err := Shipped()
+	if err != nil {
+		return err
+	}
+	saved, err := s.Store.Templates(ctx, collection)
+	if err != nil {
+		return err
+	}
+	if id != "" && !has(append(all, saved...), id) {
+		return fmt.Errorf("%w: the collection has no such template", permission.ErrInvalid)
+	}
+	e := audit.New(ctx, by.Principal.AuditActor(), "templates.start", collection)
+	e.Detail, _ = json.Marshal(map[string]string{"template": id}) // strings always encode
+	return s.Store.SetStart(ctx, collection, id, e)
+}
+
+func has(all []Template, id string) bool {
+	return slices.ContainsFunc(all, func(t Template) bool { return t.ID == id })
 }
 
 func (s *Service) allow(ctx context.Context, by auth.Session, name, target string) error {

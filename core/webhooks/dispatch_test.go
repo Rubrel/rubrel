@@ -221,3 +221,19 @@ func TestTheDispatcherRunsUntilStoppedAndForgetsOldDeliveries(t *testing.T) {
 	time.Sleep(20 * time.Millisecond)
 	stop()
 }
+
+// Spec: ADR 0101: an operator may keep every delivery.
+func TestDeliveriesMayBeKeptForever(t *testing.T) {
+	d, store, c, _ := queued(t, &sender{answer: ok})
+	store.deliveries = []*Job{{Delivery: Delivery{ID: "old", Status: Delivered, AttemptedAt: c.now.AddDate(-20, 0, 0)}}}
+	d.Retention = KeepForever
+	d.prune(t.Context(), c.now)
+	if len(store.deliveries) != 1 {
+		t.Error("the delivery was forgotten")
+	}
+	d.Retention = time.Hour
+	d.prune(t.Context(), c.now)
+	if len(store.deliveries) != 0 {
+		t.Error("the delivery was kept past its retention")
+	}
+}

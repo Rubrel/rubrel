@@ -4,7 +4,7 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import type { ReactNode } from "react";
 import { isSilent, withoutSilentBlocks } from "./block-markdown";
 import { BlockScope } from "../theme/block-scope";
-import { Button, Details, Spacer, Table } from "./core-components";
+import { Button, Callout, Details, Spacer, Table } from "./core-components";
 import { coreExtensions } from "./extensions";
 import type { BlockRegistry } from "./registry";
 import type { BlockDocument } from "./types";
@@ -13,7 +13,7 @@ import type { BlockDocument } from "./types";
 // (ADR 0022). Kept out of index.ts so the admin entry never pulls these in.
 
 // Core blocks whose server HTML needs real elements; a theme's components take precedence.
-const coreNodeMapping = { table: Table, details: Details, button: Button, spacer: Spacer };
+const coreNodeMapping = { table: Table, details: Details, callout: Callout, button: Button, spacer: Spacer };
 
 export type BlockComponent = (props: { attrs: Record<string, unknown>; children?: ReactNode }) => ReactNode;
 

@@ -63,8 +63,10 @@ type Builder struct {
 	// Assets are the theme's declared stylesheets and fonts (ADR 0047), linked by Go in every page's
 	// head, whatever the engine; nil for a theme that declares none.
 	Assets *Assets
-	// Media resolves what image and file blocks show (ADR 0049). Nil, they show nothing.
+	// Media resolves what image, file, video and audio blocks show (ADR 0049). Nil, they show nothing.
 	Media MediaSource
+	// Embeds says what videos hosted elsewhere show (ADR 0102). Nil, they show nothing.
+	Embeds EmbedSource
 	// MediaOrigins are the origins pages load those files from, besides their own: the content
 	// security policy allows them.
 	MediaOrigins []string
@@ -73,6 +75,9 @@ type Builder struct {
 	SiteURL string
 	// Info, when set, names the site on its home page.
 	Info func(ctx context.Context) (SiteInfo, error)
+	// EntryMeta, when set, has the last word on the title and description of an entry's page. What it
+	// returns is escaped like any other text, and cached with the page.
+	EntryMeta func(ctx context.Context, m EntryMeta, page EntryPage) EntryMeta
 }
 
 // Request is what the view builder needs to know about a request.
@@ -80,10 +85,12 @@ type Request struct {
 	Path  string
 	Mode  Mode
 	Nonce string
+	// page is the page of a term's list that is asked for, from 2 on; the path is then the term's.
+	page int
 }
 
 // Build resolves the view of a path: "/" is the home page, any other path the entry whose
-// collection's URL pattern matches it, else a page of a collection's index. In public mode only published entries are visible.
+// collection's URL pattern matches it, else a later page of a term or a page of a collection's index. In public mode only published entries are visible.
 func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 	languages, err := languagesOf(ctx, b.Content)
 	if err != nil {
@@ -103,6 +110,9 @@ func (b *Builder) Build(ctx context.Context, r Request) (Built, error) {
 	}
 	built.Tags.Add(TagCollections)
 	found, err := b.entryByPath(ctx, &built, languages, collections, r)
+	if err == nil && !found {
+		found, err = b.termByPath(ctx, &built, languages, collections, r)
+	}
 	// Entries come first: a page whose address is a collection's index replaces it.
 	if err == nil && !found {
 		found, err = b.indexByPath(ctx, &built, languages, collections, r)
@@ -128,19 +138,33 @@ func (b *Builder) entryByPath(ctx context.Context, built *Built, languages conte
 		// would take the path.
 		built.Tags.Add("collection:" + c.Handle)
 		built.Tags.Add(lookupTag(c.Handle, params))
-		entry, found, err := b.entryPage(ctx, built, languages, c.Handle, pattern, params, r.Mode)
-		if err == nil && found {
-			built.Alternates, err = b.entryAlternates(ctx, built, languages, pattern, entry)
-			if err == nil && c.Classification {
-				err = b.termList(ctx, built, languages, c, entry, r.Mode)
-			}
+		entry, found, err := b.entryPage(ctx, built, languages, c, pattern, params, r.Mode)
+		if err != nil {
+			return false, err
 		}
-		if err != nil || found {
+		if found {
 			built.Sort = c.Sort
-			return found, err
+			return b.completeEntry(ctx, built, languages, c, pattern, entry, r)
 		}
 	}
 	return false, nil
+}
+
+// completeEntry adds what a path says beyond its entry: the addresses of its translations and, for a term,
+// the entries tagged with it. It is false for a page past the end of a term's list, and for a later page of
+// an entry that has no list.
+func (b *Builder) completeEntry(ctx context.Context, built *Built, languages content.Locales, c content.Collection, pattern Pattern, e content.Entry, r Request) (bool, error) {
+	if r.page > 0 && !c.Classification {
+		return false, nil
+	}
+	if err := b.translated(ctx, built, languages, pattern, e); err != nil || !c.Classification {
+		return true, err
+	}
+	if r.page > 0 {
+		// The other languages open at their first page: their later ones do not hold the same entries.
+		built.Alternates = nil
+	}
+	return b.termList(ctx, built, languages, c, e, max(r.page, 1), r.Mode)
 }
 
 // indexByPath fills the view with the index page the path names.
@@ -160,17 +184,17 @@ func (b *Builder) indexByPath(ctx context.Context, built *Built, languages conte
 
 // entryPage fills the view with the entry a path names in one collection. It is false when the
 // collection has no such entry, as another collection may own a path of the same shape.
-func (b *Builder) entryPage(ctx context.Context, built *Built, languages content.Locales, handle string, pattern Pattern, params map[string]string, mode Mode) (content.Entry, bool, error) {
-	entry, err := b.entry(ctx, handle, params, mode)
+func (b *Builder) entryPage(ctx context.Context, built *Built, languages content.Locales, c content.Collection, pattern Pattern, params map[string]string, mode Mode) (content.Entry, bool, error) {
+	entry, err := b.entry(ctx, c.Handle, params, mode)
 	if errors.Is(err, ErrNotFound) {
 		return entry, false, nil
 	}
 	if err != nil {
 		return entry, false, err
 	}
-	template, ok := b.Manifest.EntryTemplate(handle)
+	template, ok := b.Manifest.EntryTemplate(c)
 	if !ok {
-		return entry, false, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, handle)
+		return entry, false, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
 	}
 	built.Tags.Add("entry:" + entry.ID)
 	built.View.Template = template
@@ -201,7 +225,7 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 		if !ok {
 			return built, fmt.Errorf("%w: the collection %s has no URL pattern, so it has no page", ErrNotFound, c.Handle)
 		}
-		template, ok := b.Manifest.EntryTemplate(c.Handle)
+		template, ok := b.Manifest.EntryTemplate(c)
 		if !ok {
 			return built, fmt.Errorf("%w: entry/%s or entry", ErrNoTemplate, c.Handle)
 		}
@@ -209,7 +233,11 @@ func (b *Builder) ForEntry(ctx context.Context, e content.Entry, nonce string) (
 		if err := b.showEntry(ctx, &built, languages, e, pattern); err != nil {
 			return built, err
 		}
-		return built, nil
+		if c.Classification {
+			// What visitors find under the term: the drafts of other entries are not this preview's to show.
+			_, err = b.termList(ctx, &built, languages, c, e, 1, Public)
+		}
+		return built, err
 	}
 	return built, fmt.Errorf("%w: no collection %s", ErrNotFound, e.Collection)
 }
@@ -297,11 +325,18 @@ func (b *Builder) resolveFields(ctx context.Context, built *Built, raw json.RawM
 	if err != nil {
 		return nil, fmt.Errorf("resolve the styles: %w", err)
 	}
-	fields, assets, err := ResolveMedia(ctx, b.Media, fields)
+	fields, assets, err := ResolveMedia(ctx, b.Media, built.View.Locale, fields)
 	if err != nil {
 		return nil, fmt.Errorf("resolve the files: %w", err)
 	}
-	for _, id := range assets {
+	fields, stills, tags, err := ResolveEmbeds(ctx, b.Embeds, b.Media, fields)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the embeds: %w", err)
+	}
+	for _, tag := range tags {
+		built.Tags.Add(tag)
+	}
+	for _, id := range append(assets, stills...) {
 		built.Tags.Add("asset:" + id)
 	}
 	if built.View.Styles != nil {
@@ -310,9 +345,11 @@ func (b *Builder) resolveFields(ctx context.Context, built *Built, raw json.RawM
 	return fields, nil
 }
 
-// imageSources is the img-src of a page's content security policy.
-func (b *Builder) imageSources() string {
-	return strings.Join(append([]string{"'self'", "data:"}, b.MediaOrigins...), " ")
+// fileSources are the img-src and media-src of a page's content security policy: the library's files. Players
+// load nothing from elsewhere (ADR 0102).
+func (b *Builder) fileSources() string {
+	origins := strings.Join(append([]string{""}, b.MediaOrigins...), " ")
+	return "img-src 'self' data:" + origins + "; media-src 'self'" + origins
 }
 
 // stylesView is what every page of the theme shares: its stylesheet.

@@ -80,6 +80,18 @@ function termServer(page: Page, terms: Term[]) {
         }
         return route.fulfill({ json: entry(found) });
       }
+      if (path === "/entries" && request.method() === "POST") {
+        const { slug, data } = request.postDataJSON();
+        if (terms.some((t) => t.title === data.title))
+          return route.fulfill({
+            status: 409,
+            json: { title: "Conflict", detail: "This address is taken." },
+          });
+        calls.push(`add ${slug} under ${data.parent ?? "root"}`);
+        const term = { id: `t${terms.length + 1}`, title: data.title, parent: data.parent ?? "" };
+        terms.push(term);
+        return route.fulfill({ status: 201, json: { ...entry(term), status: "draft" } });
+      }
       if (path === "/entries") return route.fulfill({ json: { entries: inOrder().map(entry), page: {} } });
       return route.fallback();
     })
@@ -190,6 +202,78 @@ test("the ordering screen fits a phone, in the dark", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await noSeriousViolation(page);
 });
+
+const POST = {
+  id: "e1",
+  slug: "first",
+  status: "draft",
+  revision: 1,
+  updated_at: "2026-12-14T09:00:00Z",
+  data: { title: "First", tags: ["t4"] },
+};
+
+// Spec: F-CONT-06, F-CONT-08: a missing term is added from the field that needs it, and chosen there.
+test("a term is added from the picker with the keyboard, and chosen", async ({ page }) => {
+  const { api, calls } = await open(page, "#/collections/posts/e1", { entries: [structuredClone(POST)] });
+  const add = page.getByRole("button", { name: "New term in Topics" });
+  await add.first().press("Enter");
+  const dialog = page.getByRole("dialog", { name: "New term in Topics" });
+  await expect(dialog.getByText("It starts as a draft")).toBeVisible();
+
+  // A refusal is said in the dialog, and what was typed stays.
+  await expect(dialog.getByLabel("Term", { exact: true })).toBeFocused();
+  await page.keyboard.type("Sport");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByText("This address is taken.")).toBeVisible();
+
+  await dialog.getByLabel("Term", { exact: true }).fill("Weather");
+  await dialog.getByLabel("Parent term").selectOption({ label: "News" });
+  await dialog.getByRole("button", { name: "Add", exact: true }).press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(add.first()).toBeFocused();
+  await expect(page.getByText("“Weather” was added as a draft and chosen here.")).toBeVisible();
+  const topic = page.getByLabel("Topic", { exact: true });
+  await expect(topic).toHaveValue("t5");
+  await expect(topic.locator("option")).toHaveText([
+    "None",
+    "News",
+    "– Local",
+    "– Weather",
+    "Sport",
+    "Cinema",
+  ]);
+  expect(calls).toEqual(["add weather under t1"]);
+  await expect.poll(() => api.entries[0]?.data).toMatchObject({ topic: "t5", tags: ["t4"] });
+
+  // A field that holds several terms keeps the ones it had.
+  await add.last().press("Enter");
+  await dialog.getByLabel("Term", { exact: true }).fill("Radio");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("group", { name: "Tags" }).getByLabel("Radio")).toBeChecked();
+  await expect.poll(() => api.entries[0]?.data).toMatchObject({ topic: "t5", tags: ["t4", "t6"] });
+  await noSeriousViolation(page);
+});
+
+test("the dialog that adds a term from the picker has no violation and fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, "#/collections/posts/e1", { entries: [structuredClone(POST)] });
+  await page.getByRole("button", { name: "New term in Topics" }).first().press("Enter");
+  await expect(page.getByRole("dialog", { name: "New term in Topics" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await noSeriousViolation(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "New term in Topics" })).toHaveCount(0);
+});
+
+for (const [who, topics] of [
+  ["may not add a term", { ...TOPICS, can_create: false }],
+  ["may not name one", { ...TOPICS, read_only_fields: ["title"] }],
+] as const)
+  test(`whoever ${who} only picks`, async ({ page }) => {
+    await open(page, "#/collections/posts/e1", { entries: [structuredClone(POST)] }, topics);
+    await expect(page.getByLabel("Topic", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New term in Topics" })).toHaveCount(0);
+  });
 
 test("the term picker shows the tree, and the list can be narrowed to a term", async ({ page }) => {
   const { api } = await open(page, "#/collections/posts/e1");

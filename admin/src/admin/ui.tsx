@@ -29,8 +29,9 @@ export function Labelled(props: { label: string; help?: string; children: (contr
   );
 }
 
-// The ready-made fields of a new collection. Named here, with the admin's shell, as a chunk that fetches
-// another carries the list of its files.
+// What a new entry and a new collection may start from. Named here, with the admin's shell, as a chunk that
+// fetches another carries the list of its files.
+export const TemplatePicker = lazy(() => import("./TemplatePicker"));
 export const CollectionStarters = lazy(() => import("./CollectionStarters"));
 
 export function TextField({

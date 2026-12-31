@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { chosen, mediaHost, mediaKind } from "./media-host";
 import type { Editor } from "@tiptap/core";
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import { t, type MessageKey } from "../i18n";
 import { words } from "./words";
 import { updateAttributes } from "./inspector-update";
@@ -162,22 +162,45 @@ const choices = (field: Field, config: StylesConfig | undefined, current: unknow
   return { options, labels: labelsOf(field, config, options) };
 };
 
-// The file of an image or file block is chosen in the host's library, never typed. From the settings,
-// so the keyboard reaches it as it does every prop.
-function AssetButton({ editor, selected }: { editor: Editor; selected: SelectedBlock }) {
+// The file of a block is chosen in the host's library, never typed. From the settings, so the keyboard
+// reaches it as it does every prop. Another file than the block's own (a video's poster, its captions) has
+// its name over its buttons, and can be taken away.
+function AssetControl(props: { editor: Editor; selected: SelectedBlock; field: Field }) {
+  const { editor, selected, field } = props;
+  const id = useId();
   const host = mediaHost(editor);
   if (!host) return null;
-  const kind = mediaKind(selected.type);
+  const kind = mediaKind(field.property);
+  const main = field.key === "asset";
+  const value = selected.attrs[field.key];
+  const set = (patch: (attrs: Record<string, unknown>) => Record<string, unknown>) => {
+    // The block as it is now: what was typed while the library was closing stays.
+    const attrs = editor.state.doc.nodeAt(selected.pos)?.attrs ?? selected.attrs;
+    updateAttributes(editor, { ...selected, attrs }, patch(attrs));
+  };
   const choose = () =>
-    void host.pick(kind).then((file) => {
-      // The block as it is now: what was typed while the library was closing stays.
-      const attrs = editor.state.doc.nodeAt(selected.pos)?.attrs ?? selected.attrs;
-      if (file) updateAttributes(editor, { ...selected, attrs }, chosen(kind, attrs, file));
-    });
-  return (
-    <Button variant="outline" type="button" onClick={choose}>
-      {t(`editor.media.${selected.attrs.asset ? "replace" : "choose"}.${kind}`)}
+    void host
+      .pick(kind)
+      .then((file) => file && set((attrs) => (main ? chosen(kind, attrs, file) : { [field.key]: file.id })));
+  const button = (
+    <Button variant="outline" type="button" aria-describedby={main ? undefined : id} onClick={choose}>
+      {t(`editor.media.${value ? "replace" : "choose"}.${kind}`)}
     </Button>
+  );
+  if (main) return button;
+  return (
+    <div role="group" aria-labelledby={id} className="rubrel-control">
+      <span id={id} className="rubrel-control-header">
+        {field.label}
+      </span>
+      {field.help && <p className="rubrel-hint">{field.help}</p>}
+      {button}
+      {!!value && (
+        <Button variant="outline" type="button" onClick={() => set(() => ({ [field.key]: "" }))}>
+          {t("editor.media.remove")}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -200,7 +223,7 @@ export function SchemaForm(props: {
   const shown = fieldsFor(schema).filter((field) => !(rendered && field.property["x-rubrel-inline"]));
   const render = (field: Field) =>
     field.control === "asset" ? (
-      <AssetButton key={`${selected.pos}-${field.key}`} editor={editor} selected={selected} />
+      <AssetControl key={`${selected.pos}-${field.key}`} editor={editor} selected={selected} field={field} />
     ) : field.control === "rich" ? (
       controls && (
         <controls.RichControl
@@ -212,13 +235,17 @@ export function SchemaForm(props: {
         />
       )
     ) : (
-      <Control
-        key={`${selected.pos}-${field.key}`}
-        field={field}
-        {...choices(field, config, selected.attrs[field.key])}
-        value={selected.attrs[field.key]}
-        onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
-      />
+      <Fragment key={`${selected.pos}-${field.key}`}>
+        <Control
+          field={field}
+          {...choices(field, config, selected.attrs[field.key])}
+          value={selected.attrs[field.key]}
+          onChange={(raw) => update(field.key, valueFrom(field.property, raw))}
+        />
+        {controls && field.property["x-rubrel-widget"] === "embed" && (
+          <controls.EmbedCheck editor={editor} selected={selected} />
+        )}
+      </Fragment>
     );
   // Props of a group are folded into a section of their own, after the ungrouped ones (K5).
   const groups = [...new Set(shown.map((field) => field.property["x-rubrel-group"]))].filter(Boolean);
