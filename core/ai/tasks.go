@@ -41,6 +41,7 @@ const (
 	ImageAlt     = "image.alt"
 	EntrySummary = "entry.summary"
 	EntryTitle   = "entry.title"
+	EntryTerms   = "entry.terms"
 	// EntryTranslation and EntryProofreading rewrite the texts of an entry one by one, see Texts.
 	EntryTranslation  = "entry.translation"
 	EntryProofreading = "entry.proofreading"
@@ -51,6 +52,7 @@ var Tasks = []Task{
 	load(Task{Name: ImageAlt, Classes: []Class{Media}, Generates: true, MaxTokens: 2000}),
 	load(Task{Name: EntrySummary, Classes: []Class{Text}, Generates: true, MaxTokens: 2000}),
 	load(Task{Name: EntryTitle, Classes: []Class{Text}, Generates: true, MaxTokens: 2000}),
+	load(Task{Name: EntryTerms, Classes: []Class{Text}, MaxTokens: 2000, fits: knownTerms}),
 	load(Task{Name: EntryTranslation, Classes: []Class{Text}, MaxTokens: textTokens, MaxData: maxTexts, fits: sameTexts}),
 	load(Task{Name: EntryProofreading, Classes: []Class{Text}, MaxTokens: textTokens, MaxData: maxTexts, fits: sameTexts}),
 }

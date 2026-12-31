@@ -77,6 +77,39 @@ test("a translation shows each text it changes, without its tags, and is approve
   expect(calls).toEqual(["POST /assist", "POST /suggestions/s1/approval"]);
 });
 
+test("the terms to add are named, and nothing is offered in their place when none fits", async ({ page }) => {
+  await fakeApi(page, { collections: [ARTICLES], entries: [entryOf("Hello")] });
+  const { state, calls } = await fakeAssist(
+    page,
+    "entry.terms",
+    { terms: [] },
+    {
+      terms: [
+        { id: "t1", name: "News" },
+        { id: "t2", name: "Sport" },
+      ],
+    },
+    () => undefined,
+  );
+  await page.goto("/admin/#/collections/articles/e1");
+  await openEntryTab(page);
+  await page.getByRole("button", { name: "Suggest terms" }).press("Enter");
+  const group = page.getByRole("group", { name: "Suggested terms to add" }).last();
+  await expect(group.getByText("News, Sport")).toBeVisible();
+  await expect(group.getByText("Now", { exact: true })).toHaveCount(0);
+  await group.getByRole("button", { name: "Add these terms" }).press("Enter");
+  await expect(group).toHaveCount(0);
+  expect(calls).toEqual(["POST /assist", "POST /suggestions/s1/approval"]);
+
+  state.suggestions = [
+    { id: "s2", task: "entry.terms", provider: "Claude", before: {}, after: { terms: [] } },
+  ];
+  await page.reload();
+  await openEntryTab(page);
+  await expect(group.getByText("No change to suggest.")).toBeVisible();
+  await expect(group.getByRole("button")).toHaveText(["Dismiss"]);
+});
+
 test("the alternative text of an image is dismissed, then approved, at 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const harbour = photoOf("a1", "harbour.png");
