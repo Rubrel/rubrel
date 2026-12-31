@@ -165,12 +165,12 @@ func (s *Store) Create(ctx context.Context, p ai.Provider, e audit.Event) error 
 func (s *Store) Update(ctx context.Context, p ai.Provider, by string, e audit.Event) error {
 	return s.change(ctx, e,
 		step{sql: updateProvider, args: []any{p.ID, p.Name, p.Kind, p.BaseURL, p.Model}, missing: permission.ErrNotFound},
-		step{sql: endStrayConsent, args: []any{p.ID, by}})
+		step{sql: endStrayConsent, args: []any{p.ID, by}}, step{sql: cancelStray, args: []any{p.ID}})
 }
 
 // Delete implements ai.Store.
 func (s *Store) Delete(ctx context.Context, id, by string, e audit.Event) error {
-	return s.change(ctx, e, step{sql: endConsent, args: []any{id, by}},
+	return s.change(ctx, e, step{sql: endConsent, args: []any{id, by}}, step{sql: cancelStray, args: []any{id}},
 		step{sql: deleteProvider, args: []any{id}, missing: permission.ErrNotFound})
 }
 
@@ -193,5 +193,5 @@ func (s *Store) Consent(ctx context.Context, p ai.Provider, classes []ai.Class, 
 
 // Revoke implements ai.Store.
 func (s *Store) Revoke(ctx context.Context, id, by string, e audit.Event) error {
-	return s.change(ctx, e, step{sql: endConsent, args: []any{id, by}, missing: permission.ErrNotFound})
+	return s.change(ctx, e, step{sql: endConsent, args: []any{id, by}, missing: permission.ErrNotFound}, step{sql: cancelStray, args: []any{id}})
 }

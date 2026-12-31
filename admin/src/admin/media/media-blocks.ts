@@ -12,8 +12,8 @@ const host = () => import("./library-host");
 export function addMedia(registry: BlockRegistry): NonNullable<BlockEditorProps["media"]> {
   for (const schema of [image, gallery, file]) registry.register(localizeSchema(schema));
   return {
-    pick: async (kind) => (await host()).pick(kind),
-    get: async (id) => (await host()).get(id),
-    upload: async (source) => (await host()).upload(source),
+    pick: (kind) => host().then((library) => library.pick(kind)),
+    get: (id) => host().then((library) => library.get(id)),
+    upload: (source) => host().then((library) => library.upload(source)),
   };
 }
