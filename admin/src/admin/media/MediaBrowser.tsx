@@ -59,20 +59,15 @@ function Filters(props: {
           )}
         </Labelled>
       )}
-      <Label className="min-h-9">
-        <Checkbox
-          checked={!!query.expiring}
-          onCheckedChange={(checked) => props.onQuery({ ...query, expiring: checked })}
-        />
-        {mm("media.expiring")}
-      </Label>
-      <Label className="min-h-9">
-        <Checkbox
-          checked={!!query.duplicates}
-          onCheckedChange={(checked) => props.onQuery({ ...query, duplicates: checked })}
-        />
-        {mm("media.duplicates")}
-      </Label>
+      {(["expiring", "duplicates"] as const).map((only) => (
+        <Label key={only} className="min-h-9">
+          <Checkbox
+            checked={!!query[only]}
+            onCheckedChange={(checked) => props.onQuery({ ...query, [only]: checked })}
+          />
+          {mm(`media.${only}`)}
+        </Label>
+      ))}
     </div>
   );
 }
