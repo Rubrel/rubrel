@@ -123,6 +123,19 @@ const CORE: Record<string, CoreBlock> = {
       {inner()}
     </details>
   ),
+  callout: (n, inner) => {
+    const title = trimmed(n.attrs?.title);
+    return (
+      <div
+        {...blockAttributes(n)}
+        data-tone={typeof n.attrs?.tone === "string" ? n.attrs.tone : "note"}
+        role="note"
+      >
+        {title !== "" && <p className="rubrel-callout-title">{title}</p>}
+        {inner()}
+      </div>
+    );
+  },
   button: (n, inner) => {
     const href = safeUrl(n.attrs?.url);
     const newTab = href !== null && n.attrs?.newTab === true;

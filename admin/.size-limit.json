@@ -280,6 +280,11 @@
     "limit": "0.45 kB"
   },
   {
+    "name": "Demo theme styles of the callout, video and audio blocks (lazy, fetched with the components, brotli)",
+    "path": "dist/assets/blocks-stylesheet-*.js",
+    "limit": "0.9 kB"
+  },
+  {
     "name": "Demo theme fonts and page styles: the files the site serves (lazy, fetched with the components, brotli)",
     "path": "dist/assets/content-stylesheet-*.js",
     "limit": "1.5 kB"
@@ -974,5 +979,10 @@
     "name": "Admin AI screens, in French (lazy, fetched by French readers only, brotli)",
     "path": "dist/assets/ai-fr-*.js",
     "limit": "3.5 kB"
+  },
+  {
+    "name": "Admin blocks, terms and templates, in French (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/content-fr-*.js",
+    "limit": "2.5 kB"
   }
 ]

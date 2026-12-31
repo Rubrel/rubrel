@@ -13,9 +13,9 @@ import (
 
 // CoreBlocks are the core blocks that have a rendering of their own: the layout blocks, whose props are
 // generated from core/blocks/schemas (props_gen.go), and the blocks whose meaning needs real elements,
-// a table, a disclosure, a link and a spacer. A theme's block of the same name replaces one.
+// a table, a disclosure, a note, a link and a spacer. A theme's block of the same name replaces one.
 func CoreBlocks() []Block {
-	return []Block{ColumnBlock, ColumnsBlock, GroupBlock, SectionBlock, ButtonsBlock, tableBlockType, detailsBlockType, buttonBlockType, spacerBlockType, imageBlockType, fileBlockType, galleryBlockType}
+	return []Block{ColumnBlock, ColumnsBlock, GroupBlock, SectionBlock, ButtonsBlock, tableBlockType, detailsBlockType, calloutBlockType, buttonBlockType, spacerBlockType, imageBlockType, fileBlockType, galleryBlockType}
 }
 
 // The elements are those of the editor's server components (admin/src/editor/core-components.tsx) and
@@ -49,6 +49,11 @@ var (
 
 	detailsBlockType = Block{Name: "details", Title: "Details", Render: func(in Input) templ.Component {
 		return detailsBlock(in.Node, in.Style, strings.TrimSpace(DecodeString(in.Attrs, "summary", "")), DecodeBool(in.Attrs, "open", false), in.Children)
+	}}
+
+	calloutBlockType = Block{Name: "callout", Title: "Callout", Render: func(in Input) templ.Component {
+		props := DecodeCalloutProps(in.Attrs)
+		return calloutBlock(in.Node, in.Style, props.Tone, strings.TrimSpace(props.Title), in.Children)
 	}}
 
 	buttonBlockType = Block{Name: "button", Title: "Button", Render: func(in Input) templ.Component {

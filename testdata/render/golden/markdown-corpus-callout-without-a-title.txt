@@ -1,0 +1,15 @@
+status: 200
+title: callout without a title
+---
+<main>
+  <article class="rubrel-content">
+    <h1>
+      "callout without a title"
+    </h1>
+    <div class="rubrel-block rubrel-block-callout" data-block="callout" data-tone="note" role="note">
+      <p>
+        "A note."
+      </p>
+    </div>
+  </article>
+</main>

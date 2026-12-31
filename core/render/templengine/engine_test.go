@@ -234,7 +234,7 @@ func TestCoreBlocksAreTheLayoutBlocksAndTheElementBlocks(t *testing.T) {
 	for _, b := range CoreBlocks() {
 		names = append(names, b.Name)
 	}
-	if strings.Join(names, ",") != "column,columns,group,section,buttons,table,details,button,spacer,image,file,gallery" {
+	if strings.Join(names, ",") != "column,columns,group,section,buttons,table,details,callout,button,spacer,image,file,gallery" {
 		t.Errorf("%v", names)
 	}
 }
@@ -280,6 +280,8 @@ func TestResolvedClassesAndIDsAreCarriedByEveryBlock(t *testing.T) {
 		`{"type": "spacer", "attrs": {"id": "s1", "height": "space-4"}, "classes": ["a"], "id": "x"}`:                                                     `<div data-block="spacer" data-id="s1" class="rubrel-block rubrel-block-spacer a" id="x" data-height="space-4" aria-hidden="true"></div>`,
 		`{"type": "spacer", "attrs": {"height": 3}}`:                                                                                                      `<div data-block="spacer" class="rubrel-block rubrel-block-spacer" data-height="3" aria-hidden="true"></div>`,
 		`{"type": "details", "attrs": {"summary": " More ", "open": true}, "classes": ["a"], "content": [{"type": "paragraph"}]}`:                         `<details data-block="details" class="rubrel-block rubrel-block-details a" open><summary>More</summary><p></p></details>`,
+		`{"type": "callout", "attrs": {"tone": "warning", "title": " Wait "}, "classes": ["a"], "id": "c", "content": [{"type": "paragraph"}]}`:           `<div data-block="callout" class="rubrel-block rubrel-block-callout a" id="c" data-tone="warning" role="note"><p class="rubrel-callout-title">Wait</p><p></p></div>`,
+		`{"type": "callout", "content": [{"type": "paragraph"}]}`:                                                                                         `<div data-block="callout" class="rubrel-block rubrel-block-callout" data-tone="note" role="note"><p></p></div>`,
 		`{"type": "button", "attrs": {"url": "https://example.test", "newTab": true, "variant": "outline"}, "content": [{"type": "text", "text": "Go"}]}`: `<div data-block="button" class="rubrel-block rubrel-block-button" data-variant="outline"><a href="https://example.test" target="_blank" rel="noopener noreferrer">Go</a></div>`,
 		`{"type": "button", "attrs": {"url": "javascript:alert(1)", "newTab": true}, "content": [{"type": "text", "text": "Go"}]}`:                        `<div data-block="button" class="rubrel-block rubrel-block-button"><span>Go</span></div>`,
 		`{"type": "table", "attrs": {"caption": " C "}, "classes": ["a"], "content": [{"type": "tableRow", "content": [{"type": "tableCell", "content": [{"type": "text", "text": "h"}]}]}, {"type": "tableRow", "content": [{"type": "tableCell"}, {"type": "tableCell", "content": [{"type": "text", "text": "b"}]}]}]}`: `<table data-block="table" class="rubrel-block rubrel-block-table a"><caption>C</caption> <thead><tr><th scope="col">h</th><th scope="col"></th></tr></thead> <tbody><tr><td></td><td>b</td></tr></tbody></table>`,
