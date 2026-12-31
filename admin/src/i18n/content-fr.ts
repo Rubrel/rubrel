@@ -22,6 +22,16 @@ export const content: Record<string, string> = {
   "schema:Captions": "Sous-titres",
   "schema:A WebVTT file (.vtt) with what is said and heard.":
     "Un fichier WebVTT (.vtt) avec ce qui est dit et entendu.",
+  "schema:Embed": "Vidéo intégrée",
+  "schema:A video from another site. Nothing is loaded from it before a visitor asks for the video.":
+    "Une vidéo d’un autre site. Rien n’en est chargé avant qu’un visiteur ne demande la vidéo.",
+  "schema:The page of the video, on YouTube or Vimeo. Any other address is shown as a link.":
+    "La page de la vidéo, sur YouTube ou Vimeo. Toute autre adresse est affichée comme un lien.",
+  "schema:Names the video on the page and for screen readers.":
+    "Nomme la vidéo sur la page et pour les lecteurs d’écran.",
+  "schema:Still image": "Image fixe",
+  "schema:Shown before the video, from the media library.":
+    "Affichée avant la vidéo, prise dans la médiathèque.",
   "Choose a video": "Choisir une vidéo",
   "Choose a recording": "Choisir un enregistrement",
   "Choose captions": "Choisir des sous-titres",

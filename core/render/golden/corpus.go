@@ -101,9 +101,27 @@ func resolveStyles(repo fs.FS, cases []Case) error {
 		if fields, _, err = render.ResolveMedia(gocontext.Background(), corpusMedia{}, v.Locale, fields); err != nil {
 			return fmt.Errorf("%s: %w", cases[i].Name, err)
 		}
+		if fields, _, _, err = render.ResolveEmbeds(gocontext.Background(), corpusEmbeds{}, corpusMedia{}, fields); err != nil {
+			return fmt.Errorf("%s: %w", cases[i].Name, err)
+		}
 		v.Entry.Fields, v.Styles.Custom = fields, custom
 	}
 	return nil
+}
+
+// corpusEmbeds has one provider turned on, and knows another site only as a link.
+type corpusEmbeds struct{}
+
+func (corpusEmbeds) Embeds(gocontext.Context) (func(string) (render.Embed, bool), error) {
+	return func(address string) (render.Embed, bool) {
+		switch address {
+		case "https://video.example/1":
+			return render.Embed{Page: address, Player: "https://player.video.example/1?autoplay=1&dnt=1", Provider: "Video <Example>", Origin: "https://player.video.example"}, true
+		case "https://other.example/":
+			return render.Embed{Page: address, Provider: "other.example"}, true
+		}
+		return render.Embed{}, false
+	}, nil
 }
 
 // corpusMedia is the media library of the corpus: one photograph with other formats, one

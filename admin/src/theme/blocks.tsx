@@ -204,14 +204,32 @@ const CORE: Record<string, CoreBlock> = {
         {n.media.detail && <span>{n.media.detail}</span>}
       </div>
     ),
+  // A video of another site: a link, and the place of a player that Go's script starts on a click (ADR 0102).
+  embed: (n) =>
+    n.embed && (
+      <figure {...blockAttributes(n)} data-ratio={ratioOf(n)}>
+        {n.embed.player && (
+          <div className="rubrel-embed-player" data-rubrel-player={n.embed.player} hidden>
+            {n.embed.image && <img src={n.embed.image} alt="" loading="lazy" decoding="async" />}
+            <button type="button">
+              <span>{n.embed.title}</span>
+            </button>
+          </div>
+        )}
+        <figcaption>
+          <a href={n.embed.page} rel="noopener noreferrer">
+            {n.embed.label}
+          </a>
+        </figcaption>
+      </figure>
+    ),
   gallery: (n, inner) => <div {...blockAttributes(n)}>{inner()}</div>,
   // The players are the browser's own, with their controls; nothing starts by itself (ADR 0102).
   video: (n) => {
     const media = n.media;
     if (!media) return null;
-    const ratio = typeof n.attrs?.ratio === "string" ? n.attrs.ratio : "wide";
     return (
-      <figure {...blockAttributes(n)} data-ratio={ratio}>
+      <figure {...blockAttributes(n)} data-ratio={ratioOf(n)}>
         <video
           src={media.src}
           controls
@@ -235,6 +253,8 @@ const CORE: Record<string, CoreBlock> = {
       </figure>
     ),
 };
+
+const ratioOf = (n: Node) => (typeof n.attrs?.ratio === "string" ? n.attrs.ratio : "wide");
 
 const playerName = (n: Node) =>
   trimmed(n.attrs?.label) || trimmed(n.attrs?.caption) || (n.media?.filename ?? "");

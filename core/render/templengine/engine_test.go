@@ -234,7 +234,7 @@ func TestCoreBlocksAreTheLayoutBlocksAndTheElementBlocks(t *testing.T) {
 	for _, b := range CoreBlocks() {
 		names = append(names, b.Name)
 	}
-	if strings.Join(names, ",") != "column,columns,group,section,buttons,table,details,callout,button,spacer,image,file,gallery,video,audio" {
+	if strings.Join(names, ",") != "column,columns,group,section,buttons,table,details,callout,button,spacer,image,file,gallery,video,audio,embed" {
 		t.Errorf("%v", names)
 	}
 }

@@ -29,6 +29,8 @@ export type Node = {
   id?: string;
   // What an image or file block shows, resolved by Go's view builder (ADR 0049).
   media?: Media;
+  // What a video of another site shows, resolved by Go too (ADR 0102).
+  embed?: { page: string; label: string; title: string; player?: string; image?: string };
   content?: Node[];
   marks?: { type: string; attrs?: Record<string, unknown> }[];
   text?: string;

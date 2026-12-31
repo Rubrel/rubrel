@@ -18,6 +18,21 @@ func seoStore(t *testing.T) (SEO, audit.Event) {
 	return NewSEO(testDB(t)), audit.New(t.Context(), audit.Actor{Kind: audit.User, ID: "u"}, "redirects.create", "x")
 }
 
+// Spec: F-EDIT-01, ADR-0102: the providers of embeds are a setting of their own.
+func TestEmbedSettingsStore(t *testing.T) {
+	store, ev := seoStore(t)
+	embeds := Embeds(store)
+	if err := embeds.SaveSettings(t.Context(), json.RawMessage(`{"providers": ["vimeo"]}`), ev); err != nil {
+		t.Fatal(err)
+	}
+	if raw, err := embeds.Settings(t.Context()); err != nil || string(raw) != `{"providers": ["vimeo"]}` {
+		t.Errorf("%s %v", raw, err)
+	}
+	if raw, err := store.Settings(t.Context()); err != nil || raw != nil {
+		t.Errorf("the settings of search engines changed: %s %v", raw, err)
+	}
+}
+
 func TestSettingsStore(t *testing.T) {
 	store, ev := seoStore(t)
 	ctx := t.Context()

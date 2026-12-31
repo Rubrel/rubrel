@@ -217,6 +217,42 @@ var DetailsBlock = Block{Name: "details", Title: "Details", Render: func(in Inpu
 	return Generic("details", "Details", DecodeDetailsProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
+// EmbedProps are the props of the "embed" block, with their defaults filled in.
+type EmbedProps struct {
+	URL    string // url
+	Title  string // title
+	Ratio  string // ratio
+	Poster string // poster
+}
+
+// DecodeEmbedProps reads a "embed" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeEmbedProps(attrs map[string]any) EmbedProps {
+	return EmbedProps{
+		URL:    DecodeString(attrs, "url", ""),
+		Title:  DecodeString(attrs, "title", ""),
+		Ratio:  DecodeString(attrs, "ratio", "wide"),
+		Poster: DecodeString(attrs, "poster", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p EmbedProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-url":    p.URL,
+		"data-title":  p.Title,
+		"data-ratio":  p.Ratio,
+		"data-poster": p.Poster,
+	}
+}
+
+// EmbedBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var EmbedBlock = Block{Name: "embed", Title: "Embed", Render: func(in Input) templ.Component {
+	return Generic("embed", "Embed", DecodeEmbedProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
 // FileProps are the props of the "file" block, with their defaults filled in.
 type FileProps struct {
 	Asset string // asset

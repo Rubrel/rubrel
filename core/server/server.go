@@ -18,6 +18,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/embeds"
 	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/problem"
@@ -60,6 +61,8 @@ type Config struct {
 	Capabilities api.Capabilities
 	// SEO serves the settings and redirect routes of the API (ADR 0051); nil leaves them out.
 	SEO *seo.Service
+	// Embeds serves the providers of embedded videos (ADR 0102); nil leaves them out.
+	Embeds *embeds.Service
 	// Search answers GET /api/v1/search; nil leaves the route out (ADR 0076).
 	Search *search.Service
 	// SearchLimit limits how often a client searches, by the API or the page; nil limits nothing.
@@ -136,6 +139,9 @@ func apiHandler(cfg Config) http.Handler {
 	}
 	if cfg.SEO != nil {
 		options = append(options, api.WithSEO(cfg.SEO))
+	}
+	if cfg.Embeds != nil {
+		options = append(options, api.WithEmbeds(cfg.Embeds))
 	}
 	if cfg.Capabilities != nil {
 		options = append(options, api.WithPalette(cfg.Capabilities))

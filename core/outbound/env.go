@@ -60,6 +60,13 @@ func SignIn(operator Policy, local bool) Policy {
 	return operator
 }
 
+// Embeds is the policy of asking a video's provider for its title (ADR 0102): HTTPS only, no redirect, a
+// wait an editor accepts and a small answer. The addresses are fixed in the code.
+func Embeds(operator Policy) Policy {
+	operator.Schemes, operator.MaxRedirects, operator.Timeout, operator.MaxResponse = []string{"https"}, 0, 4*time.Second, 64<<10
+	return operator
+}
+
 // Import is the policy of an import (ADR 0084): the operator's, with a few redirects (a site moves to
 // its www or HTTPS address, and the guard checks each hop), a longer wait, and an answer read up to
 // maxResponse bytes, which the caller sizes for a page of the REST API or for a file.

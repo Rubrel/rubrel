@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:embed",
+  "title": "Embed",
+  "description": "A video from another site. Nothing is loaded from it before a visitor asks for the video.",
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string",
+      "title": "Address",
+      "description": "The page of the video, on YouTube or Vimeo. Any other address is shown as a link.",
+      "format": "uri",
+      "maxLength": 2048,
+      "default": ""
+    },
+    "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "Names the video on the page and for screen readers.",
+      "maxLength": 200,
+      "default": ""
+    },
+    "ratio": {
+      "type": "string",
+      "title": "Format",
+      "enum": ["wide", "square", "portrait"],
+      "x-rubrel-titles": { "wide": "Wide, 16:9", "square": "Square, 1:1", "portrait": "Portrait, 9:16" },
+      "default": "wide"
+    },
+    "poster": {
+      "type": "string",
+      "title": "Still image",
+      "description": "Shown before the video, from the media library.",
+      "default": "",
+      "x-rubrel-widget": "asset",
+      "x-rubrel-accept": "image"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "embed", "icon": "play", "category": "media",
+    "supports": { "spacing": { "margin": true }, "anchor": true }
+  }
+}

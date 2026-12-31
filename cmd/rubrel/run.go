@@ -27,11 +27,13 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/embeds"
 	"github.com/rubrel/rubrel/core/events"
 	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/extension/points"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/help"
+	"github.com/rubrel/rubrel/core/outbound"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/preview"
 	"github.com/rubrel/rubrel/core/ratelimit"
@@ -203,7 +205,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		}
 	}
 	if err == nil {
-		err = errors.Join(attachCapabilities(&cfg, getenv, db, pages, open, state.limits), imports.Open(ctx))
+		err = errors.Join(attachCapabilities(&cfg, getenv, db, pages, open, state.limits), attachEmbeds(&cfg, db, pages, cache, getenv), imports.Open(ctx))
 	}
 	if err != nil {
 		closeSite()
@@ -262,6 +264,20 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecach
 	}
 	public := &seo.Public{Service: service, Manifest: pages.manifest, SiteURL: pages.siteURL, Cache: cache, Blocked: blocked}
 	cfg.Site = public.Routes(cfg.Site)
+}
+
+// attachEmbeds adds the videos hosted elsewhere (ADR 0102): the providers an administrator turns on, and
+// what pages show of them. Their titles are read through the one guarded client.
+func attachEmbeds(cfg *server.Config, db *database.Pool, pages site, cache pagecache.Store, getenv func(string) string) error {
+	policy, err := outbound.PolicyFromEnv(getenv)
+	if err != nil {
+		return err
+	}
+	cfg.Embeds = &embeds.Service{Store: postgres.NewEmbeds(db), Fetch: outbound.New(outbound.Embeds(policy)), OnChange: func() { cache.Purge(render.TagEmbeds) }}
+	if pages.pages != nil {
+		pages.pages.Builder.Embeds = cfg.Embeds
+	}
+	return nil
 }
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.

@@ -35,6 +35,11 @@ type Node struct {
 		Alt      string `json:"alt"`
 		Filename string `json:"filename"`
 	} `json:"media,omitempty"`
+	// Embed is the page of an embed block's video (ADR 0102).
+	Embed *struct {
+		Page  string `json:"page"`
+		Label string `json:"label"`
+	} `json:"embed,omitempty"`
 }
 
 // Mark is an inline mark (bold, link…).
@@ -108,6 +113,9 @@ func (w Writer) block(n Node, depth int) string {
 		return "---"
 	}
 	b, known := w.Blocks.Lookup(n.Type)
+	if known && n.Embed != nil {
+		return "[" + escapeProp(n.Embed.Label) + "](" + SafeURL(n.Embed.Page) + ")"
+	}
 	if known && n.Media != nil {
 		return file(b, n)
 	}

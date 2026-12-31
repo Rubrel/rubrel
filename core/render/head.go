@@ -21,6 +21,8 @@ type pageHead struct {
 	// title replaces the engine's when set.
 	title, description, canonical string
 	noindex                       bool
+	// players is whether the page holds embeds a visitor may start.
+	players bool
 	// byAI names what a model wrote in the page.
 	byAI []string
 	// alternates are the page in each language, with absolute addresses.
