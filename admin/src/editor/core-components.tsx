@@ -79,15 +79,10 @@ export function Callout({ node, children }: MappingProps) {
 
 export function Button({ node, children }: MappingProps) {
   const href = safeUrl(node.attrs.url);
-  const newTab = href !== null && node.attrs.newTab === true;
   return (
     <div {...blockAttributes(node)} data-variant={string(node.attrs.variant)}>
       {href ? (
-        <a
-          href={href}
-          target={newTab ? "_blank" : undefined}
-          rel={newTab ? "noopener noreferrer" : undefined}
-        >
+        <a href={href} {...(node.attrs.newTab === true && { target: "_blank", rel: "noopener noreferrer" })}>
           {children}
         </a>
       ) : (
