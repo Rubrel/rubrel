@@ -3,10 +3,12 @@ package ai
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,6 +24,12 @@ type memoryStore struct {
 	providers map[string]Provider
 	sealed    map[string][]byte
 	lines     []audit.Event
+	settings  json.RawMessage
+	version   int
+	jobs      []*Job
+	calls     map[string]Call
+	outcomes  []Outcome
+	mu        sync.Mutex
 	failWith  error
 }
 
@@ -80,7 +88,22 @@ func (m *memoryStore) Consent(_ context.Context, p Provider, classes []Class, by
 func (m *memoryStore) Revoke(_ context.Context, id, _ string, e audit.Event) error {
 	p := m.providers[id]
 	p.Consent = nil
+	for _, j := range m.jobs {
+		j.Status = Cancelled
+	}
 	return m.put(p, e)
+}
+
+func (m *memoryStore) Settings(context.Context) (json.RawMessage, int, error) {
+	return m.settings, m.version, m.failWith
+}
+
+func (m *memoryStore) SaveSettings(_ context.Context, raw json.RawMessage, version int, e audit.Event) error {
+	if version != m.version {
+		return permission.ErrConflict
+	}
+	m.settings, m.version = raw, version+1
+	return m.Record(context.Background(), e)
 }
 
 func (m *memoryStore) Record(_ context.Context, e audit.Event) error {
@@ -136,7 +159,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := &memoryStore{providers: map[string]Provider{}, sealed: map[string][]byte{}}
+	store := &memoryStore{calls: map[string]Call{}, providers: map[string]Provider{}, sealed: map[string][]byte{}}
 	sender := &fakeSender{answer: outbound.Response{Status: 200, Body: []byte(`{"data":[{"id":"b"},{"id":"a"},{"id":""}]}`)}}
 	return &fixture{T: t, store: store, sender: sender, by: admin(t), Service: &Service{
 		Store: store, Sealer: sealer, EnvKeys: EnvKeys{}, Sessions: fresh(true),
@@ -174,3 +197,98 @@ func (f *fixture) want(err, wanted error) {
 }
 
 var claude = Input{Name: "Claude", Kind: Anthropic, BaseURL: "https://api.anthropic.com", Model: "some-model"}
+
+// jobsInMemory is a JobStore in memory that follows the PostgreSQL one.
+type jobsInMemory struct {
+	*memoryStore
+	// lost fails what records a call or a job.
+	lost error
+}
+
+func (m jobsInMemory) Enqueue(_ context.Context, j Job) (string, error) {
+	j.ID, j.Status = newID(), Queued
+	m.jobs = append(m.jobs, &j)
+	return j.ID, m.lost
+}
+
+func (m jobsInMemory) Claim(_ context.Context, _ time.Time, _ time.Duration, limit int) ([]Job, error) {
+	var taken []Job
+	for _, j := range m.jobs {
+		if j.Status == Queued && len(taken) < limit {
+			j.Status = Running
+			j.Attempts++
+			taken = append(taken, *j)
+		}
+	}
+	return taken, m.failWith
+}
+
+func (m jobsInMemory) Reserve(_ context.Context, c Call, _ time.Time, site, task Limit) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	asked := Totals{int64(c.Usage.Input + c.Usage.Output), c.Micros}
+	if m.job(c.JobID).Status != Running {
+		return ErrStopped
+	}
+	if !site.Allows(Totals{}, asked) || !task.Allows(Totals{}, asked) {
+		return ErrBudget
+	}
+	m.calls[c.ID] = c
+	return nil
+}
+
+func (m jobsInMemory) Settle(ctx context.Context, _ string, o Outcome, e audit.Event) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.outcomes = append(m.outcomes, o)
+	return errors.Join(m.lost, m.Record(ctx, e))
+}
+
+func (m jobsInMemory) Release(_ context.Context, id string) error {
+	delete(m.calls, id)
+	return m.lost
+}
+
+// job returns a job by its identifier; the tests only ask for those they made.
+func (m jobsInMemory) job(id string) *Job {
+	return m.jobs[slices.IndexFunc(m.jobs, func(j *Job) bool { return j.ID == id })]
+}
+
+func (m jobsInMemory) set(id, status string, result json.RawMessage, reason string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if j := m.job(id); j.Status == Running {
+		j.Status, j.Result, j.Reason = status, result, reason
+	}
+	return nil
+}
+
+func (m jobsInMemory) Retry(_ context.Context, id string, at time.Time, reason string) error {
+	return m.set(id, "waiting until "+at.Format(time.TimeOnly), nil, reason)
+}
+
+func (m jobsInMemory) End(_ context.Context, id, status string, result json.RawMessage, reason string) error {
+	return m.set(id, status, result, reason)
+}
+
+func (m jobsInMemory) Cancel(ctx context.Context, id string, e audit.Event) error {
+	m.job(id).Status = Cancelled
+	return m.Record(ctx, e)
+}
+
+func (m jobsInMemory) Jobs(context.Context, int) ([]Job, error) {
+	all := make([]Job, len(m.jobs))
+	for i, j := range m.jobs {
+		all[i] = *j
+	}
+	return all, m.lost
+}
+
+func (m jobsInMemory) Use(context.Context, time.Time) ([]TaskUse, error) {
+	return []TaskUse{{Task: EntrySummary, Calls: 1}}, m.failWith
+}
+
+func (m jobsInMemory) Prune(_ context.Context, before time.Time) error {
+	m.jobs = slices.DeleteFunc(m.jobs, func(j *Job) bool { return j.Created.Before(before) })
+	return nil
+}
