@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { createRoot } from "react-dom/client";
 import { ACCEPT } from "../../editor/media-accept";
+import { format } from "../../i18n";
 import type { MediaFile, MediaKind } from "../../editor/types";
 import { getAsset, type Asset } from "./api";
 import { MediaBrowser } from "./MediaBrowser";
@@ -39,7 +40,7 @@ export function pick(kind?: MediaKind): Promise<MediaFile | null> {
   return new Promise((resolve) => {
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
-    const title = TITLES[kind ?? "file"];
+    const title = format(TITLES[kind ?? "file"]);
     const before = document.activeElement;
     let chosen: MediaFile | null = null;
     const close = () => {

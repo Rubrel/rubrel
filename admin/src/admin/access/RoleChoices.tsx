@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Role } from "./api";
@@ -30,5 +31,14 @@ export function RoleChoices(props: {
         />
       ))}
     </fieldset>
+  );
+}
+
+// The one action of a table row: its accessible name says which row it acts on.
+export function RowButton(props: { label: string; text: string; onClick: () => void }) {
+  return (
+    <Button variant="outline" type="button" aria-label={props.label} onClick={props.onClick}>
+      {props.text}
+    </Button>
   );
 }

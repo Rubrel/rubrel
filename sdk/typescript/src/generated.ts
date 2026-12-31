@@ -249,6 +249,8 @@ export type Entry = {
   has_unpublished_changes?: boolean;
   id: string;
   locale?: string;
+  /** A translation whose source got new text after it. Comes with locale. */
+  outdated?: boolean;
   /** When the scheduled revision goes online. */
   publish_at?: string;
   published_at?: string;
@@ -762,6 +764,8 @@ export type Translation = {
   locale: string;
   /** A version of it is published. */
   online: boolean;
+  /** The entry it was made from got new text after it. */
+  outdated?: boolean;
   slug: string;
   status: string;
   title?: string;

@@ -31,6 +31,24 @@ export const gaps: Gap[] = [
     why: "axe-crash",
   },
   {
+    file: "admin-passwords.spec.ts",
+    title: "the profile with a password has no serious or critical axe violation",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-second-factor.spec.ts",
+    title: "adding an app has no serious or critical axe violation (profile)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-second-factor.spec.ts",
+    title: "adding an app has no serious or critical axe violation (due)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
     file: "editor-modes.spec.ts",
     title: "the Markdown and JSON views show the entry, read-only, and lead back",
     engines: ["firefox"],

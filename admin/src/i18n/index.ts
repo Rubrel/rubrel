@@ -2,15 +2,24 @@ import { en, type Catalog, type MessageKey } from "./en";
 
 let active: Catalog = en;
 let rules = new Intl.PluralRules("en");
+// The interface's texts in its language, by their English text; none in English (ADR 0103).
+let texts: Record<string, string> = {};
+
+// The language tag that dates, numbers and names of languages are written in.
+export let locale = "en";
 
 // Keys of plural messages, without their category: "editor.range.count" for "editor.range.count.other".
 export type PluralKey = { [K in MessageKey]: K extends `${infer Base}.other` ? Base : never }[MessageKey];
 
 export type Values = Record<string, string | number>;
 
-// Placeholders use {name}; a missing value is left visible so it gets noticed in review. Catalogs
-// loaded with their own chunk (the admin's screens) format their messages with it too.
+// The message of a catalog loaded with its own chunk (the admin's screens), in the interface's language.
 export function format(message: string, values?: Values): string {
+  return fill(texts[message] ?? message, values);
+}
+
+// Placeholders use {name}; a missing value is left visible so it gets noticed in review.
+function fill(message: string, values?: Values): string {
   if (!values) {
     return message;
   }
@@ -20,7 +29,7 @@ export function format(message: string, values?: Values): string {
 }
 
 export function t(key: MessageKey, values?: Values): string {
-  return format(active[key], values);
+  return fill(active[key], values);
 }
 
 // A message that depends on a number: the catalog has one key per plural category of its language
@@ -31,9 +40,28 @@ export function plural(key: PluralKey, count: number): string {
   return t((form in active ? form : `${key}.other`) as MessageKey, { count });
 }
 
-export function setCatalog(catalog: Catalog, locale = "en"): void {
+export function setCatalog(catalog: Catalog, tag = "en", translated: Record<string, string> = {}): void {
   active = catalog;
-  rules = new Intl.PluralRules(locale);
+  texts = translated;
+  locale = tag;
+  rules = new Intl.PluralRules(tag);
+}
+
+// A schema of the core with its titles and descriptions in the interface's language. Those of a theme
+// or of the site's own model are not passed here: they are shown as their authors wrote them.
+export function localizeSchema<T>(schema: T): T {
+  const text = (value: string) => texts[`schema:${value}`] ?? format(value);
+  const read = (key: string, value: unknown) => {
+    if (key === "x-rubrel-titles") {
+      return Object.fromEntries(
+        Object.entries(value as object).map(([option, title]) => [option, text(title)]),
+      );
+    }
+    return ["title", "description", "x-rubrel-group"].includes(key) && typeof value === "string"
+      ? text(value)
+      : value;
+  };
+  return JSON.parse(JSON.stringify(schema), read) as T;
 }
 
 export type { MessageKey, Catalog };

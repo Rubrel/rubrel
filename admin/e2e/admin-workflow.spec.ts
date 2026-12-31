@@ -47,14 +47,19 @@ test("someone who may not publish is not offered to", async ({ page }) => {
 
 test("revisions are compared and restored", async ({ page }) => {
   const api = await open(page);
+  // "Saved" is also what the page says before the edit is sent: it counts once the save has been answered.
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "PUT" && response.url().endsWith("/entries/e1"),
+  );
   await title(page).fill("Second title");
+  expect((await saved).ok()).toBe(true);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  // "Saved" is also what the page says before the edit is sent: wait for the server to hold the new title,
-  // or the comparison below can run against the old revision.
-  await expect.poll(() => api.entries[0]?.data.title).toBe("Second title");
+  expect(api.entries[0]?.data.title).toBe("Second title");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Show revisions" }).press("Enter");
+  // The button is gone: the keyboard goes on from the first revision, not from the top of the dialog.
+  await expect(dialog.getByRole("listitem").filter({ hasText: "Revision 2" })).toBeFocused();
   await dialog.getByRole("button", { name: "Compare revision 1 with the current one" }).press("Enter");
   await expect(dialog.getByRole("row", { name: "title Hello Second title" })).toBeVisible();
   await noSeriousViolation(page);

@@ -1,0 +1,34 @@
+status: 200
+title: Rubrel
+---
+<header class="site-header">
+  <nav aria-label="Languages">
+    <ul>
+      <li>
+        <a href="/" hreflang="en" lang="en">
+          "English"
+        </a>
+      </li>
+      <li>
+        <a aria-current="true" href="/fr" hreflang="fr" lang="fr">
+          "Français"
+        </a>
+      </li>
+      <li>
+        <a href="/ar" hreflang="ar" lang="ar">
+          "العربية"
+        </a>
+      </li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <div class="rubrel-content">
+    <h1>
+      "Rubrel"
+    </h1>
+    <p>
+      "Nothing is published here yet."
+    </p>
+  </div>
+</main>

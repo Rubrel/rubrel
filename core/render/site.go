@@ -165,7 +165,7 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	if page.Status != 0 {
 		status = page.Status
 	}
-	head := s.Builder.headOf(built)
+	head := s.Builder.headOf(ctx, built)
 	head.noindex = head.noindex || status != http.StatusOK
 	head.players = len(framesOf(tags)) > 0
 	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: s.document(built.View.Locale, page, head, built.View.Styles, built.View.Nonce), Tags: tags}, nil

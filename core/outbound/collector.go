@@ -12,6 +12,7 @@ import (
 // port than 80 and 443 needs RUBREL_OUTBOUND_NETWORKS or RUBREL_OUTBOUND_PORTS to allow it.
 func Traces(operator Policy) Policy {
 	operator.MaxRedirects, operator.Timeout, operator.MaxResponse = 0, 10*time.Second, 64<<10
+	operator.Purpose = "traces"
 	return operator
 }
 
