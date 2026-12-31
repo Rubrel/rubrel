@@ -302,7 +302,8 @@ func TestTheTermPageOfAnotherLanguage(t *testing.T) {
 	translate("posts", post, "recit", fmt.Sprintf(`{"title": "Récit", "topic": %q}`, s.sport))
 	if got := pageBody(s.site, "/fr/topics/le-sport"); !strings.Contains(got, "<p>entry [Récit=/fr/blog/recit]</p>") {
 		t.Errorf("%s", got)
-	}	for i := range 51 {
+	}
+	for i := range 51 {
 		s.create("posts", fmt.Sprintf("more-%02d", i), fmt.Sprintf(`{"title": "More %02d", "topic": %q}`, i, s.sport))
 	}
 	languagesOf(t, s.site.Builder, "/topics/sport", true)
