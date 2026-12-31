@@ -959,5 +959,10 @@
     "name": "Admin ways to sign in, in French (lazy, fetched by French readers only, brotli)",
     "path": "dist/assets/signing-in-fr-*.js",
     "limit": "2.7 kB"
+  },
+  {
+    "name": "Admin blocks, terms and templates, in French (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/content-fr-*.js",
+    "limit": "2.5 kB"
   }
 ]

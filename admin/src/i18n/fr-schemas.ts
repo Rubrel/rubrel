@@ -97,10 +97,4 @@ export const schemas: Record<string, string> = {
   "schema:Wide, 16:9": "Large, 16:9",
   "schema:Portrait, 3:4": "Portrait, 3:4",
   "schema:Search": "Recherche",
-  "schema:Callout": "Encadré",
-  "schema:A note, a tip or a warning set apart from the text.":
-    "Une note, un conseil ou un avertissement mis à part du texte.",
-  "schema:Tone": "Ton",
-  "schema:Say what it is, such as Warning: a color alone does not.":
-    "Dites ce que c’est, par exemple Avertissement : une couleur seule ne le dit pas.",
 };
