@@ -20,7 +20,9 @@ const SEARCH_DELAY_MS = 300;
 type BrowserProps = {
   onSelect: (asset: Asset) => void;
   // Narrows the library to one kind, such as the images an image block takes.
-  kind?: "image" | "file";
+  kind?: AssetQuery["kind"];
+  // What its file chooser offers then.
+  accept?: string;
   // Uploads an image pasted anywhere on the page: for the library's own screen, not for the picker,
   // where a paste belongs to the field it is made in.
   pasteAnywhere?: boolean;
@@ -57,20 +59,15 @@ function Filters(props: {
           )}
         </Labelled>
       )}
-      <Label className="min-h-9">
-        <Checkbox
-          checked={!!query.expiring}
-          onCheckedChange={(checked) => props.onQuery({ ...query, expiring: checked })}
-        />
-        {mm("media.expiring")}
-      </Label>
-      <Label className="min-h-9">
-        <Checkbox
-          checked={!!query.duplicates}
-          onCheckedChange={(checked) => props.onQuery({ ...query, duplicates: checked })}
-        />
-        {mm("media.duplicates")}
-      </Label>
+      {(["expiring", "duplicates"] as const).map((only) => (
+        <Label key={only} className="min-h-9">
+          <Checkbox
+            checked={!!query[only]}
+            onCheckedChange={(checked) => props.onQuery({ ...query, [only]: checked })}
+          />
+          {mm(`media.${only}`)}
+        </Label>
+      ))}
     </div>
   );
 }
@@ -96,7 +93,15 @@ function Grid({ assets, onSelect }: { assets: Asset[]; onSelect: (asset: Asset) 
   );
 }
 
-export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded, start, onQuery }: BrowserProps) {
+export function MediaBrowser({
+  onSelect,
+  kind,
+  accept,
+  pasteAnywhere,
+  onUploaded,
+  start,
+  onQuery,
+}: BrowserProps) {
   const [query, setQuery] = useState<AssetQuery>({ kind: kind ?? "", ...start });
   const [search, setSearch] = useState(start?.q ?? "");
   const [dragging, setDragging] = useState(false);
@@ -168,7 +173,7 @@ export function MediaBrowser({ onSelect, kind, pasteAnywhere, onUploaded, start,
           type="file"
           multiple
           hidden
-          accept={kind === "image" ? "image/jpeg,image/png,image/gif,image/webp" : undefined}
+          accept={accept}
           onChange={(e) => {
             uploads.add([...(e.target.files ?? [])]);
             e.target.value = "";

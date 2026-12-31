@@ -627,18 +627,22 @@
   box-shadow: inset 0 -2px 0 var(--ring);
 }
 
-/* Content blocks (lot E): table, buttons, details, spacer. */
-/* Details: always open while editing; the summary is shown above the content. */
-.rubrel-editor .rubrel-block-details {
+/* Content blocks (lot E): table, buttons, details, callout, spacer. */
+/* Details: always open while editing; the summary, or a callout's title, is shown above the content. */
+.rubrel-editor :is(.rubrel-block-details, .rubrel-block-callout) {
   display: flex;
   flex-direction: column;
 }
 
-.rubrel-editor .rubrel-block-details::after {
-  content: "▸ " attr(data-summary);
+.rubrel-editor :is(.rubrel-block-details, .rubrel-block-callout:not([data-title=""]))::after {
+  content: attr(data-title);
   order: -1;
   margin-block-end: var(--space-2);
   font-weight: 600;
+}
+
+.rubrel-editor .rubrel-block-details::after {
+  content: "▸ " attr(data-summary);
 }
 
 .rubrel-editor .rubrel-block-spacer {
@@ -1005,11 +1009,21 @@
   zoom: 0.3;
 }
 
-/* The device preview (ADR 0041): the panel widens, and the page keeps its device's width, scaled. */
+/* The device preview (ADR 0041): the panel widens, and the page keeps its device's width, scaled. It
+   sits beside the text, never over it, where both fit: with the settings open it leaves them 20rem and
+   the text 28rem. */
 .rubrel-side-panel:has(> .rubrel-device) {
   display: flex;
   flex-direction: column;
-  inline-size: min(40rem, 45vw);
+  inline-size: min(60rem, 45vw);
+}
+
+@media (width >= 64rem) {
+  .rubrel-workspace-body:has(> .rubrel-inspector) > .rubrel-side-panel:has(> .rubrel-device) {
+    position: static;
+    inline-size: clamp(20rem, 100vw - 48rem, 45vw);
+    box-shadow: none;
+  }
 }
 
 @media (width < 48rem) {

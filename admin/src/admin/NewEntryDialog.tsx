@@ -2,7 +2,7 @@ import { AdminDialog } from "./modal";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
-import { Suspense, useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useEffectEvent, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ariaShortcut, format, formatShortcut, type Values } from "../i18n";
 import { collectionPath, request, type Collection, type Entry } from "./api";
 import { l } from "./lists/words";
@@ -53,29 +53,33 @@ export default function NewEntryDialog({ collection }: { collection: Collection 
   const slug = typed ?? slugify(title);
   // What "create and add another" made so far, said in the dialog that stays open.
   const [made, setMade] = useState("");
+  // A ready-made template needs a document to fill; a saved one only what its fields hold.
+  const usableOf = (all: Template[]) => all.filter((template) => !template.shipped || shape.document);
+  const usable = usableOf(templates);
+  const template = usable.find((candidate) => candidate.id === chosen);
+  // A template brings the blueprint it was saved with. One that cannot be used is a blank page.
+  const choose = (id: string, among = templates) => {
+    const next = usableOf(among).find((candidate) => candidate.id === id);
+    setChosen(next?.id ?? "");
+    const asked = next?.data[BLUEPRINT];
+    if (blueprints.some((b) => b.key === asked)) setBlueprint(asked as string);
+  };
+  const loaded = useEffectEvent((found: { templates: Template[]; start: string; can_manage: boolean }) => {
+    setTemplates(found.templates);
+    setCanManage(found.can_manage);
+    setStart(found.start);
+    choose(found.start, found.templates);
+  });
   useEffect(() => {
     // Without templates the dialog is the same: a refusal or a failure is not worth telling.
     request<{ templates: Template[]; start: string; can_manage: boolean }>(
       "GET",
       `/admin${collectionPath(collection.handle)}/templates`,
     )
-      .then((found) => {
-        setTemplates(found.templates);
-        setCanManage(found.can_manage);
-        setStart(found.start);
-        if (found.start) setChosen(found.start);
-      })
+      .then((found) => loaded(found))
       .catch(() => undefined)
       .finally(() => setBusy(false));
   }, [collection.handle]);
-  // A ready-made template needs a document to fill; a saved one only what its fields hold.
-  const usable = templates.filter((template) => !template.shipped || shape.document);
-  const template = usable.find((candidate) => candidate.id === chosen);
-  const choose = (id: string) => {
-    setChosen(id);
-    const asked = usable.find((candidate) => candidate.id === id)?.data[BLUEPRINT];
-    if (blueprints.some((b) => b.key === asked)) setBlueprint(asked as string);
-  };
   const create = (another: boolean) => {
     setBusy(true);
     setError(undefined);

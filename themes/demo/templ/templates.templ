@@ -42,13 +42,38 @@ templ links(items []render.MenuItem) {
 	</ul>
 }
 
+// The languages of the page, each under its own name and pronounced as such.
+templ languages(all []render.LanguageLink) {
+	<nav aria-label="Languages">
+		<ul>
+			for _, language := range all {
+				<li>
+					<a
+						href={ templ.URL(language.URL) }
+						lang={ language.Locale }
+						hreflang={ language.Locale }
+						if language.Current {
+							aria-current="true"
+						}
+					>{ language.Name }</a>
+				</li>
+			}
+		</ul>
+	</nav>
+}
+
 // The "header" menu above the page; the "site" global and the "footer" menu below it (F-CONT-07).
 templ page(v render.View) {
-	if len(v.Menus["header"]) > 0 {
+	if len(v.Menus["header"]) > 0 || len(v.Languages) > 0 {
 		<header class="site-header">
-			<nav aria-label="Main">
-				@links(v.Menus["header"])
-			</nav>
+			if len(v.Menus["header"]) > 0 {
+				<nav aria-label="Main">
+					@links(v.Menus["header"])
+				</nav>
+			}
+			if len(v.Languages) > 0 {
+				@languages(v.Languages)
+			}
 		</header>
 	}
 	{ children... }
@@ -89,28 +114,67 @@ func resultsNote(s *render.SearchView) string {
 
 templ Entry(w *templengine.Walker, v render.View) {
 	@page(v) {
-	<main>
-		<article class="rubrel-content">
-			if title := templengine.Title(v); title != "" {
-				<h1>{ title }</h1>
+		<main>
+			@article(w, v)
+			@related(v)
+		</main>
+	}
+}
+
+// Term is the page of a term (F-CONT-06): its content and what is tagged with it. The later pages of the
+// list say which term it is and leave its content to the first one.
+templ Term(w *templengine.Walker, v render.View) {
+	@page(v) {
+		<main>
+			if v.List != nil && v.List.PreviousURL != "" {
+				<div class="rubrel-content">
+					<h1>{ v.List.Title }</h1>
+				</div>
+			} else {
+				@article(w, v)
 			}
-			for _, doc := range templengine.DocumentsOf(v) {
-				@w.Blocks(doc)
-			}
-		</article>
-		if v.List != nil {
 			<section class="rubrel-content" aria-label="Entries">
 				<h2>Entries</h2>
 				@list(v)
+				@pagination(v)
 			</section>
+			@related(v)
+		</main>
+	}
+}
+
+templ article(w *templengine.Walker, v render.View) {
+	<article class="rubrel-content">
+		if title := templengine.Title(v); title != "" {
+			<h1>{ title }</h1>
 		}
-		if len(v.Related) > 0 {
-			<section class="rubrel-content" aria-label="Related">
-				<h2>Related</h2>
-				@itemLinks(v.Related)
-			</section>
+		for _, doc := range templengine.DocumentsOf(v) {
+			@w.Blocks(doc)
 		}
-	</main>
+	</article>
+}
+
+templ related(v render.View) {
+	if len(v.Related) > 0 {
+		<section class="rubrel-content" aria-label="Related">
+			<h2>Related</h2>
+			@itemLinks(v.Related)
+		</section>
+	}
+}
+
+// pagination is the neighbours of a page of a list.
+templ pagination(v render.View) {
+	if v.List != nil && (v.List.PreviousURL != "" || v.List.NextURL != "") {
+		<nav aria-label="Pagination">
+			if v.List.PreviousURL != "" {
+				<a href={ templ.URL(v.List.PreviousURL) }>Newer entries</a>
+			}
+			{ " " }
+			if v.List.NextURL != "" {
+				<a href={ templ.URL(v.List.NextURL) }>Older entries</a>
+			}
+		</nav>
 	}
 }
 
@@ -137,72 +201,62 @@ templ itemLinks(items []render.ListItem) {
 
 templ Home(_ *templengine.Walker, v render.View) {
 	@page(v) {
-	<main>
-		<div class="rubrel-content">
-			if v.List != nil && v.List.Title != "" {
-				<h1>{ v.List.Title }</h1>
-			} else {
-				<h1>Rubrel</h1>
-			}
-			if v.List != nil && v.List.Description != "" {
-				<p>{ v.List.Description }</p>
-			}
-			@list(v)
-		</div>
-	</main>
+		<main>
+			<div class="rubrel-content">
+				if v.List != nil && v.List.Title != "" {
+					<h1>{ v.List.Title }</h1>
+				} else {
+					<h1>Rubrel</h1>
+				}
+				if v.List != nil && v.List.Description != "" {
+					<p>{ v.List.Description }</p>
+				}
+				@list(v)
+			</div>
+		</main>
 	}
 }
 
 templ Index(_ *templengine.Walker, v render.View) {
 	@page(v) {
-	<main>
-		<div class="rubrel-content">
-			if v.List != nil {
-				<h1>{ v.List.Title }</h1>
-			}
-			@list(v)
-			if v.List != nil && (v.List.PreviousURL != "" || v.List.NextURL != "") {
-				<nav aria-label="Pagination">
-					if v.List.PreviousURL != "" {
-						<a href={ templ.URL(v.List.PreviousURL) }>Newer entries</a>
-					}
-					{ " " }
-					if v.List.NextURL != "" {
-						<a href={ templ.URL(v.List.NextURL) }>Older entries</a>
-					}
-				</nav>
-			}
-		</div>
-	</main>
+		<main>
+			<div class="rubrel-content">
+				if v.List != nil {
+					<h1>{ v.List.Title }</h1>
+				}
+				@list(v)
+				@pagination(v)
+			</div>
+		</main>
 	}
 }
 
 templ NotFound(_ *templengine.Walker, v render.View) {
 	@page(v) {
-	<main>
-		<h1>Page not found</h1>
-	</main>
+		<main>
+			<h1>Page not found</h1>
+		</main>
 	}
 }
 
 // The search page (F-RECH-02): a plain GET form and links, so it works without scripts.
 templ Search(_ *templengine.Walker, v render.View) {
 	@page(v) {
-	<main>
-		<div class="rubrel-content">
-			<h1>Search</h1>
-			if v.Search != nil {
-				<form role="search" method="get" action={ templ.URL(v.Search.Action) } class="search-form">
-					<label for="search-q">Search this site</label>
-					<input id="search-q" type="search" name="q" value={ v.Search.Query }/>
-					<button type="submit">Search</button>
-				</form>
-				if v.Search.Searched {
-					@searchResults(v.Search)
+		<main>
+			<div class="rubrel-content">
+				<h1>Search</h1>
+				if v.Search != nil {
+					<form role="search" method="get" action={ templ.URL(v.Search.Action) } class="search-form">
+						<label for="search-q">Search this site</label>
+						<input id="search-q" type="search" name="q" value={ v.Search.Query }/>
+						<button type="submit">Search</button>
+					</form>
+					if v.Search.Searched {
+						@searchResults(v.Search)
+					}
 				}
-			}
-		</div>
-	</main>
+			</div>
+		</main>
 	}
 }
 

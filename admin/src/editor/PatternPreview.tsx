@@ -32,23 +32,16 @@ function framed(theme: ThemeCanvas): Record<string, BlockComponent> {
   );
 }
 
-function Rendering(props: {
-  content: readonly BlockDocument[];
-  registry: BlockRegistry;
-  theme: ThemeCanvas;
-}) {
-  const { content, registry, theme } = props;
+type Props = { content: readonly BlockDocument[]; registry: BlockRegistry; theme: ThemeCanvas };
+
+function Rendering({ content, registry, theme }: Props) {
   return useMemo(
     () => renderDocument({ type: "doc", content: [...content] }, registry, framed(theme)),
     [content, registry, theme],
   );
 }
 
-export default function PatternPreview(props: {
-  content: readonly BlockDocument[];
-  registry: BlockRegistry;
-  theme: ThemeCanvas;
-}) {
+export default function PatternPreview(props: Props) {
   return (
     <div className="rubrel-canvas rubrel-preview" aria-hidden="true" inert>
       <div className="rubrel-editor rubrel-content rubrel-preview-page" data-theme="light">

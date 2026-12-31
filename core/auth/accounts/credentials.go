@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"encoding/json"
 	"net/netip"
 	"time"
 
@@ -44,16 +45,8 @@ func (s *Service) read(ctx context.Context, by auth.Session, name, userID string
 }
 
 // Tokens lists the tokens of an account; their secrets are never available again.
-func (s *Service) Tokens(ctx context.Context, by auth.Session, userID string) (all []auth.Token, err error) {
-	a, err := s.read(ctx, by, "tokens.list", userID)
-	if err != nil {
-		return nil, err
-	}
-	err = s.run(ctx, by, a, func() error {
-		all, err = s.Issued.Tokens(ctx, userID)
-		return err
-	})
-	return all, err
+func (s *Service) Tokens(ctx context.Context, by auth.Session, userID string) ([]auth.Token, error) {
+	return listed(ctx, s, by, "tokens.list", userID, func() ([]auth.Token, error) { return s.Issued.Tokens(ctx, userID) })
 }
 
 // CreateToken creates a token and returns its secret once. The token service decides who may create
@@ -156,6 +149,50 @@ func (s *Service) RemovePasskey(ctx context.Context, by auth.Session, userID, pa
 		return s.Store.RemovePasskey(ctx, userID, passkeyID, e)
 	}
 	const name = "passkeys.remove"
+	if userID != by.Principal.UserID() {
+		return s.manage(ctx, by, name, userID, do)
+	}
+	return s.run(ctx, by, action{name: name, target: userID, sensitive: true}, func() error {
+		keys, err := s.Store.Passkeys(ctx, userID)
+		if err != nil {
+			return err
+		}
+		app, err := s.Store.SecondFactor(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if err := s.keepsAFactor(ctx, userID, len(keys) != 1 || !app.Since.IsZero()); err != nil {
+			return err
+		}
+		return do(audit.New(ctx, by.Principal.AuditActor(), name, userID))
+	})
+}
+
+// Identity is a link to the single sign-on provider as its list shows it.
+type Identity struct {
+	ID         string
+	Issuer     string
+	Email      string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}
+
+// Identities lists the links of an account to the single sign-on provider (ADR 0097).
+func (s *Service) Identities(ctx context.Context, by auth.Session, userID string) ([]Identity, error) {
+	load := func() ([]Identity, error) { return s.Store.Identities(ctx, userID) }
+	return listed(ctx, s, by, "accounts.identities", userID, load)
+}
+
+// RemoveIdentity unlinks an account, one's own or one the caller covers.
+func (s *Service) RemoveIdentity(ctx context.Context, by auth.Session, userID, identityID string) error {
+	return s.removeOwn(ctx, by, "accounts.ssoUnlink", userID, func(e audit.Event) error {
+		e.Detail, _ = json.Marshal(map[string]string{"identity": identityID}) // strings always encode
+		return s.Store.RemoveIdentity(ctx, userID, identityID, e)
+	})
+}
+
+// removeOwn removes a credential of the caller, or of an account they cover, with a fresh proof of identity.
+func (s *Service) removeOwn(ctx context.Context, by auth.Session, name, userID string, do func(audit.Event) error) error {
 	if userID != by.Principal.UserID() {
 		return s.manage(ctx, by, name, userID, do)
 	}

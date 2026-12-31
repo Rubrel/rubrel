@@ -9,6 +9,11 @@ export const en = {
   "general.site": "Site",
   "general.save": "Save general settings",
   "general.saved": "General settings saved.",
+  "embeds.title": "Embedded videos",
+  "embeds.help":
+    "The sites whose videos can be played on your pages. Nothing is asked of them before a visitor starts a video; from then on they know the visitor's address. A video of a site that is off is shown as a link.",
+  "embeds.save": "Save embedded videos",
+  "embeds.saved": "Embedded videos saved.",
   "ai.title": "AI usage",
   "ai.intro":
     "What the site tells AI agents: a llms.txt file that lists its pages, and the uses of its content that it allows. These are wishes that well-behaved agents follow; the policy that turns an agent away is on the agent traffic screen.",

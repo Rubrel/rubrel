@@ -1,6 +1,7 @@
 import { NativeSelect, NativeSelectOption, NativeSelectOptGroup } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { useRef, useState } from "react";
+import { format } from "../i18n";
 import { collectionPath, request } from "./api";
 import { Labelled, Problems } from "./ui";
 
@@ -23,6 +24,8 @@ const words = {
   always: "Start every new entry here from this",
   usual: "Every new entry here starts from this.",
 };
+
+const w = (key: keyof typeof words) => format(words[key]);
 
 export default function TemplatePicker(props: {
   collection: string;
@@ -51,7 +54,7 @@ export default function TemplatePicker(props: {
   };
   return (
     <div ref={box} className="flex flex-col gap-2">
-      <Labelled label={words.start} help={template?.description}>
+      <Labelled label={w("start")} help={template?.description}>
         {(control) => (
           <NativeSelect
             {...control}
@@ -59,9 +62,9 @@ export default function TemplatePicker(props: {
             value={value}
             onChange={(e) => props.onChoose(e.target.value)}
           >
-            <NativeSelectOption value="">{words.blank}</NativeSelectOption>
+            <NativeSelectOption value="">{w("blank")}</NativeSelectOption>
             {[true, false].map((shipped) => (
-              <NativeSelectOptGroup key={String(shipped)} label={shipped ? words.shipped : words.saved}>
+              <NativeSelectOptGroup key={String(shipped)} label={shipped ? w("shipped") : w("saved")}>
                 {templates
                   .filter((candidate) => candidate.shipped === shipped)
                   .map((candidate) => (
@@ -75,11 +78,11 @@ export default function TemplatePicker(props: {
         )}
       </Labelled>
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {value && value === start ? words.usual : ""}
+        {value && value === start ? w("usual") : ""}
       </p>
       {props.canManage && value !== start && (
         <Button variant="outline" size="sm" type="button" className="self-start" onClick={always}>
-          {words.always}
+          {w("always")}
         </Button>
       )}
       <Problems error={error} />

@@ -23,6 +23,31 @@ export const reasons = {
 } as const;
 
 export const gaps: Gap[] = [
+  // Only axe: what the embed does is another test, which runs in every engine.
+  {
+    file: "admin-embeds.spec.ts",
+    title: "the settings of an embed that is turned off have no violation",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-passwords.spec.ts",
+    title: "the profile with a password has no serious or critical axe violation",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-second-factor.spec.ts",
+    title: "adding an app has no serious or critical axe violation (profile)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-second-factor.spec.ts",
+    title: "adding an app has no serious or critical axe violation (due)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
   {
     file: "editor-modes.spec.ts",
     title: "the Markdown and JSON views show the entry, read-only, and lead back",

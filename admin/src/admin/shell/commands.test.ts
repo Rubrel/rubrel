@@ -24,6 +24,7 @@ const props = (may: boolean, canCreate: boolean) => {
         manage_webhooks: may,
         manage_imports: may,
         manage_help: may,
+        manage_extensions: may,
         manage_templates: may,
       },
     },
@@ -122,6 +123,7 @@ describe("F-AIDE-01: every screen has a help text, which the server ships", () =
     "#/roles",
     "#/audit",
     "#/webhooks",
+    "#/extensions",
     "#/help",
     "#/profile",
   ])("%s", (hash) => {

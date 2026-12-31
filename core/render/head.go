@@ -21,6 +21,8 @@ type pageHead struct {
 	// title replaces the engine's when set.
 	title, description, canonical string
 	noindex                       bool
+	// players is whether the page holds embeds a visitor may start.
+	players bool
 	// alternates are the page in each language, with absolute addresses.
 	alternates []Alternate
 	// xDefault is the alternate of the default language, "" without one.
@@ -38,8 +40,8 @@ func (b *Builder) absolute(path string) string {
 }
 
 // headOf reads the head of a view.
-func (b *Builder) headOf(built Built) pageHead {
-	h := b.pageHeadOf(built)
+func (b *Builder) headOf(ctx context.Context, built Built) pageHead {
+	h := b.pageHeadOf(ctx, built)
 	// Only a page that is its own canonical address is one of a set of languages.
 	if h.noindex || h.canonical == "" || h.canonical != b.absolute(currentURL(built.View)) {
 		return h
@@ -54,11 +56,11 @@ func (b *Builder) headOf(built Built) pageHead {
 	return h
 }
 
-func (b *Builder) pageHeadOf(built Built) pageHead {
+func (b *Builder) pageHeadOf(ctx context.Context, built Built) pageHead {
 	v := built.View
 	switch {
 	case v.Entry != nil:
-		return b.entryHead(built)
+		return b.entryHead(ctx, built)
 	case v.List != nil:
 		return b.listHead(v)
 	case v.Search != nil:
@@ -67,11 +69,25 @@ func (b *Builder) pageHeadOf(built Built) pageHead {
 	return pageHead{}
 }
 
-func (b *Builder) entryHead(built Built) pageHead {
-	e := built.View.Entry
+// EntryMeta is what an entry's page says of itself to search engines and shared links.
+type EntryMeta struct{ Title, Description string }
+
+// EntryPage tells which page an EntryMeta is for.
+type EntryPage struct{ ID, Collection, Locale, Slug, URL string }
+
+func (b *Builder) entryHead(ctx context.Context, built Built) pageHead {
+	v := built.View
+	e := v.Entry
 	seo := content.SEOOf(e.Fields)
+	if b.EntryMeta != nil {
+		m := b.EntryMeta(ctx, EntryMeta{seo.Title, seo.Description}, EntryPage{e.ID, e.Collection, e.Locale, e.Slug, e.URL})
+		seo.Title, seo.Description = m.Title, m.Description
+	}
 	h := pageHead{title: seo.Title, description: seo.Description, noindex: seo.NoIndex, canonical: b.absolute(e.URL)}
 	switch {
+	case v.List != nil && v.List.URL != e.URL:
+		// A later page of a term lists other entries: it is no copy of the first, nor of another address.
+		h.canonical = b.absolute(v.List.URL)
 	case strings.HasPrefix(seo.Canonical, "https://"):
 		h.canonical = seo.Canonical
 	case seo.Canonical != "" && b.SiteURL != "":

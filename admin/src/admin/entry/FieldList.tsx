@@ -8,12 +8,13 @@ import { lazy, Suspense, useState } from "react";
 import { shown, type Field } from "../model";
 import { Labelled } from "../ui";
 import { m } from "./entry-messages";
-import { Reference } from "./Reference";
 import { useProblem } from "./problems";
 import { RichText } from "./RichText";
 
 // The library is fetched with the first field that holds files.
 const MediaField = lazy(() => import("./MediaField"));
+// The entries a reference may point to, with the button that adds a term.
+const Reference = lazy(() => import("./Reference"));
 // The tooltip of a field, when the help has one (F-AIDE-01).
 const HelpTip = lazy(() => import("../help/HelpTip"));
 
@@ -366,7 +367,11 @@ const BLOCKS: Record<string, (props: OneProps) => React.ReactNode> = {
     />
   ),
   richtext: (p) => <RichText {...p} />,
-  reference: (p) => <Reference {...p} />,
+  reference: (p) => (
+    <Suspense fallback={<p role="status">{m("field.loading")}</p>}>
+      <Reference {...p} />
+    </Suspense>
+  ),
   media: (p) => (
     <Suspense fallback={<p role="status">{m("field.loading")}</p>}>
       <MediaField {...p} />

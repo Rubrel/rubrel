@@ -456,3 +456,25 @@ func adminSession(t *testing.T) auth.Session {
 	role := permission.Role{Handle: "admin", Grants: []permission.Grant{{Permission: p, Scope: permission.All}}}
 	return auth.Session{Principal: auth.UserPrincipal("u1", permission.Compile(role))}
 }
+
+// Spec: ADR 0101: the queue tells how much waits, and for how long the oldest has been due.
+func TestBacklog(t *testing.T) {
+	q := newQueue(t)
+	ctx := t.Context()
+	expect := func(waiting int, least, most time.Duration) {
+		t.Helper()
+		if n, late, err := q.s.Backlog(ctx); err != nil || n != waiting || late < least || late > most {
+			t.Errorf("Backlog() = %d, %v, %v; want %d, from %v to %v late", n, late, err, waiting, least, most)
+		}
+	}
+	expect(0, 0, 0)
+	if _, err := q.s.Enqueue(ctx, webhooks.Enqueue{Event: webhooks.EntryPublished, Collection: "pages", Payload: body(webhooks.EntryPublished)}); err != nil {
+		t.Fatal(err)
+	}
+	for shift, late := range map[string]time.Duration{"-10 minutes": 10 * time.Minute, "10 minutes": 0} {
+		if _, err := q.db.Exec(ctx, `UPDATE webhook_deliveries SET next_attempt_at = now() + $1::interval`, shift); err != nil {
+			t.Fatal(err)
+		}
+		expect(1, late, late+late/10)
+	}
+}

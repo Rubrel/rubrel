@@ -30,7 +30,7 @@ type Engine interface {
 }
 ```
 
-- **What a renderer receives**: a `View`, everything the page shows, already resolved by Go: the entry with its block tree and resolved references, the menus and globals the template declared, the site settings, the locale, the mode (public or preview) and the CSP nonce. It is plain JSON. The renderer never reads the database, the network or the clock.
+- **What a renderer receives**: a `View`, everything the page shows, already resolved by Go: the entry with its block tree and resolved references, the menus and globals the template declared, the site settings, the locale, the languages the page can be read in (ADR 0103), the mode (public or preview) and the CSP nonce. It is plain JSON. The renderer never reads the database, the network or the clock.
 - **What it returns**: a `Page`, made of a status, a head (title, meta, links, structured data) and the body HTML. Go assembles the document: it injects the nonce, the security headers and the assets the theme declared.
 - **Errors**: `ErrNoTemplate`, `ErrUnavailable`, `ErrTimeout`, and `*BlockError` with the block id and type. The handler maps them:
 
@@ -58,7 +58,7 @@ type Engine interface {
 
   The theme is a module (Technical.md). Its Go side registers the manifest, its templ components when the engine is templ, or its built server bundle when the engine is React. One theme is active per site.
 
-- **Routing**: a collection's `URLPattern` (`/blog/{slug}`) maps a request to an entry. The template is `entry/<collection>`, with fallbacks (`entry`, then `404`), close to a template hierarchy. A child theme can replace a block's rendering or a template (Technical.md, extensions).
+- **Routing**: a collection's `URLPattern` (`/blog/{slug}`) maps a request to an entry. The template is `entry/<collection>`, with fallbacks (`entry`, then `404`), close to a template hierarchy. The page of a term looks for `term/<collection>`, `entry/<collection>`, `term`, then `entry`; its view also has a `list`, 50 entries a page (`/topics/news/page/2`). On a later page `list.previousUrl` is set: a theme need not repeat the term's content there. A child theme can replace a block's rendering or a template (Technical.md, extensions).
 - **Markdown** for `Accept: text/markdown` (ADR 0022) is rendered by Go from the same `View`, whatever the engine, using the blocks' `x-rubrel-markdown` roles. A templ or headless site never needs Node for it.
 
 ## 2. The React SSR engine (Node)
@@ -164,6 +164,8 @@ A preview panel shows the draft rendered by the site's engine, in an iframe with
 
 - The iframe has `sandbox="allow-scripts"` and no `allow-same-origin`.
 - The page is reached with a signed preview token scoped to one entry revision, valid for minutes. The endpoint ignores the session cookie, which the browser may still send.
+- From 1024 px the preview sits beside the text, with the settings open or not; on smaller screens it covers it. It follows the text, the title and the fields. The page shown stays until the next one has loaded behind it, so a refresh does not flash.
+- The page keeps its place from one refresh to the next. The frame's origin is opaque, so the admin cannot read where it is scrolled to: a script of the preview page (`core/render/preview.js`, with the page's nonce) says it with `postMessage`, a number and nothing else, and the next page opens there from its address's fragment (`#rubrel-y=`). The admin listens to the frame on show only. A headless theme's own page may do the same; without it, the page starts at the top.
 - The preview refreshes, debounced, after edits. Module scripts in an opaque-origin frame are fetched with CORS, so theme assets need `Access-Control-Allow-Origin` for that endpoint only.
 
 ## 4. Headless mode
@@ -173,7 +175,7 @@ A theme with `"engine": "headless"`:
 - The public routes of entries are not served by Rubrel. The API, MCP, `llms.txt` and the Markdown variant stay available.
 - It still contributes block schemas and their React components, so the editor previews and edits theme blocks in place, as with a React theme.
 - It declares a preview URL template, such as `https://front.example/api/preview?token={token}&path={path}`. The device preview opens it in the same sandboxed iframe, with the same signed token, which the front end exchanges through the API.
-- The `View` types are published as JSON Schema with the TypeScript SDK, so a headless front end can reuse the same block components if it wants.
+- The `View` types are published as JSON Schema with the TypeScript SDK (`@rubrel/client/view`, generated from the Go types, ADR 0104), so a headless front end can reuse the same block components if it wants.
 
 ## 5. The templ engine
 

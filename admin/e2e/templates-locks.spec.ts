@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entryOf, fakeApi, SESSION } from "./admin-api";
+import { ARTICLES, entryOf, fakeApi, SESSION } from "./admin-api";
 import { noSeriousViolation } from "./axe";
 
 // Spec: F-EDIT-02, F-EDIT-05, ADR-0080: starting an entry from a template, saving one, and the warning
@@ -107,6 +107,40 @@ test("a new entry starts from the template of its collection, or from a blank pa
   await page.keyboard.press("Enter");
   await expect.poll(() => api.entries.length).toBe(2);
   expect(api.entries[1]?.data).toMatchObject({ title: "Week 51", summary: "Every week" });
+});
+
+// A template saved from an entry carries its blueprint, which the dialog then takes.
+test("the template of a collection brings its blueprint", async ({ page }) => {
+  const { api } = await open(page, "held", false, "weekly");
+  const fields = [
+    { key: "title", type: "text", label: "Title" },
+    { key: "summary", type: "text", label: "Summary" },
+  ];
+  const model = {
+    blueprints: [
+      { key: "plain", label: "Plain", fields },
+      { key: "weekly", label: "Weekly", fields },
+    ],
+  };
+  api.collections = [{ ...ARTICLES, model }];
+  await page.route("**/api/v1/admin/collections/articles/templates", (r) =>
+    r.fulfill({
+      json: {
+        templates: [{ ...TEMPLATES[1], data: { _blueprint: "weekly", summary: "Every week" } }],
+        start: "weekly",
+        can_manage: false,
+      },
+    }),
+  );
+  await page.goto("/admin/#/collections/articles");
+  await page.getByRole("button", { name: "New entry" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Start from")).toHaveValue("weekly");
+  await expect(dialog.getByLabel("Blueprint")).toHaveValue("weekly");
+  await dialog.getByLabel("Title").fill("Week 52");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => api.entries.length).toBe(2);
+  expect(api.entries[1]?.data).toMatchObject({ _blueprint: "weekly", summary: "Every week" });
 });
 
 test("a person who manages templates chooses what the entries of a collection start from", async ({
