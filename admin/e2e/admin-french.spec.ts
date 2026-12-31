@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { en } from "../src/i18n/en";
 import { messages } from "../src/i18n/fr-admin";
 import { editor } from "../src/i18n/fr-editor";
+import { content } from "../src/i18n/content-fr";
 import { signingIn } from "../src/i18n/signing-in-fr";
 import { fakeAccess } from "./admin-access-api";
 import { ARTICLES, entryOf, fakeApi, SESSION } from "./admin-api";
@@ -57,6 +58,7 @@ const CONTENT = new Set(["Title", "Content", "Editor", "Summary"]);
 const translated = [
   ...Object.entries(messages),
   ...Object.entries(signingIn),
+  ...Object.entries(content),
   ...Object.entries(en).map(([key, text]) => [text, editor[key as keyof typeof en]] as const),
 ];
 const ENGLISH = translated.filter(([text, french]) => text !== french && !CONTENT.has(text)).map(([t]) => t);
