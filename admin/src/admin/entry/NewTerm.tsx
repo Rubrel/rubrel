@@ -27,7 +27,7 @@ export default function NewTerm({ target: { collection, entries }, onMade, onClo
         view={{ depth: (id) => depths.get(id) ?? 0 }}
         onMade={onMade}
       />
-      <Button type="button" variant="ghost" className="justify-self-start" onClick={onClose}>
+      <Button type="button" variant="ghost" className="w-fit" onClick={onClose}>
         {m("term.cancel")}
       </Button>
     </AdminDialog>
