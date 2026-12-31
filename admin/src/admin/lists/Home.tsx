@@ -132,7 +132,7 @@ function FirstSteps() {
   return (
     <div className="admin-empty flex flex-col rounded-lg">
       <p className="font-semibold">{l("home.first")}</p>
-      <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+      <ol className="grid list-decimal gap-1 pl-5 text-muted-foreground">
         <li>{l("home.step.collection")}</li>
         <li>{l("home.step.entry")}</li>
         <li>{l("home.step.publish")}</li>
