@@ -72,7 +72,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	nonce := rand.Text()
 	h := w.Header()
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self' 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
-		"'; img-src "+s.Builder.imageSources()+"; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		"'; "+s.Builder.fileSources()+"; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	// The same URL answers HTML or Markdown: shared caches must key on Accept.
 	h.Add("Vary", "Accept")
 	if s.Mode == Preview {
@@ -165,8 +165,9 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	if page.Status != 0 {
 		status = page.Status
 	}
-	head := s.Builder.headOf(built)
+	head := s.Builder.headOf(ctx, built)
 	head.noindex = head.noindex || status != http.StatusOK
+	head.players = len(framesOf(tags)) > 0
 	return pagecache.Item{Status: status, ContentType: "text/html; charset=utf-8", Body: s.document(built.View.Locale, page, head, built.View.Styles, built.View.Nonce), Tags: tags}, nil
 }
 
@@ -174,6 +175,10 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 func (s *Site) write(w http.ResponseWriter, item pagecache.Item, nonce, cacheState string) {
 	h := w.Header()
 	h.Set("Content-Type", item.ContentType)
+	// Only a page with players may frame them, and only theirs (ADR 0102).
+	if frames := framesOf(item.Tags); len(frames) > 0 {
+		h.Set("Content-Security-Policy", h.Get("Content-Security-Policy")+"; frame-src "+strings.Join(frames, " "))
+	}
 	if item.Location != "" {
 		h.Set("Location", (&url.URL{Path: item.Location}).String())
 	}
@@ -283,6 +288,9 @@ func (s *Site) document(lang string, p Page, head pageHead, st *StylesView, nonc
 	}
 	b.WriteString("</head><body>")
 	b.Write(p.Body)
+	if head.players {
+		b.WriteString(`<script nonce="` + html.EscapeString(nonce) + `">` + playerScript + "</script>")
+	}
 	b.WriteString("</body></html>")
 	return []byte(b.String())
 }

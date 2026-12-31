@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { entryOf, fakeApi } from "./admin-api";
 import { noSeriousViolation } from "./axe";
-import { photoOf, PIXEL } from "./media-api";
+import { photoOf, PIXEL, uploaded } from "./media-api";
 
 // Spec: F-MED-01, F-MED-03, ADR-0049: image and file blocks in the admin's editor.
 
@@ -52,7 +52,12 @@ const deliver = (page: Page, type: "paste" | "drop", names: string[]) =>
     ({ type, names }) => {
       const data = new DataTransfer();
       for (const name of names) {
-        const mime = name.endsWith(".pdf") ? "application/pdf" : "image/png";
+        const types: Record<string, string> = {
+          pdf: "application/pdf",
+          mp4: "video/mp4",
+          mp3: "audio/mpeg",
+        };
+        const mime = types[name.split(".").pop() ?? ""] ?? "image/png";
         data.items.add(new File(["x"], name, { type: mime }));
       }
       const target = document.querySelector(".rubrel-editor p") as HTMLElement;
@@ -114,4 +119,61 @@ test("what is typed while the library closes is kept with the chosen image", asy
   await expect.poll(() => saved(api)).toContain('"asset":"a1"');
   await expect(page.getByLabel("Alternative text")).toHaveValue("A sunrise");
   expect(saved(api)).toContain('"alt":"A sunrise"');
+});
+
+// Spec: F-EDIT-01, ADR-0102: the players take a file of their kind, a still image and captions.
+async function openVideo(page: Page) {
+  const api = await openEntry(page);
+  api.assets.push(uploaded("v1", "tour.mp4"), uploaded("c1", "tour.vtt"), uploaded("s1", "talk.mp3"));
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("/video");
+  await page.getByRole("option", { name: "Video" }).first().click();
+  return api;
+}
+
+test("a video takes a file of its kind and shows the browser's player", async ({ page }) => {
+  const api = await openVideo(page);
+  const block = page.locator('.rubrel-editor [data-block="video"]');
+  await block.getByRole("button", { name: "Choose video" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("Choose a video");
+  await expect(dialog.getByRole("button", { name: /^(tour|talk|harbour)\./ })).toHaveCount(1);
+  await dialog.getByRole("button", { name: "tour.mp4" }).press("Enter");
+  // It starts nothing by itself.
+  const player = block.locator("video");
+  await expect(player).toHaveAttribute("controls", "");
+  await expect(player).toHaveJSProperty("autoplay", false);
+  await expect(player).toHaveAccessibleName("tour.mp4");
+  // axe reads the players in the test of dropped files, below: Firefox crashes when it runs here (the reason
+  // "axe-crash" of browser-gaps.ts).
+  await expect.poll(() => saved(api)).toContain('"asset":"v1"');
+});
+
+test("a video takes a still image and captions from its settings, with the keyboard", async ({ page }) => {
+  const api = await openVideo(page);
+  const settings = page.getByRole("complementary", { name: "Video settings" });
+  const dialog = page.getByRole("dialog");
+  const poster = settings.getByRole("group", { name: "Poster image" });
+  await poster.getByRole("button", { name: "Choose image" }).press("Enter");
+  await dialog.getByRole("button", { name: "harbour.png" }).press("Enter");
+  await expect(poster.getByRole("button", { name: "Replace image" })).toBeVisible();
+  const captions = settings.getByRole("group", { name: "Captions" });
+  await captions.getByRole("button", { name: "Choose captions" }).press("Enter");
+  await dialog.getByRole("button", { name: "tour.vtt" }).press("Enter");
+  await expect.poll(() => saved(api)).toContain('"captions":"c1"');
+  expect(saved(api)).toContain('"poster":"a1"');
+  await noSeriousViolation(page);
+
+  await poster.getByRole("button", { name: "Remove" }).press("Enter");
+  await expect.poll(() => saved(api)).toContain('"poster":""');
+  await expect(poster.getByRole("button", { name: "Remove" })).toHaveCount(0);
+});
+
+test("a video or a recording dropped on the page becomes its player", async ({ page }) => {
+  const api = await openEntry(page);
+  await deliver(page, "drop", ["tour.mp4", "talk.mp3"]);
+  await expect(page.locator('.rubrel-editor [data-block="video"] video')).toHaveCount(1);
+  await expect(page.locator('.rubrel-editor [data-block="audio"] audio')).toHaveCount(1);
+  await expect.poll(() => saved(api)).toContain('"type":"audio"');
+  await noSeriousViolation(page);
 });

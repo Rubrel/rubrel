@@ -253,6 +253,26 @@ templ detailsBlock(n *Node, s Style, summary string, open bool, kids templ.Compo
 	</details>
 }
 
+templ calloutBlock(n *Node, s Style, tone, title string, kids templ.Component) {
+	<div
+		data-block="callout"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-callout") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		data-tone={ tone }
+		role="note"
+	>
+		if title != "" {
+			<p class="rubrel-callout-title">{ title }</p>
+		}
+		@kids
+	</div>
+}
+
 templ buttonBlock(n *Node, s Style, href string, newTab bool, variant string, kids templ.Component) {
 	<div
 		data-block="button"
@@ -354,6 +374,85 @@ templ fileBlock(n *Node, s Style, m *render.Media, label string) {
 			<span>{ m.Detail }</span>
 		}
 	</div>
+}
+
+templ videoBlock(n *Node, s Style, m *render.Media, ratio, label, caption string) {
+	<figure
+		data-block="video"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-video") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		data-ratio={ ratio }
+	>
+		<video
+			src={ m.Src }
+			controls
+			playsinline
+			if m.Poster != "" {
+				poster={ m.Poster }
+				preload="none"
+			} else {
+				preload="metadata"
+			}
+			if m.Captions != "" {
+				crossorigin="anonymous"
+			}
+			aria-label={ label }
+		>
+			if m.Captions != "" {
+				<track kind="captions" src={ m.Captions } srclang={ m.Lang } default/>
+			}
+		</video>
+		if caption != "" {
+			<figcaption>{ caption }</figcaption>
+		}
+	</figure>
+}
+
+templ audioBlock(n *Node, s Style, m *render.Media, label, caption string) {
+	<figure
+		data-block="audio"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-audio") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+	>
+		<audio src={ m.Src } controls preload="metadata" aria-label={ label }></audio>
+		if caption != "" {
+			<figcaption>{ caption }</figcaption>
+		}
+	</figure>
+}
+
+templ embedBlock(n *Node, s Style, e *render.Embed, ratio string) {
+	<figure
+		data-block="embed"
+		if id := idOf(n); id != "" {
+			data-id={ id }
+		}
+		class={ s.ClassWith("rubrel-block rubrel-block-embed") }
+		if s.ID != "" {
+			id={ s.ID }
+		}
+		data-ratio={ ratio }
+	>
+		if e.Player != "" {
+			<div class="rubrel-embed-player" data-rubrel-player={ e.Player } hidden>
+				if e.Image != "" {
+					<img src={ e.Image } alt="" loading="lazy" decoding="async"/>
+				}
+				<button type="button"><span>{ e.Title }</span></button>
+			</div>
+		}
+		<figcaption><a href={ templ.SafeURL(e.Page) } rel="noopener noreferrer">{ e.Label }</a></figcaption>
+	</figure>
 }
 
 templ galleryBlock(n *Node, s Style, kids templ.Component) {

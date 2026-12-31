@@ -3,17 +3,17 @@ package auth
 import (
 	"context"
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
-	"github.com/rubrel/rubrel/core/ratelimit"
 	"net/http"
 	"net/netip"
 	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/audit"
+	"github.com/rubrel/rubrel/core/ratelimit"
 )
 
 // Admin sessions (ADR 0046): the user signs in with a personal API token, which is exchanged for a
@@ -56,21 +56,31 @@ func Cookie(value string, maxAge int) *http.Cookie {
 		HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
 }
 
-// NewSession is a session to store, under the hash of its secret. It was opened with a token or with a
-// passkey.
+// NewSession is a session to store, under the hash of its secret. It was opened with a token, a passkey, a
+// password or an account at the single sign-on provider: one of the four identifiers says which.
 type NewSession struct {
 	Hash      []byte
 	UserID    string
 	TokenID   string
 	PasskeyID string
-	UserAgent string
-	Address   netip.Addr
-	CreatedAt time.Time
-	ExpiresAt time.Time
+	// PasswordID ends the session with the password that opened it (ADR 0097).
+	PasswordID string
+	// IdentityID ends the session with the link to the provider that opened it (ADR 0097).
+	IdentityID string
+	UserAgent  string
+	Address    netip.Addr
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	// SecondFactorAt is when a second factor was given, zero without one.
+	SecondFactorAt time.Time
+	// ProvenAt is when the person proved who they are to the provider, zero for just now.
+	ProvenAt time.Time
+	// withCode says a code from an administrator, or a recovery code, came with the password.
+	withCode bool
 }
 
-// SessionRecord is a stored session with its user and the token it was opened with. A passkey session
-// has a credential with no ID, only its owner.
+// SessionRecord is a stored session with its user and the token it was opened with. Without a token, its
+// credential has no ID, only its owner.
 type SessionRecord struct {
 	ID                string
 	ReauthenticatedAt time.Time
@@ -79,10 +89,16 @@ type SessionRecord struct {
 	Email             string
 	Name              string
 	Credential        Credential
+	Factors           Factors
+	// Proven says the session gave a second factor.
+	Proven bool
+	// OneFactor says it was opened with a password or at the provider: one factor, like a token.
+	OneFactor bool
 }
 
 // SessionStore persists sessions, keyed by the hash of their secret.
 type SessionStore interface {
+	FactorStore
 	// CreateSession stores a session, forgets the expired ones and appends e.
 	CreateSession(ctx context.Context, s NewSession, e audit.Event) error
 	// RedeemInvitation consumes the sign-in or recovery code with this hash, if it has not expired at now and its
@@ -91,7 +107,8 @@ type SessionStore interface {
 	RedeemInvitation(ctx context.Context, codeHash []byte, now time.Time, t Token, tokenHash []byte, e audit.Event) error
 	// Reauthenticated records a fresh proof of identity on a session and appends e.
 	Reauthenticated(ctx context.Context, sessionID string, at time.Time, e audit.Event) error
-	// Session returns the session with this hash, or ErrNotFound.
+	// Session returns the session with this hash, or ErrNotFound: also for one opened with a password on a site
+	// that no longer uses them.
 	Session(ctx context.Context, hash []byte) (SessionRecord, error)
 	TouchSession(ctx context.Context, hash []byte, at time.Time) error
 	DeleteSession(ctx context.Context, hash []byte, e audit.Event) error
@@ -111,6 +128,11 @@ type Session struct {
 	ExpiresAt         time.Time
 	// CSRF is the value a state-changing request must repeat in a header.
 	CSRF string
+	// TOTP says the account has an authenticator app: its codes, not its tokens, confirm its identity.
+	TOTP bool
+	// SecondFactorDue says the account needs a second factor and has none: the session only adds one
+	// (ADR 0096). The server refuses it everything else.
+	SecondFactorDue bool
 }
 
 // Sessions opens, resumes and closes admin sessions.
@@ -118,6 +140,8 @@ type Sessions struct {
 	tokens   *Service
 	store    SessionStore
 	attempts attempts
+	// offered says the server has a second factor to offer (OfferSecondFactor).
+	offered bool
 }
 
 // NewSessions returns a session service on the tokens of s.
@@ -132,7 +156,8 @@ func NewSessions(s *Service, store SessionStore) *Sessions {
 func (s *Sessions) ShareLimits(store ratelimit.Store) { s.attempts = attempts{store} }
 
 // SignIn exchanges a personal API token for a new session and returns the secret for the cookie. A
-// refused token is ErrInvalidToken, whatever the reason; agent and public tokens are refused.
+// refused token is ErrInvalidToken, whatever the reason; agent and public tokens are refused. An account
+// that must give a second factor gets a ChallengeError instead of a session.
 func (s *Sessions) SignIn(ctx context.Context, raw string, from netip.Addr) (string, Session, error) {
 	now := s.tokens.now()
 	if wait := s.attempts.take(ctx, from); wait > 0 {
@@ -143,12 +168,17 @@ func (s *Sessions) SignIn(ctx context.Context, raw string, from netip.Addr) (str
 		return "", Session{}, err
 	}
 	s.attempts.giveBack(ctx, from)
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: token.OwnerID}, "session.signIn", token.ID)
+	return s.admit(ctx, tokenSession(token, now, from), e)
+}
+
+// tokenSession is the session a token opens: it never outlives it.
+func tokenSession(token Token, now time.Time, from netip.Addr) NewSession {
 	expires := now.Add(SessionLifetime)
 	if !token.ExpiresAt.IsZero() && token.ExpiresAt.Before(expires) {
 		expires = token.ExpiresAt
 	}
-	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: token.OwnerID}, "session.signIn", token.ID)
-	return s.open(ctx, NewSession{UserID: token.OwnerID, TokenID: token.ID, Address: from, CreatedAt: now, ExpiresAt: expires}, e)
+	return NewSession{UserID: token.OwnerID, TokenID: token.ID, Address: from, CreatedAt: now, ExpiresAt: expires}
 }
 
 // OpenWithPasskey opens a session for a user whose passkey has just been verified (ADR 0052). The caller
@@ -160,10 +190,41 @@ func (s *Sessions) OpenWithPasskey(ctx context.Context, userID, passkeyID string
 		ExpiresAt: now.Add(SessionLifetime)}, e)
 }
 
+// OpenWithPassword opens a session for a person whose password has just been verified (ADR 0097), under the
+// same rules for the second factor as a token. withCode says that a code from an administrator, or a recovery
+// code, came with it: without one, a password alone does not lead to adding a factor (ErrFactorFirst).
+func (s *Sessions) OpenWithPassword(ctx context.Context, userID, passwordID string, from netip.Addr, withCode bool) (string, Session, error) {
+	n := passwordSession(userID, passwordID, s.tokens.now(), from)
+	n.withCode = withCode
+	return s.admitOneFactor(ctx, n, "password")
+}
+
+func passwordSession(userID, passwordID string, now time.Time, from netip.Addr) NewSession {
+	return NewSession{UserID: userID, PasswordID: passwordID, Address: from, CreatedAt: now, ExpiresAt: now.Add(SessionLifetime)}
+}
+
+// OpenWithIdentity opens a session for a person the single sign-on provider has just vouched for (ADR 0097),
+// under the same rules for the second factor as a token. provenAt is when they last signed in there, zero when
+// the provider does not say.
+func (s *Sessions) OpenWithIdentity(ctx context.Context, userID, identityID string, from netip.Addr, provenAt time.Time) (string, Session, error) {
+	n := identitySession(userID, identityID, s.tokens.now(), from)
+	n.ProvenAt = provenAt
+	return s.admitOneFactor(ctx, n, "sso")
+}
+
+// admitOneFactor admits a session opened with a password or at the provider, and says so in the log.
+func (s *Sessions) admitOneFactor(ctx context.Context, n NewSession, method string) (string, Session, error) {
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: n.UserID}, "session.signIn", n.PasswordID+n.IdentityID)
+	e.Detail = json.RawMessage(`{"method":"` + method + `"}`)
+	return s.admit(ctx, n, e)
+}
+
+func identitySession(userID, identityID string, now time.Time, from netip.Addr) NewSession {
+	return NewSession{UserID: userID, IdentityID: identityID, Address: from, CreatedAt: now, ExpiresAt: now.Add(SessionLifetime)}
+}
+
 func (s *Sessions) open(ctx context.Context, n NewSession, e audit.Event) (string, Session, error) {
-	random := make([]byte, sessionBytes)
-	_, _ = rand.Read(random) // crypto/rand.Read never fails
-	secret := base64.RawURLEncoding.EncodeToString(random)
+	secret := newHandle()
 	n.Hash, n.UserAgent = hash(secret), userAgent(ctx)
 	e.Address = n.Address
 	if err := s.store.CreateSession(ctx, n, e); err != nil {
@@ -229,12 +290,17 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 	}
 	now := s.tokens.now()
 	c := r.Credential
-	var token *Token // none for a passkey session
+	var token *Token // only for a session opened with one
 	if c.ID != "" {
 		token = &c.Token
 	}
 	if !now.Before(r.ExpiresAt) || now.Sub(r.LastSeenAt) >= SessionIdle || c.OwnerDisabled ||
 		(token != nil && !c.usableAt(now, from)) {
+		return Session{}, ErrNoSession
+	}
+	// A session from before the factor, or before the role asked for one, does not go on without it.
+	unproven := (token != nil || r.OneFactor) && !r.Proven
+	if unproven && s.asks(r.Factors) {
 		return Session{}, ErrNoSession
 	}
 	owner, err := s.tokens.permissions.For(ctx, c.OwnerID)
@@ -250,6 +316,7 @@ func (s *Sessions) Resume(ctx context.Context, secret string, from netip.Addr) (
 		ID: r.ID, ReauthenticatedAt: r.ReauthenticatedAt,
 		Principal: &Principal{userID: c.OwnerID, owner: owner, token: token, session: true},
 		Email:     r.Email, Name: r.Name, ExpiresAt: r.ExpiresAt, CSRF: csrfToken(secret),
+		TOTP: r.Factors.TOTP, SecondFactorDue: unproven && s.requires(r.Factors),
 	}, nil
 }
 
@@ -265,7 +332,8 @@ func (s Sessions) Fresh(session Session) bool {
 }
 
 // Reauthenticate renews the proof of identity of a session with a full-access personal token of the
-// same user (ADR 0052). Failures count against the sign-in rate limit and are audited.
+// same user (ADR 0052). Failures count against the sign-in rate limit and are audited. An account with an
+// authenticator app gives a code of it instead (ReauthenticateWith): a token alone would be one factor.
 func (s *Sessions) Reauthenticate(ctx context.Context, session Session, raw string, from netip.Addr) error {
 	now := s.tokens.now()
 	if wait := s.attempts.take(ctx, from); wait > 0 {
@@ -278,7 +346,7 @@ func (s *Sessions) Reauthenticate(ctx context.Context, session Session, raw stri
 	user := session.Principal.UserID()
 	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: user}, "session.reauth", session.ID)
 	e.Address = from
-	if err != nil || p.userID != user || !p.token.unrestricted() {
+	if err != nil || session.TOTP || p.userID != user || !p.token.unrestricted() {
 		e.Action = "session.reauthRefused"
 		if err := s.store.Append(ctx, e); err != nil {
 			return err

@@ -35,7 +35,7 @@ export function coreExtensions(registry: BlockRegistry, themeViews?: ThemeViews)
   assertResolvable(registry);
   const blocks = registry.list();
   return [
-    // The drop indicator uses the focus ring color, so drop targets are easy to see.
+    // The drop indicator uses the color of the focus, so drop targets are easy to see.
     StarterKit.configure({ link: false, dropcursor: { color: "var(--ring)", width: 2 } }),
     // Inline formatting (lot B): links held to safeUrl, text alignment as data-align.
     SafeLink,

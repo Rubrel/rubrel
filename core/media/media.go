@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/rubrel/rubrel/core/audit"
@@ -121,7 +122,36 @@ type Variant struct {
 const (
 	KindImage = "image"
 	KindFile  = "file" // anything that is not an image
+	// What a player takes (ADR 0102).
+	KindVideo    = "video"
+	KindAudio    = "audio"
+	KindCaptions = "captions"
 )
+
+// knownKind reports whether a list can be narrowed to kind; "" is every file.
+func knownKind(kind string) bool {
+	switch kind {
+	case "", KindImage, KindFile, KindVideo, KindAudio, KindCaptions:
+		return true
+	}
+	return false
+}
+
+// CaptionsType is the type of a captions file, WebVTT.
+const CaptionsType = "text/vtt"
+
+// Is reports whether the asset is of a kind.
+func (a Asset) Is(kind string) bool {
+	switch kind {
+	case KindImage:
+		return a.IsImage()
+	case KindFile:
+		return !a.IsImage()
+	case KindCaptions:
+		return a.MIMEType == CaptionsType
+	}
+	return strings.HasPrefix(a.MIMEType, kind+"/")
+}
 
 // Query narrows and pages a list of assets (F-MED-05).
 type Query struct {
@@ -129,7 +159,7 @@ type Query struct {
 	Search string
 	// Library keeps the files of one library, "" for all of them.
 	Library string
-	// Kind is KindImage, KindFile or "" for both.
+	// Kind is one of the kinds above, "" for every file.
 	Kind string
 	// ExpiringBefore keeps only the assets whose rights end before this day.
 	ExpiringBefore *time.Time

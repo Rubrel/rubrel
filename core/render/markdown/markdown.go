@@ -29,12 +29,17 @@ type Node struct {
 	Content []Node         `json:"content,omitempty"`
 	Marks   []Mark         `json:"marks,omitempty"`
 	Text    string         `json:"text,omitempty"`
-	// Media is where the view builder found the file of an image or file block (ADR 0049).
+	// Media is where the view builder found the file of an image, file, video or audio block (ADR 0049).
 	Media *struct {
 		Src      string `json:"src"`
 		Alt      string `json:"alt"`
 		Filename string `json:"filename"`
 	} `json:"media,omitempty"`
+	// Embed is the page of an embed block's video (ADR 0102).
+	Embed *struct {
+		Page  string `json:"page"`
+		Label string `json:"label"`
+	} `json:"embed,omitempty"`
 }
 
 // Mark is an inline mark (bold, link…).
@@ -108,6 +113,9 @@ func (w Writer) block(n Node, depth int) string {
 		return "---"
 	}
 	b, known := w.Blocks.Lookup(n.Type)
+	if known && n.Embed != nil {
+		return "[" + escapeProp(n.Embed.Label) + "](" + SafeURL(n.Embed.Page) + ")"
+	}
 	if known && n.Media != nil {
 		return file(b, n)
 	}
@@ -127,14 +135,20 @@ func (w Writer) block(n Node, depth int) string {
 	return join(leaf(b, n.Attrs, ""), w.blocks(n.Content, depth))
 }
 
-// file writes an image or a download, then the block's own text (caption or link label).
+// file writes an image, or a link to a download, a video or a recording, then the block's own text (caption or link label).
 func file(b blocks.Block, n Node) string {
 	text := func(key string) string {
 		s, _ := n.Attrs[key].(string)
 		return strings.TrimSpace(s)
 	}
-	if n.Type == "file" {
+	link := func() string {
 		return "[" + escapeProp(cmp.Or(text("label"), n.Media.Filename)) + "](" + SafeURL(n.Media.Src) + ")"
+	}
+	if n.Type == "file" {
+		return link()
+	}
+	if n.Type != "image" { // a player: what it plays, then its caption
+		return join(link(), leaf(b, n.Attrs, ""))
 	}
 	alt := ""
 	if !boolAttr(n.Attrs, "decorative", false) {

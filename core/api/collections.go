@@ -8,6 +8,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
+	"github.com/rubrel/rubrel/core/embeds"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/model"
 	"github.com/rubrel/rubrel/core/search"
@@ -26,6 +27,7 @@ type Handlers struct {
 	media    *media.Service
 	delivery *media.Delivery
 	seo      *seo.Service
+	embeds   *embeds.Service
 	search   *search.Service
 	palette  Capabilities
 }

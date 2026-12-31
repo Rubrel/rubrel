@@ -1,0 +1,46 @@
+status: 200
+title: Embeds
+---
+<main>
+  <article class="rubrel-content">
+    <h1>
+      "Embeds"
+    </h1>
+    <figure class="rubrel-block rubrel-block-embed" data-block="embed" data-id="e1" data-ratio="portrait">
+      <div class="rubrel-embed-player" data-rubrel-player="https://player.video.example/1?autoplay=1&amp;dnt=1" hidden>
+        <img alt decoding="async" loading="lazy" src="/media/11111111-1111-1111-1111-111111111111/1280-">
+        <button type="button">
+          <span>
+            "A \"tour\" &lt;1&gt;"
+          </span>
+        </button>
+      </div>
+      <figcaption>
+        <a href="https://video.example/1" rel="noopener noreferrer">
+          "A \"tour\" &lt;1&gt; (Video &lt;Example&gt;)"
+        </a>
+      </figcaption>
+    </figure>
+    <figure class="rubrel-block rubrel-block-embed" data-block="embed" data-id="e2" data-ratio="wide">
+      <div class="rubrel-embed-player" data-rubrel-player="https://player.video.example/1?autoplay=1&amp;dnt=1" hidden>
+        <button type="button">
+          <span>
+            "Video &lt;Example&gt;"
+          </span>
+        </button>
+      </div>
+      <figcaption>
+        <a href="https://video.example/1" rel="noopener noreferrer">
+          "Video &lt;Example&gt;"
+        </a>
+      </figcaption>
+    </figure>
+    <figure class="rubrel-block rubrel-block-embed" data-block="embed" data-id="e3" data-ratio="wide">
+      <figcaption>
+        <a href="https://other.example/" rel="noopener noreferrer">
+          "Elsewhere (other.example)"
+        </a>
+      </figcaption>
+    </figure>
+  </article>
+</main>

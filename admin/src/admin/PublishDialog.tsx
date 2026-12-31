@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import type { EntrySession } from "./entry-session";
 import { History } from "./History";
+import { moment } from "./moment";
 import { StatusBadge } from "./StatusBadge";
 import { Problems, TextField } from "./ui";
 import { w, type WorkflowKey } from "./workflow-messages";
@@ -22,9 +23,9 @@ type Props = {
   onProblem?: (error: unknown) => void;
 };
 
-const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const planned = (key: WorkflowKey, at?: string | null) => at && <p>{w(key, { date: moment(at) })}</p>;
 
-type Action = { label: WorkflowKey; method: "POST" | "DELETE"; path: string; primary?: boolean };
+type Action = { label: WorkflowKey; method: "POST" | "DELETE"; path: string; variant?: "default" };
 
 type Current = ReturnType<EntrySession["view"]>["entry"];
 
@@ -35,7 +36,7 @@ function publishing(entry: Current): (Action | false)[] {
   const online = !!entry.published_revision;
   const changed = !online || !!entry.has_unpublished_changes;
   return [
-    changed && { ...post(online ? "publish.update" : "publish.now", "/publish"), primary: true },
+    changed && { ...post(online ? "publish.update" : "publish.now", "/publish"), variant: "default" },
     online && post("publish.unpublish", "/unpublish"),
     !!(entry.publish_at || entry.unpublish_at) && {
       label: "publish.cancel",
@@ -50,7 +51,7 @@ function publishing(entry: Current): (Action | false)[] {
 function actionsFor(entry: Current, canPublish: boolean): Action[] {
   if (entry.status === "archived") return [post("publish.unarchive", "/unarchive")];
   const out = !entry.published_revision || entry.has_unpublished_changes;
-  const held = !!(entry.published_revision || entry.publish_at);
+  const held = entry.published_revision || entry.publish_at;
   const list: (Action | false)[] = [
     ...(canPublish ? publishing(entry) : []),
     entry.status === "draft" && !!out && post("publish.submit", "/submit"),
@@ -70,10 +71,8 @@ function Standing({ session }: { session: EntrySession }) {
       <p>
         <StatusBadge status={entry.status} /> {online}
       </p>
-      {entry.publish_at && <p>{w("publish.publishAt", { date: date.format(new Date(entry.publish_at)) })}</p>}
-      {entry.unpublish_at && (
-        <p>{w("publish.unpublishAt", { date: date.format(new Date(entry.unpublish_at)) })}</p>
-      )}
+      {planned("publish.publishAt", entry.publish_at)}
+      {planned("publish.unpublishAt", entry.unpublish_at)}
     </>
   );
 }
@@ -88,7 +87,7 @@ export default function PublishDialog({ session, canPublish, onClose, onReload, 
   useEffect(() => {
     if (theirs) onClose();
   }, [theirs, onClose]);
-  const run = (method: "POST" | "DELETE", path: string, extra?: object) => {
+  const run = (method: Action["method"], path: string, extra?: object) => {
     setError(null);
     setMessage("");
     setBusy(true);
@@ -119,7 +118,7 @@ export default function PublishDialog({ session, canPublish, onClose, onReload, 
         {actionsFor(entry, canPublish).map((action) => (
           <Button
             key={action.label}
-            variant={action.primary ? "default" : "outline"}
+            variant={action.variant ?? "outline"}
             disabled={busy}
             onClick={() => run(action.method, action.path)}
           >

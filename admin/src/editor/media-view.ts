@@ -1,13 +1,13 @@
-import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { insertPoint } from "@tiptap/pm/transform";
 import { t } from "../i18n";
-import { chosen, mediaKind } from "./media-host";
-import type { MediaHost } from "./types";
+import { ACCEPT } from "./media-accept";
+import { chosen } from "./media-host";
+import type { MediaHost, MediaKind } from "./types";
 import "./media-view.css";
 
-// The image and file blocks of the canvas: what they hold, the buttons that choose or upload it, and
+// The blocks of the canvas that hold a file: what they hold, the buttons that choose or upload it, and
 // the upload of files pasted or dropped on the page.
 
 // What is under way or went wrong, by block id, and the blocks to redraw when it changes.
@@ -32,14 +32,13 @@ function blockById(view: EditorView, id: string): Found | undefined {
 }
 
 // Uploads a file into the block of this id, if it is still there when the upload ends.
-async function fill(view: EditorView, host: MediaHost, id: string, file: File) {
+async function fill(view: EditorView, host: MediaHost, id: string, file: File, kind: MediaKind) {
   note(id, t("editor.media.uploading", { name: file.name }));
   try {
     const stored = await host.upload(file);
     const block = blockById(view, id);
     note(id, null);
     if (!block || view.isDestroyed) return;
-    const kind = mediaKind(block.node.type.name);
     const attrs = { ...block.node.attrs, ...chosen(kind, block.node.attrs, stored) };
     view.dispatch(view.state.tr.setNodeMarkup(block.pos, undefined, attrs));
   } catch (error) {
@@ -48,11 +47,16 @@ async function fill(view: EditorView, host: MediaHost, id: string, file: File) {
   }
 }
 
+const KINDS = ["image", "video", "audio"] as const;
+
 // Adds one block per file where they were dropped or pasted, then fills each as its upload ends.
 export function uploadInto(view: EditorView, host: MediaHost, files: File[], pos: number) {
   let after = Math.min(pos, view.state.doc.content.size);
   for (const file of files) {
-    const type = view.state.schema.nodes[file.type.startsWith("image/") ? "image" : "file"];
+    // The block named after what the file is ("video/mp4"), or a link to it.
+    const { nodes } = view.state.schema;
+    const kind = KINDS.find((name) => file.type.startsWith(`${name}/`) && nodes[name]) ?? "file";
+    const type = nodes[kind];
     if (!type) continue;
     const { tr, doc } = view.state;
     const $pos = doc.resolve(after);
@@ -66,13 +70,13 @@ export function uploadInto(view: EditorView, host: MediaHost, files: File[], pos
     if (empty) tr.delete($pos.before(), $pos.after());
     view.dispatch(tr.scrollIntoView());
     after = (blockById(view, id)?.pos ?? 0) + block.nodeSize;
-    void fill(view, host, id, file);
+    void fill(view, host, id, file, kind);
   }
 }
 
 type Input = {
   node: PMNode;
-  editor: Editor;
+  kind: MediaKind;
   view: EditorView;
   getPos: () => number | undefined;
   host?: MediaHost;
@@ -90,9 +94,8 @@ const button = (label: string, onclick: () => void) =>
   element("button", { type: "button", className: "rubrel-media-button", textContent: label, onclick });
 
 export function mountBlock(dom: HTMLElement, input: Input) {
-  const { view, host, getPos } = input;
+  const { view, host, getPos, kind } = input;
   let node = input.node;
-  const kind = mediaKind(node.type.name);
   const shown = element("div", { className: "rubrel-media-shown" });
   const status = element("p", { className: "rubrel-media-status" });
   status.setAttribute("role", "status");
@@ -110,10 +113,10 @@ export function mountBlock(dom: HTMLElement, input: Input) {
     void host?.pick(kind).then((file) => file && set(chosen(kind, node.attrs, file)));
   });
   const picker = element("input", { type: "file", hidden: true });
-  if (kind === "image") picker.accept = "image/jpeg,image/png,image/gif,image/webp";
+  picker.accept = ACCEPT[kind] ?? "";
   picker.onchange = () => {
     const file = picker.files?.[0];
-    if (file && host) void fill(view, host, String(node.attrs.id), file);
+    if (file && host) void fill(view, host, String(node.attrs.id), file, kind);
     picker.value = "";
   };
 
@@ -137,6 +140,10 @@ export function mountBlock(dom: HTMLElement, input: Input) {
             : file.preview
               ? element("img", { src: file.preview, alt: "" })
               : element("span", { textContent: file.name }),
+          // The browser's own player, as on the site.
+          ...(!(file instanceof Error) && file.url && (kind === "video" || kind === "audio")
+            ? [element(kind, { src: file.url, controls: true, preload: "metadata", ariaLabel: file.name })]
+            : []),
         );
       }
     }

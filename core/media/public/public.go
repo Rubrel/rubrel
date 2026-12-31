@@ -88,7 +88,7 @@ func secure(w http.ResponseWriter, contentType string) {
 }
 
 // file sends the original bytes of a file that is not an image, with the type sniffed at upload. Only
-// video plays in the page; anything else is downloaded.
+// video and audio play in the page; anything else is downloaded.
 func (h *handler) file(w http.ResponseWriter, r *http.Request, a media.Asset) {
 	if a.IsImage() {
 		http.NotFound(w, r)
@@ -101,10 +101,15 @@ func (h *handler) file(w http.ResponseWriter, r *http.Request, a media.Asset) {
 	}
 	defer func() { _ = original.Close() }()
 	disposition := "attachment"
-	if strings.HasPrefix(a.MIMEType, "video/") {
+	if a.Is(media.KindVideo) || a.Is(media.KindAudio) {
 		disposition = "inline"
 	}
 	secure(w, a.MIMEType)
+	// A browser reads a video's captions from another origin, such as RUBREL_MEDIA_URL, only when both the
+	// captions and the video allow it. Nothing here depends on who asks: the request carries no cookie.
+	if disposition == "inline" || a.Is(media.KindCaptions) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+	}
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": a.Filename}))
 	if seeker, ok := original.(io.ReadSeeker); ok {
 		http.ServeContent(w, r, "", a.CreatedAt, seeker) // range requests, for video

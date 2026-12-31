@@ -52,6 +52,9 @@ POST   /api/v1/collections/{collection}/reorder                                 
 PUT    /api/v1/collections/{collection}/schema                                          401 403 403 403 403 422
 POST   /api/v1/collections/{collection}/schema/revert                                   401 403 403 403 403 200
 GET    /api/v1/collections/{collection}/schema/revisions                                401 403 403 403 403 200
+GET    /api/v1/embeds/settings                                                          401 404 404 404 200 200
+PUT    /api/v1/embeds/settings                                                          401 403 403 403 200 200
+GET    /api/v1/embeds/video                                                             401 403 422 422 422 422
 GET    /api/v1/field-sets                                                               401 403 403 403 403 200
 POST   /api/v1/field-sets                                                               401 403 403 403 403 201
 DELETE /api/v1/field-sets/{set}                                                         401 403 403 403 403 404

@@ -1,4 +1,5 @@
-import { request } from "../api";
+import type { EmbedInfo } from "../../editor/types";
+import { request, type ApiError } from "../api";
 
 // The media library's calls (ADR 0049).
 
@@ -41,7 +42,7 @@ export type Usage = {
 export type AssetQuery = {
   q?: string;
   library?: string;
-  kind?: "image" | "file" | "";
+  kind?: "image" | "file" | "video" | "audio" | "captions" | "";
   expiring?: boolean;
   duplicates?: boolean;
   after?: string;
@@ -95,3 +96,10 @@ export const deleteAsset = (id: string, force: boolean) =>
 // A search or a filter the person chose: the kind an image block imposes is not one.
 export const isNarrowed = ({ q, kind, library, expiring, duplicates }: AssetQuery, fixed?: string) =>
   !!(q || (!fixed && kind) || library || expiring || duplicates);
+
+// What the server knows of the address of a video; null when no provider has it.
+export const describeEmbed = (url: string) =>
+  request<EmbedInfo>("GET", `/embeds/video?url=${encodeURIComponent(url)}`).catch((error: ApiError) => {
+    if (error.status !== 422) throw error;
+    return null;
+  });
