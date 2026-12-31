@@ -35,6 +35,7 @@ export const en = {
   "history.reason.autosave": "set aside, never applied",
   "history.author.user": "by a person",
   "history.author.token": "with an API token",
+  "history.author.ai": "⁂ by AI, approved by a person",
   "history.author.agent": "⁂ by an agent",
   "history.compare": "Compare revision {number} with the current one",
   "history.restore": "Restore revision {number}",

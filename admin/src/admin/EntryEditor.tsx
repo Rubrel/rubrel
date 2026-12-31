@@ -87,10 +87,14 @@ function useDraft({ collection, entry, open }: Loaded) {
 const useSaveState = (autosave: Autosave<Draft>) =>
   useSyncExternalStore(autosave.subscribe, autosave.state, autosave.state);
 
+const useSession = (session: EntrySession) => ({
+  ...useSyncExternalStore(session.subscribe, session.view),
+  state: useSaveState(session.autosave),
+});
+
 // The top bar's end: the save state, the entry's status and the way to publish it.
 function EntryActions({ session, onPublish }: { session: EntrySession; onPublish: () => void }) {
-  const state = useSaveState(session.autosave);
-  const { entry } = useSyncExternalStore(session.subscribe, session.view);
+  const { state, entry } = useSession(session);
   return (
     <div className="admin-entry-actions">
       <span role="status" className="admin-save" data-state={state.status}>
@@ -118,8 +122,7 @@ function EntryActions({ session, onPublish }: { session: EntrySession; onPublish
 
 // What stops the draft from being saved: someone else's save, or what the server refused.
 function SaveProblem({ session, onReload }: { session: EntrySession; onReload: () => void }) {
-  const state = useSaveState(session.autosave);
-  const { theirs } = useSyncExternalStore(session.subscribe, session.view);
+  const { state, theirs } = useSession(session);
   if (theirs) {
     return (
       <Suspense>
@@ -226,6 +229,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         canCreate: !!collection.can_create,
         // The copy is made of the saved draft: what is typed is saved first.
         leave: () => session.autosave.flush(),
+        onReload,
       }}
     />
   );
