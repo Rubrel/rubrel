@@ -19,6 +19,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/passkeys"
 	"github.com/rubrel/rubrel/core/auth/passwords"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
+	"github.com/rubrel/rubrel/core/auth/sso"
 	"github.com/rubrel/rubrel/core/auth/totp"
 	"github.com/rubrel/rubrel/core/botauth"
 	"github.com/rubrel/rubrel/core/content"
@@ -284,10 +285,14 @@ func attachSessions(cfg *server.Config, db *database.Pool, getenv func(string) s
 	} else {
 		slog.Warn("no second factor is asked of anyone: set " + totp.KeyEnv + " or " + webauthnOriginEnv)
 	}
+	provider, err := newSSO(getenv, store, cfg.Sessions)
+	if err != nil {
+		return err
+	}
 	codes := totp.New(store, cfg.Sessions, sealer, issuer(getenv))
 	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
 		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
-	}), cfg.Sessions, append(routes, passkeys.Routes(keys), totp.Routes(codes), passwords.Routes(passwords.New(store, cfg.Sessions)))...)
+	}), cfg.Sessions, append(routes, passkeys.Routes(keys), totp.Routes(codes), passwords.Routes(passwords.New(store, cfg.Sessions)), sso.Routes(provider))...)
 	return nil
 }
 

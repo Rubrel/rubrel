@@ -129,7 +129,7 @@ func (m *memorySessions) Session(_ context.Context, h []byte) (SessionRecord, er
 	}
 	c.OwnerDisabled = m.tokens.disabled[c.OwnerID]
 	return SessionRecord{ID: row.id, ReauthenticatedAt: row.proven, LastSeenAt: row.lastSeen, ExpiresAt: row.expires, Email: c.OwnerID + "@example.com", Name: c.OwnerID, Credential: c,
-		Factors: m.factors[c.OwnerID], Proven: !row.opened.SecondFactorAt.IsZero(), Password: row.opened.PasswordID != ""}, nil
+		Factors: m.factors[c.OwnerID], Proven: !row.opened.SecondFactorAt.IsZero(), OneFactor: row.opened.PasswordID+row.opened.IdentityID != ""}, nil
 }
 
 func (m *memorySessions) TouchSession(_ context.Context, h []byte, at time.Time) error {

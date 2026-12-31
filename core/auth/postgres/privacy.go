@@ -61,6 +61,7 @@ var exports = map[string]string{
 	"passkeys":          rowsOf + `SELECT id, name, created_at, last_used_at FROM passkeys WHERE user_id = ` + self + ` ORDER BY created_at` + end,
 	"authenticator_app": rowsOf + `SELECT confirmed_at AS added_at FROM totp_factors WHERE user_id = ` + self + end,
 	"password":          rowsOf + `SELECT created_at AS set_at FROM passwords WHERE user_id = ` + self + end,
+	"single_sign_on":    rowsOf + `SELECT issuer, subject, email, created_at, last_used_at FROM identities WHERE user_id = ` + self + ` ORDER BY created_at` + end,
 	"sessions": rowsOf + `SELECT id, address, user_agent, created_at, last_seen_at, expires_at FROM sessions
 		WHERE user_id = ` + self + ` ORDER BY created_at` + end,
 	"tours_seen":  rowsOf + `SELECT tour, seen_at FROM help_tours_seen WHERE user_id = ` + self + ` ORDER BY seen_at` + end,
@@ -126,12 +127,14 @@ var pseudonyms = []statement{
 			CASE WHEN m.value->>'by' = ANY($1) THEN m.value || jsonb_build_object('by', $2::text) ELSE m.value END) FROM jsonb_each(value) m)
 		WHERE key = 'extensions' AND EXISTS (SELECT 1 FROM jsonb_each(value) m WHERE m.value->>'by' = ANY($1))`},
 	// A target or a detail may hold an identifier among other things, such as the path of a refused request.
-	// Identifiers are UUIDs, so their alternation is a safe pattern.
+	// Identifiers are UUIDs, so their alternation is a safe pattern. A link to a provider also keeps who the
+	// person is there (ADR 0097), even once removed: it leads back to them as an email does.
 	{"audit_log", `UPDATE audit_log SET
 		address = CASE WHEN actor_id = ANY($1) THEN NULL ELSE address END,
 		actor_id = CASE WHEN actor_id = ANY($1) THEN $2 ELSE actor_id END,
 		target = regexp_replace(target, array_to_string($1, '|'), $2, 'gi'),
 		detail = regexp_replace(detail::text, array_to_string($1, '|'), $2, 'gi')::jsonb
+			|| CASE WHEN target = ANY($1) AND detail ? 'subject' THEN jsonb_build_object('subject', $2::text) ELSE '{}' END
 		WHERE actor_id = ANY($1) OR target ~* array_to_string($1, '|') OR detail::text ~* array_to_string($1, '|')`},
 }
 
@@ -142,6 +145,7 @@ var deletions = []statement{
 	{"sessions", `DELETE FROM sessions WHERE user_id = ` + self},
 	{"passkeys", `DELETE FROM passkeys WHERE user_id = ` + self},
 	{"password", `DELETE FROM passwords WHERE user_id = ` + self},
+	{"single_sign_on", `DELETE FROM identities WHERE user_id = ` + self},
 	{"authenticator_app", `DELETE FROM totp_factors WHERE user_id = ` + self},
 	{"tokens", `DELETE FROM api_tokens WHERE owner_id = ` + self},
 	{"tours_seen", `DELETE FROM help_tours_seen WHERE user_id = ` + self},
@@ -233,6 +237,7 @@ var expired = []string{
 	`DELETE FROM sessions WHERE expires_at <= $1`,
 	`DELETE FROM webauthn_ceremonies WHERE expires_at <= $1`,
 	`DELETE FROM sign_in_challenges WHERE expires_at <= $1`,
+	`DELETE FROM sso_requests WHERE expires_at <= $1`,
 	`DELETE FROM invitations WHERE expires_at <= $1`,
 	`DELETE FROM entry_locks WHERE heartbeat_at < $1::timestamptz - interval '1 day'`,
 	`DELETE FROM api_token_addresses a USING api_tokens t WHERE t.id = a.token_id AND (t.revoked_at <= $1 OR t.expires_at <= $1)`,

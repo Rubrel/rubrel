@@ -110,13 +110,17 @@ RUBREL_MCP=on RUBREL_THEME_DIR=themes/demo RUBREL_HTTP_ADDR=127.0.0.1:8094 \
 | `RUBREL_PASSKEY_ORIGIN` | Turns passkeys on (F-USR-02, ADR 0052): the public origin of the admin, `https://host`, or `http://localhost:port` in development. A passkey only works at the origin it was made at. |
 | `GOMEMLIMIT` | The server's soft memory limit, 128 MiB when unset ([ADR 0058](docs/adr/0058-server-memory-limit-and-page-cache-budget.md)). Raise it for a large site (`512MiB`), or remove it (`off`). |
 | `RUBREL_SECRET_KEY` | Turns webhooks (ADR 0077) and authenticator apps (ADR 0096) on: at least 32 characters, the key that seals their secrets in the database. Without it, none can be made and no webhook is sent. Keep it: with another key, the codes of existing apps are refused. |
+| `RUBREL_OIDC_ISSUER`, `RUBREL_OIDC_CLIENT_ID`, `RUBREL_OIDC_CLIENT_SECRET` | Turn single sign-on on (ADR 0097) with an OpenID Connect provider: its issuer address, and the client registered there with the return address `<origin of the admin>/admin/`. The origin is `RUBREL_PASSKEY_ORIGIN`, else `RUBREL_SITE_URL`. A provider on a private network also needs `RUBREL_OUTBOUND_NETWORKS`. |
+| `RUBREL_OIDC_NAME`, `RUBREL_OIDC_SCOPES` | What the button calls the provider, and the scopes to ask for (default `openid email profile`). |
+| `RUBREL_OIDC_ROLES_CLAIM`, `RUBREL_OIDC_ROLES` | Let the provider decide roles: the claim (`groups`, `realm_access.roles`) and `value=role; value=role`. These roles follow the claim at each sign-in. |
+| `RUBREL_OIDC_CREATE_ACCOUNTS` | `true` creates an account for whoever the provider gives a role and a verified email. Off by default: people link their account from their profile. |
 | `RUBREL_OUTBOUND_HOSTS`, `RUBREL_OUTBOUND_PORTS`, `RUBREL_OUTBOUND_NETWORKS` | Operator allowances for the outgoing-request guard (ADR 0077), comma separated: hosts, ports, and CIDR networks that webhooks may reach beyond the public internet on ports 80 and 443. |
 
 Create the first passkey from "Your profile" after signing in with the token; its recovery codes are
 shown once. An authenticator app can be added there too: it is asked for when you sign in without a passkey. Roles
 that manage the site need one of the two
 ([ADR 0096](docs/adr/0096-second-factor-with-authenticator-apps.md)). `./bin/rubrel recover <email>` gives a technical
-administrator a new token and removes their passkeys, password and authenticator app. Passwords are off until someone
+administrator a new token and removes their passkeys, password, authenticator app and links to a sign-in provider. Passwords are off until someone
 turns them on in the admin, under the roles ([ADR 0097](docs/adr/0097-passwords-and-single-sign-on.md)).
 
 ### Media library

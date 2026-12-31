@@ -23,16 +23,16 @@ is wrong today, this file says so.
 | AI (F-IA, 9) | 0 | 5 | 4 |
 | Agents (F-AGENT, 6) | 0 | 1 | 5 |
 | Help (F-AIDE, 3) | 2 | 0 | 1 |
-| Users (F-USR, 3) | 2 | 1 | 0 |
+| Users (F-USR, 3) | 3 | 0 | 0 |
 | I18N, SEO (F-I18N 1, F-SEO 3) | 3 | 1 | 0 |
 | Extensions, import (F-EXT 3, F-IMP 2) | 4 | 1 | 0 |
-| **All (54)** | **27** | **16** | **11** |
+| **All (54)** | **28** | **15** | **11** |
 
 The **MVP content path is built**: model, entries, workflow, revisions, block editor, templates and locks, media, site
 search, SEO and agent reading, roles, passkeys, audit log, webhooks, contextual help, MCP drafts, menus and global
 content, palette. Several v1.0 rows are built too: multilingual content, media libraries, Web Bot Auth, WordPress
-import, the templ engine. What the MVP scope table still lacks: **OIDC** (lane E, F-USR-02; the second factor and passwords are there, ADRs 0096, 0097). Compiled Go
-modules are built, but cannot give collections, blocks, routes or screens yet (lane F). The largest block of v1.0 left is everything that needs the **AI layer** (lanes O, R, V).
+import, the templ engine. What the MVP scope table still lacks: compiled Go modules are built, but cannot give
+collections, blocks, routes or screens yet (lane F). The largest block of v1.0 left is everything that needs the **AI layer** (lanes O, R, V).
 
 ## Content model (F-CONT)
 
@@ -127,7 +127,7 @@ by manifest (`cmd/rubrel/site.go`). Open: the "still open" questions of section 
 | ID | Status | Evidence | Missing |
 | --- | --- | --- | --- |
 | F-USR-01 | Done | Roles, permissions per collection, field and action, default grants, no escalation: `core/permission`, `core/content/grants.go`, `fieldrules.go`, `admin/src/admin/access/`, `e2e/admin-access.spec.ts`, ADRs 0013, 0052, 0053 | |
-| F-USR-02 | Partial | Passkeys, authenticator apps (TOTP) as the second factor of the other sign-ins, required per role, passwords (Argon2id) where the site turns them on, recovery codes, personal tokens, sign-in codes by invitation, re-authentication within 10 minutes: `core/auth/passkeys`, `core/auth/totp`, `core/auth/passwords`, `core/auth/secondfactor.go`, `admin/src/admin/factor/`, `admin/src/admin/password/`, `core/auth/totp/totp_test.go`, `core/auth/passwords/passwords_test.go`, `e2e/admin-second-factor.spec.ts`, `e2e/admin-passwords.spec.ts`, ADRs 0052, 0096, 0097 | **No OIDC SSO** (lane E, decided: off by default, behind the same second step). Rate limit and lockout are shared through Valkey when it is configured, else kept per instance (`core/ratelimit`, ADR 0083) |
+| F-USR-02 | Done | Passkeys, authenticator apps (TOTP) as the second factor of the other sign-ins, required per role, passwords (Argon2id) where the site turns them on, single sign-on (OpenID Connect) where the operator names a provider, recovery codes, personal tokens, sign-in codes by invitation, re-authentication within 10 minutes: `core/auth/passkeys`, `core/auth/totp`, `core/auth/passwords`, `core/auth/sso`, `core/auth/secondfactor.go`, `admin/src/admin/factor/`, `admin/src/admin/password/`, `admin/src/admin/sso/`, `core/auth/totp/totp_test.go`, `core/auth/passwords/passwords_test.go`, `core/auth/sso/sso_test.go`, `e2e/admin-second-factor.spec.ts`, `e2e/admin-passwords.spec.ts`, `e2e/admin-sso.spec.ts`, ADRs 0052, 0096, 0097 | One provider, no SAML. Rate limit and lockout are shared through Valkey when it is configured, else kept per instance (`core/ratelimit`, ADR 0083) |
 | F-USR-03 | Done | Append-only log of sign-ins, schema, publishing, MCP calls and refusals, viewer with filters: `core/audit`, `core/auth/postgres`, `AuditScreen.tsx`, `e2e/admin-access.spec.ts` | AI actions are logged only as far as MCP exists |
 
 ## Multilingual, SEO, extensions, import
@@ -248,7 +248,7 @@ review; harness and ADR changes are protected zones too. Lane letters are stable
 | --- | --- | --- | --- | --- |
 | W Owner actions | now | S | Owner | none |
 | A Harness gaps | MVP | M | Yes (harness) | none |
-| E Authentication: 2FA, OIDC | MVP | L | Yes (auth) | owner decision |
+| E Authentication: 2FA, OIDC | MVP | L | Yes (auth) | built, to review |
 | F Compiled modules, the rest | MVP | M | Yes (extension execution) | none |
 | M Production wiring, the rest | MVP | M | Yes (limits, storage) | none |
 | N Laravel Go adoption, the rest | MVP | L | Yes, by layer | none |
@@ -266,8 +266,8 @@ give the flaky-test job the services of the `go` job of `ci.yml`. Then the unexp
 product bug.
 
 **E. Authentication, F-USR-02 (L).** The owner delegated the decision: passkeys first, authenticator apps for the other
-sign-ins (built, ADR 0096), passwords with Argon2id (built, ADR 0097), then OIDC through a vetted library, both off by
-default. Review: yes, strictest.
+sign-ins (built, ADR 0096), passwords with Argon2id (built, ADR 0097), then OIDC through a vetted library (built,
+ADR 0097), both off by default. Review: yes, strictest.
 
 **F. Compiled modules, the rest, F-EXT-01 (M).** Built: `core/extension` with manifest, acceptance, events, filters,
 interceptors, services, tasks, actions and help, the generated catalog and the "Extension points" screen (ADR 0100). Left:

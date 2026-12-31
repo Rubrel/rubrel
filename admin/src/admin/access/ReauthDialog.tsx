@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { m as common } from "../messages";
 import { Problems, TextField } from "../ui";
 import { m } from "./messages";
-import { confirmWith, confirmWithPasskey, methods, supported } from "./passkey";
+import { confirmWith, confirmWithPasskey, methods } from "./passkey";
 
 // F-USR-02: a sensitive action may ask who you are again; once confirmed, it is run again.
 export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => void }) {
@@ -43,7 +43,7 @@ export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => v
         <Problems error={error} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit">{m("reauth.submit")}</Button>
-          {ways.passkeys && supported() && (
+          {ways.passkeys && (
             <Button variant="outline" type="button" onClick={passkey}>
               {m("reauth.passkey")}
             </Button>

@@ -45,9 +45,9 @@ func (s *Store) Factors(ctx context.Context, userID string) (auth.Factors, error
 // SaveChallenge implements auth.FactorStore.
 func (s *Store) SaveChallenge(ctx context.Context, c auth.Challenge, now time.Time) error {
 	_, err := s.db.Exec(ctx, `WITH forgotten AS (DELETE FROM sign_in_challenges WHERE expires_at <= $6)
-		INSERT INTO sign_in_challenges (hash, user_id, token_id, password_id, expires_at)
-		VALUES ($1, $2, nullif($3, '')::uuid, nullif($4, '')::uuid, $5)`,
-		c.Hash, c.UserID, c.TokenID, c.PasswordID, c.ExpiresAt, now)
+		INSERT INTO sign_in_challenges (hash, user_id, token_id, password_id, identity_id, expires_at)
+		VALUES ($1, $2, nullif($3, '')::uuid, nullif($4, '')::uuid, nullif($5, '')::uuid, $7)`,
+		c.Hash, c.UserID, c.TokenID, c.PasswordID, c.IdentityID, now, c.ExpiresAt)
 	return err
 }
 
@@ -57,8 +57,8 @@ func (s *Store) TryChallenge(ctx context.Context, hash []byte, limit int, now ti
 	c := auth.Challenge{Hash: hash}
 	err := s.db.QueryRow(ctx, `UPDATE sign_in_challenges SET attempts = attempts + 1
 		WHERE hash = $1 AND attempts < $2 AND expires_at > $3
-		RETURNING user_id::text, coalesce(token_id::text, ''), coalesce(password_id::text, ''), expires_at`, hash, limit, now).
-		Scan(&c.UserID, &c.TokenID, &c.PasswordID, &c.ExpiresAt)
+		RETURNING user_id::text, coalesce(token_id::text, ''), coalesce(password_id::text, ''), coalesce(identity_id::text, ''), expires_at`, hash, limit, now).
+		Scan(&c.UserID, &c.TokenID, &c.PasswordID, &c.IdentityID, &c.ExpiresAt)
 	return c, translate(err, auth.ErrNotFound, auth.ErrInvalid)
 }
 
@@ -185,14 +185,14 @@ func (s *Store) RemoveSecondFactor(ctx context.Context, userID, keep string, e a
 	})
 }
 
-// ClearFactors removes the authenticator app, the passkeys, the password and the recovery codes of an account, and ends its
+// ClearFactors removes the authenticator app, the passkeys, the password, the link to the single sign-on provider and the recovery codes of an account, and ends its
 // sessions: `rubrel recover` gives a way in that none of them bars.
 func (s *Store) ClearFactors(ctx context.Context, userID string, e audit.Event) error {
 	return s.change(ctx, e, func(tx pgx.Tx) error {
 		for _, forget := range []string{
 			`DELETE FROM sessions WHERE user_id = $1`, `DELETE FROM totp_factors WHERE user_id = $1`,
 			`DELETE FROM passkeys WHERE user_id = $1`, `DELETE FROM recovery_codes WHERE user_id = $1`,
-			`DELETE FROM passwords WHERE user_id = $1`,
+			`DELETE FROM passwords WHERE user_id = $1`, `DELETE FROM identities WHERE user_id = $1`,
 		} {
 			if _, err := tx.Exec(ctx, forget, userID); err != nil {
 				return err

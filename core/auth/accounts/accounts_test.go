@@ -613,3 +613,27 @@ func TestPasswords(t *testing.T) {
 		t.Error("a closed pool answered")
 	}
 }
+
+// ADR 0097: the links to the single sign-on provider are listed and removed like passkeys.
+func TestIdentities(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	owner := f.owner.Principal.UserID()
+	ed, editor, _ := f.person("ed@example.test", "editor")
+	link := func(user string) (id string) {
+		t.Helper()
+		f.ok(f.db.QueryRow(ctx, `INSERT INTO identities (user_id, issuer, subject, email) VALUES ($1::uuid, 'https://id.example.test', $1::text, 'x') RETURNING id::text`, user).Scan(&id))
+		return id
+	}
+	his, mine := link(ed), link(owner)
+	_, err := f.service.Identities(ctx, editor, owner)
+	want(t, err, permission.ErrForbidden)
+	if all, err := f.service.Identities(ctx, f.owner, ed); err != nil || len(all) != 1 || all[0].ID != his {
+		t.Fatalf("Identities() = %+v, %v", all, err)
+	}
+	want(t, f.service.RemoveIdentity(ctx, editor, owner, mine), permission.ErrForbidden)
+	want(t, f.service.RemoveIdentity(ctx, stale(f.owner), owner, mine), accounts.ErrReauth)
+	want(t, f.service.RemoveIdentity(ctx, f.owner, owner, his), permission.ErrNotFound)
+	f.ok(f.service.RemoveIdentity(ctx, f.owner, ed, his))
+	f.ok(f.service.RemoveIdentity(ctx, f.owner, owner, mine))
+}

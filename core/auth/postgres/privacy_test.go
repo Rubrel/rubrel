@@ -25,10 +25,10 @@ import (
 var known = []string{
 	"api_token_addresses.address", "api_tokens.owner_id", "assets.uploaded_by", "audit_log.actor_id", "audit_log.address",
 	"entries.author_id", "entries.scheduled_by_id", "entry_locks.holder_name", "entry_locks.user_id",
-	"entry_revisions.author_id", "entry_templates.created_by", "help_entries.updated_by", "help_tours_seen.user_id",
+	"entry_revisions.author_id", "entry_templates.created_by", "help_entries.updated_by", "help_tours_seen.user_id", "identities.email", "identities.user_id",
 	"import_runs.started_by", "invitations.user_id", "media_searches.created_by", "passkeys.user_id", "passwords.user_id",
 	"recovery_codes.user_id", "schema_revisions.author_id", "sessions.address", "sessions.user_agent", "sessions.user_id",
-	"sign_in_challenges.user_id", "totp_factors.user_id", "user_roles.user_id", "users.email", "webauthn_ceremonies.user_id",
+	"sign_in_challenges.user_id", "sso_requests.user_id", "totp_factors.user_id", "user_roles.user_id", "users.email", "webauthn_ceremonies.user_id",
 }
 
 // Spec: ADR 0101: whatever names a person is exported and erased, in the tables of today and of tomorrow.
@@ -62,7 +62,7 @@ type someone struct {
 }
 
 func (p someone) traces() []string {
-	return []string{p.id, p.token, p.second, p.email, "Edith", "192.0.2.77"}
+	return []string{p.id, p.token, p.second, p.email, "Edith", "192.0.2.77", "edith-now", "edith-before"}
 }
 
 func leaveTraces(t *testing.T, db *pgxpool.Pool, s *Store) someone {
@@ -86,6 +86,8 @@ func leaveTraces(t *testing.T, db *pgxpool.Pool, s *Store) someone {
 		`INSERT INTO webauthn_ceremonies (hash, user_id, purpose, data, expires_at) VALUES (sha256('w'), @user, 'reauth', '{}', now())`,
 		`INSERT INTO totp_factors (user_id, secret, confirmed_at) VALUES (@user, 'sealed', now())`,
 		`INSERT INTO passwords (user_id, hash) VALUES (@user, '$argon2id$x')`,
+		`INSERT INTO identities (user_id, issuer, subject, email) VALUES (@user, 'https://id.example.test', 'edith-now', 'edith@example.test')`,
+		`INSERT INTO sso_requests (hash, user_id, nonce, verifier, expires_at) VALUES (sha256('o'), @user, 'n', 'v', now())`,
 		`INSERT INTO sign_in_challenges (hash, user_id, token_id, expires_at) VALUES (sha256('q'), @user, @token, now())`,
 		`INSERT INTO sessions (hash, token_id, user_id, address, user_agent, created_at, last_seen_at, expires_at, reauthenticated_at)
 			VALUES (sha256('s'), @token, @user, '192.0.2.77', 'browser', now(), now(), now() + interval '1 hour', now())`,
@@ -110,6 +112,9 @@ func leaveTraces(t *testing.T, db *pgxpool.Pool, s *Store) someone {
 		`INSERT INTO audit_log (actor_kind, actor_id, action, target, address, detail) VALUES
 			('user', @user, 'entries.create', 'notes/1', '192.0.2.77', '{"ai": false}'),
 			('token', @second, 'accounts.tokenRefused', 'GET /api/v1/admin/users/' || upper(@user), '192.0.2.77', '{}'),
+			('user', @user, 'accounts.ssoLink', @user, '192.0.2.77', '{"issuer": "https://id.example.test", "subject": "edith-before"}'),
+			('user', @user, 'accounts.ssoLink', @user, '192.0.2.77', '{"issuer": "https://id.example.test", "subject": "edith-now"}'),
+			('user', 'other', 'accounts.ssoLink', 'other', '192.0.2.9', '{"issuer": "https://id.example.test", "subject": "someone else"}'),
 			('user', 'tester', 'accounts.disable', @user, '192.0.2.5', '{}'),
 			('user', 'tester', 'tokens.revoke', @token, '192.0.2.5', jsonb_build_object('owner', @user))`,
 	} {
@@ -162,7 +167,7 @@ func TestErasingAPersonLeavesNoTrace(t *testing.T) {
 	if fmt.Sprint(e.Changed) != fmt.Sprint(preview.Changed) {
 		t.Errorf("Erase() changed %v, the preview said %v", e.Changed, preview.Changed)
 	}
-	for _, table := range []string{"account", "tokens", "authenticator_app", "password", "autosaves", "entries", "revisions", "assets", "audit_log"} {
+	for _, table := range []string{"account", "tokens", "authenticator_app", "password", "single_sign_on", "autosaves", "entries", "revisions", "assets", "audit_log"} {
 		if e.Changed[table] == 0 {
 			t.Errorf("nothing changed in %s: %v", table, e.Changed)
 		}
@@ -192,6 +197,12 @@ func checkPseudonym(t *testing.T, db *pgxpool.Pool, pseudonym string) {
 	if n := count(t, db, `SELECT count(*) FROM site_settings WHERE value->'other' = '{"version": "2.0.0", "by": "tester"}'
 		AND value->'hello'->>'version' = '1.0.0'`); n != 1 {
 		t.Error("the erasure changed more of the accepted modules than who accepted one")
+	}
+	if n := count(t, db, `SELECT count(*) FROM audit_log WHERE action = 'accounts.ssoLink' AND starts_with(detail->>'subject', 'erased-')`); n != 2 {
+		t.Errorf("%d links to a provider say the pseudonym for the subject, want 2", n)
+	}
+	if n := count(t, db, `SELECT count(*) FROM audit_log WHERE detail->>'subject' = 'someone else'`); n != 1 {
+		t.Error("the erasure changed the link of someone else")
 	}
 	if n := count(t, db, `SELECT count(*) FROM audit_log WHERE action = 'privacy.erase' AND starts_with(target, 'erased-')`); n != 1 {
 		t.Errorf("%d lines of the erasure name the pseudonym, want 1", n)
@@ -223,7 +234,7 @@ func TestAnExportIsWholeAndHoldsNoSecret(t *testing.T) {
 			t.Errorf("the export has nothing in %s", section)
 		}
 	}
-	if len(data["actions"]) != 2 || len(data["actions_about"]) != 2 || len(data["revisions"]) != 3 || len(data["tokens"]) != 2 {
+	if len(data["actions"]) != 4 || len(data["actions_about"]) != 2 || len(data["revisions"]) != 3 || len(data["tokens"]) != 2 {
 		t.Errorf("export = %s", raw)
 	}
 	for _, secret := range []string{"hash", "credential", "secret", "sealed", "argon2id", "tester", "192.0.2.5\""} {
@@ -279,7 +290,7 @@ func TestPurge(t *testing.T) {
 		t.Error("something still in its time was forgotten")
 	}
 	ok(t, s.Purge(ctx, time.Now().Add(48*time.Hour), accounts.Retention{Imports: 21 * 24 * time.Hour}))
-	for _, table := range []string{"import_runs", "sessions", "invitations", "webauthn_ceremonies", "sign_in_challenges", "api_token_addresses", "entry_locks"} {
+	for _, table := range []string{"import_runs", "sessions", "invitations", "webauthn_ceremonies", "sign_in_challenges", "sso_requests", "api_token_addresses", "entry_locks"} {
 		if n := count(t, db, `SELECT count(*) FROM `+table); n != 0 {
 			t.Errorf("%d rows of %s are left once expired", n, table)
 		}

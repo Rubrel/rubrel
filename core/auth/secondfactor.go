@@ -65,9 +65,10 @@ type Factors struct {
 type Challenge struct {
 	Hash   []byte
 	UserID string
-	// The first factor that was accepted: one of the two.
+	// The first factor that was accepted: one of the three.
 	TokenID    string
 	PasswordID string
+	IdentityID string
 	ExpiresAt  time.Time
 }
 
@@ -102,7 +103,8 @@ func (s *Sessions) admit(ctx context.Context, n NewSession, e audit.Event) (stri
 		return s.open(ctx, n, e)
 	}
 	handle := newHandle()
-	c := Challenge{Hash: hash(handle), UserID: n.UserID, TokenID: n.TokenID, PasswordID: n.PasswordID, ExpiresAt: n.CreatedAt.Add(challengeLifetime)}
+	c := Challenge{Hash: hash(handle), UserID: n.UserID, TokenID: n.TokenID, PasswordID: n.PasswordID, IdentityID: n.IdentityID,
+		ExpiresAt: n.CreatedAt.Add(challengeLifetime)}
 	if err := s.store.SaveChallenge(ctx, c, n.CreatedAt); err != nil {
 		return "", Session{}, err
 	}
@@ -152,14 +154,7 @@ func (s *Sessions) CheckSecondFactor(ctx context.Context, handle string, from ne
 
 func (s *Sessions) openChallenged(ctx context.Context, c Challenge, method string, from netip.Addr) (string, Session, error) {
 	now := s.tokens.now()
-	n, detail := passwordSession(c.UserID, c.PasswordID, now, from), map[string]string{"second_factor": method, "method": "password"}
-	var err error
-	if c.TokenID != "" {
-		var token Token
-		token, err = s.tokens.store.Token(ctx, c.TokenID)
-		n = tokenSession(token, now, from)
-		delete(detail, "method")
-	}
+	n, detail, err := s.challenged(ctx, c, now, from)
 	if err == nil {
 		err = s.store.CloseChallenge(ctx, c.Hash)
 	}
@@ -170,13 +165,29 @@ func (s *Sessions) openChallenged(ctx context.Context, c Challenge, method strin
 		return "", Session{}, err
 	}
 	n.SecondFactorAt = now
-	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: c.UserID}, "session.signIn", c.TokenID+c.PasswordID)
+	detail["second_factor"] = method
+	e := audit.New(ctx, audit.Actor{Kind: audit.User, ID: c.UserID}, "session.signIn", c.TokenID+c.PasswordID+c.IdentityID)
 	e.Detail, _ = json.Marshal(detail) // strings always encode
 	secret, session, err := s.open(ctx, n, e)
 	if errors.Is(err, ErrNoSession) { // the token or the account was closed meanwhile
 		err = ErrSecondFactor
 	}
 	return secret, session, err
+}
+
+// challenged is the session the first factor of a challenge opens, and what the audit log says of it. A
+// challenge without a first factor opens nothing: its session would pass for one of a passkey.
+func (s *Sessions) challenged(ctx context.Context, c Challenge, now time.Time, from netip.Addr) (NewSession, map[string]string, error) {
+	switch {
+	case c.TokenID != "":
+		token, err := s.tokens.store.Token(ctx, c.TokenID)
+		return tokenSession(token, now, from), map[string]string{}, err
+	case c.PasswordID != "":
+		return passwordSession(c.UserID, c.PasswordID, now, from), map[string]string{"method": "password"}, nil
+	case c.IdentityID != "":
+		return identitySession(c.UserID, c.IdentityID, now, from), map[string]string{"method": "sso"}, nil
+	}
+	return NewSession{}, nil, ErrNotFound
 }
 
 // Guess runs check for an account, within the few wrong codes an account takes. Only who gave the first

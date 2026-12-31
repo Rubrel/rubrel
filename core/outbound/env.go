@@ -49,6 +49,17 @@ func Webhooks(operator Policy) Policy {
 	return operator
 }
 
+// SignIn is the policy of talking to the single sign-on provider the operator names (ADR 0097): the operator's,
+// over HTTPS only, with no redirect and a short wait. local allows HTTP too, for a provider on this machine
+// that the operator's networks and ports let through.
+func SignIn(operator Policy, local bool) Policy {
+	operator.Schemes, operator.MaxRedirects, operator.Timeout, operator.MaxResponse = []string{"https"}, 0, 10*time.Second, 512<<10
+	if local {
+		operator.Schemes = append(operator.Schemes, "http")
+	}
+	return operator
+}
+
 // Import is the policy of an import (ADR 0084): the operator's, with a few redirects (a site moves to
 // its www or HTTPS address, and the guard checks each hop), a longer wait, and an answer read up to
 // maxResponse bytes, which the caller sizes for a page of the REST API or for a file.

@@ -338,6 +338,28 @@ func (h *handler) requireSecondFactor(r *http.Request, by auth.Session) (any, er
 	return nil, h.accounts.RequireSecondFactor(r.Context(), by, r.PathValue("handle"), body.Required)
 }
 
+type identityView struct {
+	ID         string     `json:"id"`
+	Issuer     string     `json:"issuer"`
+	Email      string     `json:"email"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at"`
+}
+
+func (h *handler) identities(r *http.Request, by auth.Session) (any, error) {
+	all, err := h.accounts.Identities(r.Context(), by, target(r, by))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"identities": each(all, func(i accounts.Identity) identityView {
+		return identityView{ID: i.ID, Issuer: i.Issuer, Email: i.Email, CreatedAt: i.CreatedAt, LastUsedAt: optional(i.LastUsedAt)}
+	})}, nil
+}
+
+func (h *handler) removeIdentity(r *http.Request, by auth.Session) (any, error) {
+	return nil, h.accounts.RemoveIdentity(r.Context(), by, target(r, by), r.PathValue("identity"))
+}
+
 func (h *handler) password(r *http.Request, by auth.Session) (any, error) {
 	since, err := h.accounts.Password(r.Context(), by, target(r, by))
 	if err != nil {

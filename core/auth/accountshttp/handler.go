@@ -12,6 +12,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/auth"
@@ -78,6 +79,22 @@ func New(service *accounts.Service, sessions *auth.Sessions, extensions ...Exten
 	return mux
 }
 
+// Opening serves a route that opens a session, or answers with the challenge of the second factor.
+func Opening(open func(r *http.Request) (secret string, session auth.Session, err error)) Public {
+	return func(w http.ResponseWriter, r *http.Request) (any, error) {
+		secret, session, err := open(r)
+		var challenged auth.ChallengeError
+		if errors.As(err, &challenged) {
+			return map[string]string{"challenge": challenged.Challenge}, nil // no cookie yet
+		}
+		if err != nil {
+			return nil, err
+		}
+		http.SetCookie(w, auth.Cookie(secret, int(time.Until(session.ExpiresAt).Seconds())))
+		return nil, nil
+	}
+}
+
 func listMethods(methods map[string]func(context.Context) (any, error)) Public {
 	return func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		out := map[string]any{}
@@ -98,38 +115,40 @@ func (h *handler) routes() map[string]SignedIn {
 		roles = AdminPrefix + "roles"
 	)
 	return map[string]SignedIn{
-		"GET " + AdminPrefix + "me":                h.me,
-		"POST " + AdminPrefix + "reauth":           h.reauth,
-		"GET " + users:                             listing("users", h.accounts.List, viewAccount),
-		"POST " + users:                            h.addAccount,
-		"GET " + user:                              h.getAccount,
-		"PATCH " + user:                            h.rename,
-		"PUT " + user + "/roles":                   h.setRoles,
-		"POST " + user + "/disable":                h.disable,
-		"POST " + user + "/enable":                 h.enable,
-		"POST " + user + "/code":                   h.code,
-		"POST " + user + "/export":                 h.export,
-		"POST " + user + "/erasure/preview":        h.previewErasure,
-		"POST " + user + "/erasure":                h.erase,
-		"GET " + user + "/tokens":                  h.tokens,
-		"GET " + user + "/sessions":                h.openSessions,
-		"DELETE " + user + "/sessions":             h.endSessions,
-		"DELETE " + user + "/sessions/{session}":   h.endSession,
-		"GET " + user + "/passkeys":                h.passkeys,
-		"DELETE " + user + "/passkeys/{passkey}":   h.removePasskey,
-		"GET " + user + "/second-factor":           h.secondFactor,
-		"DELETE " + user + "/second-factor":        h.removeSecondFactor,
-		"GET " + user + "/password":                h.password,
-		"DELETE " + user + "/password":             h.removePassword,
-		"PUT " + AdminPrefix + "sign-in":           h.turnPasswords,
-		"PUT " + roles + "/{handle}/second-factor": h.requireSecondFactor,
-		"POST " + AdminPrefix + "tokens":           h.createToken,
-		"DELETE " + AdminPrefix + "tokens/{id}":    h.revokeToken,
-		"GET " + roles:                             listing("roles", h.accounts.AllRoles, viewRole),
-		"POST " + roles:                            h.createRole,
-		"PUT " + roles + "/{handle}":               h.updateRole,
-		"DELETE " + roles + "/{handle}":            h.deleteRole,
-		"GET " + AdminPrefix + "audit":             h.auditLog,
+		"GET " + AdminPrefix + "me":                 h.me,
+		"POST " + AdminPrefix + "reauth":            h.reauth,
+		"GET " + users:                              listing("users", h.accounts.List, viewAccount),
+		"POST " + users:                             h.addAccount,
+		"GET " + user:                               h.getAccount,
+		"PATCH " + user:                             h.rename,
+		"PUT " + user + "/roles":                    h.setRoles,
+		"POST " + user + "/disable":                 h.disable,
+		"POST " + user + "/enable":                  h.enable,
+		"POST " + user + "/code":                    h.code,
+		"POST " + user + "/export":                  h.export,
+		"POST " + user + "/erasure/preview":         h.previewErasure,
+		"POST " + user + "/erasure":                 h.erase,
+		"GET " + user + "/tokens":                   h.tokens,
+		"GET " + user + "/sessions":                 h.openSessions,
+		"DELETE " + user + "/sessions":              h.endSessions,
+		"DELETE " + user + "/sessions/{session}":    h.endSession,
+		"GET " + user + "/passkeys":                 h.passkeys,
+		"DELETE " + user + "/passkeys/{passkey}":    h.removePasskey,
+		"GET " + user + "/second-factor":            h.secondFactor,
+		"DELETE " + user + "/second-factor":         h.removeSecondFactor,
+		"GET " + user + "/password":                 h.password,
+		"DELETE " + user + "/password":              h.removePassword,
+		"GET " + user + "/identities":               h.identities,
+		"DELETE " + user + "/identities/{identity}": h.removeIdentity,
+		"PUT " + AdminPrefix + "sign-in":            h.turnPasswords,
+		"PUT " + roles + "/{handle}/second-factor":  h.requireSecondFactor,
+		"POST " + AdminPrefix + "tokens":            h.createToken,
+		"DELETE " + AdminPrefix + "tokens/{id}":     h.revokeToken,
+		"GET " + roles:                              listing("roles", h.accounts.AllRoles, viewRole),
+		"POST " + roles:                             h.createRole,
+		"PUT " + roles + "/{handle}":                h.updateRole,
+		"DELETE " + roles + "/{handle}":             h.deleteRole,
+		"GET " + AdminPrefix + "audit":              h.auditLog,
 	}
 }
 

@@ -66,4 +66,23 @@ export const signingIn: Record<string, string> = {
   "Let people sign in with a password": "Permettre la connexion par mot de passe",
   "Off by default. Passkeys are safer: a password can be guessed, reused or typed on a false site. People choose theirs in their profile. Turning this off ends the sessions passwords opened.":
     "Désactivé par défaut. Les clés d’accès sont plus sûres : un mot de passe peut être deviné, réutilisé ou saisi sur un faux site. Chacun choisit le sien dans son profil. Désactiver ce réglage met fin aux sessions ouvertes par mot de passe.",
+  "Sign in with {name}": "Se connecter avec {name}",
+  "Signing in with {name}": "Connexion avec {name}",
+  "The sign-in service did not let you in, or you cancelled.":
+    "Le service de connexion ne vous a pas laissé entrer, ou vous avez annulé.",
+  "This answer of the sign-in service is not for this tab, or it was used already. Start again.":
+    "Cette réponse du service de connexion n’est pas pour cet onglet, ou elle a déjà servi. Recommencez.",
+  "Single sign-on": "Authentification unique",
+  "Your account here is linked to the one you sign in with at your organization. If Rubrel asks you to confirm your identity and you have no passkey, sign out and in again.":
+    "Votre compte ici est lié à celui avec lequel vous vous connectez dans votre organisation. Si Rubrel vous demande de confirmer votre identité et que vous n’avez pas de clé d’accès, déconnectez-vous puis reconnectez-vous.",
+  "Not linked. Link your account to sign in with {name}.":
+    "Non lié. Liez votre compte pour vous connecter avec {name}.",
+  "Link with {name}": "Lier avec {name}",
+  "Account without an email": "Compte sans adresse e-mail",
+  "{host}, last used {date}": "{host}, dernière utilisation le {date}",
+  "{host}, never used": "{host}, jamais utilisé",
+  Unlink: "Dissocier",
+  "Unlink {name}": "Dissocier {name}",
+  "Unlink {name}? It no longer signs in here, and the sessions it opened end. If you signed in with it, you are signed out.":
+    "Dissocier {name} ? Ce compte ne permet plus de se connecter ici, et les sessions qu’il a ouvertes prennent fin. Si vous vous êtes connecté avec lui, vous êtes déconnecté.",
 };

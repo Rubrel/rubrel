@@ -5,14 +5,18 @@ import { request } from "../api";
 
 type Challenge<T> = { ceremony: string; options: T };
 
-export const supported = () =>
+const supported = () =>
   typeof PublicKeyCredential !== "undefined" && "parseRequestOptionsFromJSON" in PublicKeyCredential;
 
-// The ways to sign in to this site.
-export const methods = () => request<{ passkeys: boolean; passwords: boolean }>("POST", "/auth/methods", {});
+type Methods = { passkeys: boolean; passwords: boolean; sso: string };
+
+// The ways to sign in to this site with this browser; `sso` is the name of its sign-in provider, empty
+// without one.
+export const methods = () =>
+  request<Methods>("POST", "/auth/methods", {}).then((b) => ({ ...b, passkeys: b.passkeys && supported() }));
 
 // Whether this site has passkeys, and this browser can use them.
-export const enabled = () => methods().then((b) => b.passkeys && supported());
+export const enabled = () => methods().then((b) => b.passkeys);
 
 async function assert(path: string) {
   const { ceremony, options } = await request<Challenge<PublicKeyCredentialRequestOptionsJSON>>(
