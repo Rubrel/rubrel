@@ -129,6 +129,55 @@ func TestLocksInsideLocksAndTheServersOwnWrites(t *testing.T) {
 	}
 }
 
+// F-EDIT-02, ADR 0080: the documents inside groups and repeaters keep their locked blocks too.
+func TestLocksInsideRepeaters(t *testing.T) {
+	f := newFlow(t)
+	editor := user(t.Context(), "editor", grants(permission.All, everything...))
+	if _, err := f.service.ReviseSchema(t.Context(), "news", 1, json.RawMessage(`{"type": "object", "properties": {
+		"title": {"type": "string"}, "rows": {"type": "array"}, "group": {"type": "object"}}}`)); err != nil {
+		t.Fatal(err)
+	}
+	doc := func(blocks ...string) string {
+		return `{"type": "doc", "content": [` + strings.Join(blocks, ",") + `]}`
+	}
+	data := func(group string, rows ...string) json.RawMessage {
+		return json.RawMessage(`{"title": "T", "group": ` + group + `, "rows": [` + strings.Join(rows, ",") + `]}`)
+	}
+	row := func(label, doc string) string { return `{"label": "` + label + `", "text": ` + doc + `}` }
+	// The group's own field is named "type" and says "doc": its document is read all the same.
+	group := func(doc string) string { return `{"type": "doc", "deep": [{"text": ` + doc + `}]}` }
+	e, err := f.service.CreateEntry(editor, content.Entry{Collection: "news", Slug: "r",
+		Data: data(group(doc(band)), row("a", doc(intro, band)), row("b", doc(otherBand)))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	save := func(ctx context.Context, data json.RawMessage) error {
+		_, err := f.service.UpdateEntry(ctx, content.Entry{Collection: "news", ID: e.ID, Data: data})
+		return err
+	}
+	for name, next := range map[string]json.RawMessage{
+		"changed in a row":   data(group(doc(band)), row("a", doc(intro, bandChanged)), row("b", doc(otherBand))),
+		"unlocked in a row":  data(group(doc(band)), row("a", doc(intro, bandUnlocked)), row("b", doc(otherBand))),
+		"a row removed":      data(group(doc(band)), row("a", doc(intro, band))),
+		"rows swapped":       data(group(doc(band)), row("b", doc(otherBand)), row("a", doc(intro, band))),
+		"changed in a group": data(group(doc(bandChanged)), row("a", doc(intro, band)), row("b", doc(otherBand))),
+	} {
+		if err := save(editor, next); !errors.Is(err, content.ErrForbidden) {
+			t.Errorf("%s: save = %v; want forbidden", name, err)
+		}
+		if err := save(templateManager(), next); err != nil {
+			t.Errorf("%s: a manager of templates = %v", name, err)
+		}
+		if err := save(templateManager(), e.Data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	free := data(group(doc(intro, band)), row("other", doc(band)), row("new", doc(intro)), row("b", doc(otherBand, intro)))
+	if err := save(editor, free); err != nil {
+		t.Errorf("what is not locked is free: %v", err)
+	}
+}
+
 // asTheEditorWrites rewrites a block document as the editor serializes it: every node carries every
 // attribute, with null or false for those that hold nothing, and a block the editor opened has an id.
 func asTheEditorWrites(v any) any {
