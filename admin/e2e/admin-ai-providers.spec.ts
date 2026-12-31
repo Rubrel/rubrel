@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fakeApi } from "./admin-api";
+import { aiProvider, fakeUse } from "./ai-api";
 import { noSeriousViolation } from "./axe";
 
 // Spec: F-IA-05, ADR-0098, ADR-0099: the AI providers screen: address, key, agreement, connection test.
@@ -12,6 +13,7 @@ type Provider = Record<string, unknown> & { id: string };
 
 async function open(page: Page, providers: Provider[] = [], canStore = true) {
   await fakeApi(page, { signedIn: true });
+  await fakeUse(page);
   const writes: { route: string; body: unknown }[] = [];
   await page.route("**/api/v1/admin/ai/providers**", (route) => {
     const request = route.request();
@@ -54,16 +56,7 @@ async function open(page: Page, providers: Provider[] = [], canStore = true) {
   return writes;
 }
 
-const configured = (): Provider => ({
-  id: "p1",
-  name: "Claude",
-  kind: "anthropic",
-  base_url: ADDRESS,
-  model: "claude-haiku-5-5",
-  key: "stored",
-  key_hint: "wxyz",
-  consent: AGREED,
-});
+const configured = (): Provider => ({ ...aiProvider });
 
 for (const theme of ["light", "dark"] as const) {
   test(`the AI providers screen has no serious or critical axe violation (${theme})`, async ({ page }) => {
