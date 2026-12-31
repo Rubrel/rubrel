@@ -2,8 +2,8 @@ import { go } from "./router";
 
 // Goes to a screen, then puts the focus in one of its controls once it is there.
 export function goAndFocus(to: string, selector: string) {
-  const here = location.hash === to;
-  const stale = here ? null : document.querySelector(selector);
+  // The control of the screen being left, if another is wanted.
+  const stale = location.hash !== to && document.querySelector(selector);
   const focus = () => {
     const found = document.querySelector<HTMLElement>(selector);
     if (!found || found === stale || location.hash !== to) return false;

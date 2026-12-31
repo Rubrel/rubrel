@@ -117,6 +117,7 @@ describe("F-AIDE-01: every screen has a help text, which the server ships", () =
     "#/settings/general",
     "#/settings/redirects",
     "#/settings/ai",
+    "#/settings/providers",
     "#/settings/traffic",
     "#/users",
     "#/users/u1",
