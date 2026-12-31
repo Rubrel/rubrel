@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "required": ["alt"],
+  "additionalProperties": false,
+  "properties": {
+    "alt": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^<>\\r\\n]*$" }
+  }
+}
