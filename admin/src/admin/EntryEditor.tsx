@@ -19,7 +19,7 @@ import { guardLeave, href } from "./router";
 import { emptyDocument, shapeOf, type EntryShape, type Model } from "./model";
 import { siteTheme, type SiteTheme } from "./site-theme";
 import { StatusBadge } from "./StatusBadge";
-import { Heading, Pending, Problems } from "./ui";
+import { EntryTools, Heading, Pending, Problems } from "./ui";
 import "./entry.css";
 
 // Spec: F-EDIT-01, F-EDIT-04, F-EDIT-06, ADR-0037, ADR-0046: one entry, edited with the block editor,
@@ -28,7 +28,6 @@ import "./entry.css";
 // Publishing, history and the conflict notice are chunks of their own, fetched when first needed.
 const PublishDialog = lazy(() => import("./PublishDialog"));
 const ConflictNotice = lazy(() => import("./ConflictNotice"));
-const EntryTools = lazy(() => import("./entry/EntryTools"));
 type Loaded = {
   collection: Collection;
   entry: Entry;

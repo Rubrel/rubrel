@@ -29,9 +29,10 @@ export function Labelled(props: { label: string; help?: string; children: (contr
   );
 }
 
-// What a new entry may start from, for the dialog that creates one. Named here, with the admin's shell, as a
-// chunk that fetches another carries the list of its files.
+// What a new entry may start from, and the lock and templates of an open one. Named here, with the admin's
+// shell, as a chunk that fetches another carries the list of its files.
 export const TemplatePicker = lazy(() => import("./TemplatePicker"));
+export const EntryTools = lazy(() => import("./entry/EntryTools"));
 
 export function TextField({
   label,
