@@ -80,6 +80,8 @@ var exports = map[string]string{
 	"imports":         rowsOf + `SELECT id, source_kind, site, created_at FROM import_runs WHERE started_by = ANY($1) ORDER BY created_at` + end,
 	"modules_accepted": rowsOf + `SELECT m.key AS module, m.value->>'version' AS version, m.value->>'at' AS accepted_at
 		FROM site_settings s, jsonb_each(s.value) m WHERE s.key = 'extensions' AND m.value->>'by' = ANY($1) ORDER BY m.key` + end,
+	"ai_agreements": rowsOf + `SELECT provider_name, base_url, classes, given_at, given_by = ANY($1) AS given, revoked_at, revoked_by = ANY($1) AS revoked
+		FROM ai_consents WHERE given_by = ANY($1) OR revoked_by = ANY($1) ORDER BY given_at` + end,
 	"actions":       rowsOf + `SELECT occurred_at, action, target, address, detail FROM audit_log WHERE actor_id = ANY($1) ORDER BY id` + end,
 	"actions_about": rowsOf + `SELECT occurred_at, action FROM audit_log WHERE target = ANY($1) AND actor_id <> ALL($1) ORDER BY id` + end,
 }
@@ -126,6 +128,9 @@ var pseudonyms = []statement{
 	{"modules_accepted", `UPDATE site_settings SET value = (SELECT jsonb_object_agg(m.key,
 			CASE WHEN m.value->>'by' = ANY($1) THEN m.value || jsonb_build_object('by', $2::text) ELSE m.value END) FROM jsonb_each(value) m)
 		WHERE key = 'extensions' AND EXISTS (SELECT 1 FROM jsonb_each(value) m WHERE m.value->>'by' = ANY($1))`},
+	// The record of an agreement to send data to an AI provider outlives who gave it (ADR 0099).
+	{"ai_agreements", `UPDATE ai_consents SET given_by = CASE WHEN given_by = ANY($1) THEN $2 ELSE given_by END,
+		revoked_by = CASE WHEN revoked_by = ANY($1) THEN $2 ELSE revoked_by END WHERE given_by = ANY($1) OR revoked_by = ANY($1)`},
 	// A target or a detail may hold an identifier among other things, such as the path of a refused request.
 	// Identifiers are UUIDs, so their alternation is a safe pattern. A link to a provider also keeps who the
 	// person is there (ADR 0097), even once removed: it leads back to them as an email does.
