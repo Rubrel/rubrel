@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -35,6 +36,8 @@ type site struct {
 	lines       []audit.Event
 	broken      map[string]error
 	shared      []string
+	fields      []content.TermField
+	terms       map[string][]content.Term
 }
 
 func (s *site) Entry(_ context.Context, collection, id string) (content.Entry, error) {
@@ -58,6 +61,20 @@ func (s *site) UpdateEntryIf(_ context.Context, e content.Entry, expect content.
 
 func (s *site) Locales(context.Context) (content.Locales, error) {
 	return content.Locales{Default: "fr"}, s.broken["locales"]
+}
+
+func (s *site) TermFields(context.Context, content.Entry) ([]content.TermField, error) {
+	return slices.Clone(s.fields), s.broken["fields"]
+}
+
+func (s *site) Terms(_ context.Context, classification, locale string) ([]content.Term, error) {
+	if classification == "secret" {
+		return nil, content.ErrForbidden
+	}
+	if locale != "de" {
+		return nil, nil
+	}
+	return s.terms[classification], s.broken["terms"]
 }
 
 func (s *site) SharedFields(context.Context, content.Entry) ([]string, error) {
@@ -125,7 +142,7 @@ func newFixture(t *testing.T) *fixture {
 	s := &site{
 		entry:   content.Entry{ID: "1", Collection: "pages", Locale: "de", Revision: 3, AuthorID: "ada", Data: json.RawMessage(`{"title":"Hallo","body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Text"}]}]},"seo":{"title":"T","description":"Alt"}}`)},
 		asset:   media.Asset{ID: "7", Filename: "cat.jpg", Width: 10, Height: 10, Alt: "Old", UploadedBy: "ada"},
-		offered: []string{ai.ImageAlt, ai.EntrySummary, ai.EntryTitle, ai.EntryTranslation, ai.EntryProofreading}, broken: map[string]error{},
+		offered: []string{ai.ImageAlt, ai.EntrySummary, ai.EntryTitle, ai.EntryTerms, ai.EntryTranslation, ai.EntryProofreading}, broken: map[string]error{},
 	}
 	s.suggestions = []ai.Suggestion{
 		{ID: "s1", Task: ai.EntrySummary, Target: page, Model: "m", Status: ai.Pending, By: "ada", Created: time.Unix(1, 0),
@@ -261,7 +278,7 @@ func TestWhenAServiceIsDown(t *testing.T) {
 	}
 	about := func(f *fixture) error { _, err := f.Service.About(ada, page); return err }
 	for part, do := range map[string]func(*fixture) error{
-		"entry": about, "offered": about, "about": about, "shared": about, "locales": ask(photo, ai.ImageAlt),
+		"entry": about, "offered": about, "about": about, "shared": about, "fields": about, "locales": ask(photo, ai.ImageAlt),
 		"ask": ask(photo, ai.ImageAlt), "save": func(f *fixture) error { return f.Approve(ada, "s2") },
 		"decide": func(f *fixture) error { return f.Reject(ada, "s2") },
 	} {

@@ -45,7 +45,7 @@ export default function PatternsTab({
 }) {
   const patterns = registry.patterns();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategory] = useState("");
   const categories = patternGroups(patterns).map((group) => group.label);
   const found = filterPatterns(patterns, query).filter(
     (pattern) => !category || pattern.category === category,
@@ -72,15 +72,15 @@ export default function PatternsTab({
       filters={
         categories.length > 1 && (
           <div role="group" aria-label={t("editor.inserter.categories")} className="rubrel-chips">
-            {[null, ...categories].map((name) => (
+            {["", ...categories].map((name) => (
               <button
-                key={name ?? ""}
+                key={name}
                 type="button"
                 className="rubrel-chip"
                 aria-pressed={category === name}
                 onClick={() => setCategory(name)}
               >
-                {name ?? t("editor.inserter.allPatterns")}
+                {name || t("editor.inserter.allPatterns")}
               </button>
             ))}
           </div>

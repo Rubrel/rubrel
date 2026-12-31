@@ -24,7 +24,12 @@ type Text = { id: string; text: string };
 const plain = (text: unknown) => (typeof text === "string" ? text.replace(/<\/?\d+\/?>/g, "") : "");
 
 // What a suggestion replaces and with what: its one text, or the texts of the entry it changes.
-export function pairsOf({ before, after }: Suggestion): { id: string; from: string; to: string }[] {
+// Terms are added to those the entry has, which its fields show: they replace nothing.
+export function pairsOf({ before, after }: Suggestion): { id: string; from?: string; to: string }[] {
+  if (Array.isArray(after.terms)) {
+    const names = (after.terms as { name: string }[]).map((term) => term.name).join(", ");
+    return names ? [{ id: "terms", to: names }] : [];
+  }
   if (!Array.isArray(after.texts)) {
     return Object.entries(after).map(([id, to]) => ({ id, from: plain(before[id]), to: plain(to) }));
   }
