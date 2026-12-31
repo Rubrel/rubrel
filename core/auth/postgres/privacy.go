@@ -82,6 +82,8 @@ var exports = map[string]string{
 		FROM site_settings s, jsonb_each(s.value) m WHERE s.key = 'extensions' AND m.value->>'by' = ANY($1) ORDER BY m.key` + end,
 	"ai_agreements": rowsOf + `SELECT provider_name, base_url, classes, given_at, given_by = ANY($1) AS given, revoked_at, revoked_by = ANY($1) AS revoked
 		FROM ai_consents WHERE given_by = ANY($1) OR revoked_by = ANY($1) ORDER BY given_at` + end,
+	"ai_requests": rowsOf + `SELECT task, target, provider_name, model, status, created_at, ended_at FROM ai_jobs
+		WHERE requested_by = ANY($1) ORDER BY created_at` + end,
 	"actions":       rowsOf + `SELECT occurred_at, action, target, address, detail FROM audit_log WHERE actor_id = ANY($1) ORDER BY id` + end,
 	"actions_about": rowsOf + `SELECT occurred_at, action FROM audit_log WHERE target = ANY($1) AND actor_id <> ALL($1) ORDER BY id` + end,
 }
@@ -131,6 +133,7 @@ var pseudonyms = []statement{
 	// The record of an agreement to send data to an AI provider outlives who gave it (ADR 0099).
 	{"ai_agreements", `UPDATE ai_consents SET given_by = CASE WHEN given_by = ANY($1) THEN $2 ELSE given_by END,
 		revoked_by = CASE WHEN revoked_by = ANY($1) THEN $2 ELSE revoked_by END WHERE given_by = ANY($1) OR revoked_by = ANY($1)`},
+	{"ai_requests", `UPDATE ai_jobs SET requested_by = $2, result = NULL WHERE requested_by = ANY($1)`},
 	// A target or a detail may hold an identifier among other things, such as the path of a refused request.
 	// Identifiers are UUIDs, so their alternation is a safe pattern. A link to a provider also keeps who the
 	// person is there (ADR 0097), even once removed: it leads back to them as an email does.
@@ -146,6 +149,9 @@ var pseudonyms = []statement{
 // deletions are what goes with the account. The foreign keys delete most of it: it is deleted here to be
 // counted, sessions before what opened them. Autosaves are drafts nobody else reads, and one pseudonym could not hold two of them.
 var deletions = []statement{
+	// What still waits for an AI provider is not sent any more, nor its answer kept.
+	{"ai_requests_stopped", `UPDATE ai_jobs SET status = 'cancelled', material = '{}', ended_at = now(), locked_until = NULL
+		WHERE requested_by = ANY($1) AND status IN ('queued', 'running')`},
 	{"autosaves", `DELETE FROM entry_revisions WHERE reason = 'autosave' AND author_id = ANY($1)`},
 	{"sessions", `DELETE FROM sessions WHERE user_id = ` + self},
 	{"passkeys", `DELETE FROM passkeys WHERE user_id = ` + self},

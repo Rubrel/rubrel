@@ -50,17 +50,23 @@ Consent, privacy and the marks of the AI Act are in [ADR 0099](0099-ai-consent-p
   under `/api/v1/admin/ai/`. Everything but reading and revoking asks for a fresh proof of identity. Every
   change, connection test and refusal is an audit line of the AI category, with the host and never the address.
 
-### Tasks, jobs and budgets (next pull requests of the lane)
+### Tasks, jobs and budgets
 
 - **`TaskRunner`** runs typed tasks: alternative text, summary, title, translation, proofreading, classification.
   A profile per task gives the provider, the model, the token limit and optional settings. Instructions are
   versioned files of the repository with golden tests. Content travels as delimited data the instructions say
   never to obey, and the model has no tool. An answer that does not fit the task's JSON Schema is refused.
-- **`ai_jobs`** is the queue and the log: workers claim rows with `FOR UPDATE SKIP LOCKED` and a lease longer than
-  a call. The consent is read again right before each request.
+- **`ai_jobs`** is the queue and the log: a tick on each instance claims rows with `FOR UPDATE SKIP LOCKED` and a
+  lease longer than a call. The consent is read again right before each request, and whatever ends a consent
+  cancels the jobs of the provider in the same transaction. What is sent is kept in the job as the person who
+  asked could read it, and emptied when the job ends. Ended jobs are forgotten after 30 days; `ai_calls`, one row
+  per request, stays.
+- **A job whose worker died is failed**, not taken again: its request may have been answered, and billed.
 - **Budgets** are per site and month and per task, in tokens and in an amount computed from prices the
-  administrator enters. The worst case is reserved in the database before the request leaves and settled
-  afterwards, so that several workers cannot overspend together. A budget that is reached refuses the call.
+  administrator enters: a provider does not tell its own. The worst case (one token per byte sent, the longest
+  answer) is reserved in the database before the request leaves and settled afterwards, so that several workers
+  cannot overspend together. A request that could pass a limit is refused. A site starts with a limit of one
+  million tokens a month. A limit in money refuses a model whose price is unknown.
 - **Retries** only when the provider did no work (429, 5xx, no connection). A request that left and was not
   answered may be billed: it keeps its reservation and is not sent again by itself.
 - **Evaluations** live in `harness/evals/`, replayed in CI against a deterministic fake provider, and by hand
