@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "react";
 import { useLoad } from "../load";
 import { Pending, Problems, TextField, Labelled, EmptyState } from "../ui";
-import { getAsset, isNarrowed, listAssets, type Asset, type AssetQuery } from "./api";
+import { getAsset, isNarrowed, listAssets, type Asset, type AssetPage, type AssetQuery } from "./api";
 import { mm } from "./media-messages";
 import { isDuplicate, rightsLabel } from "./rights";
 import { Thumbnail } from "./Thumbnail";
@@ -52,27 +52,24 @@ function Filters(props: {
               value={query.kind ?? ""}
               onChange={(e) => props.onQuery({ ...query, kind: e.target.value as AssetQuery["kind"] })}
             >
-              <NativeSelectOption value="">{mm("media.kind.all")}</NativeSelectOption>
-              <NativeSelectOption value="image">{mm("media.kind.image")}</NativeSelectOption>
-              <NativeSelectOption value="file">{mm("media.kind.file")}</NativeSelectOption>
+              {(["all", "image", "file"] as const).map((of) => (
+                <NativeSelectOption key={of} value={of === "all" ? "" : of}>
+                  {mm(`media.kind.${of}`)}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           )}
         </Labelled>
       )}
-      <Label className="min-h-9">
-        <Checkbox
-          checked={!!query.expiring}
-          onCheckedChange={(checked) => props.onQuery({ ...query, expiring: checked })}
-        />
-        {mm("media.expiring")}
-      </Label>
-      <Label className="min-h-9">
-        <Checkbox
-          checked={!!query.duplicates}
-          onCheckedChange={(checked) => props.onQuery({ ...query, duplicates: checked })}
-        />
-        {mm("media.duplicates")}
-      </Label>
+      {(["expiring", "duplicates"] as const).map((only) => (
+        <Label key={only} className="min-h-9">
+          <Checkbox
+            checked={!!query[only]}
+            onCheckedChange={(checked) => props.onQuery({ ...query, [only]: checked })}
+          />
+          {mm(`media.${only}`)}
+        </Label>
+      ))}
     </div>
   );
 }
@@ -149,11 +146,10 @@ export function MediaBrowser({
     uploads.add([...event.dataTransfer.files]);
   };
 
-  const more = () => {
-    if (!listing) return;
+  const more = ({ assets, page }: AssetPage) => {
     setError(null);
-    listAssets({ ...query, after: listing.page.next }).then(
-      (next) => load.set({ assets: [...listing.assets, ...next.assets], page: next.page }),
+    listAssets({ ...query, after: page.next }).then(
+      (next) => load.set({ assets: [...assets, ...next.assets], page: next.page }),
       setError,
     );
   };
@@ -199,7 +195,7 @@ export function MediaBrowser({
         {listing && mm("media.count", { count: listing.assets.length })}
       </p>
       {listing?.page.next && (
-        <Button variant="outline" type="button" onClick={more}>
+        <Button variant="outline" type="button" onClick={() => more(listing)}>
           {mm("media.more")}
         </Button>
       )}
