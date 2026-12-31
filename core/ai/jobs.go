@@ -33,7 +33,9 @@ type Job struct {
 	Model        string
 	Status       string
 	Material     Material
-	Result       json.RawMessage
+	// Base is what the target holds of what the task writes, in the form of the answer.
+	Base   json.RawMessage
+	Result json.RawMessage
 	// Reason says why it failed or what it waits for, in words for people.
 	Reason   string
 	By       string
@@ -63,6 +65,26 @@ const (
 	Unsure  = "unsure"
 )
 
+// The states of a suggestion.
+const (
+	Pending    = "pending"
+	Approved   = "approved"
+	Rejected   = "rejected"
+	Superseded = "superseded"
+	Stale      = "stale"
+)
+
+// Suggestion is what a model proposes for a target, for a person to approve or reject.
+type Suggestion struct {
+	ID, Task, Target, ProviderName, Model string
+	// Before is what the target held when it was asked, After what is proposed, in the form of the answer.
+	Before, After json.RawMessage
+	Status        string
+	By, DecidedBy string
+	Created       time.Time
+	Decided       *time.Time
+}
+
 // TaskUse is what a task used since a time.
 type TaskUse struct {
 	Task   string `json:"task"`
@@ -88,12 +110,20 @@ type JobStore interface {
 	Release(ctx context.Context, id string) error
 	// Retry puts a running job back in the queue. End ends it. Neither touches a job cancelled meanwhile.
 	Retry(ctx context.Context, id string, at time.Time, reason string) error
+	// A job that is done leaves a suggestion, in place of the one that waited for the same task and target.
 	End(ctx context.Context, id, status string, result json.RawMessage, reason string) error
 	// Cancel ends a job that waits or runs, permission.ErrConflict when it ended already.
 	Cancel(ctx context.Context, id string, e audit.Event) error
 	Jobs(ctx context.Context, limit int) ([]Job, error)
 	Use(ctx context.Context, since time.Time) ([]TaskUse, error)
-	// Prune forgets the jobs that ended before a time. The calls stay.
+	// About returns the jobs of a target that wait, run or failed last, and its suggestions that wait or
+	// were approved, newest first.
+	About(ctx context.Context, target string) ([]Job, []Suggestion, error)
+	Suggestion(ctx context.Context, id string) (Suggestion, error)
+	// Decide ends a suggestion that waits, permission.ErrConflict when it does no more.
+	Decide(ctx context.Context, id, status string, e audit.Event) error
+	// Prune forgets the jobs that ended before a time, and the suggestions made before it that were not
+	// approved, and those for something that is deleted. The calls stay, and what was approved.
 	Prune(ctx context.Context, before time.Time) error
 }
 
@@ -187,7 +217,7 @@ func (r *Runner) Offered(ctx context.Context) ([]string, error) {
 
 // Ask queues a task for a person. The caller has checked that they may change the target, and the
 // material holds only what they may read.
-func (r *Runner) Ask(ctx context.Context, by *auth.Principal, name, target string, m Material) (string, error) {
+func (r *Runner) Ask(ctx context.Context, by *auth.Principal, name, target string, m Material, base json.RawMessage) (string, error) {
 	task, ok := TaskNamed(name)
 	if !ok {
 		return "", invalid("%q is not a task", name)
@@ -202,7 +232,7 @@ func (r *Runner) Ask(ctx context.Context, by *auth.Principal, name, target strin
 		return "", ErrTooLong
 	}
 	return r.Jobs.Enqueue(ctx, Job{
-		Task: name, Target: target, Provider: p.ID, ProviderName: p.Name, Model: profile.Model, Material: m, By: by.UserID(),
+		Task: name, Target: target, Provider: p.ID, ProviderName: p.Name, Model: profile.Model, Material: m, Base: base, By: by.UserID(),
 	})
 }
 

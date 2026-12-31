@@ -147,7 +147,7 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 			if text, err = s.entryMarkdown(built.View.Entry); err != nil {
 				return pagecache.Item{}, err
 			}
-			text += s.relatedMarkdown(built.View.Related)
+			text += aiMarkdown(built.ByAI) + s.relatedMarkdown(built.View.Related)
 		case built.View.List != nil:
 			text = s.listMarkdown(built.View.List)
 		case built.View.Search != nil:
