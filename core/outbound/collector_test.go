@@ -83,3 +83,28 @@ func TestTheHandedClientCutsTheAnswerAndFollowsNoRedirect(t *testing.T) {
 		t.Errorf("the redirect was followed: %d, %v, %d requests", status, err, *hits)
 	}
 }
+
+// ADR 0098: a model's content travels over HTTPS, or over plain HTTP on the operator's own network.
+func TestAIPolicies(t *testing.T) {
+	server, port, hits := answering(t)
+	operator := Policy{Ports: []int{443, port}}
+	for name, c := range map[string]struct {
+		policy  Policy
+		address string
+		want    error
+	}{
+		"plain HTTP to anywhere":        {AI(operator), "http://a.example", ErrPolicy},
+		"HTTPS where HTTP is meant":     {LocalAI(operator), "https://a.example", ErrPolicy},
+		"HTTP without a network":        {LocalAI(operator), server.URL, ErrPolicy},
+		"HTTP to a public address":      {LocalAI(Policy{Ports: []int{port}, Networks: loopbackNetworks}), "http://1.1.1.1:" + strconv.Itoa(port), ErrPolicy},
+		"HTTP to another private range": {LocalAI(Policy{Ports: []int{port}, Networks: loopbackNetworks}), "http://10.0.0.1:" + strconv.Itoa(port), ErrBlocked},
+		"HTTP on the operator's own":    {LocalAI(Policy{Ports: []int{port}, Networks: loopbackNetworks}), server.URL, nil},
+	} {
+		if _, err := New(c.policy).Do(t.Context(), Request{URL: c.address}); !errors.Is(err, c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if *hits != 1 {
+		t.Errorf("%d requests left", *hits)
+	}
+}
