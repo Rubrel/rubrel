@@ -175,13 +175,14 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin), ai.Routes(models))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin), ai.Routes(models.Providers), ai.UseRoutes(models))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
 	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
 	imports.PathOf = importPaths(cfg.Content)
-	hooks.service.Sessions, modules.admin.Sessions, models.Sessions = cfg.Sessions, cfg.Sessions, cfg.Sessions
+	hooks.service.Sessions, modules.admin.Sessions, models.Providers.Sessions = cfg.Sessions, cfg.Sessions, cfg.Sessions
+	cfg.Ticks = append(cfg.Ticks, aiTicks(models)...)
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)

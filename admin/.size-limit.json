@@ -605,6 +605,11 @@
     "limit": "3.6 kB"
   },
   {
+    "name": "Admin AI tasks, limits, use and jobs, in the AI providers screen (lazy, brotli)",
+    "path": "dist/assets/UsePanel-*.js",
+    "limit": "3.2 kB"
+  },
+  {
     "name": "Admin webhooks screen: receivers, secrets and the delivery log (lazy, brotli)",
     "path": "dist/assets/WebhooksScreen-*.js",
     "limit": "2.6 kB"
