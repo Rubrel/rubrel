@@ -55,7 +55,6 @@ Criterion: the MVP scope of the project dossier is covered and every harness gat
 Status: not met. Two-factor sign-in is missing, compiled Go modules cannot give collections, blocks or screens yet, and the harness has known gaps.
 
 - [x] Block editor: groups, sections, theme blocks, list view, patterns, templates and locked blocks ([ADR 0080](adr/0080-entry-templates-block-locks-and-soft-locking.md), proposed).
-  - Remains from F-EDIT-01: embeds.
 - [x] Media library: resumable upload, focal point, crops, and beyond the MVP several libraries, smart collections and rights alerts ([ADR 0090](adr/0090-media-libraries-smart-collections-near-duplicates-and-rights-alerts.md), proposed).
 - [x] Search on the site and signed webhooks (ADRs [0076](adr/0076-site-search-on-postgresql-full-text-with-a-disabled-vector-hook.md) and [0077](adr/0077-signed-webhooks-and-the-outgoing-request-guard.md), proposed).
 - [ ] Roles and permissions, passkeys and 2FA, audit log.

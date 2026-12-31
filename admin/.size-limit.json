@@ -145,7 +145,7 @@
     "limit": "1.2 kB"
   },
   {
-    "name": "Admin video and audio blocks: their schemas (lazy, fetched with an entry, brotli)",
+    "name": "Admin video, audio and embed blocks: their schemas (lazy, fetched with an entry, brotli)",
     "path": "dist/assets/player-blocks-*.js",
     "limit": "0.7 kB"
   },
@@ -677,6 +677,11 @@
   {
     "name": "Admin general settings: site name, description and languages, one save (lazy, fetched when opened, brotli)",
     "path": "dist/assets/GeneralScreen-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin embedded videos: the providers visitors may play (lazy, fetched with the general settings, brotli)",
+    "path": "dist/assets/EmbedProviders-*.js",
     "limit": "0.9 kB"
   },
   {

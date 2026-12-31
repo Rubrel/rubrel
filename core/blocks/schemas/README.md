@@ -49,7 +49,8 @@ file of the media library, chosen with the host's picker and never typed (ADR 00
 is an error. The `image`, `file`, `video` and `audio` blocks hold such a prop; the server resolves it when it
 renders a page. `x-rubrel-accept` says what kind of file the prop takes: `"image"`, `"video"`, `"audio"`,
 `"captions"` (WebVTT), or, without it, any file but an image. The picker and the upload follow it, and Go shows
-nothing for a file of another kind.
+nothing for a file of another kind. `"embed"` is the address of a video of another site: the server says what
+visitors will get of it, under the field.
 
 `x-rubrel-markdown` gives a prop a role in the block's Markdown export; unmarked props are not
 exported, and a leaf block with no marked prop is left out of the Markdown entirely (spacer):

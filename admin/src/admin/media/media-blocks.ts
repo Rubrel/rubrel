@@ -16,6 +16,7 @@ export function addMedia(
   return {
     pick: (kind) => host().then((library) => library.pick(kind)),
     get: (id) => host().then((library) => library.get(id)),
+    embed: (url) => host().then((library) => library.describe(url)),
     upload: (source) => host().then((library) => library.upload(source)),
   };
 }

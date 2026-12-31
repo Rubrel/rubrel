@@ -30,6 +30,8 @@ const SETTINGS = {
   providers: lazy(() => import("./ai/ProvidersScreen")),
   traffic: lazy(() => import("./agents/AgentTraffic")),
 };
+// A form of its own at the end of the general settings: the sites whose videos pages may play (ADR 0102).
+const EmbedProviders = lazy(() => import("./site-settings/EmbedProviders"));
 const NewCollection = lazy(() => import("./NewCollection"));
 // The command palette and the help, with their keys (F-RECH-01, F-AIDE-01).
 const Tools = lazy(() => import("./shell/Tools"));
@@ -121,7 +123,13 @@ function guarded(route: Route, may: Session["permissions"]) {
   if (route.screen === "newCollection" && manage) return titled(m("collections.new"), <NewCollection />);
   if (route.screen === "settings" && may.manage_settings) {
     const Page = SETTINGS[route.page];
-    return titled(m(`nav.${route.page}`), <Page />);
+    return titled(
+      m(`nav.${route.page}`),
+      <>
+        <Page />
+        {route.page === "general" && <EmbedProviders />}
+      </>,
+    );
   }
   if (route.screen === "extensions" && may.manage_extensions)
     return titled(m("nav.extensions"), <Extensions />);
