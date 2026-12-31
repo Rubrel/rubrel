@@ -23,6 +23,7 @@ import (
 // TestEveryColumnNamingAPersonIsKnown fail: add it here once core/auth/postgres/privacy.go exports it and erases it,
 // and docs/PRIVACY.md lists it. It cannot see inside a JSON document: site_settings holds who accepted a module.
 var known = []string{
+	"ai_consents.given_by", "ai_consents.revoked_by",
 	"api_token_addresses.address", "api_tokens.owner_id", "assets.uploaded_by", "audit_log.actor_id", "audit_log.address",
 	"entries.author_id", "entries.scheduled_by_id", "entry_locks.holder_name", "entry_locks.user_id",
 	"entry_revisions.author_id", "entry_templates.created_by", "help_entries.updated_by", "help_tours_seen.user_id", "identities.email", "identities.user_id",
@@ -109,6 +110,8 @@ func leaveTraces(t *testing.T, db *pgxpool.Pool, s *Store) someone {
 		`INSERT INTO import_runs (source_kind, site, dry_run, started_by) VALUES ('wxr', 'example.test', true, @user)`,
 		`INSERT INTO site_settings (key, value) VALUES ('extensions', jsonb_build_object(
 			'hello', jsonb_build_object('version', '1.0.0', 'by', @user, 'at', now()), 'other', '{"version": "2.0.0", "by": "tester"}'::jsonb))`,
+		`INSERT INTO ai_consents (provider_name, kind, base_url, classes, given_by, revoked_by, revoked_at) VALUES
+			('Mistral', 'openai', 'https://ai.example.test', '{text}', @user, 'tester', now()), ('Mistral', 'openai', 'https://ai.example.test', '{text}', 'tester', @user, now())`,
 		`INSERT INTO audit_log (actor_kind, actor_id, action, target, address, detail) VALUES
 			('user', @user, 'entries.create', 'notes/1', '192.0.2.77', '{"ai": false}'),
 			('token', @second, 'accounts.tokenRefused', 'GET /api/v1/admin/users/' || upper(@user), '192.0.2.77', '{}'),
@@ -191,12 +194,15 @@ func TestErasingAPersonLeavesNoTrace(t *testing.T) {
 
 func checkPseudonym(t *testing.T, db *pgxpool.Pool, pseudonym string) {
 	t.Helper()
-	if want := []string{"assets", "audit_log", "entries", "entry_revisions", "help_entries", "import_runs", "media_searches", "schema_revisions", "site_settings"}; !slices.Equal(holding(t, db, pseudonym), want) {
+	if want := []string{"ai_consents", "assets", "audit_log", "entries", "entry_revisions", "help_entries", "import_runs", "media_searches", "schema_revisions", "site_settings"}; !slices.Equal(holding(t, db, pseudonym), want) {
 		t.Errorf("the pseudonym is in %v, want %v", holding(t, db, pseudonym), want)
 	}
 	if n := count(t, db, `SELECT count(*) FROM site_settings WHERE value->'other' = '{"version": "2.0.0", "by": "tester"}'
 		AND value->'hello'->>'version' = '1.0.0'`); n != 1 {
 		t.Error("the erasure changed more of the accepted modules than who accepted one")
+	}
+	if n := count(t, db, `SELECT count(*) FROM ai_consents WHERE concat_ws(' ', given_by, revoked_by) IN ($1 || ' tester', 'tester ' || $1)`, pseudonym); n != 2 {
+		t.Errorf("%d agreements name the pseudonym next to who else acted, want 2", n)
 	}
 	if n := count(t, db, `SELECT count(*) FROM audit_log WHERE action = 'accounts.ssoLink' AND starts_with(detail->>'subject', 'erased-')`); n != 2 {
 		t.Errorf("%d links to a provider say the pseudonym for the subject, want 2", n)
@@ -215,9 +221,9 @@ func exec(t *testing.T, db *pgxpool.Pool, statement string, args ...any) {
 	ok(t, err)
 }
 
-func count(t *testing.T, db *pgxpool.Pool, query string) (n int) {
+func count(t *testing.T, db *pgxpool.Pool, query string, args ...any) (n int) {
 	t.Helper()
-	ok(t, db.QueryRow(t.Context(), query).Scan(&n))
+	ok(t, db.QueryRow(t.Context(), query, args...).Scan(&n))
 	return n
 }
 

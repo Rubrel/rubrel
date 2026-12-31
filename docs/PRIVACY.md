@@ -39,14 +39,18 @@ the export or the erasure does not know of it. It cannot see inside a JSON docum
 | `help_entries` | Who wrote the help text | Until replaced | Pseudonym |
 | `import_runs` | Who started it; the names of the WordPress authors in its report | `RUBREL_IMPORT_RETENTION_DAYS`, 365 by default | Pseudonym |
 | `site_settings` | Who accepted a module (key `extensions`) | Until the module is withdrawn | Pseudonym |
+| `ai_consents` | Who agreed to send data to an AI provider, and who withdrew it | For good: it is the proof of the agreement | Pseudonym |
 | `audit_log` | Who did what, when, from which IP address; the identifier at the provider of an account that was linked, even once removed | `RUBREL_AUDIT_RETENTION_DAYS`, 365 by default | Pseudonym, for the identifier at the provider too; address removed |
 
 Two more hold none, and are kept for a time all the same: `webhook_deliveries` (`RUBREL_WEBHOOK_RETENTION_DAYS`, 30 by
-default) and `agent_traffic` (counts, a setting of the admin). Visitors of the public site leave nothing in the
+default) and `agent_traffic` (counts, a setting of the admin). `ai_providers` holds none
+either: addresses of services, and their API keys, sealed. Visitors of the public site leave nothing in the
 database: no account, no cookie, no address. A failed sign-in leaves its address in the audit log, under no name.
 
 **What Rubrel cannot know**: names, portraits, quotes or contact details written *in* entries and files, including the
 author names a WordPress import puts in a text field. They are content: search for them and edit them.
+If an administrator adds an AI provider and agrees to it, content, with the names in it, may be sent there; accounts, emails, tokens and
+the audit log never are ([ADR 0099](adr/0099-ai-consent-privacy-and-marks.md)).
 
 ## Handing it over, and erasing it
 
