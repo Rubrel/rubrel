@@ -19,7 +19,7 @@ describe("admin routes", () => {
 
   // The site's settings are four screens; the old "Search and agents" address still opens the first.
   it("reads the settings screens, and the old address", () => {
-    for (const page of ["general", "redirects", "ai", "traffic"] as const) {
+    for (const page of ["general", "redirects", "ai", "providers", "traffic"] as const) {
       expect(routeOf(href.settings(page))).toEqual({ screen: "settings", page });
     }
     expect(routeOf("#/seo")).toEqual({ screen: "settings", page: "general" });
