@@ -70,7 +70,8 @@ func (b *Builder) home(ctx context.Context, built *Built, languages content.Loca
 	built.View.Template = "home"
 	locale := built.View.Locale
 	list := &ListView{URL: HomePath(languages, locale), Items: []ListItem{}}
-	built.Alternates = pageAlternates(languages, func(in string) string { return HomePath(languages, in) })
+	built.Alternates = inEveryLanguage(languages, func(in string) string { return HomePath(languages, in) })
+	built.View.Languages = languageLinks(languages, built.Alternates, locale)
 	if b.Info != nil {
 		info, err := b.Info(ctx)
 		if err != nil {
@@ -173,8 +174,13 @@ func (b *Builder) index(ctx context.Context, built *Built, languages content.Loc
 		return false, nil
 	}
 	list := &ListView{Title: c.Name, URL: path, Items: items}
-	if number == 1 && languages.Has(locale) {
-		built.Alternates = pageAlternates(languages, func(in string) string { return at.PathIn(languages, content.Entry{Locale: in}) })
+	if languages.Has(locale) {
+		// From any page the other languages open at their first one: their pages do not hold the same entries.
+		first := inEveryLanguage(languages, func(in string) string { return at.PathIn(languages, content.Entry{Locale: in}) })
+		built.View.Languages = languageLinks(languages, first, locale)
+		if number == 1 {
+			built.Alternates = first
+		}
 	}
 	list.paginate(base, number, indexItems, maxIndexPage)
 	built.View.Template, built.View.Locale, built.View.List = template, locale, list

@@ -1,9 +1,16 @@
-/* Image and file blocks in the canvas, on the design tokens; a chunk fetched with the first of them. */
+/* Image, file, video and audio blocks in the canvas, on the design tokens; a chunk fetched with the first of them. */
 
 .rubrel-media-shown img {
   display: block;
   max-inline-size: 100%;
   max-block-size: 24rem;
+}
+
+.rubrel-media-shown :is(video, audio) {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 24rem;
+  margin-block-start: var(--space-1);
 }
 
 .rubrel-media-caption,

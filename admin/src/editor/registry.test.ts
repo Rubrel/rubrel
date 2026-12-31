@@ -89,6 +89,7 @@ describe("core layout blocks", () => {
       "buttons",
       "button",
       "details",
+      "callout",
       "spacer",
     ]);
     expect(() => assertResolvable(registry)).not.toThrow();

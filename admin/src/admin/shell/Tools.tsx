@@ -89,7 +89,10 @@ export default function Tools(props: ToolsProps) {
             onFocus={() => void loadPalette()}
           >
             {s("tools.search")}
-            <Kbd aria-hidden="true">{formatShortcut(PALETTE_SHORTCUT)}</Kbd>
+            {/* The narrowest phones have no room for it beside the French words. */}
+            <Kbd aria-hidden="true" className="max-[22rem]:hidden">
+              {formatShortcut(PALETTE_SHORTCUT)}
+            </Kbd>
           </Button>
           <Button
             variant="outline"

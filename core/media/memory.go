@@ -97,7 +97,7 @@ func matches(a Asset, q Query) bool {
 		return false
 	case !strings.Contains(text, strings.ToLower(q.Search)):
 		return false
-	case q.Kind != "" && (q.Kind == KindImage) != a.IsImage():
+	case q.Kind != "" && !a.Is(q.Kind):
 		return false
 	case q.DuplicatesOnly && len(a.Duplicates) == 0:
 		return false

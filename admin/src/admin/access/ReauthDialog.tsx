@@ -1,19 +1,18 @@
 import { AdminDialog } from "../modal";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
-import { request } from "../api";
 import { m as common } from "../messages";
 import { Problems, TextField } from "../ui";
 import { m } from "./messages";
-import { confirmWithPasskey, enabled } from "./passkey";
+import { confirmWith, confirmWithPasskey, methods } from "./passkey";
 
 // F-USR-02: a sensitive action may ask who you are again; once confirmed, it is run again.
 export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => void }) {
   const [token, setToken] = useState("");
   const [error, setError] = useState<unknown>(null);
-  const [passkeys, setPasskeys] = useState(false);
+  const [ways, setWays] = useState({ passkeys: false, passwords: false });
   useEffect(() => {
-    void enabled().then(setPasskeys, () => setPasskeys(false));
+    void methods().then(setWays, () => undefined);
   }, []);
   const passkey = () => {
     setError(null);
@@ -21,8 +20,9 @@ export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => v
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    event.stopPropagation(); // this dialog may be a child of the form it confirms
     setError(null);
-    request("POST", "/admin/reauth", { token: token.trim() }).then(props.onConfirmed, setError);
+    confirmWith(token, ways.passwords).then(props.onConfirmed, setError);
   };
   return (
     <AdminDialog title={m("reauth.title")} onClose={props.onCancel}>
@@ -43,7 +43,7 @@ export function ReauthDialog(props: { onConfirmed: () => void; onCancel: () => v
         <Problems error={error} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit">{m("reauth.submit")}</Button>
-          {passkeys && (
+          {ways.passkeys && (
             <Button variant="outline" type="button" onClick={passkey}>
               {m("reauth.passkey")}
             </Button>

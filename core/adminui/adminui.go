@@ -21,8 +21,8 @@ const Prefix = "/admin/"
 // policy allows the admin its own scripts only. Styles may be inline: the editor places its toolbars
 // and renders theme styles that way. Previews are framed from this site or a headless front end.
 func policy(imageOrigins []string) string {
-	images := strings.Join(append([]string{"'self' data: blob: https:"}, imageOrigins...), " ")
-	return "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src " + images + "; " +
+	origins := strings.Join(append([]string{" https:"}, imageOrigins...), " ")
+	return "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" + origins + "; media-src 'self'" + origins + "; " +
 		"font-src 'self' data:; frame-src 'self' https: http:; object-src 'none'; base-uri 'none'; " +
 		"form-action 'self'; frame-ancestors 'none'"
 }
@@ -36,7 +36,7 @@ func Files() fs.FS {
 }
 
 // Handler serves the admin from files: index.html at /admin/, and its hashed assets. imageOrigins are
-// where the media library's images come from besides this site and HTTPS, such as a local imgproxy.
+// where the media library's files come from besides this site and HTTPS, such as a local imgproxy.
 func Handler(files fs.FS, imageOrigins ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {

@@ -63,8 +63,10 @@ type Builder struct {
 	// Assets are the theme's declared stylesheets and fonts (ADR 0047), linked by Go in every page's
 	// head, whatever the engine; nil for a theme that declares none.
 	Assets *Assets
-	// Media resolves what image and file blocks show (ADR 0049). Nil, they show nothing.
+	// Media resolves what image, file, video and audio blocks show (ADR 0049). Nil, they show nothing.
 	Media MediaSource
+	// Embeds says what videos hosted elsewhere show (ADR 0102). Nil, they show nothing.
+	Embeds EmbedSource
 	// MediaOrigins are the origins pages load those files from, besides their own: the content
 	// security policy allows them.
 	MediaOrigins []string
@@ -73,6 +75,9 @@ type Builder struct {
 	SiteURL string
 	// Info, when set, names the site on its home page.
 	Info func(ctx context.Context) (SiteInfo, error)
+	// EntryMeta, when set, has the last word on the title and description of an entry's page. What it
+	// returns is escaped like any other text, and cached with the page.
+	EntryMeta func(ctx context.Context, m EntryMeta, page EntryPage) EntryMeta
 }
 
 // Request is what the view builder needs to know about a request.
@@ -149,14 +154,15 @@ func (b *Builder) entryByPath(ctx context.Context, built *Built, languages conte
 // the entries tagged with it. It is false for a page past the end of a term's list, and for a later page of
 // an entry that has no list.
 func (b *Builder) completeEntry(ctx context.Context, built *Built, languages content.Locales, c content.Collection, pattern Pattern, e content.Entry, r Request) (bool, error) {
-	if r.page == 0 {
-		var err error
-		if built.Alternates, err = b.entryAlternates(ctx, built, languages, pattern, e); err != nil || !c.Classification {
-			return true, err
-		}
-	}
-	if !c.Classification {
+	if r.page > 0 && !c.Classification {
 		return false, nil
+	}
+	if err := b.translated(ctx, built, languages, pattern, e); err != nil || !c.Classification {
+		return true, err
+	}
+	if r.page > 0 {
+		// The other languages open at their first page: their later ones do not hold the same entries.
+		built.Alternates = nil
 	}
 	return b.termList(ctx, built, languages, c, e, max(r.page, 1), r.Mode)
 }
@@ -319,11 +325,18 @@ func (b *Builder) resolveFields(ctx context.Context, built *Built, raw json.RawM
 	if err != nil {
 		return nil, fmt.Errorf("resolve the styles: %w", err)
 	}
-	fields, assets, err := ResolveMedia(ctx, b.Media, fields)
+	fields, assets, err := ResolveMedia(ctx, b.Media, built.View.Locale, fields)
 	if err != nil {
 		return nil, fmt.Errorf("resolve the files: %w", err)
 	}
-	for _, id := range assets {
+	fields, stills, tags, err := ResolveEmbeds(ctx, b.Embeds, b.Media, fields)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the embeds: %w", err)
+	}
+	for _, tag := range tags {
+		built.Tags.Add(tag)
+	}
+	for _, id := range append(assets, stills...) {
 		built.Tags.Add("asset:" + id)
 	}
 	if built.View.Styles != nil {
@@ -332,9 +345,11 @@ func (b *Builder) resolveFields(ctx context.Context, built *Built, raw json.RawM
 	return fields, nil
 }
 
-// imageSources is the img-src of a page's content security policy.
-func (b *Builder) imageSources() string {
-	return strings.Join(append([]string{"'self'", "data:"}, b.MediaOrigins...), " ")
+// fileSources are the img-src and media-src of a page's content security policy: the library's files. Players
+// load nothing from elsewhere (ADR 0102).
+func (b *Builder) fileSources() string {
+	origins := strings.Join(append([]string{""}, b.MediaOrigins...), " ")
+	return "img-src 'self' data:" + origins + "; media-src 'self'" + origins
 }
 
 // stylesView is what every page of the theme shares: its stylesheet.

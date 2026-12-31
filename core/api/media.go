@@ -163,7 +163,7 @@ func (h *Handlers) change(ctx context.Context, modify func() (media.Asset, error
 type ListAssetsInput struct {
 	Search     string `query:"q" doc:"Matches the file name, the alternative text and the credit."`
 	Library    string `query:"library" doc:"Only the files of this library."`
-	Kind       string `query:"kind" enum:"image,file" doc:"Images, or everything else."`
+	Kind       string `query:"kind" enum:"image,file,video,audio,captions" doc:"Images, everything else (file), or one of the kinds a player takes."`
 	Expiring   bool   `query:"expiring" doc:"Only files whose rights end within 30 days or have ended."`
 	Duplicates bool   `query:"duplicates" doc:"Only files that another file of the library duplicates (same bytes)."`
 	PageSize   int    `query:"page[size]" minimum:"1" maximum:"100"`

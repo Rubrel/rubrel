@@ -143,6 +143,19 @@ test("the preview saves the draft before it asks for a link", async ({ page }) =
   ]);
 });
 
+// Spec: F-EDIT-06: the page shows the title and the fields too, so the preview follows them.
+test("the preview follows the title, not only the text", async ({ page }) => {
+  const api = await fakeApi(page, { entries: [entryOf("Hello")] });
+  await page.goto("/admin/#/collections/articles/e1");
+  await page.getByRole("button", { name: "Device preview", exact: true }).click();
+  await expect(page.locator("iframe")).toHaveAttribute("src", "/preview/abc");
+  const links = () => api.writes.filter((write) => write.endsWith("/preview")).length;
+  expect(links()).toBe(1);
+  await page.getByRole("textbox", { name: "Title" }).fill("Hello again");
+  await expect.poll(links).toBe(2);
+  expect(api.entries[0]?.data.title).toBe("Hello again");
+});
+
 test("a session that ends while writing loses nothing", async ({ page }) => {
   const api = await fakeApi(page, { entries: [entryOf("Hello")] });
   await page.goto("/admin/#/collections/articles/e1");

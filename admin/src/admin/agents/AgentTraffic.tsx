@@ -8,7 +8,7 @@ import { request } from "../api";
 import { useLoad } from "../load";
 import { dateTime } from "../access/api";
 import { useAction } from "../access/Reauth";
-import { RowButton } from "../access/RowButton";
+import { RowButton } from "../access/RoleChoices";
 import { Pending, TextField, EmptyState, TableCard } from "../ui";
 import { m, reason, type AgentKey } from "./messages";
 

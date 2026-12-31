@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:video",
+  "title": "Video",
+  "description": "A video from the media library. It never plays by itself.",
+  "type": "object",
+  "properties": {
+    "asset": { "type": "string", "title": "File", "default": "", "x-rubrel-widget": "asset", "x-rubrel-accept": "video" },
+    "poster": { "type": "string", "title": "Poster image", "default": "", "x-rubrel-widget": "asset", "x-rubrel-accept": "image" },
+    "ratio": {
+      "type": "string",
+      "title": "Format",
+      "enum": ["wide", "square", "portrait"],
+      "x-rubrel-titles": { "wide": "Wide, 16:9", "square": "Square, 1:1", "portrait": "Portrait, 9:16" },
+      "default": "wide"
+    },
+    "caption": {
+      "type": "string",
+      "title": "Caption",
+      "maxLength": 500,
+      "default": "",
+      "x-rubrel-markdown": "paragraph"
+    },
+    "label": {
+      "type": "string",
+      "title": "Name of the player",
+      "description": "Read by screen readers. Without one, the caption or the file name.",
+      "maxLength": 200,
+      "default": "",
+      "x-rubrel-group": "Accessibility"
+    },
+    "captions": {
+      "type": "string",
+      "title": "Captions",
+      "description": "A WebVTT file (.vtt) with what is said and heard.",
+      "default": "",
+      "x-rubrel-widget": "asset",
+      "x-rubrel-accept": "captions",
+      "x-rubrel-group": "Accessibility"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "video", "icon": "video", "category": "media",
+    "supports": { "spacing": { "margin": true }, "anchor": true }
+  }
+}

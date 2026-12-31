@@ -20,8 +20,10 @@ import (
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
+	"github.com/rubrel/rubrel/core/extension"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/media/tus"
+	"github.com/rubrel/rubrel/core/modules"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/server"
 )
@@ -329,7 +331,13 @@ func TestRightsAlertsAreATick(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tick := rightsAlerts(library)
+	core := modules.New()
+	core.MediaRights.Library = library
+	host, err := extension.NewHost(extension.Config{Core: core.List()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tick := host.Ticks()[0]
 	if tick.Every != media.AlertInterval || !tick.Immediately || tick.Run(t.Context()) != nil {
 		t.Errorf("tick = %+v", tick)
 	}

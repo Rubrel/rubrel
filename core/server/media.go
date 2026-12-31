@@ -47,7 +47,7 @@ func (p pageSource) Media(ctx context.Context, id, ratio string) (render.Media, 
 		return render.Media{}, false, err
 	}
 	if !a.IsImage() {
-		return render.Media{Src: p.library.Delivery.Download(a), Filename: a.Filename, Detail: detailOf(a)}, true, nil
+		return render.Media{Type: a.MIMEType, Src: p.library.Delivery.Download(a), Filename: a.Filename, Detail: detailOf(a)}, true, nil
 	}
 	picture := p.library.Delivery.Picture(a, ratio)
 	out := render.Media{

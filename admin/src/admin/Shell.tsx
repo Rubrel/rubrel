@@ -17,6 +17,7 @@ import { useSidebar } from "@/components/ui/sidebar-context";
 import {
   ActivityIcon,
   ArrowRightLeftIcon,
+  BlocksIcon,
   BotIcon,
   CircleHelpIcon,
   CircleUserIcon,
@@ -49,6 +50,7 @@ const ICONS: Partial<Record<AdminKey, LucideIcon>> = {
   "nav.ai": BotIcon,
   "nav.traffic": ActivityIcon,
   "nav.help": CircleHelpIcon,
+  "nav.extensions": BlocksIcon,
   "nav.users": UsersIcon,
   "nav.audit": ScrollTextIcon,
   "nav.webhooks": WebhookIcon,

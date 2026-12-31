@@ -166,7 +166,7 @@ func sharedSearches(t *testing.T, f fixture, editor, author context.Context) {
 	}
 	for name, err := range map[string]error{
 		"no name":      errOf(f.svc.SaveSearch(editor, "", Filter{})),
-		"unknown kind": errOf(f.svc.SaveSearch(editor, "a", Filter{Kind: "audio"})),
+		"unknown kind": errOf(f.svc.SaveSearch(editor, "a", Filter{Kind: "font"})),
 		"long search":  errOf(f.svc.SaveSearch(editor, "a", Filter{Search: strings.Repeat("a", maxSearchLength+1)})),
 	} {
 		if !errors.Is(err, ErrInvalid) {

@@ -4,7 +4,7 @@
   "engine": "react",
   "blocks": "blocks",
   "styles": "styles.json",
-  "stylesheets": ["fonts.css", "content.css", "theme.css"],
+  "stylesheets": ["fonts.css", "content.css", "blocks.css", "theme.css"],
   "fonts": [
     "fonts/BodoniModa-500.woff2",
     "fonts/BodoniModa-500-italic.woff2",

@@ -16,6 +16,10 @@ import (
 type RoleSummary struct {
 	permission.Role
 	Accounts int
+	// SecondFactor is the choice made for the role, nil when it follows the rule of ADR 0096;
+	// NeedsSecondFactor is what results of it.
+	SecondFactor      *bool
+	NeedsSecondFactor bool
 }
 
 // defaultRoles are the five roles of the product, which are edited but never deleted.

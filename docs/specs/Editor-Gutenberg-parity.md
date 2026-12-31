@@ -59,9 +59,12 @@ Notes on inline formatting (lot B):
 | Buttons                                                   | Done    | Labels typed in place; link from the toolbar (C20)        |
 | Spacer                                                    | Done    | Theme spacing tokens; left out of Markdown               |
 | Details (accordion)                                       | Done    | Summary in the inspector; `<details>` server-side        |
+| Callout                                                   | Done    | A note, a tip or a warning: `role="note"`, its title says what it is, never the color alone |
 | Table cell merging, column widths, pasted Markdown tables | Later   | prosemirror-tables costs about 11.5 kB: if editors ask   |
-| Image, gallery, cover, media and text, video, audio, file | Later   | Media library (ADR 0026)                                 |
-| Embeds (YouTube, Vimeo…)                                  | Later   | Provider allowlist and CSP decision first                |
+| Image, gallery, file                                      | Done    | Media library (ADR 0049)                                 |
+| Video, audio                                              | Done    | The browser's players, poster, WebVTT captions, never autoplay (ADR 0102) |
+| Cover, media and text                                     | Later   | Sections and columns do most of it                       |
+| Embeds (YouTube, Vimeo)                                   | Done    | Allowlist chosen by an administrator, player after a click (ADR 0102)  |
 | Custom HTML block, code editor mode for HTML              | Won't   | Raw HTML is an XSS risk; Markdown and JSON views instead |
 | Shortcode, legacy widgets, classic block                  | Won't   | WordPress-specific                                       |
 | Query loop, post template, site blocks                    | Later   | Collections API and full-site editing                    |

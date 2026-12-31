@@ -12,7 +12,7 @@ import (
 
 func TestEveryCoreBlockDeclaresValidSupports(t *testing.T) {
 	blocks := registeredBlocks(t)
-	for _, name := range []string{"section", "group", "columns", "column", "buttons", "button", "table", "details", "spacer", "hero"} {
+	for _, name := range []string{"section", "group", "columns", "column", "buttons", "button", "table", "details", "callout", "spacer", "hero"} {
 		if _, ok := blocks[name]; !ok {
 			t.Errorf("block %s is not registered", name)
 		}
