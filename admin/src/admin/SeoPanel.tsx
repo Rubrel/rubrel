@@ -1,5 +1,6 @@
 import { useState } from "react";
-import schema from "../../../core/content/seo.schema.json";
+import seo from "../../../core/content/seo.schema.json";
+import { localizeSchema } from "../i18n";
 import { fieldOf } from "./scalar";
 import { SchemaControl } from "./SchemaControl";
 
@@ -14,6 +15,7 @@ type Props = {
   change: (patch: { seo: Seo }) => void;
 };
 
+const schema = localizeSchema(seo);
 const fields = Object.entries(schema.properties).map(([key, property]) => fieldOf(key, property));
 
 export default function SeoPanel({ data, readOnly, change }: Props) {

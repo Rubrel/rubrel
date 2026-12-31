@@ -28,7 +28,7 @@ type ListView struct {
 	Description string     `json:"description,omitempty"`
 	URL         string     `json:"url"`
 	Items       []ListItem `json:"items"`
-	// PreviousURL and NextURL are the neighbouring pages of an index, "" at its ends.
+	// PreviousURL and NextURL are the neighbouring pages of an index or of a term, "" at its ends.
 	PreviousURL string `json:"previousUrl,omitempty"`
 	NextURL     string `json:"nextUrl,omitempty"`
 }
@@ -70,7 +70,8 @@ func (b *Builder) home(ctx context.Context, built *Built, languages content.Loca
 	built.View.Template = "home"
 	locale := built.View.Locale
 	list := &ListView{URL: HomePath(languages, locale), Items: []ListItem{}}
-	built.Alternates = pageAlternates(languages, func(in string) string { return HomePath(languages, in) })
+	built.Alternates = inEveryLanguage(languages, func(in string) string { return HomePath(languages, in) })
+	built.View.Languages = languageLinks(languages, built.Alternates, locale)
 	if b.Info != nil {
 		info, err := b.Info(ctx)
 		if err != nil {
@@ -127,6 +128,28 @@ func pageOf(path string) (string, int) {
 	return base, n
 }
 
+// addressOf is the reverse of pageOf.
+func addressOf(base string, number int) string {
+	if number == 1 {
+		return base
+	}
+	return base + "/page/" + strconv.Itoa(number)
+}
+
+// paginate links a page of a list to its neighbours. The list holds one item more than a page when there
+// is a next one; the last page a list may have links to none.
+func (l *ListView) paginate(base string, number, size, last int) {
+	if number > 1 {
+		l.PreviousURL = addressOf(base, number-1)
+	}
+	if len(l.Items) > size {
+		l.Items = l.Items[:size]
+		if number < last {
+			l.NextURL = addressOf(base, number+1)
+		}
+	}
+}
+
 // index fills the view with the page of a collection's index that the path names; false when the
 // path names none.
 func (b *Builder) index(ctx context.Context, built *Built, languages content.Locales, c content.Collection, pattern Pattern, path string, mode Mode) (bool, error) {
@@ -151,24 +174,15 @@ func (b *Builder) index(ctx context.Context, built *Built, languages content.Loc
 		return false, nil
 	}
 	list := &ListView{Title: c.Name, URL: path, Items: items}
-	pageURL := func(n int) string {
-		if n == 1 {
-			return base
-		}
-		return base + "/page/" + strconv.Itoa(n)
-	}
-	if number == 1 && languages.Has(locale) {
-		built.Alternates = pageAlternates(languages, func(in string) string { return at.PathIn(languages, content.Entry{Locale: in}) })
-	}
-	if number > 1 {
-		list.PreviousURL = pageURL(number - 1)
-	}
-	if len(items) > indexItems {
-		list.Items = items[:indexItems]
-		if number < maxIndexPage {
-			list.NextURL = pageURL(number + 1)
+	if languages.Has(locale) {
+		// From any page the other languages open at their first one: their pages do not hold the same entries.
+		first := inEveryLanguage(languages, func(in string) string { return at.PathIn(languages, content.Entry{Locale: in}) })
+		built.View.Languages = languageLinks(languages, first, locale)
+		if number == 1 {
+			built.Alternates = first
 		}
 	}
+	list.paginate(base, number, indexItems, maxIndexPage)
 	built.View.Template, built.View.Locale, built.View.List = template, locale, list
 	return true, nil
 }

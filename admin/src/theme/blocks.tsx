@@ -123,6 +123,19 @@ const CORE: Record<string, CoreBlock> = {
       {inner()}
     </details>
   ),
+  callout: (n, inner) => {
+    const title = trimmed(n.attrs?.title);
+    return (
+      <div
+        {...blockAttributes(n)}
+        data-tone={typeof n.attrs?.tone === "string" ? n.attrs.tone : "note"}
+        role="note"
+      >
+        {title !== "" && <p className="rubrel-callout-title">{title}</p>}
+        {inner()}
+      </div>
+    );
+  },
   button: (n, inner) => {
     const href = safeUrl(n.attrs?.url);
     const newTab = href !== null && n.attrs?.newTab === true;
@@ -191,7 +204,64 @@ const CORE: Record<string, CoreBlock> = {
         {n.media.detail && <span>{n.media.detail}</span>}
       </div>
     ),
+  // A video of another site: a link, and the place of a player that Go's script starts on a click (ADR 0102).
+  embed: (n) =>
+    n.embed && (
+      <figure {...blockAttributes(n)} data-ratio={ratioOf(n)}>
+        {n.embed.player && (
+          <div className="rubrel-embed-player" data-rubrel-player={n.embed.player} hidden>
+            {n.embed.image && <img src={n.embed.image} alt="" loading="lazy" decoding="async" />}
+            <button type="button">
+              <span>{n.embed.title}</span>
+            </button>
+          </div>
+        )}
+        <figcaption>
+          <a href={n.embed.page} rel="noopener noreferrer">
+            {n.embed.label}
+          </a>
+        </figcaption>
+      </figure>
+    ),
   gallery: (n, inner) => <div {...blockAttributes(n)}>{inner()}</div>,
+  // The players are the browser's own, with their controls; nothing starts by itself (ADR 0102).
+  video: (n) => {
+    const media = n.media;
+    if (!media) return null;
+    return (
+      <figure {...blockAttributes(n)} data-ratio={ratioOf(n)}>
+        <video
+          src={media.src}
+          controls
+          playsInline
+          poster={media.poster}
+          preload={media.poster ? "none" : "metadata"}
+          crossOrigin={media.captions ? "anonymous" : undefined}
+          aria-label={playerName(n)}
+        >
+          {media.captions && <track kind="captions" src={media.captions} srcLang={media.lang} default />}
+        </video>
+        {captionOf(n)}
+      </figure>
+    );
+  },
+  audio: (n) =>
+    n.media && (
+      <figure {...blockAttributes(n)}>
+        <audio src={n.media.src} controls preload="metadata" aria-label={playerName(n)} />
+        {captionOf(n)}
+      </figure>
+    ),
+};
+
+const ratioOf = (n: Node) => (typeof n.attrs?.ratio === "string" ? n.attrs.ratio : "wide");
+
+const playerName = (n: Node) =>
+  trimmed(n.attrs?.label) || trimmed(n.attrs?.caption) || (n.media?.filename ?? "");
+
+const captionOf = (n: Node) => {
+  const caption = trimmed(n.attrs?.caption);
+  return caption !== "" && <figcaption>{caption}</figcaption>;
 };
 
 const SPECIAL: Record<string, (n: Node, inner: ReactNode[]) => ReactNode> = {

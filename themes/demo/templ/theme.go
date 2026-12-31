@@ -28,6 +28,7 @@ func Theme() templengine.Theme {
 		}}},
 		Templates: map[string]templengine.Template{
 			"entry": {Body: Entry},
+			"term":  {Body: Term},
 			"index": {Body: Index, Head: func(v render.View) render.Head {
 				if v.List == nil {
 					return render.Head{}

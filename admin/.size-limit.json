@@ -10,6 +10,11 @@
     "limit": "10.61 kB"
   },
   {
+    "name": "Admin ready-made fields of a new collection (lazy, fetched with the new collection form, brotli)",
+    "path": "dist/assets/CollectionStarters-*.js",
+    "limit": "0.9 kB"
+  },
+  {
     "name": "Admin new collection form (lazy, fetched when opened, brotli)",
     "path": "dist/assets/NewCollection-*.js",
     "limit": "1.7 kB"
@@ -25,6 +30,11 @@
     "limit": "700 B"
   },
   {
+    "name": "Admin choice of what a new entry starts from (lazy, fetched with the dialog of a collection that has templates, brotli)",
+    "path": "dist/assets/TemplatePicker-*.js",
+    "limit": "0.75 kB"
+  },
+  {
     "name": "Admin new entry dialog: title, address, templates to start from (lazy, fetched when the button is pressed, brotli)",
     "path": "dist/assets/NewEntryDialog-*.js",
     "limit": "1.6 kB"
@@ -38,6 +48,16 @@
     "name": "Admin entry tools stylesheet (lazy, brotli)",
     "path": "dist/assets/EntryTools-*.css",
     "limit": "200 B"
+  },
+  {
+    "name": "Admin reference field of an entry: the picker and its button for a new term (lazy, fetched with such a field, brotli)",
+    "path": "dist/assets/Reference-*.js",
+    "limit": "1.5 kB"
+  },
+  {
+    "name": "Admin dialog that adds a term from the picker (lazy, fetched on request, brotli)",
+    "path": "dist/assets/NewTerm-*.js",
+    "limit": "0.55 kB"
   },
   {
     "name": "Admin media field of an entry, with the library behind it (lazy, fetched with such a field, brotli)",
@@ -143,6 +163,11 @@
     "name": "Admin media blocks: their schemas and the library behind them (lazy, fetched with an entry, brotli)",
     "path": "dist/assets/media-blocks-*.js",
     "limit": "1.2 kB"
+  },
+  {
+    "name": "Admin video, audio and embed blocks: their schemas (lazy, fetched with an entry, brotli)",
+    "path": "dist/assets/player-blocks-*.js",
+    "limit": "0.7 kB"
   },
   {
     "name": "Admin media picker dialog of the editor (lazy, fetched when first used, brotli)",
@@ -278,6 +303,11 @@
     "name": "Demo theme stylesheet (lazy, fetched with the components, brotli)",
     "path": "dist/assets/stylesheet-*.js",
     "limit": "0.45 kB"
+  },
+  {
+    "name": "Demo theme styles of the callout, video and audio blocks (lazy, fetched with the components, brotli)",
+    "path": "dist/assets/blocks-stylesheet-*.js",
+    "limit": "0.9 kB"
   },
   {
     "name": "Demo theme fonts and page styles: the files the site serves (lazy, fetched with the components, brotli)",
@@ -545,9 +575,24 @@
     "limit": "0.45 kB"
   },
   {
-    "name": "Admin role editor: permission grid and field rules (lazy, brotli)",
+    "name": "Admin router of the role list and what follows it (lazy, brotli)",
+    "path": "dist/assets/RolesPage-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin switch of the sign-in with passwords (lazy, brotli)",
+    "path": "dist/assets/SiteSignIn-*.js",
+    "limit": "0.65 kB"
+  },
+  {
+    "name": "Admin role page, with the second factor of the role (lazy, brotli)",
     "path": "dist/assets/RoleScreen-*.js",
-    "limit": "2.2 kB"
+    "limit": "1.45 kB"
+  },
+  {
+    "name": "Admin role editor: permission grid and field rules (lazy, fetched with a role, brotli)",
+    "path": "dist/assets/RoleForm-*.js",
+    "limit": "1.8 kB"
   },
   {
     "name": "Admin audit log viewer (lazy, brotli)",
@@ -580,6 +625,51 @@
     "limit": "1.5 kB"
   },
   {
+    "name": "Admin codes typed to sign in: sign-in code and second step (lazy, fetched when asked for, brotli)",
+    "path": "dist/assets/CodeStep-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin form that adds a passkey, shared by the profile and the second factor screen (lazy, brotli)",
+    "path": "dist/assets/AddPasskey-*.js",
+    "limit": "0.75 kB"
+  },
+  {
+    "name": "Admin form that adds an authenticator app, with the recovery codes dialog (lazy, brotli)",
+    "path": "dist/assets/EnrolApp-*.js",
+    "limit": "0.95 kB"
+  },
+  {
+    "name": "Admin QR code of an authenticator app, with its encoder (lazy, fetched when an app is added, brotli)",
+    "path": "dist/assets/Qr-*.js",
+    "limit": "3.8 kB"
+  },
+  {
+    "name": "Admin screen of an account that must add a second factor (lazy, brotli)",
+    "path": "dist/assets/EnrolScreen-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin second factor (0.8) and password (0.5) of an account (lazy, brotli)",
+    "path": "dist/assets/Factors-*.js",
+    "limit": "1.3 kB"
+  },
+  {
+    "name": "Admin sign-in with a password (lazy, fetched when asked for, brotli)",
+    "path": "dist/assets/PasswordStep-*.js",
+    "limit": "0.75 kB"
+  },
+  {
+    "name": "Admin words of passwords (lazy, brotli)",
+    "path": "dist/assets/password-words-*.js",
+    "limit": "0.5 kB"
+  },
+  {
+    "name": "Admin words of the second factor (lazy, brotli)",
+    "path": "dist/assets/factor-words-*.js",
+    "limit": "0.8 kB"
+  },
+  {
     "name": "Admin field control derived from a JSON Schema, shared by the entry editor and the settings screen (lazy, brotli)",
     "path": "dist/assets/SchemaControl-*.js",
     "limit": "650 B"
@@ -592,6 +682,11 @@
   {
     "name": "Admin general settings: site name, description and languages, one save (lazy, fetched when opened, brotli)",
     "path": "dist/assets/GeneralScreen-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin embedded videos: the providers visitors may play (lazy, fetched with the general settings, brotli)",
+    "path": "dist/assets/EmbedProviders-*.js",
     "limit": "0.9 kB"
   },
   {
@@ -623,6 +718,11 @@
     "name": "Admin shadcn radio group for the kind of a new collection (lazy, fetched with the new collection form, brotli)",
     "path": "dist/assets/radio-group-*.js",
     "limit": "2.85 kB"
+  },
+  {
+    "name": "Admin extension points screen: modules, what they do, accepting them (lazy, fetched when opened, brotli)",
+    "path": "dist/assets/ExtensionsScreen-*.js",
+    "limit": "1.9 kB"
   },
   {
     "name": "Admin agent traffic screen: visits, policies, defaults (lazy, fetched when opened, brotli)",
@@ -741,6 +841,11 @@
     "limit": "0.25 kB"
   },
   {
+    "name": "Admin entries list filter by language (lazy, fetched on a site with several languages, brotli)",
+    "path": "dist/assets/LanguageFilter-*.js",
+    "limit": "500 B"
+  },
+  {
     "name": "Admin entries list filter by term (lazy, fetched with a collection that has reference fields, brotli)",
     "path": "dist/assets/TermFilter-*.js",
     "limit": "0.95 kB"
@@ -834,5 +939,60 @@
     "name": "Admin words of the languages (lazy, brotli)",
     "path": "dist/assets/language-words-*.js",
     "limit": "450 B"
+  },
+  {
+    "name": "Admin router of the ways in: a code, a password, the provider (lazy, brotli)",
+    "path": "dist/assets/SignInWay-*.js",
+    "limit": "0.7 kB"
+  },
+  {
+    "name": "Admin router of the second factor, password and single sign-on of an account (lazy, brotli)",
+    "path": "dist/assets/OtherWays-*.js",
+    "limit": "0.85 kB"
+  },
+  {
+    "name": "Admin sign-in with the provider, and the way back (lazy, fetched where a site has one, brotli)",
+    "path": "dist/assets/SsoStart-*.js",
+    "limit": "0.45 kB"
+  },
+  {
+    "name": "Admin links of an account to the provider (lazy, brotli)",
+    "path": "dist/assets/SsoSection-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin trip to the provider, with the words of single sign-on (lazy, brotli)",
+    "path": "dist/assets/trip-*.js",
+    "limit": "0.75 kB"
+  },
+  {
+    "name": "Admin interface in French: every message of the admin and the editor (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/fr-*.js",
+    "limit": "24 kB"
+  },
+  {
+    "name": "Admin choice of the interface's language (lazy, fetched with the own profile, brotli)",
+    "path": "dist/assets/LanguageChoice-*.js",
+    "limit": "700 B"
+  },
+  {
+    "name": "Admin sign-in screen (lazy, fetched when signed out, brotli)",
+    "path": "dist/assets/SignInScreen-*.js",
+    "limit": "0.4 kB"
+  },
+  {
+    "name": "Admin sign-in form, on its screen and in the dialog of an ended session (lazy, brotli)",
+    "path": "dist/assets/SignIn-*.js",
+    "limit": "1.1 kB"
+  },
+  {
+    "name": "Admin ways to sign in, in French (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/signing-in-fr-*.js",
+    "limit": "2.7 kB"
+  },
+  {
+    "name": "Admin blocks, terms and templates, in French (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/content-fr-*.js",
+    "limit": "2.5 kB"
   }
 ]

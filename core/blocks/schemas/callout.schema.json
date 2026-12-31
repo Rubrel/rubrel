@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rubrel:core:block:callout",
+  "title": "Callout",
+  "description": "A note, a tip or a warning set apart from the text.",
+  "type": "object",
+  "properties": {
+    "tone": { "type": "string", "title": "Tone", "enum": ["note", "tip", "warning"], "default": "note" },
+    "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "Say what it is, such as Warning: a color alone does not.",
+      "maxLength": 200,
+      "default": "",
+      "x-rubrel-markdown": "strong"
+    }
+  },
+  "additionalProperties": false,
+  "x-rubrel": {
+    "name": "callout", "icon": "info", "category": "text", "content": "blocks",
+    "supports": { "spacing": { "margin": true, "padding": true }, "typography": { "fontSize": true }, "color": { "text": true, "background": true }, "border": true, "align": ["wide"], "anchor": true }
+  }
+}

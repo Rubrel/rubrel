@@ -12,9 +12,17 @@ import "./terms.css";
 // Spec: F-CONT-06: a term is added where the terms are: a name and, in a tree, a parent, then the next one.
 // It starts as a draft, as an entry does; a term is a small thing, so there is no dialog.
 
-type Props = { collection: Collection; shape: EntryShape; entries: Entry[]; view?: TermsView };
+type Props = {
+  collection: Collection;
+  shape: EntryShape;
+  entries: Entry[];
+  view?: Pick<TermsView, "depth">;
+} & {
+  // Told of the new term, by whoever asked for one; the form is otherwise ready for the next.
+  onMade?: (entry: Entry, name: string) => void;
+};
 
-export default function TermAdd({ collection, shape, entries, view }: Props) {
+export default function TermAdd({ collection, shape, entries, view, onMade }: Props) {
   const [name, setName] = useState("");
   const [parent, setParent] = useState("");
   const [error, setError] = useState<unknown>(null);
@@ -23,6 +31,8 @@ export default function TermAdd({ collection, shape, entries, view }: Props) {
   const tree = collection.sort === "tree";
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // In a dialog over an entry, the form of the entry is not the one submitted.
+    event.stopPropagation();
     setBusy(true);
     setError(null);
     const data = {
@@ -34,12 +44,13 @@ export default function TermAdd({ collection, shape, entries, view }: Props) {
       slug: slugify(name),
       data,
     }).then(
-      () => {
+      (entry) => {
+        window.dispatchEvent(new Event("rubrel:entries-changed"));
+        if (onMade) return onMade(entry, name);
         setMade(l("terms.added", { name }));
         setName("");
         setBusy(false);
         document.querySelector<HTMLElement>("[data-term-name]")?.focus();
-        window.dispatchEvent(new Event("rubrel:entries-changed"));
       },
       (failure) => {
         setError(failure);

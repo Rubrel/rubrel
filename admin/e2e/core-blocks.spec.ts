@@ -218,6 +218,28 @@ test("details: summary and open state from the inspector, content typed in place
   await expect(details).toHaveAttribute("data-open", "true");
 });
 
+test("callout: tone and title from the inspector, content typed in place", async ({ page }) => {
+  await insert(page, "callout");
+  const callout = editor(page).locator('[data-block="callout"]');
+  await expect(callout).toHaveAttribute("data-tone", "note");
+  await page.keyboard.type("Save your work.");
+  await expect(callout.locator("p")).toHaveText("Save your work.");
+
+  // Keyboard: Tab to the parent's settings, then to its title, shown above the content.
+  await tabTo(page, page.getByRole("button", { name: "Edit Callout settings" }));
+  await page.keyboard.press("Enter");
+  const settings = inspector(page, "Callout");
+  await tabTo(page, settings.getByLabel("Title"));
+  await page.keyboard.type("Before you start");
+  expect(await callout.evaluate((block) => getComputedStyle(block, "::after").content)).toBe(
+    '"Before you start"',
+  );
+
+  // Mouse.
+  await settings.getByRole("radio", { name: "Warning" }).click();
+  await expect(callout).toHaveAttribute("data-tone", "warning");
+});
+
 test("spacer: a theme spacing step, chosen with the mouse or the keyboard", async ({ page }) => {
   await insert(page, "spacer");
   const spacer = editor(page).locator('[data-block="spacer"]');
@@ -242,13 +264,13 @@ test("spacer: a theme spacing step, chosen with the mouse or the keyboard", asyn
 });
 
 test("the new blocks and their settings have no serious or critical axe violation", async ({ page }) => {
-  for (const block of ["table", "buttons", "details", "spacer"]) {
+  for (const block of ["table", "buttons", "details", "callout", "spacer"]) {
     await insert(page, block);
     await page.keyboard.type(block === "spacer" ? "" : "Text");
     // On to the empty paragraph after the new block.
     await editor(page).locator(":scope > p").last().click();
   }
-  for (const block of ["table", "buttons", "button", "details", "spacer"]) {
+  for (const block of ["table", "buttons", "button", "details", "callout", "spacer"]) {
     await expect(editor(page).locator(`[data-block="${block}"]`)).toHaveCount(1);
   }
   const audit = async () => {

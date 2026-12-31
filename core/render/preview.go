@@ -3,6 +3,7 @@ package render
 import (
 	"context"
 	"crypto/rand"
+	_ "embed" // the preview page's script
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -16,6 +17,11 @@ import (
 
 // PreviewPrefix is where preview pages are served: /preview/<token>.
 const PreviewPrefix = "/preview/"
+
+// previewScript keeps the place in the page from one preview to the next (the editor's side-by-side preview).
+//
+//go:embed preview.js
+var previewScript string
 
 // EntryReader is what the preview reads: one entry, whatever its status.
 type EntryReader interface {
@@ -40,7 +46,7 @@ func (p *PreviewHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// The page may be framed by the admin, which is the same origin as this server: no one else.
 	nonce := rand.Text()
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self' 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
-		"'; img-src "+p.Site.Builder.imageSources()+"; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+		"'; "+p.Site.Builder.fileSources()+"; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
 	h.Set("Cache-Control", "no-store")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("X-Robots-Tag", "noindex")

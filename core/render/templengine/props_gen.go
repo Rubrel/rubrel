@@ -10,6 +10,39 @@ import (
 
 var _ = strconv.Itoa
 
+// AudioProps are the props of the "audio" block, with their defaults filled in.
+type AudioProps struct {
+	Asset   string // asset
+	Caption string // caption
+	Label   string // label
+}
+
+// DecodeAudioProps reads a "audio" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeAudioProps(attrs map[string]any) AudioProps {
+	return AudioProps{
+		Asset:   DecodeString(attrs, "asset", ""),
+		Caption: DecodeString(attrs, "caption", ""),
+		Label:   DecodeString(attrs, "label", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p AudioProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-asset":   p.Asset,
+		"data-caption": p.Caption,
+		"data-label":   p.Label,
+	}
+}
+
+// AudioBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var AudioBlock = Block{Name: "audio", Title: "Audio", Render: func(in Input) templ.Component {
+	return Generic("audio", "Audio", DecodeAudioProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
 // ButtonProps are the props of the "button" block, with their defaults filled in.
 type ButtonProps struct {
 	URL    string // url
@@ -68,6 +101,36 @@ func (p ButtonsProps) Attributes() templ.Attributes {
 // theme gives it a component.
 var ButtonsBlock = Block{Name: "buttons", Title: "Buttons", Render: func(in Input) templ.Component {
 	return Generic("buttons", "Buttons", DecodeButtonsProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// CalloutProps are the props of the "callout" block, with their defaults filled in.
+type CalloutProps struct {
+	Tone  string // tone
+	Title string // title
+}
+
+// DecodeCalloutProps reads a "callout" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeCalloutProps(attrs map[string]any) CalloutProps {
+	return CalloutProps{
+		Tone:  DecodeString(attrs, "tone", "note"),
+		Title: DecodeString(attrs, "title", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p CalloutProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-tone":  p.Tone,
+		"data-title": p.Title,
+	}
+}
+
+// CalloutBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var CalloutBlock = Block{Name: "callout", Title: "Callout", Render: func(in Input) templ.Component {
+	return Generic("callout", "Callout", DecodeCalloutProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
 // ColumnProps are the props of the "column" block, with their defaults filled in.
@@ -152,6 +215,42 @@ func (p DetailsProps) Attributes() templ.Attributes {
 // theme gives it a component.
 var DetailsBlock = Block{Name: "details", Title: "Details", Render: func(in Input) templ.Component {
 	return Generic("details", "Details", DecodeDetailsProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// EmbedProps are the props of the "embed" block, with their defaults filled in.
+type EmbedProps struct {
+	URL    string // url
+	Title  string // title
+	Ratio  string // ratio
+	Poster string // poster
+}
+
+// DecodeEmbedProps reads a "embed" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeEmbedProps(attrs map[string]any) EmbedProps {
+	return EmbedProps{
+		URL:    DecodeString(attrs, "url", ""),
+		Title:  DecodeString(attrs, "title", ""),
+		Ratio:  DecodeString(attrs, "ratio", "wide"),
+		Poster: DecodeString(attrs, "poster", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p EmbedProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-url":    p.URL,
+		"data-title":  p.Title,
+		"data-ratio":  p.Ratio,
+		"data-poster": p.Poster,
+	}
+}
+
+// EmbedBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var EmbedBlock = Block{Name: "embed", Title: "Embed", Render: func(in Input) templ.Component {
+	return Generic("embed", "Embed", DecodeEmbedProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}
 
 // FileProps are the props of the "file" block, with their defaults filled in.
@@ -344,4 +443,46 @@ func (p TableProps) Attributes() templ.Attributes {
 // theme gives it a component.
 var TableBlock = Block{Name: "table", Title: "Table", Render: func(in Input) templ.Component {
 	return Generic("table", "Table", DecodeTableProps(in.Attrs).Attributes(), in.Style, in.Children)
+}}
+
+// VideoProps are the props of the "video" block, with their defaults filled in.
+type VideoProps struct {
+	Asset    string // asset
+	Poster   string // poster
+	Ratio    string // ratio
+	Caption  string // caption
+	Label    string // label
+	Captions string // captions
+}
+
+// DecodeVideoProps reads a "video" block's attrs: a prop that is missing, null or of the wrong
+// type has its default.
+func DecodeVideoProps(attrs map[string]any) VideoProps {
+	return VideoProps{
+		Asset:    DecodeString(attrs, "asset", ""),
+		Poster:   DecodeString(attrs, "poster", ""),
+		Ratio:    DecodeString(attrs, "ratio", "wide"),
+		Caption:  DecodeString(attrs, "caption", ""),
+		Label:    DecodeString(attrs, "label", ""),
+		Captions: DecodeString(attrs, "captions", ""),
+	}
+}
+
+// Attributes are the data attributes a block without a component renders: rich text is content, so it
+// has none.
+func (p VideoProps) Attributes() templ.Attributes {
+	return templ.Attributes{
+		"data-asset":    p.Asset,
+		"data-poster":   p.Poster,
+		"data-ratio":    p.Ratio,
+		"data-caption":  p.Caption,
+		"data-label":    p.Label,
+		"data-captions": p.Captions,
+	}
+}
+
+// VideoBlock is the block as an engine registers it: rendered as a generic element unless the
+// theme gives it a component.
+var VideoBlock = Block{Name: "video", Title: "Video", Render: func(in Input) templ.Component {
+	return Generic("video", "Video", DecodeVideoProps(in.Attrs).Attributes(), in.Style, in.Children)
 }}

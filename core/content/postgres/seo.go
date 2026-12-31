@@ -22,29 +22,12 @@ func NewSEO(db *database.Pool) SEO { return SEO{NewRepository(db)} }
 
 var _ seo.Store = SEO{}
 
-// settingsKey is the row of site_settings this store owns.
-const settingsKey = "seo"
-
 // Settings implements seo.Store.
-func (s SEO) Settings(ctx context.Context) (json.RawMessage, error) {
-	var value json.RawMessage
-	err := s.db.QueryRow(ctx, `SELECT value FROM site_settings WHERE key = $1`, settingsKey).Scan(&value)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return value, translate(err)
-}
+func (s SEO) Settings(ctx context.Context) (json.RawMessage, error) { return s.setting(ctx, "seo") }
 
 // SaveSettings implements seo.Store.
 func (s SEO) SaveSettings(ctx context.Context, settings json.RawMessage, ev audit.Event) error {
-	return s.inTx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `INSERT INTO site_settings (key, value) VALUES ($1, $2)
-			ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`, settingsKey, settings)
-		if err != nil {
-			return err
-		}
-		return record(ctx, tx, ev)
-	})
+	return s.saveSetting(ctx, "seo", settings, ev)
 }
 
 const selectRedirects = `SELECT 'manual-' || id, from_path, to_path, status, created_at FROM redirects`

@@ -1,4 +1,11 @@
-import { Blocks, documents, type ListItem, type MenuItem, type View } from "../theme/server";
+import {
+  Blocks,
+  documents,
+  type LanguageLink,
+  type ListItem,
+  type MenuItem,
+  type View,
+} from "../theme/server";
 
 // The demo theme's page templates, rendered on the server only.
 
@@ -21,20 +28,52 @@ function Links({ items }: { items: MenuItem[] }) {
   );
 }
 
+// The languages of the page, each under its own name and pronounced as such.
+function Languages({ items }: { items: LanguageLink[] }) {
+  return (
+    <nav aria-label="Languages">
+      <ul>
+        {items.map((language) => (
+          <li key={language.locale}>
+            <a
+              href={language.url}
+              lang={language.locale}
+              hrefLang={language.locale}
+              aria-current={language.current ? "true" : undefined}
+            >
+              {language.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function Header({ view }: { view: View }) {
+  const menu = view.menus?.header ?? [];
+  const languages = view.languages ?? [];
+  if (menu.length + languages.length === 0) return null;
+  return (
+    <header className="site-header">
+      {menu.length > 0 && (
+        <nav aria-label="Main">
+          <Links items={menu} />
+        </nav>
+      )}
+      {languages.length > 0 && <Languages items={languages} />}
+    </header>
+  );
+}
+
 // The "header" menu above the page; the "site" global and the "footer" menu below it (F-CONT-07).
 function Page({ view, children }: { view: View; children: React.ReactNode }) {
-  const { header, footer } = view.menus ?? {};
+  const footer = view.menus?.footer;
   const note = view.globals?.site?.text;
   const text = typeof note === "string" ? note : "";
   return (
     <>
-      {header && header.length > 0 && (
-        <header className="site-header">
-          <nav aria-label="Main">
-            <Links items={header} />
-          </nav>
-        </header>
-      )}
+      <Header view={view} />
       {children}
       {(text !== "" || (footer && footer.length > 0)) && (
         <footer className="site-footer">
@@ -68,30 +107,71 @@ function List({ view }: { view: View }) {
   return items.length > 0 ? <EntryLinks items={items} /> : <p>Nothing is published here yet.</p>;
 }
 
-// The page of a term (F-CONT-06) is an entry page that also lists what is tagged with it.
-export function Entry({ view }: { view: View }) {
+// An entry's title and its documents.
+function Article({ view }: { view: View }) {
   const title = view.entry?.fields.title;
+  return (
+    <article className="rubrel-content">
+      {typeof title === "string" && title !== "" && <h1>{title}</h1>}
+      {documents(view.entry?.fields).map((doc, i) => (
+        <Blocks key={i} doc={doc} />
+      ))}
+    </article>
+  );
+}
+
+function Related({ view }: { view: View }) {
+  if (!view.related?.length) return null;
+  return (
+    <section className="rubrel-content" aria-label="Related">
+      <h2>Related</h2>
+      <EntryLinks items={view.related} />
+    </section>
+  );
+}
+
+// The neighbours of a page of a list.
+function Pagination({ view }: { view: View }) {
+  const { previousUrl, nextUrl } = view.list ?? {};
+  if (!previousUrl && !nextUrl) return null;
+  return (
+    <nav aria-label="Pagination">
+      {previousUrl && <a href={previousUrl}>Newer entries</a>}{" "}
+      {nextUrl && <a href={nextUrl}>Older entries</a>}
+    </nav>
+  );
+}
+
+export function Entry({ view }: { view: View }) {
   return (
     <Page view={view}>
       <main>
-        <article className="rubrel-content">
-          {typeof title === "string" && title !== "" && <h1>{title}</h1>}
-          {documents(view.entry?.fields).map((doc, i) => (
-            <Blocks key={i} doc={doc} />
-          ))}
-        </article>
-        {view.list && (
-          <section className="rubrel-content" aria-label="Entries">
-            <h2>Entries</h2>
-            <List view={view} />
-          </section>
+        <Article view={view} />
+        <Related view={view} />
+      </main>
+    </Page>
+  );
+}
+
+// The page of a term (F-CONT-06): its content and what is tagged with it. The later pages of the list say
+// which term it is and leave its content to the first one.
+export function Term({ view }: { view: View }) {
+  return (
+    <Page view={view}>
+      <main>
+        {view.list?.previousUrl ? (
+          <div className="rubrel-content">
+            <h1>{view.list.title}</h1>
+          </div>
+        ) : (
+          <Article view={view} />
         )}
-        {!!view.related?.length && (
-          <section className="rubrel-content" aria-label="Related">
-            <h2>Related</h2>
-            <EntryLinks items={view.related} />
-          </section>
-        )}
+        <section className="rubrel-content" aria-label="Entries">
+          <h2>Entries</h2>
+          <List view={view} />
+          <Pagination view={view} />
+        </section>
+        <Related view={view} />
       </main>
     </Page>
   );
@@ -112,19 +192,13 @@ export function Home({ view }: { view: View }) {
 }
 
 export function Index({ view }: { view: View }) {
-  const { previousUrl, nextUrl } = view.list ?? {};
   return (
     <Page view={view}>
       <main>
         <div className="rubrel-content">
           <h1>{view.list?.title}</h1>
           <List view={view} />
-          {(previousUrl || nextUrl) && (
-            <nav aria-label="Pagination">
-              {previousUrl && <a href={previousUrl}>Newer entries</a>}{" "}
-              {nextUrl && <a href={nextUrl}>Older entries</a>}
-            </nav>
-          )}
+          <Pagination view={view} />
         </div>
       </main>
     </Page>

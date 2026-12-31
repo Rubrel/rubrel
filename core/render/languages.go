@@ -3,6 +3,7 @@ package render
 import (
 	"cmp"
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/rubrel/rubrel/core/content"
@@ -79,38 +80,98 @@ func HomePath(l content.Locales, locale string) string { return prefixed(l, loca
 // translationsTag is on every page that depends on which translations an entry has.
 func translationsTag(group string) string { return "translations:" + group }
 
-// entryAlternates are the published translations of an entry that have a page to be found at, itself
-// included; none when there is no other.
-func (b *Builder) entryAlternates(ctx context.Context, built *Built, l content.Locales, pattern Pattern, e content.Entry) ([]Alternate, error) {
+// translated tells the page which languages its entry is published in, itself included, when there is
+// another one: all of them for the readers, and for search engines those that want to be found there.
+func (b *Builder) translated(ctx context.Context, built *Built, l content.Locales, pattern Pattern, e content.Entry) error {
 	source, ok := b.Content.(Languages)
 	if !ok || !l.Multiple() {
-		return nil, nil
+		return nil
 	}
 	group := cmp.Or(e.Group, e.ID)
 	built.Tags.Add(translationsTag(group))
 	found, err := source.PublishedTranslations(ctx, []string{group})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var out []Alternate
-	self := false
+	var pages, indexed []Alternate
 	for _, t := range found {
 		built.Tags.Add("entry:" + t.ID)
-		seo := content.SEOOf(t.Data)
-		if !l.Has(t.Locale) || seo.NoIndex || seo.Canonical != "" {
+		if !l.Has(t.Locale) {
 			continue
 		}
-		self = self || t.ID == e.ID
-		out = append(out, Alternate{Locale: t.Locale, URL: pattern.PathIn(l, t)})
+		page := Alternate{Locale: t.Locale, URL: pattern.PathIn(l, t)}
+		pages = append(pages, page)
+		if seo := content.SEOOf(t.Data); !seo.NoIndex && seo.Canonical == "" {
+			indexed = append(indexed, page)
+		}
 	}
-	if !self || len(out) < 2 {
-		return nil, nil
+	built.View.Languages = languageLinks(l, pages, e.Locale)
+	itself := func(a Alternate) bool { return a.Locale == e.Locale }
+	if len(indexed) > 1 && slices.ContainsFunc(indexed, itself) {
+		built.Alternates = indexed
 	}
-	return out, nil
+	return nil
 }
 
-// pageAlternates are the addresses of a page every language has, such as the home page.
-func pageAlternates(l content.Locales, address func(locale string) string) []Alternate {
+// LanguageLink is a page in one of the languages it can be read in (ADR 0103).
+type LanguageLink struct {
+	Locale string `json:"locale"`
+	// Name is what the language calls itself, for the reader who looks for it.
+	Name string `json:"name"`
+	URL  string `json:"url"`
+	// Current marks the language of the page.
+	Current bool `json:"current,omitempty"`
+}
+
+// languageLinks are the languages a page offers its reader, in the order the site lists them; none when
+// the page is not among several.
+func languageLinks(l content.Locales, pages []Alternate, current string) []LanguageLink {
+	var out []LanguageLink
+	here := false
+	for _, locale := range l.All() {
+		for _, p := range pages {
+			if p.Locale == locale {
+				here = here || locale == current
+				out = append(out, LanguageLink{Locale: locale, Name: languageName(locale), URL: p.URL, Current: locale == current})
+			}
+		}
+	}
+	if !here || len(out) < 2 {
+		return nil
+	}
+	return out
+}
+
+// ownNames is what languages call themselves. The tables of golang.org/x/text would add 2.4 MB to the
+// binary for the languages below.
+var ownNames = map[string]string{
+	"af": "Afrikaans", "ar": "العربية", "bg": "Български", "bn": "বাংলা", "br": "Brezhoneg", "ca": "Català",
+	"co": "Corsu", "cs": "Čeština", "cy": "Cymraeg", "da": "Dansk", "de": "Deutsch", "el": "Ελληνικά",
+	"en": "English", "eo": "Esperanto", "es": "Español", "et": "Eesti", "eu": "Euskara", "fa": "فارسی",
+	"fi": "Suomi", "fr": "Français", "ga": "Gaeilge", "gl": "Galego", "he": "עברית", "hi": "हिन्दी",
+	"hr": "Hrvatski", "hu": "Magyar", "hy": "Հայերեն", "id": "Indonesia", "is": "Íslenska", "it": "Italiano",
+	"ja": "日本語", "ka": "ქართული", "ko": "한국어", "lb": "Lëtzebuergesch", "lt": "Lietuvių", "lv": "Latviešu",
+	"mk": "Македонски", "ms": "Melayu", "mt": "Malti", "nb": "Norsk bokmål", "nl": "Nederlands", "nn": "Norsk nynorsk",
+	"no": "Norsk", "oc": "Occitan", "pl": "Polski", "pt": "Português", "ro": "Română", "ru": "Русский",
+	"sk": "Slovenčina", "sl": "Slovenščina", "sq": "Shqip", "sr": "Српски", "sv": "Svenska", "sw": "Kiswahili",
+	"ta": "தமிழ்", "th": "ไทย", "tr": "Türkçe", "uk": "Українська", "ur": "اردو", "vi": "Tiếng Việt", "zh": "中文",
+}
+
+// languageName is the language's own name, with the rest of its tag to tell variants apart: "Français (CA)".
+func languageName(tag string) string {
+	base, variant, _ := strings.Cut(tag, "-")
+	name, known := ownNames[base]
+	switch {
+	case !known:
+		return tag
+	case variant != "":
+		return name + " (" + variant + ")"
+	}
+	return name
+}
+
+// inEveryLanguage are the addresses of a page every language has, such as the home page.
+func inEveryLanguage(l content.Locales, address func(locale string) string) []Alternate {
 	if !l.Multiple() {
 		return nil
 	}

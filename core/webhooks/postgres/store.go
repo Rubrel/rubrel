@@ -241,3 +241,12 @@ func (s *Store) Prune(ctx context.Context, before time.Time) (int, error) {
 	tag, err := s.db.Exec(ctx, `DELETE FROM webhook_deliveries WHERE status <> 'pending' AND created_at < $1`, before)
 	return int(tag.RowsAffected()), err
 }
+
+// Backlog returns how many deliveries are waiting, and for how long the oldest one has been due: a queue nothing
+// empties, or a dispatcher that is late.
+func (s *Store) Backlog(ctx context.Context) (waiting int, late time.Duration, err error) {
+	var seconds float64
+	err = s.db.QueryRow(ctx, `SELECT count(*), coalesce(greatest(extract(epoch FROM now() - min(next_attempt_at)), 0), 0)::float8
+		FROM webhook_deliveries WHERE status = 'pending'`).Scan(&waiting, &seconds)
+	return waiting, time.Duration(seconds * float64(time.Second)), err
+}

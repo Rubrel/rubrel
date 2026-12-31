@@ -1,0 +1,21 @@
+status: 200
+title: callout with a title
+---
+<main>
+  <article class="rubrel-content">
+    <h1>
+      "callout with a title"
+    </h1>
+    <div class="rubrel-block rubrel-block-callout" data-block="callout" data-tone="warning" role="note">
+      <p class="rubrel-callout-title">
+        "Mind *this*"
+      </p>
+      <p>
+        "Save first."
+      </p>
+      <p>
+        "Then go."
+      </p>
+    </div>
+  </article>
+</main>

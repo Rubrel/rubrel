@@ -20,8 +20,9 @@ function controlFor(property: PropertySchema): Control {
   if (property.enum || property["x-rubrel-token"]) return "select";
   if (property.type === "boolean") return "checkbox";
   if (property.type === "number" || property.type === "integer") return "number";
-  if (property.format === "uri") return "url";
-  return property["x-rubrel-widget"] ?? "text";
+  const widget = property["x-rubrel-widget"];
+  if (property.format === "uri" || widget === "embed") return "url";
+  return widget ?? "text";
 }
 
 // The inspector form is derived from the block's schema: no block has a hand-written form.

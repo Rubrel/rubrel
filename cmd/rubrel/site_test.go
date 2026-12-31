@@ -349,10 +349,10 @@ func TestBothEnginesLinkTheThemeStylesheets(t *testing.T) {
 		page := httptest.NewRecorder()
 		s.handler.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/", nil))
 		links := stylesheetLink.FindAllStringSubmatch(page.Body.String(), -1)
-		if page.Code != http.StatusOK || len(links) != 4 {
+		if page.Code != http.StatusOK || len(links) != 5 {
 			t.Fatalf("%q: %d %s", engine, page.Code, page.Body)
 		}
-		for i, name := range []string{"/styles.", "/fonts.css", "/content.css", "/theme.css"} {
+		for i, name := range []string{"/styles.", "/fonts.css", "/content.css", "/blocks.css", "/theme.css"} {
 			file := httptest.NewRecorder()
 			s.handler.ServeHTTP(file, httptest.NewRequest(http.MethodGet, links[i][1], nil))
 			if !strings.Contains(links[i][1], name) || file.Code != http.StatusOK || file.Header().Get("Content-Type") != "text/css; charset=utf-8" {

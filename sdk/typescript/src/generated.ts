@@ -207,6 +207,17 @@ export type Crop = {
   y: number;
 };
 
+export type DescribeEmbedOutputBody = {
+  /** Whether visitors get a player. A provider that is turned off gives a link. */
+  enabled: boolean;
+  /** The address of the video's page. */
+  page: string;
+  /** The name people know the provider by. */
+  provider: string;
+  /** The video's title, when its provider is turned on and gives it. */
+  title?: string;
+};
+
 export type Difference = {
   from?: unknown;
   /** added, removed or changed. */
@@ -214,6 +225,19 @@ export type Difference = {
   /** JSON Pointer, such as /data/title or /slug. */
   pointer: string;
   to?: unknown;
+};
+
+export type EmbedProvider = {
+  enabled: boolean;
+  /** What the settings take, such as youtube. */
+  name: string;
+  /** The origin its player loads from once a visitor asked for a video, the only one pages may then frame. */
+  origin: string;
+  title: string;
+};
+
+export type EmbedSettingsOutputBody = {
+  providers: Array<EmbedProvider> | null;
 };
 
 export type Entry = {
@@ -225,6 +249,8 @@ export type Entry = {
   has_unpublished_changes?: boolean;
   id: string;
   locale?: string;
+  /** A translation whose source got new text after it. Comes with locale. */
+  outdated?: boolean;
   /** When the scheduled revision goes online. */
   publish_at?: string;
   published_at?: string;
@@ -471,6 +497,11 @@ export type Problem = {
   title: string;
   /** URL of the documentation of this kind of problem. */
   type: string;
+};
+
+export type PutEmbedSettingsInputBody = {
+  /** Names of the providers to turn on. The others are off: their videos are links. */
+  providers: Array<string> | null;
 };
 
 export type Redirect = {
@@ -733,6 +764,8 @@ export type Translation = {
   locale: string;
   /** A version of it is published. */
   online: boolean;
+  /** The entry it was made from got new text after it. */
+  outdated?: boolean;
   slug: string;
   status: string;
   title?: string;
@@ -864,8 +897,8 @@ export interface Operations {
       q?: string;
       /** Only the files of this library. */
       library?: string;
-      /** Images, or everything else. */
-      kind?: "image" | "file";
+      /** Images, everything else (file), or one of the kinds a player takes. */
+      kind?: "image" | "file" | "video" | "audio" | "captions";
       /** Only files whose rights end within 30 days or have ended. */
       expiring?: boolean;
       /** Only files that another file of the library duplicates (same bytes). */
@@ -1303,6 +1336,27 @@ export interface Operations {
     };
     output: ListSchemaRevisionsOutputBody;
   };
+  /** List the providers of embedded videos */
+  getEmbedSettings: {
+    input: {
+    };
+    output: EmbedSettingsOutputBody;
+  };
+  /** Choose the providers of embedded videos */
+  putEmbedSettings: {
+    input: {
+      body: PutEmbedSettingsInputBody;
+    };
+    output: EmbedSettingsOutputBody;
+  };
+  /** Read the address of a video for an editor */
+  describeEmbed: {
+    input: {
+      /** The address of a video's page. */
+      url?: string;
+    };
+    output: DescribeEmbedOutputBody;
+  };
   /** List the field sets */
   listFieldSets: {
     input: {
@@ -1491,6 +1545,9 @@ export const operations = {
   reviseSchema: { method: "PUT", path: "/api/v1/collections/{collection}/schema", query: [] },
   revertSchema: { method: "POST", path: "/api/v1/collections/{collection}/schema/revert", query: [] },
   listSchemaRevisions: { method: "GET", path: "/api/v1/collections/{collection}/schema/revisions", query: [] },
+  getEmbedSettings: { method: "GET", path: "/api/v1/embeds/settings", query: [] },
+  putEmbedSettings: { method: "PUT", path: "/api/v1/embeds/settings", query: [] },
+  describeEmbed: { method: "GET", path: "/api/v1/embeds/video", query: ["url"] },
   listFieldSets: { method: "GET", path: "/api/v1/field-sets", query: [] },
   createFieldSet: { method: "POST", path: "/api/v1/field-sets", query: [] },
   reviseFieldSet: { method: "PUT", path: "/api/v1/field-sets/{set}", query: [] },

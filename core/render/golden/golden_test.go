@@ -89,11 +89,11 @@ func TestCorpusIsWellFormed(t *testing.T) {
 	templates := map[string]bool{}
 	for _, c := range cases {
 		templates[c.View.Template] = true
-		if c.View.Theme.Name != "demo" || (c.View.Template == "entry") != (c.View.Entry != nil) {
+		if c.View.Theme.Name != "demo" || (c.View.Template == "entry" || c.View.Template == "term") != (c.View.Entry != nil) {
 			t.Errorf("%s: %+v", c.Name, c.View)
 		}
 	}
-	for _, want := range []string{"home", "404", "entry"} {
+	for _, want := range []string{"home", "404", "entry", "term"} {
 		if !templates[want] {
 			t.Errorf("no case for the %s template", want)
 		}

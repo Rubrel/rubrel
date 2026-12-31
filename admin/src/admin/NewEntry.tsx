@@ -12,12 +12,7 @@ export default function NewEntry({ listing }: { listing: Pick<Listing, "collecti
   const [opened, setOpened] = useState(0);
   return (
     <>
-      <Button
-        type="button"
-
-        data-open
-        onClick={() => setOpened(opened + 1)}
-      >
+      <Button data-open onClick={() => setOpened(opened + 1)}>
         {m("entries.new")}
       </Button>
       {opened > 0 && (

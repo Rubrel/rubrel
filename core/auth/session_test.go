@@ -23,6 +23,46 @@ type memorySessions struct {
 	codes map[string]string
 	// fail names the method that fails.
 	fail string
+	// factors are what the accounts have, by user.
+	factors    map[string]Factors
+	challenges map[string]*storedChallenge
+}
+
+type storedChallenge struct {
+	Challenge
+	attempts int
+}
+
+func (m *memorySessions) Factors(_ context.Context, userID string) (Factors, error) {
+	return m.factors[userID], m.err("factors")
+}
+
+func (m *memorySessions) SaveChallenge(_ context.Context, c Challenge, _ time.Time) error {
+	m.challenges[string(c.Hash)] = &storedChallenge{Challenge: c}
+	return m.err("challenge")
+}
+
+func (m *memorySessions) TryChallenge(_ context.Context, h []byte, limit int, now time.Time) (Challenge, error) {
+	c, ok := m.challenges[string(h)]
+	if err := m.err("try"); err != nil {
+		return Challenge{}, err
+	}
+	if !ok || c.attempts >= limit || !now.Before(c.ExpiresAt) {
+		return Challenge{}, ErrNotFound
+	}
+	c.attempts++
+	return c.Challenge, nil
+}
+
+func (m *memorySessions) CloseChallenge(_ context.Context, h []byte) error {
+	if err := m.err("close"); err != nil {
+		return err
+	}
+	if _, ok := m.challenges[string(h)]; !ok {
+		return ErrNotFound
+	}
+	delete(m.challenges, string(h))
+	return nil
 }
 
 type storedSession struct {
@@ -84,11 +124,12 @@ func (m *memorySessions) Session(_ context.Context, h []byte) (SessionRecord, er
 		return SessionRecord{}, ErrNotFound
 	}
 	_, c, _ := m.tokens.find(row.tokenID)
-	if row.tokenID == "" { // a passkey session
+	if row.tokenID == "" { // a passkey or a password session
 		c = Credential{Token: Token{OwnerID: row.opened.UserID}}
 	}
 	c.OwnerDisabled = m.tokens.disabled[c.OwnerID]
-	return SessionRecord{ID: row.id, ReauthenticatedAt: row.proven, LastSeenAt: row.lastSeen, ExpiresAt: row.expires, Email: c.OwnerID + "@example.com", Name: c.OwnerID, Credential: c}, nil
+	return SessionRecord{ID: row.id, ReauthenticatedAt: row.proven, LastSeenAt: row.lastSeen, ExpiresAt: row.expires, Email: c.OwnerID + "@example.com", Name: c.OwnerID, Credential: c,
+		Factors: m.factors[c.OwnerID], Proven: !row.opened.SecondFactorAt.IsZero(), OneFactor: row.opened.PasswordID+row.opened.IdentityID != ""}, nil
 }
 
 func (m *memorySessions) TouchSession(_ context.Context, h []byte, at time.Time) error {
@@ -120,7 +161,7 @@ func newSessionFixture(t *testing.T) *sessionFixture {
 	t.Helper()
 	f := &sessionFixture{fixture: newFixture(t), clock: now}
 	f.svc.now = func() time.Time { return f.clock }
-	f.rows = &memorySessions{tokens: f.store, rows: map[string]storedSession{}}
+	f.rows = &memorySessions{tokens: f.store, rows: map[string]storedSession{}, factors: map[string]Factors{}, challenges: map[string]*storedChallenge{}}
 	f.sessions = NewSessions(f.svc, f.rows)
 	return f
 }

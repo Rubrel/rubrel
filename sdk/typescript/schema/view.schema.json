@@ -1,0 +1,408 @@
+{
+  "$defs": {
+    "EntryView": {
+      "description": "EntryView is the entry a page shows. Fields is the entry's data as stored, block tree included.",
+      "properties": {
+        "collection": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fields": {
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "collection",
+        "slug",
+        "locale",
+        "status",
+        "schemaVersion",
+        "url",
+        "fields",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "Fragment": {
+      "description": "Fragment is a piece of a snippet; Match marks the words that were searched for. A snippet is a list of fragments, never markup, so no engine can print a page's text as HTML by mistake.",
+      "properties": {
+        "match": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "LanguageLink": {
+      "description": "LanguageLink is a page in one of the languages it can be read in (ADR 0103).",
+      "properties": {
+        "current": {
+          "description": "Current marks the language of the page.",
+          "type": "boolean"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "name": {
+          "description": "Name is what the language calls itself, for the reader who looks for it.",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "locale",
+        "name",
+        "url"
+      ],
+      "type": "object"
+    },
+    "ListItem": {
+      "description": "ListItem is one entry of a list.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "ListView": {
+      "description": "ListView is what a home or index page lists.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ListItem"
+          },
+          "type": "array"
+        },
+        "nextUrl": {
+          "type": "string"
+        },
+        "previousUrl": {
+          "description": "PreviousURL and NextURL are the neighbouring pages of an index or of a term, \"\" at its ends.",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "items"
+      ],
+      "type": "object"
+    },
+    "MenuItem": {
+      "description": "MenuItem is one link of a menu, ready to print.",
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/MenuItem"
+          },
+          "type": "array"
+        },
+        "current": {
+          "description": "Current marks the link to the page being shown.",
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "url": {
+          "description": "URL is \"\" for a heading: an item whose page is offline but that has items under it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "SearchFacet": {
+      "description": "SearchFacet is a link that narrows the results to one collection, or back to all of them.",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "count",
+        "url"
+      ],
+      "type": "object"
+    },
+    "SearchHit": {
+      "description": "SearchHit is one result.",
+      "properties": {
+        "collection": {
+          "description": "Collection is the name of the collection the entry belongs to.",
+          "type": "string"
+        },
+        "snippet": {
+          "description": "Snippet is the passage that matched, as text and marked pieces, never as markup.",
+          "items": {
+            "$ref": "#/$defs/Fragment"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "collection"
+      ],
+      "type": "object"
+    },
+    "SearchView": {
+      "description": "SearchView is what the search page shows.",
+      "properties": {
+        "action": {
+          "description": "Action is where the form sends the query.",
+          "type": "string"
+        },
+        "facets": {
+          "items": {
+            "$ref": "#/$defs/SearchFacet"
+          },
+          "type": "array"
+        },
+        "fuzzy": {
+          "description": "Fuzzy says that no word matched and the results are close spellings.",
+          "type": "boolean"
+        },
+        "hits": {
+          "items": {
+            "$ref": "#/$defs/SearchHit"
+          },
+          "type": "array"
+        },
+        "nextUrl": {
+          "type": "string"
+        },
+        "previousUrl": {
+          "description": "PreviousURL and NextURL are the neighbouring pages of the results, \"\" at its ends.",
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "searched": {
+          "description": "Searched is false on the page without a query, which shows the form only.",
+          "type": "boolean"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action",
+        "query",
+        "searched",
+        "total",
+        "hits"
+      ],
+      "type": "object"
+    },
+    "SiteView": {
+      "description": "SiteView holds the site-wide values a page may show.",
+      "properties": {
+        "defaultLocale": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "defaultLocale"
+      ],
+      "type": "object"
+    },
+    "StylesView": {
+      "description": "StylesView is what a page needs of the styles beyond its blocks' classes: the theme's stylesheet and the rules of the custom values its blocks use. Go writes both into the document's head, so engines never print them.",
+      "properties": {
+        "custom": {
+          "description": "Custom are the CSS rules of the page's custom values, each once, sorted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "stylesheet": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "ThemeRef": {
+      "description": "ThemeRef names the theme and its version; both are part of the page cache key (ADR 0012).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "View": {
+      "description": "View is everything a page shows, resolved by Go. It is plain JSON: the same value feeds every engine, the cross-rendering tests and headless front ends.",
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/EntryView"
+        },
+        "globals": {
+          "additionalProperties": {
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "languages": {
+          "description": "Languages are the languages the page can be read in, its own included; none when it has one only.",
+          "items": {
+            "$ref": "#/$defs/LanguageLink"
+          },
+          "type": "array"
+        },
+        "list": {
+          "$ref": "#/$defs/ListView",
+          "description": "List is what a home or index page lists."
+        },
+        "locale": {
+          "type": "string"
+        },
+        "menus": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/MenuItem"
+            },
+            "type": "array"
+          },
+          "description": "Menus and Globals are those the template declares, by handle (F-CONT-07): the published links of each menu, and the published fields of each global.",
+          "type": "object"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "preview"
+          ],
+          "type": "string"
+        },
+        "nonce": {
+          "description": "Nonce is the page's CSP nonce, for the engine's own <style> and <script> elements.",
+          "type": "string"
+        },
+        "related": {
+          "description": "Related are the entries close to Entry, when its collection shows them (F-RECH-03): those an editor pinned, then the closest ones.",
+          "items": {
+            "$ref": "#/$defs/ListItem"
+          },
+          "type": "array"
+        },
+        "search": {
+          "$ref": "#/$defs/SearchView",
+          "description": "Search is what the search page shows (F-RECH-02)."
+        },
+        "site": {
+          "$ref": "#/$defs/SiteView"
+        },
+        "styles": {
+          "$ref": "#/$defs/StylesView",
+          "description": "Styles is what the page needs of the theme's styles outside its blocks; Go writes it into the head. Nil when the theme has none."
+        },
+        "template": {
+          "type": "string"
+        },
+        "theme": {
+          "$ref": "#/$defs/ThemeRef"
+        }
+      },
+      "required": [
+        "theme",
+        "template",
+        "locale",
+        "mode",
+        "nonce",
+        "site"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:rubrel:view",
+  "$ref": "#/$defs/View",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

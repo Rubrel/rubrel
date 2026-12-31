@@ -2,7 +2,13 @@ import { confirmAction } from "./confirm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { LazyBlockEditor, OPEN_ENTRY_EVENT, type BlockDocument, type PreviewLink } from "../editor";
+import {
+  DRAFT_EVENT,
+  LazyBlockEditor,
+  OPEN_ENTRY_EVENT,
+  type BlockDocument,
+  type PreviewLink,
+} from "../editor";
 import { ApiError, collectionPath, entryPath, may, request, type Collection, type Entry } from "./api";
 import type { Autosave } from "./autosave";
 import type { createEntrySession, Draft, EntrySession } from "./entry-session";
@@ -71,8 +77,10 @@ function useDraft({ collection, entry, open }: Loaded) {
       void autosave.flush();
     };
   }, [autosave]);
-  const change = (patch: Draft["data"], slug = autosave.value().slug) =>
+  const change = (patch: Draft["data"], slug = autosave.value().slug) => {
     autosave.change({ slug, data: { ...autosave.value().data, ...patch } });
+    window.dispatchEvent(new Event(DRAFT_EVENT));
+  };
   return { session, autosave, change };
 }
 

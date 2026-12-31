@@ -10,12 +10,17 @@
     "node": ">=20"
   },
   "files": [
-    "dist"
+    "dist",
+    "schema"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./view": {
+      "types": "./dist/view.d.ts"
+    },
+    "./view.schema.json": "./schema/view.schema.json"
   }
 }
