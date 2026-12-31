@@ -124,12 +124,12 @@ func (m *memorySessions) Session(_ context.Context, h []byte) (SessionRecord, er
 		return SessionRecord{}, ErrNotFound
 	}
 	_, c, _ := m.tokens.find(row.tokenID)
-	if row.tokenID == "" { // a passkey session
+	if row.tokenID == "" { // a passkey or a password session
 		c = Credential{Token: Token{OwnerID: row.opened.UserID}}
 	}
 	c.OwnerDisabled = m.tokens.disabled[c.OwnerID]
 	return SessionRecord{ID: row.id, ReauthenticatedAt: row.proven, LastSeenAt: row.lastSeen, ExpiresAt: row.expires, Email: c.OwnerID + "@example.com", Name: c.OwnerID, Credential: c,
-		Factors: m.factors[c.OwnerID], Proven: !row.opened.SecondFactorAt.IsZero()}, nil
+		Factors: m.factors[c.OwnerID], Proven: !row.opened.SecondFactorAt.IsZero(), Password: row.opened.PasswordID != ""}, nil
 }
 
 func (m *memorySessions) TouchSession(_ context.Context, h []byte, at time.Time) error {

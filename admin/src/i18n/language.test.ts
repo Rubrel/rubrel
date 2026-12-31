@@ -69,7 +69,7 @@ describe("the language of the interface", () => {
   });
 
   it("translates a core schema and leaves its keys", () => {
-    speakFrench("fr");
+    speakFrench("fr", {});
     const french = localizeSchema({
       title: "Table",
       properties: { title: { type: "string", title: "Width" } },

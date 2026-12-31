@@ -545,6 +545,16 @@
     "limit": "0.45 kB"
   },
   {
+    "name": "Admin router of the role list and what follows it (lazy, brotli)",
+    "path": "dist/assets/RolesPage-*.js",
+    "limit": "0.9 kB"
+  },
+  {
+    "name": "Admin switch of the sign-in with passwords (lazy, brotli)",
+    "path": "dist/assets/SiteSignIn-*.js",
+    "limit": "0.65 kB"
+  },
+  {
     "name": "Admin role page, with the second factor of the role (lazy, brotli)",
     "path": "dist/assets/RoleScreen-*.js",
     "limit": "1.45 kB"
@@ -610,9 +620,19 @@
     "limit": "0.45 kB"
   },
   {
-    "name": "Admin second factor of an account: app and recovery codes (lazy, brotli)",
-    "path": "dist/assets/SecondFactor-*.js",
-    "limit": "0.8 kB"
+    "name": "Admin second factor (0.8) and password (0.5) of an account (lazy, brotli)",
+    "path": "dist/assets/Factors-*.js",
+    "limit": "1.3 kB"
+  },
+  {
+    "name": "Admin sign-in with a password (lazy, fetched when asked for, brotli)",
+    "path": "dist/assets/PasswordStep-*.js",
+    "limit": "0.75 kB"
+  },
+  {
+    "name": "Admin words of passwords (lazy, brotli)",
+    "path": "dist/assets/password-words-*.js",
+    "limit": "0.5 kB"
   },
   {
     "name": "Admin words of the second factor (lazy, brotli)",
@@ -904,5 +924,10 @@
     "name": "Admin sign-in form, on its screen and in the dialog of an ended session (lazy, brotli)",
     "path": "dist/assets/SignIn-*.js",
     "limit": "1.1 kB"
+  },
+  {
+    "name": "Admin ways to sign in, in French (lazy, fetched by French readers only, brotli)",
+    "path": "dist/assets/signing-in-fr-*.js",
+    "limit": "2.7 kB"
   }
 ]

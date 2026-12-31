@@ -290,3 +290,72 @@ func TestSecondFactorStoreFailures(t *testing.T) {
 		t.Errorf("RequiresSecondFactor() = %v", err)
 	}
 }
+
+// ADR 0097: a password is one factor too. An account that needs a second one and has none enters with a
+// password only when a code came with it, and then only to add a factor.
+func TestAPasswordAndTheSecondFactor(t *testing.T) {
+	f := newSessionFixture(t)
+	f.sessions.OfferSecondFactor()
+	ctx := t.Context()
+	open := func(factors Factors, withCode bool) (Session, error) {
+		f.rows.factors["admin"] = factors
+		_, session, err := f.sessions.OpenWithPassword(ctx, "admin", "p1", client, withCode)
+		return session, err
+	}
+	if s, err := open(Factors{}, false); err != nil || s.SecondFactorDue || !s.Principal.FullAccess() {
+		t.Fatalf("without a second factor = %+v, %v", s, err)
+	}
+	if string(f.last().Detail) != `{"method":"password"}` {
+		t.Errorf("event = %+v", f.last())
+	}
+	if _, err := open(Factors{Required: true}, false); !errors.Is(err, ErrFactorFirst) {
+		t.Fatalf("required, none yet = %v", err)
+	}
+	if s, err := open(Factors{Required: true}, true); err != nil || !s.SecondFactorDue {
+		t.Fatalf("with a code = %+v, %v", s, err)
+	}
+	var challenged ChallengeError
+	if _, err := open(Factors{TOTP: true}, true); !errors.As(err, &challenged) {
+		t.Fatalf("with an app = %v", err)
+	}
+	if _, s, err := f.sessions.CheckSecondFactor(ctx, challenged.Challenge, client, right("right")); err != nil || !s.Principal.FullAccess() {
+		t.Fatalf("CheckSecondFactor() = %+v, %v", s, err)
+	}
+	if string(f.last().Detail) != `{"method":"password","second_factor":"authenticator"}` || f.last().Target != "p1" {
+		t.Errorf("event = %+v", f.last())
+	}
+}
+
+// ADR 0097: passwords are counted per email, however it is written, and right ones are not.
+func TestPasswordsAreLimitedPerEmail(t *testing.T) {
+	f := newSessionFixture(t)
+	from := netip.MustParseAddr("198.51.100.0")
+	try := func(email string) error {
+		from = from.Next()
+		return f.sessions.AttemptPassword(t.Context(), email, from)
+	}
+	for range passwordAttempts + 1 {
+		if err := try("ada@example.test"); err != nil {
+			t.Fatal(err)
+		}
+		f.sessions.PasswordAccepted(t.Context(), "ada@example.test", from)
+	}
+	for range passwordAttempts {
+		if err := try(" Ada@example.test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var limited RateLimitError
+	if err := try("ada@example.test"); !errors.As(err, &limited) {
+		t.Fatalf("one too many = %v", err)
+	}
+	if err := try("grace@example.test"); err != nil {
+		t.Fatalf("another email = %v", err)
+	}
+	for range signInAttempts {
+		_ = f.sessions.AttemptPassword(t.Context(), "grace@example.test", client)
+	}
+	if err := f.sessions.AttemptPassword(t.Context(), "linus@example.test", client); !errors.As(err, &limited) {
+		t.Fatalf("a client with no attempt left = %v", err)
+	}
+}

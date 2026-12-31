@@ -60,6 +60,7 @@ var exports = map[string]string{
 		FROM api_tokens t WHERE owner_id = ` + self + ` ORDER BY created_at` + end,
 	"passkeys":          rowsOf + `SELECT id, name, created_at, last_used_at FROM passkeys WHERE user_id = ` + self + ` ORDER BY created_at` + end,
 	"authenticator_app": rowsOf + `SELECT confirmed_at AS added_at FROM totp_factors WHERE user_id = ` + self + end,
+	"password":          rowsOf + `SELECT created_at AS set_at FROM passwords WHERE user_id = ` + self + end,
 	"sessions": rowsOf + `SELECT id, address, user_agent, created_at, last_seen_at, expires_at FROM sessions
 		WHERE user_id = ` + self + ` ORDER BY created_at` + end,
 	"tours_seen":  rowsOf + `SELECT tour, seen_at FROM help_tours_seen WHERE user_id = ` + self + ` ORDER BY seen_at` + end,
@@ -140,6 +141,7 @@ var deletions = []statement{
 	{"autosaves", `DELETE FROM entry_revisions WHERE reason = 'autosave' AND author_id = ANY($1)`},
 	{"sessions", `DELETE FROM sessions WHERE user_id = ` + self},
 	{"passkeys", `DELETE FROM passkeys WHERE user_id = ` + self},
+	{"password", `DELETE FROM passwords WHERE user_id = ` + self},
 	{"authenticator_app", `DELETE FROM totp_factors WHERE user_id = ` + self},
 	{"tokens", `DELETE FROM api_tokens WHERE owner_id = ` + self},
 	{"tours_seen", `DELETE FROM help_tours_seen WHERE user_id = ` + self},

@@ -3,5 +3,7 @@ import { editor } from "./fr-editor";
 import { schemas } from "./fr-schemas";
 import { setCatalog } from ".";
 
-// French, in one chunk that only its readers fetch, before the admin's own (language.ts, ADR 0103).
-export const speakFrench = (tag: string) => setCatalog(editor, tag, { ...messages, ...schemas });
+// French, in a chunk that only its readers fetch, before the admin's own (language.ts, ADR 0103), with the
+// words of signing-in-fr.ts.
+export const speakFrench = (tag: string, more: Record<string, string>) =>
+  setCatalog(editor, tag, { ...messages, ...schemas, ...more });

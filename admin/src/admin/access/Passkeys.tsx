@@ -15,9 +15,7 @@ type Passkey = { id: string; name: string; created_at: string; last_used_at: str
 // One's own passkeys are added here; another account's are only removed.
 export default function Passkeys({ user, own }: { user: string; own: boolean }) {
   const path = `${userPath(user)}/passkeys`;
-  const fetch = () => request<{ passkeys: Passkey[] }>("GET", path);
-  const load = useLoad(path, fetch);
-  const refresh = () => void fetch().then(load.set);
+  const load = useLoad(path, () => request<{ passkeys: Passkey[] }>("GET", path));
   const action = useAction();
   const [codes, setCodes] = useState<string[]>([]);
   const list = load.data;
@@ -25,7 +23,7 @@ export default function Passkeys({ user, own }: { user: string; own: boolean }) 
     if (!(await confirmAction(m("passkeys.remove.confirm", { name: p.name })))) return;
     action.run(async () => {
       await request("DELETE", `${path}/${encodeURIComponent(p.id)}`);
-      refresh();
+      load.reload();
     });
   };
   return (
@@ -61,7 +59,7 @@ export default function Passkeys({ user, own }: { user: string; own: boolean }) 
         <AddPasskey
           onAdded={(made) => {
             setCodes(made);
-            refresh();
+            load.reload();
           }}
         />
       )}

@@ -70,7 +70,7 @@ test("the app is removed after a confirmation with a code", async ({ page }) => 
   await page.getByRole("alertdialog").getByRole("button", { name: "Continue" }).click();
   await page
     .getByRole("dialog", { name: "Confirm it is you" })
-    .getByLabel("API token or authenticator code")
+    .getByLabel("API token, code or password")
     .fill("123 456");
   await page.keyboard.press("Enter");
   await expect(page.getByText("No authenticator app.")).toBeVisible();

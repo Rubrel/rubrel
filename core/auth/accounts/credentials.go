@@ -44,16 +44,8 @@ func (s *Service) read(ctx context.Context, by auth.Session, name, userID string
 }
 
 // Tokens lists the tokens of an account; their secrets are never available again.
-func (s *Service) Tokens(ctx context.Context, by auth.Session, userID string) (all []auth.Token, err error) {
-	a, err := s.read(ctx, by, "tokens.list", userID)
-	if err != nil {
-		return nil, err
-	}
-	err = s.run(ctx, by, a, func() error {
-		all, err = s.Issued.Tokens(ctx, userID)
-		return err
-	})
-	return all, err
+func (s *Service) Tokens(ctx context.Context, by auth.Session, userID string) ([]auth.Token, error) {
+	return listed(ctx, s, by, "tokens.list", userID, func() ([]auth.Token, error) { return s.Issued.Tokens(ctx, userID) })
 }
 
 // CreateToken creates a token and returns its secret once. The token service decides who may create

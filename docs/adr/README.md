@@ -85,6 +85,7 @@ Numbers 0001 to 0017 follow the table in `docs/specs/Technical.md`; decisions fr
 | 0094 | [Schema files: export and import](0094-schema-files-export-and-import.md) | Proposed |
 | 0095 | [TypeScript client generated from the OpenAPI document](0095-typescript-client-generated-from-openapi.md) | Proposed |
 | 0096 | [A second factor with authenticator apps, and who needs one](0096-second-factor-with-authenticator-apps.md) | Proposed |
+| 0097 | [Passwords and single sign-on, off by default](0097-passwords-and-single-sign-on.md) | Proposed |
 | 0100 | [Compiled modules: manifest, acceptance and guarded extension points](0100-compiled-modules-manifest-acceptance-and-guarded-extension-points.md) | Proposed |
 | 0103 | [The admin in French, translations out of date, and a language switcher in themes](0103-admin-in-french-outdated-translations-and-language-switcher.md) | Proposed |
 | 0104 | [View types from Go, no approval in an MCP App, WebMCP when it ships](0104-view-types-mcp-apps-and-webmcp.md) | Proposed |

@@ -17,6 +17,7 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accounts"
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/auth/passkeys"
+	"github.com/rubrel/rubrel/core/auth/passwords"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
 	"github.com/rubrel/rubrel/core/auth/totp"
 	"github.com/rubrel/rubrel/core/botauth"
@@ -286,7 +287,7 @@ func attachSessions(cfg *server.Config, db *database.Pool, getenv func(string) s
 	codes := totp.New(store, cfg.Sessions, sealer, issuer(getenv))
 	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
 		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
-	}), cfg.Sessions, append(routes, passkeys.Routes(keys), totp.Routes(codes))...)
+	}), cfg.Sessions, append(routes, passkeys.Routes(keys), totp.Routes(codes), passwords.Routes(passwords.New(store, cfg.Sessions)))...)
 	return nil
 }
 

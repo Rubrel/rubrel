@@ -23,6 +23,7 @@ the export or the erasure does not know of it. It cannot see inside a JSON docum
 | `recovery_codes` | Hashes | Until used or replaced | Deleted |
 | `invitations` | The hash and expiry of a sign-in code | Until used or expired | Deleted |
 | `webauthn_ceremonies` | A passkey challenge in progress | Minutes | Deleted |
+| `passwords` | An Argon2id hash, and when it was set | Until removed or replaced | Deleted |
 | `totp_factors` | The secret of their authenticator app, sealed, and when it was added | Until removed | Deleted |
 | `sign_in_challenges` | A sign-in waiting for its second step | Minutes | Deleted |
 | `help_tours_seen` | Guided tours seen | With the account | Deleted |
@@ -38,9 +39,8 @@ the export or the erasure does not know of it. It cannot see inside a JSON docum
 | `site_settings` | Who accepted a module (key `extensions`) | Until the module is withdrawn | Pseudonym |
 | `audit_log` | Who did what, when, from which IP address | `RUBREL_AUDIT_RETENTION_DAYS`, 365 by default | Pseudonym, address removed |
 
-**TODO**: sign-in by password and by an outside identity provider (pull requests #179 and #187, not merged yet) adds
-`passwords` and `identities`. They must join this table, the export (dates and provider, never a hash or a
-secret) and the erasure (deleted) as they land.
+**TODO**: sign-in by an outside identity provider (pull request #187, not merged yet) adds `identities`. It must join this
+table, the export (dates and provider, never a hash or a secret) and the erasure (deleted) as it lands.
 
 Two more hold none, and are kept for a time all the same: `webhook_deliveries` (`RUBREL_WEBHOOK_RETENTION_DAYS`, 30 by
 default) and `agent_traffic` (counts, a setting of the admin). Visitors of the public site leave nothing in the

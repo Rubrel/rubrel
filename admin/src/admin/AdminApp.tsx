@@ -20,8 +20,8 @@ const EntryEditor = lazy(() => import("./EntryEditor"));
 const FieldEditor = lazy(() => import("./modelling/FieldEditor"));
 const FieldSets = lazy(() => import("./modelling/FieldSets"));
 const MediaScreen = lazy(() => import("./media/MediaScreen"));
-const Access = lazy(() => import("./access/Access"));
 const LanguageChoice = lazy(() => import("./access/LanguageChoice"));
+const Access = lazy(() => import("./access/Access"));
 // One screen for each part of the site's settings, each its own chunk.
 const SETTINGS = {
   general: lazy(() => import("./site-settings/GeneralScreen")),
@@ -43,6 +43,7 @@ function useSession() {
   const signedIn = (next: Session) => {
     setCsrf(next.csrf_token);
     may.templates = next.permissions.manage_templates;
+    may.settings = next.permissions.manage_settings;
     setSession(next);
     setExpired(false);
     window.dispatchEvent(new Event("rubrel:signed-in"));

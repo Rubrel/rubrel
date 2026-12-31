@@ -88,7 +88,7 @@ let csrf = "";
 let ended: () => void = () => undefined;
 
 // What the signed-in person may do that a screen needs to know before it asks the server.
-export const may = { templates: false };
+export const may = { templates: false, settings: false };
 
 export function setCsrf(value: string) {
   csrf = value;

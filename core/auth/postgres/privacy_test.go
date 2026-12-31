@@ -26,7 +26,7 @@ var known = []string{
 	"api_token_addresses.address", "api_tokens.owner_id", "assets.uploaded_by", "audit_log.actor_id", "audit_log.address",
 	"entries.author_id", "entries.scheduled_by_id", "entry_locks.holder_name", "entry_locks.user_id",
 	"entry_revisions.author_id", "entry_templates.created_by", "help_entries.updated_by", "help_tours_seen.user_id",
-	"import_runs.started_by", "invitations.user_id", "media_searches.created_by", "passkeys.user_id",
+	"import_runs.started_by", "invitations.user_id", "media_searches.created_by", "passkeys.user_id", "passwords.user_id",
 	"recovery_codes.user_id", "schema_revisions.author_id", "sessions.address", "sessions.user_agent", "sessions.user_id",
 	"sign_in_challenges.user_id", "totp_factors.user_id", "user_roles.user_id", "users.email", "webauthn_ceremonies.user_id",
 }
@@ -85,6 +85,7 @@ func leaveTraces(t *testing.T, db *pgxpool.Pool, s *Store) someone {
 		`INSERT INTO passkeys (user_id, credential_id, name, credential) VALUES (@user, 'c', 'Edith phone', '{}')`,
 		`INSERT INTO webauthn_ceremonies (hash, user_id, purpose, data, expires_at) VALUES (sha256('w'), @user, 'reauth', '{}', now())`,
 		`INSERT INTO totp_factors (user_id, secret, confirmed_at) VALUES (@user, 'sealed', now())`,
+		`INSERT INTO passwords (user_id, hash) VALUES (@user, '$argon2id$x')`,
 		`INSERT INTO sign_in_challenges (hash, user_id, token_id, expires_at) VALUES (sha256('q'), @user, @token, now())`,
 		`INSERT INTO sessions (hash, token_id, user_id, address, user_agent, created_at, last_seen_at, expires_at, reauthenticated_at)
 			VALUES (sha256('s'), @token, @user, '192.0.2.77', 'browser', now(), now(), now() + interval '1 hour', now())`,
@@ -161,7 +162,7 @@ func TestErasingAPersonLeavesNoTrace(t *testing.T) {
 	if fmt.Sprint(e.Changed) != fmt.Sprint(preview.Changed) {
 		t.Errorf("Erase() changed %v, the preview said %v", e.Changed, preview.Changed)
 	}
-	for _, table := range []string{"account", "tokens", "authenticator_app", "autosaves", "entries", "revisions", "assets", "audit_log"} {
+	for _, table := range []string{"account", "tokens", "authenticator_app", "password", "autosaves", "entries", "revisions", "assets", "audit_log"} {
 		if e.Changed[table] == 0 {
 			t.Errorf("nothing changed in %s: %v", table, e.Changed)
 		}
@@ -225,7 +226,7 @@ func TestAnExportIsWholeAndHoldsNoSecret(t *testing.T) {
 	if len(data["actions"]) != 2 || len(data["actions_about"]) != 2 || len(data["revisions"]) != 3 || len(data["tokens"]) != 2 {
 		t.Errorf("export = %s", raw)
 	}
-	for _, secret := range []string{"hash", "credential", "secret", "sealed", "tester", "192.0.2.5\""} {
+	for _, secret := range []string{"hash", "credential", "secret", "sealed", "argon2id", "tester", "192.0.2.5\""} {
 		if strings.Contains(string(raw), secret) {
 			t.Errorf("the export holds %q: %s", secret, raw)
 		}

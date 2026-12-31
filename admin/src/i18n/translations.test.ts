@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import seo from "../../../core/content/seo.schema.json";
 import settings from "../../../core/seo/settings.schema.json";
 import { en } from "./en";
-import { messages } from "./fr-admin";
+import { messages as screens } from "./fr-admin";
 import { editor } from "./fr-editor";
 import { schemas } from "./fr-schemas";
 import { scan } from "./scan";
+import { signingIn } from "./signing-in-fr";
 
 // Spec: F-I18N-01, ADR 0036, 0103: the admin in French.
+
+// In two files, that translate nothing twice.
+const messages = { ...screens, ...signingIn };
 
 const sources = import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.*", "!./scan.ts"], {
   eager: true,
@@ -41,8 +45,12 @@ describe("the French of the admin", () => {
 
   it("translates every message, and nothing else", () => {
     const missing = [...found.messages].filter(([text]) => !messages[text]);
-    expect(missing, "add them to src/i18n/fr-admin.ts").toEqual([]);
+    expect(missing, "add them to src/i18n/fr-admin.ts, or signing-in-fr.ts").toEqual([]);
     expect(Object.keys(messages).filter((text) => !found.messages.has(text))).toEqual([]);
+  });
+
+  it("translates a message in one file", () => {
+    expect(Object.keys(signingIn).filter((text) => screens[text])).toEqual([]);
   });
 
   it("translates what the core's schemas say, but for the formats of a layout", () => {
