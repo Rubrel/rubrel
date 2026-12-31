@@ -6,6 +6,8 @@ export const API = "/api/v1";
 export type Session = {
   user: { id: string; email: string; name: string };
   csrf_token: string;
+  // The account needs a second factor and has none: it can only add one (ADR 0096).
+  second_factor_due?: boolean;
   // The active theme's name, absent without one.
   theme?: string;
   permissions: {
@@ -19,6 +21,7 @@ export type Session = {
     manage_webhooks: boolean;
     manage_imports: boolean;
     manage_help: boolean;
+    manage_extensions: boolean;
     manage_templates: boolean;
   };
 };
@@ -54,6 +57,8 @@ export type Entry = {
   id: string;
   slug?: string;
   locale?: string;
+  // A translation whose source got new text after it (ADR 0103).
+  outdated?: boolean;
   status?: string;
   data?: Record<string, unknown>;
   updated_at?: string;
@@ -83,7 +88,7 @@ let csrf = "";
 let ended: () => void = () => undefined;
 
 // What the signed-in person may do that a screen needs to know before it asks the server.
-export const may = { templates: false };
+export const may = { templates: false, settings: false };
 
 export function setCsrf(value: string) {
   csrf = value;

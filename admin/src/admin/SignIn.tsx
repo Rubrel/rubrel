@@ -8,39 +8,38 @@ const SignInMore = lazy(() => import("./SignInMore"));
 
 const FAILURES: Record<number, AdminKey> = { 401: "signIn.refused", 429: "signIn.limited" };
 
-// Exchanges the token for a session, then reads it back: a browser that refused the Secure cookie
-// (plain HTTP away from localhost) would otherwise fail on the next request with no explanation.
-async function signIn(token: string): Promise<Session> {
-  await request("POST", "/session", { token });
-  return request<Session>("GET", "/session").catch((error) => {
-    throw error instanceof ApiError && error.status === 401 ? new Error(m("signIn.cookie")) : error;
+// Reads the session just opened: a browser that refused the Secure cookie (plain HTTP away from localhost)
+// would otherwise fail on the next request with no explanation.
+const opened = () =>
+  request<Session>("GET", "/session").catch((error) => {
+    throw error instanceof ApiError && error.status === 401 ? new ApiError(0, m("signIn.cookie")) : error;
   });
-}
 
 function failureOf(error: unknown): string {
-  if (error instanceof ApiError) {
-    const known = FAILURES[error.status];
-    return known ? m(known) : error.message;
-  }
-  return error instanceof Error && error.message === m("signIn.cookie")
-    ? error.message
-    : m("session.unreachable");
+  if (!(error instanceof ApiError)) return m("session.unreachable");
+  const known = FAILURES[error.status];
+  return known ? m(known) : error.message;
 }
 
 type Props = { onSignedIn: (session: Session) => void };
 
+// A token, or another way in; then, for an account with a second factor, a code (ADR 0096).
 export function SignInForm({ onSignedIn }: Props) {
+  const [challenge, setChallenge] = useState("");
+  const finish = () => opened().then(onSignedIn);
   return (
     <>
-      <TokenSignIn onSignedIn={onSignedIn} />
+      {!challenge && <TokenSignIn onChallenge={setChallenge} onDone={finish} />}
       <Suspense fallback={null}>
-        <SignInMore onSignedIn={onSignedIn} />
+        <SignInMore challenge={challenge} onChallenge={setChallenge} onDone={finish} />
       </Suspense>
     </>
   );
 }
 
-function TokenSignIn({ onSignedIn }: Props) {
+type Next = { onChallenge: (challenge: string) => void; onDone: () => Promise<void> };
+
+function TokenSignIn({ onChallenge, onDone }: Next) {
   const [token, setToken] = useState("");
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,17 +47,10 @@ function TokenSignIn({ onSignedIn }: Props) {
     event.preventDefault();
     setBusy(true);
     setFailure("");
-    signIn(token.trim()).then(
-      (session) => {
-        setToken("");
-        setBusy(false);
-        onSignedIn(session);
-      },
-      (error) => {
-        setBusy(false);
-        setFailure(failureOf(error));
-      },
-    );
+    request<{ challenge: string } | undefined>("POST", "/session", { token: token.trim() })
+      .then((asked) => (asked?.challenge ? onChallenge(asked.challenge) : onDone()))
+      .catch((error) => setFailure(failureOf(error)))
+      .finally(() => setBusy(false));
   };
   return (
     <form

@@ -56,6 +56,7 @@ export const en = {
   "terms.newIn": "New term in {name}",
   "collections.first": "Make the first collection",
   "collections.empty": "No collections yet. A collection holds one kind of content, such as articles.",
+  "entries.outdated": "out of date",
   "entries.count": "{count} entries",
   "entries.one": "1 entry",
   "entries.more": "Load more",

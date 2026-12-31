@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/rubrel/rubrel/core/api"
@@ -32,6 +33,16 @@ func TestLanguageRoutes(t *testing.T) {
 	all, _ := r.body["translations"].([]any)
 	if r.status != http.StatusOK || len(all) != 2 || all[0].(map[string]any)["locale"] != "en" || all[1].(map[string]any)["slug"] != "a-propos" {
 		t.Fatalf("%d %v", r.status, r.body)
+	}
+	// Spec: ADR-0103: new text in the source marks its translation, in both answers.
+	if r := call(t, h, http.MethodPut, "/api/v1/collections/pages/entries/"+id, `{"data": {"title": "About us"}}`); r.status != http.StatusOK {
+		t.Fatalf("%d %v", r.status, r.problem)
+	}
+	all, _ = call(t, h, http.MethodGet, translations, "").body["translations"].([]any)
+	listed, _ := call(t, h, http.MethodGet, "/api/v1/collections/pages/entries?fields=locale&filter="+url.QueryEscape(`{"locale": "fr"}`), "").body["entries"].([]any)
+	if len(all) != 2 || all[0].(map[string]any)["outdated"] != nil || all[1].(map[string]any)["outdated"] != true ||
+		len(listed) != 1 || listed[0].(map[string]any)["outdated"] != true {
+		t.Errorf("%v, %v", all, listed)
 	}
 	missing := "/api/v1/collections/pages/entries/00000000-0000-0000-0000-000000000000/translations"
 	expectProblem(t, call(t, h, http.MethodGet, missing, ""), 404, "not_found")

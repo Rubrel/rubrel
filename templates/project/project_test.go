@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -14,9 +13,6 @@ import (
 // matter in the Agent Skills format, and every repository path they name exists.
 
 const root = "../.."
-
-// notYet are paths a skill names on purpose although they are not in this repository yet; the skill says so.
-var notYet = []string{"core/extension"}
 
 var (
 	ticked    = regexp.MustCompile("`([^`\n]+)`")
@@ -74,7 +70,7 @@ func TestFilesNamedBySkillsExist(t *testing.T) {
 	for _, file := range files {
 		for _, m := range ticked.FindAllStringSubmatch(read(t, strings.TrimPrefix(file, root+"/")), -1) {
 			path := strings.TrimRight(m[1], ".,:;")
-			if !repoPath.MatchString(path) || placehold.MatchString(path) || slices.ContainsFunc(notYet, func(n string) bool { return strings.HasPrefix(path, n) }) {
+			if !repoPath.MatchString(path) || placehold.MatchString(path) {
 				continue
 			}
 			matches, err := filepath.Glob(filepath.Join(root, path))

@@ -17,6 +17,7 @@ import EntryTable from "./EntryTable";
 import Filters from "./Filters";
 import { EVERYTHING, filterOf, lastView, rememberView, sameView, type View } from "./list-view";
 import { nameOf } from "./name";
+import { isMultilingual, useLocales } from "../languages/locales";
 import { PageHead } from "./PageHead";
 import { useTermsView } from "./term-rows";
 import { isTerms } from "./terms";
@@ -25,6 +26,7 @@ import { l } from "./words";
 const NewEntry = lazy(() => import("../NewEntry"));
 const TrashDialog = lazy(() => import("../entry/TrashDialog"));
 const Order = lazy(() => import("./Order"));
+const LanguageFilter = lazy(() => import("./LanguageFilter"));
 const TermFilter = lazy(() => import("./TermFilter"));
 const BulkBar = lazy(() => import("./BulkBar"));
 const QuickEdit = lazy(() => import("./QuickEdit"));
@@ -210,6 +212,7 @@ function Toolbar(props: {
   const { collection, shape } = listing;
   const entries = rows.entries;
   const show = onView;
+  const locales = useLocales();
   return (
     <>
       {termsView && collection.can_create && (
@@ -218,6 +221,15 @@ function Toolbar(props: {
         </Suspense>
       )}
       {sifted(rows, view) && <Filters collection={collection} shape={shape} view={view} onView={show} />}
+      {locales && isMultilingual(locales) && sifted(rows, view) && (
+        <Suspense fallback={null}>
+          <LanguageFilter
+            locales={locales}
+            chosen={view.locale}
+            onChoose={(locale) => show({ ...view, locale })}
+          />
+        </Suspense>
+      )}
       {!termsView && shape.fields.some((f) => f.type === "reference") && (
         <Suspense fallback={null}>
           <TermFilter

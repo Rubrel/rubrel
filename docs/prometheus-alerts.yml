@@ -1,0 +1,114 @@
+# Example alert rules on the metrics of Rubrel (docs/MONITORING.md, ADR 0101). The objectives are those of
+# docs/specs/Harness.md: 99.9% of answers for the site, 99.5% for the admin and the API. The thresholds are a start,
+# to adjust to your traffic. After a change: promtool check rules docs/prometheus-alerts.yml
+groups:
+  - name: rubrel-availability
+    rules:
+      # A server that is down answers no request, and counts none.
+      - alert: RubrelDown
+        expr: up{job="rubrel"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "Rubrel does not answer on {{ $labels.instance }}"
+
+      - record: rubrel:site_errors:ratio5m
+        expr: >-
+          (sum(rate(rubrel_http_requests_total{route!~"/(api|admin|preview|mcp).*",code="5xx"}[5m])) or vector(0))
+          / (sum(rate(rubrel_http_requests_total{route!~"/(api|admin|preview|mcp).*"}[5m])) > 0)
+      - record: rubrel:site_errors:ratio1h
+        expr: >-
+          (sum(rate(rubrel_http_requests_total{route!~"/(api|admin|preview|mcp).*",code="5xx"}[1h])) or vector(0))
+          / (sum(rate(rubrel_http_requests_total{route!~"/(api|admin|preview|mcp).*"}[1h])) > 0)
+      - record: rubrel:api_errors:ratio5m
+        expr: >-
+          (sum(rate(rubrel_http_requests_total{route=~"/(api|admin|preview|mcp).*",code="5xx"}[5m])) or vector(0))
+          / (sum(rate(rubrel_http_requests_total{route=~"/(api|admin|preview|mcp).*"}[5m])) > 0)
+      - record: rubrel:api_errors:ratio1h
+        expr: >-
+          (sum(rate(rubrel_http_requests_total{route=~"/(api|admin|preview|mcp).*",code="5xx"}[1h])) or vector(0))
+          / (sum(rate(rubrel_http_requests_total{route=~"/(api|admin|preview|mcp).*"}[1h])) > 0)
+
+      # 14.4 times the budget: a month's worth is gone in two days. The short window ends the alert soon after the fault.
+      - alert: RubrelSiteErrors
+        expr: rubrel:site_errors:ratio1h > 14.4 * 0.001 and rubrel:site_errors:ratio5m > 14.4 * 0.001
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the site's pages fail (objective: 0.1%)"
+      - alert: RubrelApiErrors
+        expr: rubrel:api_errors:ratio1h > 14.4 * 0.005 and rubrel:api_errors:ratio5m > 14.4 * 0.005
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the requests of the API and the admin fail (objective: 0.5%)"
+
+  - name: rubrel-latency
+    rules:
+      - alert: RubrelSiteSlow
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(rubrel_http_request_duration_seconds_bucket{route="/{path...}"}[10m]))) > 0.2
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "p95 of the pages is {{ $value | humanizeDuration }} (target: 200 ms without the cache)"
+      # Uploads and imports take the time their files take.
+      - alert: RubrelApiSlow
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(rubrel_http_request_duration_seconds_bucket{method="GET",route=~"/api/.*"}[10m]))) > 0.1
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "p95 of the API's reads is {{ $value | humanizeDuration }} (target: 100 ms)"
+
+  - name: rubrel-parts
+    rules:
+      - alert: RubrelDatabaseDown
+        expr: rubrel_database_up == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "PostgreSQL does not answer {{ $labels.instance }}"
+      - alert: RubrelComponentDegraded
+        expr: rubrel_component_up == 0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "{{ $labels.component }} is not well on {{ $labels.instance }}: see /ready"
+      - alert: RubrelDatabasePoolFull
+        expr: rubrel_database_connections{state="used"} / ignoring(state) rubrel_database_connections_max > 0.9
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Requests of {{ $labels.instance }} are about to wait for a connection"
+      - alert: RubrelPagesFailToRender
+        expr: rate(rubrel_page_render_failures_total[15m]) > 0.05 * rate(rubrel_page_renders_total[15m]) and rate(rubrel_page_render_failures_total[15m]) > 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Pages of {{ $labels.instance }} fail to render: visitors get old ones, or errors"
+      - alert: RubrelTaskFails
+        expr: increase(rubrel_task_runs_total{result="failed"}[1h]) > 0 unless on (instance, task) increase(rubrel_task_runs_total{result="ok"}[1h]) > 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The task {{ $labels.task }} has not worked for an hour on {{ $labels.instance }}"
+      # Every instance reads the same queue: one answer is enough.
+      - alert: RubrelWebhooksLate
+        expr: max(rubrel_webhook_late_seconds) > 300
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The oldest webhook delivery has been due for {{ $value | humanizeDuration }}"
+      - alert: RubrelOutgoingRequestsFail
+        expr: >-
+          sum by (purpose) (rate(rubrel_outbound_requests_total{outcome!="ok"}[30m]))
+          / sum by (purpose) (rate(rubrel_outbound_requests_total[30m])) > 0.5
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "More than half of the outgoing requests for {{ $labels.purpose }} fail"
+      - alert: RubrelMemory
+        expr: rubrel_memory_held_bytes > 250e6
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          summary: "{{ $labels.instance }} holds {{ $value | humanize1024 }}B"

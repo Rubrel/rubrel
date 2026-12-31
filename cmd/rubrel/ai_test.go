@@ -52,6 +52,10 @@ func siteWithModel(t *testing.T, model string) (server.Config, *person) {
 	if err := createAdmin(t.Context(), []string{"ai-" + strings.ToLower(rand.Text()) + "@example.com"}, env(map[string]string{databaseURLEnv: databaseURL}), &printed); err != nil {
 		t.Fatal(err)
 	}
+	// With the key the server also asks administrators for a second factor (ADR 0096), tested on its own.
+	if _, err := db.Exec(t.Context(), `UPDATE roles SET second_factor = false`); err != nil {
+		t.Fatal(err)
+	}
 	p := &person{t: t, url: site.URL, token: strings.TrimSpace(printed.String())}
 	p.signInWithoutTheme()
 	return cfg, p

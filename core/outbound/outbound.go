@@ -57,6 +57,8 @@ type Policy struct {
 	Timeout time.Duration
 	// MaxResponse is how many bytes of an answer are read. It defaults to 1 MiB.
 	MaxResponse int64
+	// Purpose names the requests in the metrics; it is a word of the code, never of a request.
+	Purpose string
 }
 
 const (
@@ -113,7 +115,7 @@ func New(p Policy, options ...Option) *Client {
 		ResponseHeaderTimeout: p.Timeout,
 		DisableKeepAlives:     true,
 	}
-	c.http = &http.Client{Transport: transport, Timeout: p.Timeout, CheckRedirect: c.checkRedirect}
+	c.http = &http.Client{Transport: counted{transport, p.Purpose}, Timeout: p.Timeout, CheckRedirect: c.checkRedirect}
 	return c
 }
 
@@ -138,6 +140,7 @@ type Response struct {
 func (c *Client) Do(ctx context.Context, r Request) (Response, error) {
 	u, err := c.Check(r.URL)
 	if err != nil {
+		record(c.policy.Purpose, "refused", 0)
 		return Response{}, err
 	}
 	var body io.Reader

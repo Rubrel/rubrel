@@ -168,7 +168,7 @@ func TestContentModelGapsMigrationOnAPopulatedDatabase(t *testing.T) {
 	}
 }
 
-// Migration 0027 (ADR 0099) reverted on a database where AI wrote: its revisions stay, under the name of
+// Migration 0034 (ADR 0099) reverted on a database where AI wrote: its revisions stay, under the name of
 // whoever approved them, or of nobody when the suggestion is gone.
 func TestTheRevisionsAIWroteOutliveTheirMigration(t *testing.T) {
 	db := databasetest.Open(t)

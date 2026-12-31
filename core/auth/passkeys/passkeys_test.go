@@ -263,7 +263,6 @@ func TestAPasskeyFromAddingToRemoving(t *testing.T) {
 		t.Fatalf("enabled = %v", on)
 	}
 	a.do(owner, "POST", "/admin/reauth/passkey/options", "{}", 403) // none yet
-	a.do(owner, "POST", "/admin/recovery-codes", "{}", 422)
 	laptop, phone := newDevice(t), newDevice(t)
 	recovery := codes(a.add(owner, laptop, "Laptop", 200))
 	if len(recovery) != 10 {
@@ -283,10 +282,6 @@ func TestAPasskeyFromAddingToRemoving(t *testing.T) {
 	a.do(session, "POST", "/admin/passkeys/options", "{}", 403)
 	ceremony, options := a.challenge(session, "/admin/reauth/passkey/options")
 	a.do(session, "POST", "/admin/reauth/passkey", answer(ceremony, laptop.get(t, options)), 204)
-	fresh, _ := a.do(session, "POST", "/admin/recovery-codes", "{}", 200)
-	if len(codes(fresh)) != 10 {
-		t.Fatalf("new codes = %v", fresh)
-	}
 
 	list, _ := a.do(session, "GET", "/admin/users/me/passkeys", "", 200)
 	keys := list["passkeys"].([]any)
@@ -398,11 +393,10 @@ func TestRegistrationAndLimits(t *testing.T) {
 		time.Now().Add(time.Hour).Format(time.RFC3339)+`","actions":["read"]}`, 200)
 	limited := a.signInWithToken(narrow["secret"].(string))
 	a.do(limited, "POST", "/admin/passkeys/options", "{}", 403)
-	a.do(limited, "POST", "/admin/recovery-codes", "{}", 403)
 	a.stale()
 	a.do(owner, "POST", "/admin/passkeys/options", "{}", 403)
 	// Each refusal leaves its line, which the log's "refused" filter finds.
-	for reason, want := range map[string]int{"permission": 2, "reauthentication": 1} {
+	for reason, want := range map[string]int{"permission": 1, "reauthentication": 1} {
 		var n int
 		ok(t, a.db.QueryRow(t.Context(), `SELECT count(*) FROM audit_log WHERE action LIKE 'passkeys.%'
 			AND detail @> jsonb_build_object('outcome', 'refused', 'reason', $1::text)`, reason).Scan(&n))
@@ -483,10 +477,6 @@ func (f failing) TakeCeremony(ctx context.Context, hash []byte, purpose string, 
 	return c, err
 }
 
-func (f failing) RenewRecoveryCodes(context.Context, string, [][]byte, audit.Event) error {
-	return errStore
-}
-
 func (f failing) Append(context.Context, audit.Event) error { return errStore }
 
 // A failing store is reported, never taken for a refusal or a success.
@@ -500,27 +490,20 @@ func TestStoreFailures(t *testing.T) {
 	roles := permission.NewService(store)
 	sessions := auth.NewSessions(auth.NewService(store, roles), store)
 	_, err = store.AddPasskey(ctx, passkeys.Passkey{UserID: id, Name: "Key", CredentialID: []byte("k"), Credential: []byte(`{}`)},
-		nil, audit.New(ctx, audit.Actor{Kind: audit.User, ID: id}, "passkeys.add", id))
+		"", nil, audit.New(ctx, audit.Actor{Kind: audit.User, ID: id}, "passkeys.add", id))
 	ok(t, err)
 	by := auth.Session{Principal: auth.UserPrincipal(id, &permission.Set{}), ReauthenticatedAt: time.Now()}
 	from := netip.MustParseAddr("192.0.2.1")
-	unlogged, err := passkeys.New(origin, failing{Store: store, method: "append"}, sessions)
-	ok(t, err)
-	stale := auth.Session{Principal: by.Principal}
-	if _, err := unlogged.NewRecoveryCodes(ctx, stale); !errors.Is(err, errStore) || !errors.Is(err, auth.ErrReauth) {
-		t.Errorf("a refusal that is not recorded = %v", err)
-	}
 	calls := map[string]func(s *passkeys.Service) error{
 		"register begin": func(s *passkeys.Service) error { _, _, err := s.BeginRegistration(ctx, by); return err },
 		"register":       func(s *passkeys.Service) error { _, err := s.Register(ctx, by, "x", "x", nil); return err },
-		"codes":          func(s *passkeys.Service) error { _, err := s.NewRecoveryCodes(ctx, by); return err },
 		"sign in begin":  func(s *passkeys.Service) error { _, _, err := s.BeginSignIn(ctx, from); return err },
 		"sign in":        func(s *passkeys.Service) error { _, _, err := s.SignIn(ctx, "x", nil, from); return err },
 		"reauth begin":   func(s *passkeys.Service) error { _, _, err := s.BeginReauth(ctx, by); return err },
 		"reauth":         func(s *passkeys.Service) error { return s.Reauthenticate(ctx, by, "x", nil, from) },
 	}
 	for call, methods := range map[string][]string{
-		"register begin": {"user", "save", "broken"}, "register": {"user", "take"}, "codes": {"user", "codes"},
+		"register begin": {"user", "save", "broken"}, "register": {"user", "take"},
 		"sign in begin": {"save"}, "sign in": {"take", "append"}, "reauth begin": {"user"}, "reauth": {"user", "take", "append"},
 	} {
 		for _, method := range methods {

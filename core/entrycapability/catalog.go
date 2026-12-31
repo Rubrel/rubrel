@@ -52,6 +52,9 @@ type Catalog struct {
 	// Workflow, when set, declares the publication capabilities of every collection (ADR 0044). The
 	// registry keeps what takes content online or offline away from MCP and agents (ADR 0016).
 	Workflow *content.Service
+	// Modules, when set, gives the actions of the modules that run, and a key that changes with them
+	// (ADR 0100). One that takes the name of an action of the core is left out.
+	Modules func() (key string, actions []capability.Definition)
 
 	mu       sync.Mutex
 	key      string
@@ -74,12 +77,23 @@ func (c *Catalog) Registry(ctx context.Context) (*capability.Registry, error) {
 	for _, col := range collections {
 		fmt.Fprintf(&key, "%q%q%q%t", col.Handle, col.Name, col.Sort, col.Classification)
 	}
+	var actions []capability.Definition
+	if c.Modules != nil {
+		var ofModules string
+		ofModules, actions = c.Modules()
+		key.WriteString(ofModules)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.registry == nil || c.key != key.String() {
 		registry, err := c.build(ctx, collections, languages)
 		if err != nil {
 			return nil, err
+		}
+		for _, action := range actions {
+			if err := registry.Register(action); err != nil {
+				slog.WarnContext(ctx, "the action of a module is left out", "error", err)
+			}
 		}
 		c.registry, c.key = registry, key.String()
 	}
