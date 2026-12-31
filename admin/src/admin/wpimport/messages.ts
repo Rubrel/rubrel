@@ -29,7 +29,7 @@ export const en = {
   "import.interrupted": "The run was interrupted: {error}",
   "import.summary": "Summary",
   "import.kind": "What",
-  "import.read": "Read",
+  "import.read": "Found at the source",
   "import.imported": "Imported",
   "import.existing": "Already there",
   "import.skipped": "Skipped",

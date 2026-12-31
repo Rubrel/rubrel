@@ -8,9 +8,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/rubrel/rubrel/core/api"
 	"github.com/rubrel/rubrel/core/auth"
@@ -34,6 +36,8 @@ const maxBody = 64 << 10
 type Extension struct {
 	SignedIn map[string]SignedIn
 	Public   map[string]Public
+	// Methods says which ways to sign in the site has, by name: the sign-in screen asks before anyone is signed in.
+	Methods map[string]func(context.Context) (any, error)
 	// Limits raises the size of the body a signed-in route reads, by route pattern: a file upload. The
 	// route reads the body itself and keeps within what it asked for. Every other route reads 64 KiB.
 	Limits map[string]int64
@@ -56,8 +60,12 @@ type Public func(w http.ResponseWriter, r *http.Request) (any, error)
 func New(service *accounts.Service, sessions *auth.Sessions, extensions ...Extension) http.Handler {
 	h := &handler{accounts: service, sessions: sessions, origin: http.NewCrossOriginProtection()}
 	mux := http.NewServeMux()
-	own := Extension{SignedIn: h.routes(), Public: map[string]Public{"POST " + PublicPrefix + "invitation": h.redeem}}
+	methods := map[string]func(context.Context) (any, error){}
+	own := Extension{SignedIn: h.routes(), Public: map[string]Public{
+		"POST " + PublicPrefix + "invitation": h.redeem, "POST " + PublicPrefix + "methods": listMethods(methods),
+	}}
 	for _, e := range append(extensions, own) {
+		maps.Copy(methods, e.Methods)
 		for pattern, serve := range e.SignedIn {
 			mux.Handle(pattern, h.withSession(serve, cmp.Or(e.Limits[pattern], maxBody)))
 		}
@@ -71,6 +79,35 @@ func New(service *accounts.Service, sessions *auth.Sessions, extensions ...Exten
 	return mux
 }
 
+// Opening serves a route that opens a session, or answers with the challenge of the second factor.
+func Opening(open func(r *http.Request) (secret string, session auth.Session, err error)) Public {
+	return func(w http.ResponseWriter, r *http.Request) (any, error) {
+		secret, session, err := open(r)
+		var challenged auth.ChallengeError
+		if errors.As(err, &challenged) {
+			return map[string]string{"challenge": challenged.Challenge}, nil // no cookie yet
+		}
+		if err != nil {
+			return nil, err
+		}
+		http.SetCookie(w, auth.Cookie(secret, int(time.Until(session.ExpiresAt).Seconds())))
+		return nil, nil
+	}
+}
+
+func listMethods(methods map[string]func(context.Context) (any, error)) Public {
+	return func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		out := map[string]any{}
+		for name, state := range methods {
+			var err error
+			if out[name], err = state(r.Context()); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	}
+}
+
 func (h *handler) routes() map[string]SignedIn {
 	const (
 		users = AdminPrefix + "users"
@@ -78,29 +115,40 @@ func (h *handler) routes() map[string]SignedIn {
 		roles = AdminPrefix + "roles"
 	)
 	return map[string]SignedIn{
-		"GET " + AdminPrefix + "me":              h.me,
-		"POST " + AdminPrefix + "reauth":         h.reauth,
-		"GET " + users:                           listing("users", h.accounts.List, viewAccount),
-		"POST " + users:                          h.addAccount,
-		"GET " + user:                            h.getAccount,
-		"PATCH " + user:                          h.rename,
-		"PUT " + user + "/roles":                 h.setRoles,
-		"POST " + user + "/disable":              h.disable,
-		"POST " + user + "/enable":               h.enable,
-		"POST " + user + "/code":                 h.code,
-		"GET " + user + "/tokens":                h.tokens,
-		"GET " + user + "/sessions":              h.openSessions,
-		"DELETE " + user + "/sessions":           h.endSessions,
-		"DELETE " + user + "/sessions/{session}": h.endSession,
-		"GET " + user + "/passkeys":              h.passkeys,
-		"DELETE " + user + "/passkeys/{passkey}": h.removePasskey,
-		"POST " + AdminPrefix + "tokens":         h.createToken,
-		"DELETE " + AdminPrefix + "tokens/{id}":  h.revokeToken,
-		"GET " + roles:                           listing("roles", h.accounts.AllRoles, viewRole),
-		"POST " + roles:                          h.createRole,
-		"PUT " + roles + "/{handle}":             h.updateRole,
-		"DELETE " + roles + "/{handle}":          h.deleteRole,
-		"GET " + AdminPrefix + "audit":           h.auditLog,
+		"GET " + AdminPrefix + "me":                 h.me,
+		"POST " + AdminPrefix + "reauth":            h.reauth,
+		"GET " + users:                              listing("users", h.accounts.List, viewAccount),
+		"POST " + users:                             h.addAccount,
+		"GET " + user:                               h.getAccount,
+		"PATCH " + user:                             h.rename,
+		"PUT " + user + "/roles":                    h.setRoles,
+		"POST " + user + "/disable":                 h.disable,
+		"POST " + user + "/enable":                  h.enable,
+		"POST " + user + "/code":                    h.code,
+		"POST " + user + "/export":                  h.export,
+		"POST " + user + "/erasure/preview":         h.previewErasure,
+		"POST " + user + "/erasure":                 h.erase,
+		"GET " + user + "/tokens":                   h.tokens,
+		"GET " + user + "/sessions":                 h.openSessions,
+		"DELETE " + user + "/sessions":              h.endSessions,
+		"DELETE " + user + "/sessions/{session}":    h.endSession,
+		"GET " + user + "/passkeys":                 h.passkeys,
+		"DELETE " + user + "/passkeys/{passkey}":    h.removePasskey,
+		"GET " + user + "/second-factor":            h.secondFactor,
+		"DELETE " + user + "/second-factor":         h.removeSecondFactor,
+		"GET " + user + "/password":                 h.password,
+		"DELETE " + user + "/password":              h.removePassword,
+		"GET " + user + "/identities":               h.identities,
+		"DELETE " + user + "/identities/{identity}": h.removeIdentity,
+		"PUT " + AdminPrefix + "sign-in":            h.turnPasswords,
+		"PUT " + roles + "/{handle}/second-factor":  h.requireSecondFactor,
+		"POST " + AdminPrefix + "tokens":            h.createToken,
+		"DELETE " + AdminPrefix + "tokens/{id}":     h.revokeToken,
+		"GET " + roles:                              listing("roles", h.accounts.AllRoles, viewRole),
+		"POST " + roles:                             h.createRole,
+		"PUT " + roles + "/{handle}":                h.updateRole,
+		"DELETE " + roles + "/{handle}":             h.deleteRole,
+		"GET " + AdminPrefix + "audit":              h.auditLog,
 	}
 }
 
@@ -195,6 +243,7 @@ var problems = []struct {
 }{
 	{accounts.ErrReauth, problem.Forbidden, "Confirm your identity to do this."},
 	{permission.ErrLastAdmin, problem.Conflict, "This would remove the last technical administrator who can sign in."},
+	{accounts.ErrNotErasable, problem.Conflict, ""},
 	{permission.ErrForbidden, problem.Forbidden, ""},
 	{auth.ErrForbidden, problem.Forbidden, ""},
 	{permission.ErrNotFound, problem.NotFound, ""},

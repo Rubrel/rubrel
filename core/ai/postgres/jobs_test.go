@@ -228,3 +228,26 @@ func TestJobsWithoutADatabase(t *testing.T) {
 		t.Error("a closed database answered")
 	}
 }
+
+// Spec: ADR 0101: a request answered after the person who asked was erased is not logged under their name.
+func TestACallSettledAfterAnErasureNamesThePseudonym(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.configured(first, "Claude")
+	job := f.ask("a", first)
+	f.claim(time.Now().Add(time.Second), 1)
+	f.must(f.Reserve(ctx, call(first, job, 1), time.Now().Add(-time.Hour), ai.Limit{}, ai.Limit{}))
+	_, err := f.db.Exec(ctx, `UPDATE ai_jobs SET requested_by = 'erased-x'`)
+	f.must(err)
+	f.must(f.Settle(ctx, first, ai.Outcome{State: ai.Settled}, line("ai.call")))
+	if n := f.count(`SELECT count(*) FROM audit_log WHERE action = 'ai.call' AND actor_id = 'erased-x'`); n != 1 {
+		t.Errorf("%d lines name the pseudonym, want 1", n)
+	}
+	// Without its job, the line keeps who the call says.
+	_, err = f.db.Exec(ctx, `DELETE FROM ai_jobs`)
+	f.must(err)
+	f.must(f.Settle(ctx, first, ai.Outcome{State: ai.Settled}, line("ai.call")))
+	if n := f.count(`SELECT count(*) FROM audit_log WHERE action = 'ai.call' AND actor_id = 'u1'`); n != 1 {
+		t.Errorf("%d lines name who asked, want 1", n)
+	}
+}

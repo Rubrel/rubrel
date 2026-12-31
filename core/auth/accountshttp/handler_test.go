@@ -1,7 +1,9 @@
 package accountshttp_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -209,6 +211,33 @@ func TestAdministrationOverHTTP(t *testing.T) {
 	owner.do("GET", "/admin/nothing", "", 404)
 }
 
+// Spec: ADR 0101: a person's data is exported, and erased once the account is disabled and its address repeated.
+func TestExportAndErasureOverHTTP(t *testing.T) {
+	a := newApp(t)
+	owner := a.signIn(a.token)
+	id := owner.do("POST", "/admin/users", `{"email":"ed@example.test","name":"Ed","roles":["editor"]}`, 200)["id"].(string)
+	export := owner.do("POST", "/admin/users/"+id+"/export", "", 200)
+	if account := export["account"].([]any)[0].(map[string]any); account["email"] != "ed@example.test" {
+		t.Fatalf("export = %v", export)
+	}
+	owner.do("POST", "/admin/users/me/export", "", 200)
+	preview := owner.do("POST", "/admin/users/"+id+"/erasure/preview", "", 200)
+	if preview["pseudonym"] != nil || preview["changed"].(map[string]any)["account"] != 1.0 {
+		t.Fatalf("preview = %v", preview)
+	}
+	erasure := "/admin/users/" + id + "/erasure"
+	owner.do("POST", erasure, "nope", 400)
+	refused := owner.do("POST", erasure, `{"confirm":"ed@example.test"}`, 409)
+	if refused["detail"] != "this account cannot be erased: disable it first" {
+		t.Fatalf("refusal = %v", refused)
+	}
+	owner.do("POST", "/admin/users/"+id+"/disable", "", 204)
+	if done := owner.do("POST", erasure, `{"confirm":"ed@example.test"}`, 200); !strings.HasPrefix(done["pseudonym"].(string), "erased-") {
+		t.Fatalf("erasure = %v", done)
+	}
+	owner.do("GET", "/admin/users/"+id, "", 404)
+}
+
 // ADR 0052: the routes answer a signed-in person only, with the session's CSRF value, and a change asks
 // for a fresh proof of identity.
 func TestWhoIsAnswered(t *testing.T) {
@@ -307,6 +336,7 @@ func TestEveryRouteReportsAStoreFailure(t *testing.T) {
 		"POST users/x/code", `PATCH users/x {"name":"a"}`, "POST users/x/disable", "POST users/x/enable",
 		"GET users/x/tokens", "GET users/x/sessions", "DELETE users/x/sessions/y", "DELETE users/x/sessions",
 		"GET users/x/passkeys", "DELETE users/x/passkeys/y",
+		"POST users/x/export", "POST users/x/erasure/preview", `POST users/x/erasure {"confirm":"a@b.test"}`,
 		"DELETE tokens/x", "GET roles", `POST roles {"handle":"a","name":"a"}`, `PUT roles/a {"name":"a"}`,
 		"DELETE roles/a", "GET audit",
 	} {
@@ -320,5 +350,108 @@ func TestEveryRouteReportsAStoreFailure(t *testing.T) {
 		if rec.Code != http.StatusInternalServerError {
 			t.Errorf("%s = %d %s", call, rec.Code, rec.Body)
 		}
+	}
+}
+
+// ADR 0096: the second factor of an account is described without its secret, and removed; the requirement
+// of a role is shown and changed.
+func TestSecondFactorOverHTTP(t *testing.T) {
+	a := newApp(t)
+	owner := a.signIn(a.token)
+	const mine = "/admin/users/me/second-factor"
+	if state := owner.do("GET", mine, "", 200); state["since"] != nil || state["recovery_codes"] != 0.0 || state["required"] != false {
+		t.Fatalf("state = %v", state)
+	}
+	owner.do("DELETE", mine, "", 404)
+	owner.do("GET", "/admin/users/00000000-0000-0000-0000-000000000000/second-factor", "", 404)
+	if _, err := a.db.Exec(t.Context(), `INSERT INTO totp_factors (user_id, secret, confirmed_at)
+		SELECT id, 'sealed-value', now() FROM users`); err != nil {
+		t.Fatal(err)
+	}
+	// This session gave no code, and is closed; only a challenge comes from the token now.
+	owner.do("GET", mine, "", 401)
+	res, cookies := a.send("POST", "/session", `{"token":"`+a.token+`"}`, nil)
+	if res.status != 200 || res.body["challenge"] == nil || len(res.body) != 1 || len(cookies) != 0 {
+		t.Fatalf("sign in = %+v, %v", res, cookies)
+	}
+	if _, err := a.db.Exec(t.Context(), `UPDATE sessions SET second_factor_at = now()`); err != nil {
+		t.Fatal(err)
+	}
+	if state := owner.do("GET", mine, "", 200); state["since"] == nil || len(state) != 3 {
+		t.Fatalf("state = %v", state)
+	}
+	owner.do("DELETE", mine, "", 204)
+
+	const editor = "/admin/roles/editor/second-factor"
+	owner.do("PUT", editor, `{"required": "maybe"}`, 400)
+	owner.do("PUT", editor, `{"required": true}`, 204)
+	for _, r := range owner.do("GET", "/admin/roles", "", 200)["roles"].([]any) {
+		role := r.(map[string]any)
+		if role["handle"] == "editor" && (role["second_factor"] != true || role["needs_second_factor"] != true) {
+			t.Fatalf("role = %v", role)
+		}
+	}
+}
+
+// ADR 0097: the password of an account is described by its date alone, and removed; the site turns them on.
+func TestPasswordsOverHTTP(t *testing.T) {
+	a := newApp(t)
+	owner := a.signIn(a.token)
+	const mine = "/admin/users/me/password"
+	if state := owner.do("GET", mine, "", 200); state["since"] != nil || len(state) != 1 {
+		t.Fatalf("state = %v", state)
+	}
+	owner.do("GET", "/admin/users/not-an-id/password", "", 404)
+	owner.do("DELETE", mine, "", 404)
+	if all := owner.do("GET", "/admin/users/me/identities", "", 200)["identities"].([]any); len(all) != 0 {
+		t.Fatalf("identities = %v", all)
+	}
+	owner.do("GET", "/admin/users/not-an-id/identities", "", 404)
+	owner.do("DELETE", "/admin/users/me/identities/not-an-id", "", 404)
+	owner.do("PUT", "/admin/sign-in", `{"passwords": 1}`, 400)
+	owner.do("PUT", "/admin/sign-in", `{}`, 422)
+	owner.do("PUT", "/admin/sign-in", `{"passwords": true}`, 204)
+}
+
+// The sign-in screen asks which ways in there are; a way that cannot tell is a failure, not an absence.
+func TestMethods(t *testing.T) {
+	var fails error
+	h := accountshttp.New(nil, nil, accountshttp.Extension{Methods: map[string]func(context.Context) (any, error){
+		"passwords": func(context.Context) (any, error) { return true, fails },
+	}})
+	ask := func() *httptest.ResponseRecorder {
+		r := httptest.NewRequestWithContext(t.Context(), "POST", "/api/v1/auth/methods", strings.NewReader("{}"))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := ask(); w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"passwords":true}` {
+		t.Fatalf("methods = %d %s", w.Code, w.Body)
+	}
+	fails = errors.New("no database")
+	if w := ask(); w.Code != 500 || strings.Contains(w.Body.String(), "no database") {
+		t.Fatalf("methods = %d %s", w.Code, w.Body)
+	}
+}
+
+// ADR 0096: a sign-in answers with a cookie, or with a challenge and no cookie.
+func TestOpening(t *testing.T) {
+	call := func(secret string, err error) (any, []*http.Cookie, error) {
+		w := httptest.NewRecorder()
+		body, err := accountshttp.Opening(func(*http.Request) (string, auth.Session, error) {
+			return secret, auth.Session{ExpiresAt: time.Now().Add(time.Hour)}, err
+		})(w, httptest.NewRequestWithContext(t.Context(), "POST", "/", nil))
+		return body, w.Result().Cookies(), err
+	}
+	if body, cookies, err := call("a-secret", nil); body != nil || err != nil || len(cookies) != 1 || cookies[0].Name != auth.CookieName || cookies[0].MaxAge < 3500 {
+		t.Errorf("opened = %v, %v, %v", body, cookies, err)
+	}
+	body, cookies, err := call("", auth.ChallengeError{Challenge: "c"})
+	if asked, is := body.(map[string]string); !is || asked["challenge"] != "c" || err != nil || len(cookies) != 0 {
+		t.Errorf("challenged = %v, %v, %v", body, cookies, err)
+	}
+	if _, cookies, err := call("", auth.ErrInvalidToken); !errors.Is(err, auth.ErrInvalidToken) || len(cookies) != 0 {
+		t.Errorf("refused = %v, %v", cookies, err)
 	}
 }

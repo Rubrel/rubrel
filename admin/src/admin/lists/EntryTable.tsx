@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -197,6 +198,11 @@ export default function EntryTable(props: Props) {
                 <TableHead scope="row" className="w-full whitespace-normal">
                   <TermIndent depth={terms?.depth(entry.id) ?? 0}>
                     <a href={to}>{title}</a>
+                    {entry.outdated && (
+                      <Badge variant="outline" className="ms-1">
+                        {l("entries.outdated")}
+                      </Badge>
+                    )}
                     <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
                       /{entry.slug}
                       {language && ` · ${languageName(language)}`}

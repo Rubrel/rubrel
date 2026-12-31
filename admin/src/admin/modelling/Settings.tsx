@@ -63,7 +63,7 @@ const COMPARABLE = new Set(["text", "number", "boolean", "date", "select"]);
 export function Check(props: { label: ModelKey; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <Label>
-      <Checkbox checked={props.checked} onCheckedChange={(checked) => props.onChange(checked)} />
+      <Checkbox checked={props.checked} onCheckedChange={props.onChange} />
       {m(props.label)}
     </Label>
   );
@@ -120,7 +120,7 @@ function Targets({ field, targets, onChange }: Props) {
       {targets.map((target) => (
         <Label key={target.handle}>
           <Checkbox
-            checked={field.to?.includes(target.handle) ?? false}
+            checked={!!field.to?.includes(target.handle)}
             onCheckedChange={(checked) => toggle(target.handle, checked)}
           />
           {target.name}

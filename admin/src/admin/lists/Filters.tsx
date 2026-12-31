@@ -102,8 +102,7 @@ function SavedViews({ collection, view, onView }: Props) {
           value={current?.name ?? ""}
           onChange={(e) => {
             const found = views.find((saved) => saved.name === e.target.value);
-            if (found)
-              onView({ query: found.query, status: found.status, sort: found.sort, terms: found.terms });
+            if (found) onView(found);
           }}
         >
           <NativeSelectOption value="">{w("views.none")}</NativeSelectOption>

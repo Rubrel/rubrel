@@ -59,8 +59,11 @@ const (
 	insertCall = `INSERT INTO ai_calls (id, job_id, task, target, provider_name, model, input_tokens, output_tokens, cost_micros)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
 	settleCall = `UPDATE ai_calls SET state = $2, model = COALESCE(NULLIF($3, ''), model), input_tokens = $4, output_tokens = $5, cost_micros = $6 WHERE id = $1`
-	dropCall   = `DELETE FROM ai_calls WHERE id = $1`
-	useSince   = `SELECT task, count(*)::int, sum(input_tokens)::bigint, sum(output_tokens)::bigint, sum(cost_micros)::bigint
+	// whoAsked holds the job until the audit line is written: an erasure of the person comes before, and gave their
+	// pseudonym, or after, and finds the line (ADR 0101).
+	whoAsked = `SELECT j.requested_by FROM ai_jobs j JOIN ai_calls c ON c.job_id = j.id WHERE c.id = $1 FOR SHARE OF j`
+	dropCall = `DELETE FROM ai_calls WHERE id = $1`
+	useSince = `SELECT task, count(*)::int, sum(input_tokens)::bigint, sum(output_tokens)::bigint, sum(cost_micros)::bigint
 		FROM ai_calls WHERE called_at >= $1 GROUP BY task ORDER BY task`
 )
 
@@ -140,7 +143,19 @@ func (s *Store) Reserve(ctx context.Context, c ai.Call, since time.Time, site, t
 
 // Settle implements ai.JobStore.
 func (s *Store) Settle(ctx context.Context, id string, o ai.Outcome, e audit.Event) error {
-	return s.change(ctx, e, step{sql: settleCall, args: []any{id, o.State, o.Model, o.Usage.Input, o.Usage.Output, o.Micros}, missing: permission.ErrNotFound})
+	return translate(pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, settleCall, id, o.State, o.Model, o.Usage.Input, o.Usage.Output, o.Micros)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = permission.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, whoAsked, id).Scan(&e.Actor.ID); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		return record(ctx, tx, e)
+	}))
 }
 
 func (s *Store) exec(ctx context.Context, sql string, args ...any) error {

@@ -4,7 +4,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { dateTime } from "../access/api";
 import { useAction } from "../access/Reauth";
-import { RowButton } from "../access/RowButton";
+import { RowButton } from "../access/RoleChoices";
 import { request } from "../api";
 import { useLoad } from "../load";
 import { EmptyState, Labelled, Pending, TableCard, TextField } from "../ui";
@@ -41,7 +41,7 @@ function NumberField(props: {
 function Part({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
   return (
     <section className="flex w-full flex-col items-start gap-4" aria-label={title}>
-      <h2 className="text-lg font-medium">{title}</h2>
+      <h2 className="text-base font-semibold">{title}</h2>
       {help && <p className="text-sm text-muted-foreground">{help}</p>}
       {children}
     </section>
@@ -151,7 +151,7 @@ function SettingsForm({ use, providers, onSaved }: { use: Use; providers: Named[
     <form
       onSubmit={submit}
       aria-label={u("tasks")}
-      className="flex w-full max-w-md flex-col items-start gap-8"
+      className="flex w-full max-w-md flex-col items-start gap-6"
     >
       <Part title={u("tasks")} help={u("tasks.help")}>
         {use.tasks.map((task) => (

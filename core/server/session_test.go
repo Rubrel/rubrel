@@ -91,6 +91,9 @@ func checkTheScreensOfThePeopleWhoManage(t *testing.T, admin, editor server.Sess
 	if !admin.Permissions.ManageWebhooks || editor.Permissions.ManageWebhooks {
 		t.Fatalf("webhooks: admin %v, editor %v", admin.Permissions.ManageWebhooks, editor.Permissions.ManageWebhooks)
 	}
+	if !admin.Permissions.ManageExtensions || editor.Permissions.ManageExtensions {
+		t.Fatalf("extensions: admin %v, editor %v", admin.Permissions.ManageExtensions, editor.Permissions.ManageExtensions)
+	}
 	if !admin.Permissions.ManageHelp || editor.Permissions.ManageHelp {
 		t.Fatalf("help: admin %v, editor %v", admin.Permissions.ManageHelp, editor.Permissions.ManageHelp)
 	}
@@ -275,5 +278,38 @@ func TestAnEditorSeesTheCollectionsTheyWriteIn(t *testing.T) {
 		if code, body := get(path, public); code != http.StatusNotFound {
 			t.Fatalf("GET %s with a public token = %d %s", path, code, body)
 		}
+	}
+}
+
+// F-USR-02, ADR 0096: a session that must add a second factor describes itself and signs out; of the rest it
+// reaches only what adds one, and a route nobody thought of is refused.
+func TestASessionWithoutItsSecondFactor(t *testing.T) {
+	s := newAdminSite(t, func(c *server.Config) { c.Sessions.OfferSecondFactor() })
+	cookie, view := s.signIn(s.admin)
+	if !view.SecondFactorDue {
+		t.Fatalf("session = %+v", view)
+	}
+	csrf := map[string]string{"X-CSRF-Token": view.CSRF}
+	for _, c := range []struct {
+		method, path string
+		want         int
+	}{
+		{"GET", "/session", 200},
+		{"GET", "/collections", 403},
+		{"POST", "/collections", 403},
+		{"GET", "/admin/users", 403},
+		{"POST", "/admin/tokens", 403},
+		{"GET", "/admin/second-factor", 403}, // the method counts
+		{"POST", "/admin/second-factor/", 403},
+		{"POST", "/admin/not-written-yet", 403},
+		{"POST", "/admin/second-factor", 404}, // let through; this server has no accounts
+		{"DELETE", "/session", 204},
+	} {
+		if rec := s.do(call{method: c.method, path: c.path, body: "{}", cookie: cookie, headers: csrf}); rec.Code != c.want {
+			t.Errorf("%s %s = %d, want %d", c.method, c.path, rec.Code, c.want)
+		}
+	}
+	if _, view := s.signIn(s.editor); view.SecondFactorDue {
+		t.Error("an editor was asked for a second factor")
 	}
 }
