@@ -47,4 +47,7 @@ export const content: Record<string, string> = {
   "This is not the address of a video that can be played here. Visitors get a link.":
     "Ce n’est pas l’adresse d’une vidéo qui peut être lue ici. Les visiteurs voient un lien.",
   "Use the title “{title}”": "Utiliser le titre « {title} »",
+  "It starts as a draft: publish it for the site to show it.":
+    "Il commence en brouillon : publiez-le pour que le site l’affiche.",
+  "“{name}” was added as a draft and chosen here.": "« {name} » a été ajouté comme brouillon et choisi ici.",
 };

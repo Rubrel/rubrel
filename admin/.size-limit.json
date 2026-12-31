@@ -40,6 +40,16 @@
     "limit": "200 B"
   },
   {
+    "name": "Admin reference field of an entry: the picker and its button for a new term (lazy, fetched with such a field, brotli)",
+    "path": "dist/assets/Reference-*.js",
+    "limit": "1.5 kB"
+  },
+  {
+    "name": "Admin dialog that adds a term from the picker (lazy, fetched on request, brotli)",
+    "path": "dist/assets/NewTerm-*.js",
+    "limit": "0.55 kB"
+  },
+  {
     "name": "Admin media field of an entry, with the library behind it (lazy, fetched with such a field, brotli)",
     "path": "dist/assets/MediaField-*.js",
     "limit": "0.8 kB"
