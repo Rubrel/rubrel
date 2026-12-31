@@ -2,8 +2,10 @@ package render
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 
+	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/render/markdown"
 )
 
@@ -32,6 +34,15 @@ func (s *Site) entryMarkdown(e *EntryView) (string, error) {
 		return "", nil
 	}
 	return strings.Join(parts, "\n\n") + "\n", nil
+}
+
+// aiMarkdown says which parts of the text above a model wrote. A description for search engines is not in it.
+func aiMarkdown(byAI []string) string {
+	shown := slices.DeleteFunc(slices.Clone(byAI), func(on string) bool { return strings.HasPrefix(on, content.SEOField+".") })
+	if len(shown) == 0 {
+		return ""
+	}
+	return "\n" + markdown.Text("Written in part by AI: "+strings.Join(shown, ", ")+".") + "\n"
 }
 
 // listMarkdown is a home or index page: its title, its description, and a link per entry.

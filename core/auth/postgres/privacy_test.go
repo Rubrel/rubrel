@@ -23,7 +23,7 @@ import (
 // TestEveryColumnNamingAPersonIsKnown fail: add it here once core/auth/postgres/privacy.go exports it and erases it,
 // and docs/PRIVACY.md lists it. It cannot see inside a JSON document: site_settings holds who accepted a module.
 var known = []string{
-	"ai_consents.given_by", "ai_consents.revoked_by", "ai_jobs.requested_by",
+	"ai_consents.given_by", "ai_consents.revoked_by", "ai_jobs.requested_by", "ai_suggestions.decided_by", "ai_suggestions.requested_by",
 	"api_token_addresses.address", "api_tokens.owner_id", "assets.uploaded_by", "audit_log.actor_id", "audit_log.address",
 	"entries.author_id", "entries.scheduled_by_id", "entry_locks.holder_name", "entry_locks.user_id",
 	"entry_revisions.author_id", "entry_templates.created_by", "help_entries.updated_by", "help_tours_seen.user_id", "identities.email", "identities.user_id",
@@ -114,6 +114,12 @@ func leaveTraces(t *testing.T, db *pgxpool.Pool, s *Store) someone {
 			('Mistral', 'openai', 'https://ai.example.test', '{text}', @user, 'tester', now()), ('Mistral', 'openai', 'https://ai.example.test', '{text}', 'tester', @user, now())`,
 		`INSERT INTO ai_jobs (task, target, provider_name, model, status, material, requested_by) VALUES
 			('entry.title', 'entries/notes/1', 'Mistral', 'small', 'running', '{"text": "a draft"}', @user), ('entry.title', 'entries/notes/2', 'Mistral', 'small', 'done', '{}', @user)`,
+		`INSERT INTO ai_suggestions (task, target, provider_name, model, before, after, status, requested_by, decided_by) VALUES
+			('entry.title', 'entries/notes/1', 'Mistral', 'small', '{"title": "Old"}', '{"title": "New"}', 'approved', @user, 'tester'),
+			('entry.title', 'entries/notes/2', 'Mistral', 'small', '{}', '{}', 'rejected', 'tester', @user),
+			('entry.title', 'entries/notes/3', 'Mistral', 'small', '{}', '{}', 'pending', 'tester', ''),
+			('entry.title', 'entries/notes/4', 'Mistral', 'small', '{}', '{}', 'pending', @user, ''),
+			('entry.title', 'entries/notes/5', 'Mistral', 'small', '{}', '{}', 'rejected', @user, @user)`,
 		`INSERT INTO audit_log (actor_kind, actor_id, action, target, address, detail) VALUES
 			('user', @user, 'entries.create', 'notes/1', '192.0.2.77', '{"ai": false}'),
 			('token', @second, 'accounts.tokenRefused', 'GET /api/v1/admin/users/' || upper(@user), '192.0.2.77', '{}'),
@@ -196,7 +202,7 @@ func TestErasingAPersonLeavesNoTrace(t *testing.T) {
 
 func checkPseudonym(t *testing.T, db *pgxpool.Pool, pseudonym string) {
 	t.Helper()
-	if want := []string{"ai_consents", "ai_jobs", "assets", "audit_log", "entries", "entry_revisions", "help_entries", "import_runs", "media_searches", "schema_revisions", "site_settings"}; !slices.Equal(holding(t, db, pseudonym), want) {
+	if want := []string{"ai_consents", "ai_jobs", "ai_suggestions", "assets", "audit_log", "entries", "entry_revisions", "help_entries", "import_runs", "media_searches", "schema_revisions", "site_settings"}; !slices.Equal(holding(t, db, pseudonym), want) {
 		t.Errorf("the pseudonym is in %v, want %v", holding(t, db, pseudonym), want)
 	}
 	if n := count(t, db, `SELECT count(*) FROM site_settings WHERE value->'other' = '{"version": "2.0.0", "by": "tester"}'
@@ -208,6 +214,11 @@ func checkPseudonym(t *testing.T, db *pgxpool.Pool, pseudonym string) {
 	}
 	if n := count(t, db, `SELECT count(*) FROM ai_jobs WHERE status IN ('queued', 'running') OR material <> '{}'`); n != 0 {
 		t.Errorf("%d AI requests of an erased person are still under way", n)
+	}
+	// What was approved keeps its text and who else acted, what nobody used is gone, and what others asked stays.
+	if n := count(t, db, `SELECT count(*) FROM ai_suggestions WHERE (target, requested_by, decided_by, after->>'title') IN (('entries/notes/1', $1, 'tester', 'New'))
+		OR (target, requested_by, decided_by) IN (('entries/notes/2', 'tester', $1), ('entries/notes/3', 'tester', ''))`, pseudonym); n != 3 || count(t, db, `SELECT count(*) FROM ai_suggestions`) != 3 {
+		t.Errorf("%d suggestions are as they should be, want 3 and no other", n)
 	}
 	if n := count(t, db, `SELECT count(*) FROM audit_log WHERE action = 'accounts.ssoLink' AND starts_with(detail->>'subject', 'erased-')`); n != 2 {
 		t.Errorf("%d links to a provider say the pseudonym for the subject, want 2", n)

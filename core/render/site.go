@@ -140,7 +140,7 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 	}
 	tags := built.Tags.List()
 	if markdownRequest && status == http.StatusOK {
-		text, err := s.viewMarkdown(built.View)
+		text, err := s.viewMarkdown(built)
 		if err != nil {
 			return pagecache.Item{}, err
 		}
@@ -163,14 +163,15 @@ func (s *Site) respond(ctx context.Context, built Built, status int, markdownReq
 }
 
 // viewMarkdown is the content of a page. A later page of a term is the rest of its list: its text is on the first.
-func (s *Site) viewMarkdown(v View) (string, error) {
+func (s *Site) viewMarkdown(built Built) (string, error) {
+	v := built.View
 	switch {
 	case v.Entry != nil && (v.List == nil || v.List.PreviousURL == ""):
 		text, err := s.entryMarkdown(v.Entry)
 		if err != nil {
 			return "", err
 		}
-		return text + s.relatedMarkdown(v.Related), nil
+		return text + aiMarkdown(built.ByAI) + s.relatedMarkdown(v.Related), nil
 	case v.List != nil:
 		return s.listMarkdown(v.List), nil
 	case v.Search != nil:

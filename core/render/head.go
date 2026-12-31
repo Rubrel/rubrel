@@ -23,6 +23,8 @@ type pageHead struct {
 	noindex                       bool
 	// players is whether the page holds embeds a visitor may start.
 	players bool
+	// byAI names what a model wrote in the page.
+	byAI []string
 	// alternates are the page in each language, with absolute addresses.
 	alternates []Alternate
 	// xDefault is the alternate of the default language, "" without one.
@@ -105,8 +107,14 @@ func (b *Builder) entryHead(ctx context.Context, built Built) pageHead {
 	}
 	h.data = map[string]any{"@type": kind, "headline": name, "name": name, "inLanguage": e.Locale,
 		"dateModified": e.UpdatedAt.UTC().Format(time.RFC3339)}
+	if h.byAI = built.ByAI; len(h.byAI) > 0 {
+		h.data["digitalSourceType"] = aiSource
+	}
 	return h.withData(h.canonical, seo.Description)
 }
+
+// aiSource is the term of schema.org, from IPTC, for a work with parts a model wrote (ADR 0099).
+const aiSource = "https://schema.org/CompositeWithTrainedAlgorithmicMediaDigitalSource"
 
 func (b *Builder) listHead(v View) pageHead {
 	l := v.List
@@ -158,6 +166,7 @@ func (h pageHead) write(b *strings.Builder, p Head, nonce string) {
 	if h.noindex {
 		meta("name", "robots", "noindex")
 	}
+	meta("name", "ai-generated", strings.Join(h.byAI, " "))
 	if h.canonical != "" {
 		b.WriteString(`<link rel="canonical" href="` + html.EscapeString(h.canonical) + `">`)
 		meta("property", "og:url", h.canonical)

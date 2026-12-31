@@ -153,7 +153,7 @@ type Revision struct {
 	SchemaVersion int             `json:"schema_version"`
 	Slug          string          `json:"slug"`
 	Locale        string          `json:"locale"`
-	AuthorKind    string          `json:"author_kind" doc:"user, token or agent."`
+	AuthorKind    string          `json:"author_kind" doc:"user, token, agent, or ai for an approved suggestion."`
 	AuthorID      string          `json:"author_id"`
 	CreatedAt     time.Time       `json:"created_at"`
 	Data          json.RawMessage `json:"data,omitempty" doc:"Absent from lists."`
