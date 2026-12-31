@@ -55,6 +55,11 @@ func withField(data json.RawMessage, name string, value any) (json.RawMessage, e
 	return json.Marshal(fields)
 }
 
+// WithTitle returns data with a title.
+func WithTitle(data json.RawMessage, title string) (json.RawMessage, error) {
+	return withField(data, "title", title)
+}
+
 // WithSEODescription returns data whose SEO field has this description, the rest of it unchanged.
 func WithSEODescription(data json.RawMessage, description string) (json.RawMessage, error) {
 	var stored struct {
