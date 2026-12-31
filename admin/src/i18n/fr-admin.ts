@@ -1079,19 +1079,4 @@ export const messages: Record<string, string> = {
   "Interface language": "Langue de l’interface",
   "Kept in this browser. It does not change the languages of the site.":
     "Conservée dans ce navigateur. Elle ne change pas les langues du site.",
-  "Choose a video": "Choisir une vidéo",
-  "Choose a recording": "Choisir un enregistrement",
-  "Choose captions": "Choisir des sous-titres",
-  "Embedded videos": "Vidéos intégrées",
-  "The sites whose videos can be played on your pages. Nothing is asked of them before a visitor starts a video; from then on they know the visitor's address. A video of a site that is off is shown as a link.":
-    "Les sites dont les vidéos peuvent être lues sur vos pages. Rien ne leur est demandé avant qu’un visiteur ne lance une vidéo ; à partir de là, ils connaissent l’adresse du visiteur. Une vidéo d’un site désactivé est affichée comme un lien.",
-  "Save embedded videos": "Enregistrer les vidéos intégrées",
-  "Embedded videos saved.": "Vidéos intégrées enregistrées.",
-  "{provider}. Visitors start the video on the page.":
-    "{provider}. Les visiteurs lancent la vidéo sur la page.",
-  "{provider} is turned off on this site. Visitors get a link.":
-    "{provider} est désactivé sur ce site. Les visiteurs voient un lien.",
-  "This is not the address of a video that can be played here. Visitors get a link.":
-    "Ce n’est pas l’adresse d’une vidéo qui peut être lue ici. Les visiteurs voient un lien.",
-  "Use the title “{title}”": "Utiliser le titre « {title} »",
 };
