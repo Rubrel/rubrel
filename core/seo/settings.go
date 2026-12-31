@@ -53,6 +53,9 @@ type Settings struct {
 	Details     string  `json:"details"`
 	LLMsTxt     bool    `json:"llms_txt"`
 	Signals     Signals `json:"content_signals"`
+	// HideAIMarks stops the pages from telling what AI wrote in them (ADR 0099). Left out when false, so that
+	// the answer of a site that did not choose is the one clients know.
+	HideAIMarks bool `json:"hide_ai_marks,omitempty"`
 }
 
 // Defaults are the settings of a site that has not chosen: indexed by search engines, not used to

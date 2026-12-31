@@ -218,6 +218,7 @@ function Workspace({ loaded, canManageStyles, onReload }: WorkspaceProps) {
         canCreate: !!collection.can_create,
         // The copy is made of the saved draft: what is typed is saved first.
         leave: () => session.autosave.flush(),
+        onReload,
       }}
     />
   );

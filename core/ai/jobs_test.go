@@ -67,7 +67,7 @@ func (r *running) says(answer string) {
 // summary asks for one and works until nothing is left.
 func (r *running) summary() *Job {
 	r.Helper()
-	_, err := r.Ask(r.Context(), r.by.Principal, EntrySummary, "entries/pages/1", Material{Data: json.RawMessage(`{"text":"Hello"}`)})
+	_, err := r.Ask(r.Context(), r.by.Principal, EntrySummary, "entries/pages/1", Material{Data: json.RawMessage(`{"text":"Hello"}`)}, nil)
 	r.must(err)
 	return r.worked()
 }
@@ -101,7 +101,7 @@ func TestATaskIsRunAndAccountedFor(t *testing.T) {
 	}
 	// An image is sent with its task, and nothing else is.
 	r.says(`{"alt":"A cat."}`)
-	_, err := r.Ask(t.Context(), r.by.Principal, ImageAlt, "assets/1", Material{Data: json.RawMessage(`{}`), Image: "1"})
+	_, err := r.Ask(t.Context(), r.by.Principal, ImageAlt, "assets/1", Material{Data: json.RawMessage(`{}`), Image: "1"}, nil)
 	r.must(err)
 	if j := r.worked(); j.Status != Done || !strings.Contains(string(r.sender.sent[1].Body), `"YWJj"`) {
 		t.Errorf("job = %+v", j)
@@ -145,7 +145,7 @@ func TestAJobThatFails(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newRunning(t)
-			_, err := r.Ask(t.Context(), r.by.Principal, EntrySummary, "entries/pages/1", Material{Data: json.RawMessage(`{}`)})
+			_, err := r.Ask(t.Context(), r.by.Principal, EntrySummary, "entries/pages/1", Material{Data: json.RawMessage(`{}`)}, nil)
 			r.must(err)
 			c.prepare(r)
 			if j := r.worked(); j.Status != c.status || j.Reason != c.reason || j.Result != nil {
@@ -162,7 +162,7 @@ func TestAJobThatFails(t *testing.T) {
 // running one is dropped.
 func TestRevokingStopsTheJobs(t *testing.T) {
 	r := newRunning(t)
-	_, err := r.Ask(t.Context(), r.by.Principal, EntrySummary, "entries/pages/1", Material{Data: json.RawMessage(`{}`)})
+	_, err := r.Ask(t.Context(), r.by.Principal, EntrySummary, "entries/pages/1", Material{Data: json.RawMessage(`{}`)}, nil)
 	r.must(err)
 	jobs, err := r.Jobs.Claim(t.Context(), noon, lease, 1)
 	r.must(err)
@@ -199,7 +199,7 @@ func TestAnUnsureCallKeepsItsReservation(t *testing.T) {
 func TestWhatIsRefusedBeforeTheQueue(t *testing.T) {
 	r := newRunning(t)
 	ask := func(name string, data string) error {
-		_, err := r.Ask(t.Context(), r.by.Principal, name, "x", Material{Data: json.RawMessage(data)})
+		_, err := r.Ask(t.Context(), r.by.Principal, name, "x", Material{Data: json.RawMessage(data)}, nil)
 		return err
 	}
 	offered := func(want string) {

@@ -93,6 +93,9 @@ type Entry struct {
 	Outdated bool
 	// TextChanged says, of an entry to write, that a translated field changes with it.
 	TextChanged bool
+	// Suggestion names the AI suggestion a write applies: its revision is then written by AI (F-IA-04),
+	// while the audit log names the person who approved it. Never read back.
+	Suggestion string
 }
 
 // NoPosition is the position of an entry nobody placed: it comes after the placed ones (F-CONT-01).
