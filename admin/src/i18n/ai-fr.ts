@@ -142,4 +142,8 @@ export const ai: Record<string, string> = {
   "Title of an entry": "Titre d’une entrée",
   "Translation of an entry": "Traduction d’une entrée",
   "Proofreading of an entry": "Relecture d’une entrée",
+  "Suggest terms": "Suggérer des termes",
+  "Suggested terms to add": "Termes suggérés à ajouter",
+  "Add these terms": "Ajouter ces termes",
+  "Classification of an entry": "Classement d’une entrée",
 };

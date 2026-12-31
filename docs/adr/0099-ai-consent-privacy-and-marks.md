@@ -58,6 +58,10 @@ diff to approve before any effect. ADR 0024 asks for traceability per entry and 
   tag is refused. The other text fields of the collection's model are not sent, as nothing tells a sentence from
   a code in them; nor are the fields all translations share. One request takes 24,000 bytes of texts at most.
 
+- **Classification** chooses among the terms the site has, in the language of the entry, and adds them to those
+  the entry holds. An answer with another term, or another name for one, is refused. A field for one term is left
+  alone once it has one. A classification offers its first 100 terms, in its own order.
+
 ### Marks
 
 - **Generation is told apart from routine help.** Proofreading, translation and classification are assistance;
