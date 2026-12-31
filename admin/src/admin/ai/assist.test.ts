@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { marksOf, textOf, waiting, withoutMark } from "./assist";
+import { marksOf, pairsOf, waiting, withoutMark } from "./assist";
 
 // Spec: F-IA-04, F-IA-09, ADR 0099.
 it("reads the marks of what AI wrote, and drops one", () => {
@@ -9,9 +9,14 @@ it("reads the marks of what AI wrote, and drops one", () => {
   expect(marksOf({ _ai: { marks: 3 } })).toEqual([]);
 });
 
-it("shows the texts of a suggestion, and nothing for an empty one", () => {
-  expect(textOf({ title: "A", other: 3, text: "B" })).toBe("A\nB");
-  expect(textOf({ alt: "" })).toBe("");
+it("pairs what is there with what is proposed", () => {
+  const of = (before: Record<string, unknown>, after: Record<string, unknown>) =>
+    pairsOf({ id: "s", task: "t", provider: "p", before, after });
+  expect(of({}, { alt: "A cat" })).toEqual([{ id: "alt", from: "", to: "A cat" }]);
+  const texts = (...all: string[]) => ({ texts: all.map((text, i) => ({ id: String(i + 1), text })) });
+  expect(of(texts("One", "a <2>b</2><3/>"), texts("One", "<2>c</2> d<3/>"))).toEqual([
+    { id: "2", from: "a b", to: "c d" },
+  ]);
 });
 
 it("waits for jobs that are not over", () => {

@@ -14,11 +14,13 @@ import (
 	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/audit"
 	"github.com/rubrel/rubrel/core/auth"
+	"github.com/rubrel/rubrel/core/blocks"
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/permission"
 	"github.com/rubrel/rubrel/core/problem"
+	"github.com/rubrel/rubrel/core/render/markdown"
 	"github.com/rubrel/rubrel/core/validation"
 )
 
@@ -32,6 +34,7 @@ type site struct {
 	suggestions []ai.Suggestion
 	lines       []audit.Event
 	broken      map[string]error
+	shared      []string
 }
 
 func (s *site) Entry(_ context.Context, collection, id string) (content.Entry, error) {
@@ -55,6 +58,10 @@ func (s *site) UpdateEntryIf(_ context.Context, e content.Entry, expect content.
 
 func (s *site) Locales(context.Context) (content.Locales, error) {
 	return content.Locales{Default: "fr"}, s.broken["locales"]
+}
+
+func (s *site) SharedFields(context.Context, content.Entry) ([]string, error) {
+	return s.shared, s.broken["shared"]
 }
 
 func (s *site) Asset(_ context.Context, id string) (media.Asset, error) {
@@ -116,18 +123,20 @@ const (
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	s := &site{
-		entry:   content.Entry{ID: "1", Collection: "pages", Locale: "de", Revision: 3, AuthorID: "ada", Data: json.RawMessage(`{"title":"Hallo","seo":{"title":"T","description":"Alt"}}`)},
+		entry:   content.Entry{ID: "1", Collection: "pages", Locale: "de", Revision: 3, AuthorID: "ada", Data: json.RawMessage(`{"title":"Hallo","body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Text"}]}]},"seo":{"title":"T","description":"Alt"}}`)},
 		asset:   media.Asset{ID: "7", Filename: "cat.jpg", Width: 10, Height: 10, Alt: "Old", UploadedBy: "ada"},
-		offered: []string{ai.ImageAlt, ai.EntrySummary}, broken: map[string]error{},
+		offered: []string{ai.ImageAlt, ai.EntrySummary, ai.EntryTitle, ai.EntryTranslation, ai.EntryProofreading}, broken: map[string]error{},
 	}
 	s.suggestions = []ai.Suggestion{
 		{ID: "s1", Task: ai.EntrySummary, Target: page, Model: "m", Status: ai.Pending, By: "ada", Created: time.Unix(1, 0),
 			Before: json.RawMessage(`{"summary":"Alt"}`), After: json.RawMessage(`{"summary":"Neu"}`)},
 		{ID: "s2", Task: ai.ImageAlt, Target: photo, Status: ai.Pending, By: "ada", Before: json.RawMessage(`{"alt": "Old"}`), After: json.RawMessage(`{"alt":"A cat"}`)},
 	}
-	return &fixture{t, &Service{Tasks: s, Suggestions: s, Entries: s, Library: s, Text: func(json.RawMessage) (string, error) {
-		return "Text", s.broken["text"]
-	}}, s}
+	registry, err := blocks.Core()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &fixture{t, &Service{Tasks: s, Suggestions: s, Entries: s, Library: s, Markdown: markdown.Writer{Blocks: registry}}, s}
 }
 
 func grant(name string, scope permission.Scope) permission.Grant {
@@ -163,7 +172,7 @@ func TestASuggestionIsAskedForAndApproved(t *testing.T) {
 		t.Errorf("asked %s with %v", f.asked, f.bases)
 	}
 	o, err := f.Service.About(ada, page)
-	if err != nil || strings.Join(o.Tasks, "") != ai.EntrySummary || len(o.Suggestions) != 2 || len(o.Jobs) != 1 {
+	if err != nil || strings.Join(o.Tasks, " ") != "entry.summary entry.title entry.proofreading" || len(o.Suggestions) != 2 || len(o.Jobs) != 1 {
 		t.Errorf("overview = %+v, %v", o, err)
 	}
 	f.want(f.Approve(ada, "s1"), nil)
@@ -252,7 +261,7 @@ func TestWhenAServiceIsDown(t *testing.T) {
 	}
 	about := func(f *fixture) error { _, err := f.Service.About(ada, page); return err }
 	for part, do := range map[string]func(*fixture) error{
-		"entry": about, "offered": about, "about": about, "text": ask(page, ai.EntrySummary), "locales": ask(photo, ai.ImageAlt),
+		"entry": about, "offered": about, "about": about, "shared": about, "locales": ask(photo, ai.ImageAlt),
 		"ask": ask(photo, ai.ImageAlt), "save": func(f *fixture) error { return f.Approve(ada, "s2") },
 		"decide": func(f *fixture) error { return f.Reject(ada, "s2") },
 	} {
@@ -263,7 +272,11 @@ func TestWhenAServiceIsDown(t *testing.T) {
 		}
 	}
 	f := newFixture(t)
-	f.Text = func(json.RawMessage) (string, error) { return " ", nil }
+	f.entry.Data = json.RawMessage(`{"title":"A","body":{"type":"doc","content":[{"type":"paragraph","content":3},{"type":"paragraph","content":[{"type":"text","text":3},{"type":"text"}]}]}}`)
+	if o, err := f.Service.About(ada, page); err != nil || len(o.Tasks) != 3 {
+		t.Errorf("odd nodes: %v, %v", o.Tasks, err)
+	}
+	f.entry.Data = json.RawMessage(`{"title":"Only a title","seo":{"description":"Alt"}}`)
 	f.want(f.Service.Ask(ada, page, ai.EntrySummary), permission.ErrInvalid)
 	for i := range f.suggestions {
 		f.suggestions[i].After = json.RawMessage(`[]`)
@@ -271,8 +284,7 @@ func TestWhenAServiceIsDown(t *testing.T) {
 			t.Error("an answer of another form was applied")
 		}
 	}
-	f.suggestions[0].After, f.entry.Data = json.RawMessage(`{"summary":"x"}`), json.RawMessage(`[]`)
-	f.suggestions[0].Before = json.RawMessage(`{"summary":""}`)
+	f.entry.Data = json.RawMessage(`[]`)
 	if f.Approve(ada, "s1") == nil {
 		t.Error("data that is no object was changed")
 	}
@@ -293,7 +305,7 @@ func TestTheRoutes(t *testing.T) {
 	f := newFixture(t)
 	const assist, one = "/api/v1/admin/ai/assist", "/api/v1/admin/ai/suggestions/{id}"
 	out, err := f.do("GET "+assist, "?target="+page, "", "")
-	for _, want := range []string{`"tasks":["entry.summary"]`, `"reason":"The monthly limit is reached."`, `"before":{"summary":"Alt"},"after":{"summary":"Neu"}`, `"applied":[]`} {
+	for _, want := range []string{`"tasks":["entry.summary","entry.title","entry.proofreading"]`, `"reason":"The monthly limit is reached."`, `"before":{"summary":"Alt"},"after":{"summary":"Neu"}`, `"applied":[]`} {
 		if err != nil || !strings.Contains(out, want) {
 			t.Errorf("%s is not in %s, %v", want, out, err)
 		}
