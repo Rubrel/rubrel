@@ -3,6 +3,7 @@ package render
 import (
 	"context"
 	"crypto/rand"
+	_ "embed" // the preview page's script
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -16,6 +17,11 @@ import (
 
 // PreviewPrefix is where preview pages are served: /preview/<token>.
 const PreviewPrefix = "/preview/"
+
+// previewScript keeps the place in the page from one preview to the next (the editor's side-by-side preview).
+//
+//go:embed preview.js
+var previewScript string
 
 // EntryReader is what the preview reads: one entry, whatever its status.
 type EntryReader interface {

@@ -5,6 +5,7 @@ export type { BlockDocument, BlockEditorProps, ThemeCanvas } from "./types";
 export { createBlockRegistry, createEmptyBlockRegistry, type BlockRegistry } from "./registry";
 export type { BlockSchema, PropertySchema } from "./schema";
 export type { Pattern } from "./patterns";
+export { DRAFT_EVENT } from "./preview-session";
 export type { PreviewLink, PreviewMint } from "./preview-session";
 export { safeUrl } from "./safe-url";
 export { OPEN_ENTRY_EVENT } from "./editor-chords";

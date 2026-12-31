@@ -288,6 +288,9 @@ func (s *Site) document(lang string, p Page, head pageHead, st *StylesView, nonc
 	}
 	b.WriteString("</head><body>")
 	b.Write(p.Body)
+	if s.Mode == Preview {
+		b.WriteString(`<script nonce="` + html.EscapeString(nonce) + `">` + previewScript + `</script>`)
+	}
 	if head.players {
 		b.WriteString(`<script nonce="` + html.EscapeString(nonce) + `">` + playerScript + "</script>")
 	}

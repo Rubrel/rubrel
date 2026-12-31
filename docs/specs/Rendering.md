@@ -164,6 +164,8 @@ A preview panel shows the draft rendered by the site's engine, in an iframe with
 
 - The iframe has `sandbox="allow-scripts"` and no `allow-same-origin`.
 - The page is reached with a signed preview token scoped to one entry revision, valid for minutes. The endpoint ignores the session cookie, which the browser may still send.
+- From 1024 px the preview sits beside the text, with the settings open or not; on smaller screens it covers it. It follows the text, the title and the fields. The page shown stays until the next one has loaded behind it, so a refresh does not flash.
+- The page keeps its place from one refresh to the next. The frame's origin is opaque, so the admin cannot read where it is scrolled to: a script of the preview page (`core/render/preview.js`, with the page's nonce) says it with `postMessage`, a number and nothing else, and the next page opens there from its address's fragment (`#rubrel-y=`). The admin listens to the frame on show only. A headless theme's own page may do the same; without it, the page starts at the top.
 - The preview refreshes, debounced, after edits. Module scripts in an opaque-origin frame are fetched with CORS, so theme assets need `Access-Control-Allow-Origin` for that endpoint only.
 
 ## 4. Headless mode
