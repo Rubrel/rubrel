@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/outbound"
 	"github.com/rubrel/rubrel/core/shared"
 )
@@ -103,6 +104,8 @@ func checkConfig(getenv func(string) string) error {
 		_, err = readTracing(getenv)
 		add(err)
 	}
+	_, err = ai.EnvKeysFrom(getenv)
+	add(err)
 	add(checkOperation(getenv))
 	add(checkMetrics(getenv))
 	return errors.Join(problems...)
