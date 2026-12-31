@@ -26,22 +26,33 @@ type Task struct {
 	Generates bool
 	// MaxTokens bounds the answer, reasoning included, unless the profile says otherwise.
 	MaxTokens int
+	// MaxData bounds the material, in bytes, when an answer as long as the material must fit.
+	MaxData int
 
 	system string
 	raw    json.RawMessage
 	schema *validation.Schema
+	// fits checks an answer of the right form against the material, nil when the form says it all.
+	fits func(material, answer json.RawMessage) error
 }
 
 // The tasks.
 const (
 	ImageAlt     = "image.alt"
 	EntrySummary = "entry.summary"
+	EntryTitle   = "entry.title"
+	// EntryTranslation and EntryProofreading rewrite the texts of an entry one by one, see Texts.
+	EntryTranslation  = "entry.translation"
+	EntryProofreading = "entry.proofreading"
 )
 
 // Tasks lists the tasks in the order the admin shows them.
 var Tasks = []Task{
 	load(Task{Name: ImageAlt, Classes: []Class{Media}, Generates: true, MaxTokens: 2000}),
 	load(Task{Name: EntrySummary, Classes: []Class{Text}, Generates: true, MaxTokens: 2000}),
+	load(Task{Name: EntryTitle, Classes: []Class{Text}, Generates: true, MaxTokens: 2000}),
+	load(Task{Name: EntryTranslation, Classes: []Class{Text}, MaxTokens: textTokens, MaxData: maxTexts, fits: sameTexts}),
+	load(Task{Name: EntryProofreading, Classes: []Class{Text}, MaxTokens: textTokens, MaxData: maxTexts, fits: sameTexts}),
 }
 
 func load(t Task) Task {
@@ -83,10 +94,13 @@ func (t Task) Completion(data json.RawMessage, image *Image, p Profile) Completi
 	return c
 }
 
-// Check refuses an answer that does not fit the task's schema.
-func (t Task) Check(answer json.RawMessage) error {
+// Check refuses an answer that does not fit the task's schema, or what it was asked about.
+func (t Task) Check(material, answer json.RawMessage) error {
 	if t.schema.Validate(answer) != nil {
-		return errors.New("the answer does not have the form the task asks for")
+		return errAnswer
+	}
+	if t.fits != nil {
+		return t.fits(material, answer)
 	}
 	return nil
 }
