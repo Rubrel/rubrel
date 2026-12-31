@@ -302,21 +302,25 @@ func TestTheTermPageOfAnotherLanguage(t *testing.T) {
 	translate("posts", post, "recit", fmt.Sprintf(`{"title": "Récit", "topic": %q}`, s.sport))
 	if got := pageBody(s.site, "/fr/topics/le-sport"); !strings.Contains(got, "<p>entry [Récit=/fr/blog/recit]</p>") {
 		t.Errorf("%s", got)
-	}	// From a later page the other languages open at their first one, which search engines are not told is the same.
-	for i := range 51 {
+	}	for i := range 51 {
 		s.create("posts", fmt.Sprintf("more-%02d", i), fmt.Sprintf(`{"title": "More %02d", "topic": %q}`, i, s.sport))
 	}
-	s.site.Builder.SiteURL = "https://site.example"
-	for path, alternates := range map[string]bool{"/topics/sport": true, "/topics/sport/page/2": false} {
-		built, err := s.site.Builder.Build(ctx, render.Request{Path: path, Mode: render.Public})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if l := built.View.Languages; len(l) != 2 || l[1].URL != "/fr/topics/le-sport" {
-			t.Errorf("%s: languages = %+v", path, l)
-		}
-		if got := len(built.Alternates) > 0; got != alternates {
-			t.Errorf("%s: alternates = %+v", path, built.Alternates)
-		}
+	languagesOf(t, s.site.Builder, "/topics/sport", true)
+	languagesOf(t, s.site.Builder, "/topics/sport/page/2", false)
+}
+
+// languagesOf checks that a page of the sport leads to its first page in French. A later page does not tell search
+// engines that the two are the same.
+func languagesOf(t *testing.T, b *render.Builder, path string, alternates bool) {
+	t.Helper()
+	built, err := b.Build(t.Context(), render.Request{Path: path, Mode: render.Public})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := built.View.Languages; len(l) != 2 || l[1].URL != "/fr/topics/le-sport" {
+		t.Errorf("%s: languages = %+v", path, l)
+	}
+	if got := len(built.Alternates) > 0; got != alternates {
+		t.Errorf("%s: alternates = %+v", path, built.Alternates)
 	}
 }
