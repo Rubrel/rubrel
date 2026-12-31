@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -117,7 +118,7 @@ func saidIn(field any) string {
 	said := make([]string, len(items))
 	for i, item := range items {
 		part, _ := item.(map[string]any)
-		said[i] = fmt.Sprint(part["text"])
+		said[i] = fmt.Sprint(cmp.Or(part["text"], part["name"]))
 	}
 	return strings.Join(said, "\n")
 }
