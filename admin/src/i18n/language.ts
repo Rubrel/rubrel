@@ -38,8 +38,12 @@ export async function loadLanguage(): Promise<void> {
   const tag = navigator.languages.find((tag) => known(tag) === language) ?? language;
   if (language === "en") return setCatalog(en, tag);
   try {
-    const [{ speakFrench }, { signingIn }] = await Promise.all([import("./fr"), import("./signing-in-fr")]);
-    speakFrench(tag, signingIn);
+    const [{ speakFrench }, { signingIn }, { content }] = await Promise.all([
+      import("./fr"),
+      import("./signing-in-fr"),
+      import("./content-fr"),
+    ]);
+    speakFrench(tag, signingIn, content);
     document.documentElement.lang = language;
   } catch {
     // English.

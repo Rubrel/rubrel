@@ -97,24 +97,4 @@ export const schemas: Record<string, string> = {
   "schema:Wide, 16:9": "Large, 16:9",
   "schema:Portrait, 3:4": "Portrait, 3:4",
   "schema:Search": "Recherche",
-  "schema:Callout": "Encadré",
-  "schema:A note, a tip or a warning set apart from the text.":
-    "Une note, un conseil ou un avertissement mis à part du texte.",
-  "schema:Tone": "Ton",
-  "schema:Say what it is, such as Warning: a color alone does not.":
-    "Dites ce que c’est, par exemple Avertissement : une couleur seule ne le dit pas.",
-  "schema:Audio": "Audio",
-  "schema:A sound recording from the media library. It never plays by itself.":
-    "Un enregistrement sonore de la médiathèque. Il ne démarre jamais seul.",
-  "schema:Name of the player": "Nom du lecteur",
-  "schema:Read by screen readers. Without one, the caption or the file name.":
-    "Lu par les lecteurs d’écran. À défaut, la légende ou le nom du fichier.",
-  "schema:Video": "Vidéo",
-  "schema:A video from the media library. It never plays by itself.":
-    "Une vidéo de la médiathèque. Elle ne démarre jamais seule.",
-  "schema:Poster image": "Image d’attente",
-  "schema:Portrait, 9:16": "Portrait, 9:16",
-  "schema:Captions": "Sous-titres",
-  "schema:A WebVTT file (.vtt) with what is said and heard.":
-    "Un fichier WebVTT (.vtt) avec ce qui est dit et entendu.",
 };
