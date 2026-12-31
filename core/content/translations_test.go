@@ -156,7 +156,13 @@ func TestSharedFieldsReachEveryWorkingCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := f.must(f.service.CreateEntry(ctx, content.Entry{Collection: "shop", Slug: "cup", Data: json.RawMessage(`{"title": "Cup", "price": 3}`)}))
+	if shared, err := f.service.SharedFields(ctx, source); err != nil || len(shared) != 0 {
+		t.Errorf("without a translation, %v is shared, %v", shared, err)
+	}
 	french := f.must(f.service.CreateTranslation(ctx, "shop", source.ID, "fr", "tasse"))
+	if shared, err := f.service.SharedFields(ctx, french); err != nil || !slices.Contains(shared, "price") || slices.Contains(shared, "title") {
+		t.Errorf("%v is shared, %v", shared, err)
+	}
 	f.must(f.save(ctx, french.ID, `{"title": "Tasse", "price": 3}`))
 	f.must(f.service.Publish(ctx, "shop", french.ID, content.Transition{}))
 	f.changes = nil

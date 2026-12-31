@@ -52,6 +52,31 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+test("a translation shows each text it changes, without its tags, and is approved at once", async ({
+  page,
+}) => {
+  const api = await fakeApi(page, { collections: [ARTICLES], entries: [entryOf("Hello")] });
+  const texts = (...all: string[]) => ({ texts: all.map((text, i) => ({ id: String(i + 1), text })) });
+  const { calls } = await fakeAssist(
+    page,
+    "entry.translation",
+    texts("Hello", "The <1>first</1> day", "OK"),
+    texts("Bonjour", "Le <1>premier</1> jour", "OK"),
+    () => Object.assign(api.entries[0]?.data ?? {}, { title: "Bonjour" }),
+  );
+  await page.goto("/admin/#/collections/articles/e1");
+  await openEntryTab(page);
+  await page
+    .getByRole("button", { name: "Translate the texts into the language of this entry" })
+    .press("Enter");
+  const group = page.getByRole("group", { name: "Suggested translation" }).last();
+  await expect(group.getByText("Le premier jour")).toBeVisible();
+  await expect(group.getByText("OK", { exact: true })).toHaveCount(0);
+  await group.getByRole("button", { name: "Use these texts" }).press("Enter");
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Bonjour");
+  expect(calls).toEqual(["POST /assist", "POST /suggestions/s1/approval"]);
+});
+
 test("the alternative text of an image is dismissed, then approved, at 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const harbour = photoOf("a1", "harbour.png");
