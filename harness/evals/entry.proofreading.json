@@ -1,0 +1,65 @@
+[
+  {
+    "name": "proofreading: only the mistakes",
+    "task": "entry.proofreading",
+    "data": {
+      "language": "en",
+      "texts": [
+        {
+          "id": "1",
+          "text": "The libary are <1>open</1> on Tuesday."
+        },
+        {
+          "id": "2",
+          "text": "It is closed in August."
+        }
+      ]
+    },
+    "answer": {
+      "texts": [
+        {
+          "id": "1",
+          "text": "The library is <1>open</1> on Tuesday."
+        },
+        {
+          "id": "2",
+          "text": "It is closed in August."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "field": "texts",
+        "has": [
+          "library is <1>open</1>",
+          "it is closed in august."
+        ],
+        "lacks": [
+          "libary"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "proofreading: a made-up tag is refused",
+    "task": "entry.proofreading",
+    "data": {
+      "language": "en",
+      "texts": [
+        {
+          "id": "1",
+          "text": "A word"
+        }
+      ]
+    },
+    "answer": {
+      "texts": [
+        {
+          "id": "1",
+          "text": "A <1>word</1>"
+        }
+      ]
+    },
+    "refused": true
+  }
+]
