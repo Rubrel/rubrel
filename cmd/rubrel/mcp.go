@@ -70,7 +70,7 @@ func newCatalog(cfg *server.Config, pages site) (*entrycapability.Catalog, error
 	if err != nil {
 		return nil, err
 	}
-	catalog := &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content}
+	catalog := &entrycapability.Catalog{Content: cfg.Content, Markdown: *writer, Styles: cfg.Styles, Workflow: cfg.Content, Modules: cfg.Extensions.Actions}
 	if cfg.Media != nil {
 		catalog.Media = cfg.Media.Service
 	}

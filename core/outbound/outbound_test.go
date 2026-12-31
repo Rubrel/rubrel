@@ -300,7 +300,7 @@ func TestRedirectFromHTTPSToHTTPIsRefused(t *testing.T) {
 	c.policy.Ports = append(c.policy.Ports, port)
 	pool := x509.NewCertPool()
 	pool.AddCert(secure.Certificate())
-	c.http.Transport.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	c.http.Transport.(counted).RoundTripper.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
 	if res, err := c.Do(t.Context(), Request{URL: secure.URL + "/direct"}); err != nil || string(res.Body) != "secure" {
 		t.Fatalf("HTTPS: %+v, %v", res, err)
 	}
@@ -370,6 +370,12 @@ func TestPolicyFromEnv(t *testing.T) {
 	w := Webhooks(Policy{MaxRedirects: 5, Hosts: []string{"a.example"}})
 	if w.MaxRedirects != 0 || w.Timeout != 10*time.Second || w.MaxResponse != 4096 || len(w.Hosts) != 1 {
 		t.Errorf("Webhooks() = %+v", w)
+	}
+	for local, schemes := range map[bool]int{false: 1, true: 2} {
+		if p := SignIn(Policy{MaxRedirects: 5, Schemes: []string{"http"}, Hosts: []string{"a.example"}}, local); p.Schemes[0] != "https" ||
+			len(p.Schemes) != schemes || p.MaxRedirects != 0 || p.Timeout == 0 || p.MaxResponse == 0 || len(p.Hosts) != 1 {
+			t.Errorf("SignIn(%v) = %+v", local, p)
+		}
 	}
 	d := KeyDirectories(Policy{MaxRedirects: 5, Schemes: []string{"http"}, Hosts: []string{"a.example"}})
 	if len(d.Schemes) != 1 || d.Schemes[0] != "https" || d.MaxRedirects != 0 || d.Timeout != 3*time.Second || d.MaxResponse != 64<<10 || len(d.Hosts) != 1 {

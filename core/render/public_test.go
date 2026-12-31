@@ -129,6 +129,16 @@ func TestHeadOfEntryPages(t *testing.T) {
 	wants(t, getAccept(site, "/nowhere", "text/html"), http.StatusNotFound, `<meta name="robots" content="noindex">`)
 }
 
+// F-EXT-03: the last word on the title and description of a page is escaped like any other text.
+func TestTheMetaOfAnEntryCanBeChanged(t *testing.T) {
+	site, _ := publicSite(t, 1)
+	site.Builder.EntryMeta = func(_ context.Context, m EntryMeta, p EntryPage) EntryMeta {
+		return EntryMeta{Title: m.Title + " <" + p.Collection + " " + p.Slug + " " + p.Locale + ">", Description: p.ID + " at " + p.URL}
+	}
+	wants(t, getAccept(site, "/about", "text/html"), http.StatusOK, "<title>About us &lt;pages about en&gt;</title>",
+		`<meta name="description" content="p1 at /about">`, `"description":"p1 at /about"`)
+}
+
 type redirects map[string]string
 
 func (r redirects) Redirect(_ context.Context, path string) (string, int, error) {

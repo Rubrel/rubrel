@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
@@ -187,6 +189,75 @@ func TestSharedFieldsReachEveryWorkingCopy(t *testing.T) {
 	f.must(f.save(ctx, source.ID, `{"title": "Mug"}`))
 	if got := f.item(ctx, french.ID); string(got.Data) != `{"title": "Tasse"}` {
 		t.Errorf("%s", got.Data)
+	}
+}
+
+// Spec: ADR-0103: a translation is behind its source once the source's own text changed after it.
+func TestATranslationBehindItsSourceIsMarked(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	f.shop()
+	if err := f.languages(`{"default": "en", "others": ["fr"]}`); err != nil {
+		t.Fatal(err)
+	}
+	source := f.must(f.service.CreateEntry(ctx, content.Entry{Collection: "shop", Slug: "cup", Data: json.RawMessage(`{"title": "Cup", "price": 3}`)}))
+	french := f.must(f.service.CreateTranslation(ctx, "shop", source.ID, "fr", "tasse"))
+	for _, step := range []struct {
+		name, id, data string
+		want           bool
+	}{
+		{"the translation is written", french.ID, `{"title": "Tasse", "price": 3}`, false},
+		{"only a shared value of the source changes", source.ID, `{"title": "Cup", "price": 4}`, false},
+		{"only the related entries of the source change", source.ID, `{"title": "Cup", "price": 4, "_related": {"pinned": ["` + french.ID + `"]}}`, false},
+		{"the source is saved as it was", source.ID, `{"title": "Cup", "price": 4, "_related": {"pinned": ["` + french.ID + `"]}}`, false},
+		// The copy of the price writes the translation in the same save, and must not hide the new title.
+		{"text and a shared value of the source change", source.ID, `{"title": "Mug", "price": 5}`, true},
+		{"only a shared value of the translation changes", french.ID, `{"title": "Tasse", "price": 6}`, true},
+		{"the translation follows", french.ID, `{"title": "Chope", "price": 6}`, false},
+		{"text is taken away from the source", source.ID, `{"price": 6}`, true},
+	} {
+		f.must(f.save(ctx, step.id, step.data))
+		if got := f.item(ctx, french.ID); got.Outdated != step.want {
+			t.Errorf("%s: outdated = %v, want %v", step.name, got.Outdated, step.want)
+		}
+		if f.item(ctx, source.ID).Outdated {
+			t.Errorf("%s: the source is marked", step.name)
+		}
+	}
+
+	// The keys of a nested value come back from the store in another order and spacing: not a new text.
+	const document = `{"title":"Cup","price":%s,"seo":{"noindex":false,"description":"A cup","title":"Cup"}}`
+	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "7")))
+	f.must(f.save(ctx, french.ID, `{"title": "Tasse", "price": 7}`))
+	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "7")))
+	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "8")))
+	if f.item(ctx, french.ID).Outdated {
+		t.Error("a nested value saved as it was marks the translation")
+	}
+
+	// Nor is the mark of what AI wrote, which a person takes off once they rewrote it (ADR 0099).
+	marked, err := content.WithAIMark(json.RawMessage(`{"title": "Bowl", "price": 8}`), content.AIMark{On: "title", At: time.Now(), Model: "m", Suggestion: "s"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.must(f.service.UpdateEntry(ctx, content.Entry{Collection: "shop", ID: source.ID, Data: marked, Suggestion: "s"}))
+	f.must(f.save(ctx, french.ID, `{"title": "Bol", "price": 8}`))
+	f.must(f.save(ctx, source.ID, `{"title": "Bowl", "price": 8, "_ai": {"marks": []}}`))
+	if f.item(ctx, french.ID).Outdated || len(content.AIMarksOf(f.item(ctx, source.ID).Data)) != 0 {
+		t.Error("taking a mark off marks the translation, or keeps the mark")
+	}
+
+	// The public learns nothing of what is being written.
+	f.must(f.service.Publish(ctx, "shop", french.ID, content.Transition{}))
+	online, err := f.service.PublishedTranslations(ctx, []string{source.ID})
+	if err != nil || len(online) != 1 || online[0].Outdated {
+		t.Errorf("published copy %+v, %v", online, err)
+	}
+	if err := f.service.DeleteEntry(ctx, "shop", source.ID); err != nil {
+		t.Fatal(err)
+	}
+	if f.item(ctx, french.ID).Outdated {
+		t.Error("marked behind a source that is gone")
 	}
 }
 

@@ -77,6 +77,48 @@ func (f *flow) must(e content.Entry, err error) content.Entry {
 	return e
 }
 
+// F-EXT-03, ADR 0100: the guard of publications is asked before an entry goes online, now or later, and for
+// nothing else; refusing leaves no trace, and a scheduled publication was guarded when it was scheduled.
+func TestTheGuardOfPublications(t *testing.T) {
+	f := newFlow(t)
+	ctx := t.Context()
+	errNo := errors.New("not today")
+	var asked []string
+	refuses := true
+	content.WithPublicationGuard(func(_ context.Context, e content.Entry, tr content.Transition, publish func() error) error {
+		asked = append(asked, fmt.Sprintf("%s %s %t", e.Slug, title(e.Data), tr.PublishAt.IsZero()))
+		if refuses {
+			return errNo
+		}
+		return publish()
+	})(f.service)
+	e := f.create(ctx, "a", "One")
+	before := len(f.audited())
+	later := content.Transition{PublishAt: f.now.Add(time.Hour)}
+	for name, publish := range map[string]func() (content.Entry, error){
+		"publish":  func() (content.Entry, error) { return f.service.Publish(ctx, "news", e.ID, content.Transition{}) },
+		"schedule": func() (content.Entry, error) { return f.service.Schedule(ctx, "news", e.ID, later) },
+	} {
+		if _, err := publish(); !errors.Is(err, errNo) {
+			t.Errorf("%s = %v", name, err)
+		}
+	}
+	if got := f.must(f.service.Entry(ctx, "news", e.ID)); !state(got, content.Draft, 0) || len(f.audited()) != before || len(asked) != 2 {
+		t.Errorf("after two refusals: %+v, asked %v", got, asked)
+	}
+	refuses = false
+	f.must(f.service.Submit(ctx, "news", e.ID, content.Transition{}))
+	f.must(f.service.Schedule(ctx, "news", e.ID, later))
+	f.now = later.PublishAt
+	if n, err := f.service.RunDue(ctx); n != 1 || err != nil || f.online(e.ID) != "One" {
+		t.Errorf("RunDue() = %d, %v; online %q", n, err, f.online(e.ID))
+	}
+	f.must(f.service.Unpublish(ctx, "news", e.ID, content.Transition{}))
+	if len(asked) != 3 || asked[2] != "a One false" {
+		t.Errorf("asked %v", asked)
+	}
+}
+
 // online is the title of the published copy, "" while the entry is offline.
 func (f *flow) online(id string) string {
 	f.t.Helper()

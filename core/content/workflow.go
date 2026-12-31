@@ -204,10 +204,24 @@ func backToDraft(action, from, refusal string) step {
 	}}
 }
 
+// goesOnline tells the steps that put the working copy online, now or later.
+func (st step) goesOnline() bool { return st.action == publish.action || st.action == schedule.action }
+
+// take makes the change of a step, behind the guard of publications. The guard comes last, once the
+// caller may publish and the entry can be: it can only refuse more. A scheduled publication is guarded
+// when it is scheduled, and goes online as it was then.
+func (s *Service) take(ctx context.Context, st step, e *Entry, t Transition) error {
+	change := func() error { return st.apply(e, t, s.now()) }
+	if s.guard == nil || !st.goesOnline() {
+		return change()
+	}
+	return s.guard(ctx, *e, t, change)
+}
+
 // publishable refuses to put online, now or later, images that say nothing to those who cannot see
 // them (F-MED-03). Saving a draft is never refused.
 func publishable(st step, e Entry) error {
-	if st.action != publish.action && st.action != schedule.action {
+	if !st.goesOnline() {
 		return nil
 	}
 	if err := validation.Alternatives(e.Data); err != nil {
@@ -281,7 +295,7 @@ func (s *Service) transition(ctx context.Context, collection, id string, st step
 		if err := publishable(st, e); err != nil {
 			return e, audit.Event{}, err
 		}
-		if err := st.apply(&e, t, s.now()); err != nil {
+		if err := s.take(ctx, st, &e, t); err != nil {
 			return e, audit.Event{}, err
 		}
 		e.Publication.ScheduledBy = audit.Actor{}

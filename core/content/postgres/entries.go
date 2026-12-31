@@ -11,7 +11,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 )
 
-// entryColumns are read by scanEntry, in this order.
+// entryColumns are read by scanEntry, in this order, with whether the entry is out of date after them.
 const entryColumns = `SELECT e.id::text, d.handle, e.schema_version, e.slug, e.locale, e.status, e.data,
 		e.created_at, e.updated_at, e.author_id, e.revision, coalesce(e.published_revision, 0), e.published_at,
 		coalesce(e.scheduled_revision, 0), e.publish_at, e.unpublish_at,
@@ -19,15 +19,20 @@ const entryColumns = `SELECT e.id::text, d.handle, e.schema_version, e.slug, e.l
 		coalesce(e.published_slug, ''), coalesce(e.published_locale, ''), e.sort_position,
 		coalesce(e.translation_group::text, '')`
 
+// outdated tells whether the text of an entry's source was written after its own (ADR 0103): the source
+// is the entry the group is named after.
+const outdated = `EXISTS (SELECT 1 FROM entries s WHERE s.id = e.translation_group AND s.id <> e.id AND s.deleted_at IS NULL
+		AND coalesce(s.text_changed_at, s.created_at) > coalesce(e.text_changed_at, e.created_at))`
+
 // entriesFrom and publishedFrom are the relation a listing reads, without its WHERE: a tree order joins
 // its own rows between the two.
-const entriesFrom = entryColumns + `
+const entriesFrom = entryColumns + `, ` + outdated + `
 	FROM entries e JOIN schema_definitions d ON d.id = e.collection_id`
 
 // publishedFrom shows the published copy of each entry that is online under the names of the working
 // copy's columns, so that one query grammar reads both. Nothing of the working copy passes through,
-// nor any editorial plan, and an entry past its unpublish time is hidden even before the scheduler gets to it.
-const publishedFrom = entryColumns + `
+// nor any editorial plan, nor that its translation is behind, and an entry past its unpublish time is hidden even before the scheduler gets to it.
+const publishedFrom = entryColumns + `, false
 	FROM (SELECT id, collection_id, published_schema_version AS schema_version, published_slug AS slug,
 			published_locale AS locale, 'published'::text AS status, published_data AS data, created_at,
 			published_at AS updated_at, author_id, published_revision AS revision, published_revision,
@@ -60,7 +65,7 @@ func scanEntry(row pgx.CollectableRow) (content.Entry, error) {
 	err := row.Scan(&e.ID, &e.Collection, &e.SchemaVersion, &e.Slug, &e.Locale, &e.Status, &e.Data,
 		&e.CreatedAt, &e.UpdatedAt, &e.AuthorID, &e.Revision, &p.PublishedRevision, &p.PublishedAt,
 		&p.ScheduledRevision, &p.PublishAt, &p.UnpublishAt, &p.ScheduledBy.Kind, &p.ScheduledBy.ID,
-		&p.PublishedSlug, &p.PublishedLocale, &e.Position, &e.Group)
+		&p.PublishedSlug, &p.PublishedLocale, &e.Position, &e.Group, &e.Outdated)
 	return e, err
 }
 
@@ -178,11 +183,12 @@ func writeTranslations(ctx context.Context, tx pgx.Tx, translations []content.Re
 func writeWorkingCopy(ctx context.Context, tx pgx.Tx, e content.Entry, expect content.Expect) error {
 	tag, err := tx.Exec(ctx, `UPDATE entries e
 		SET slug = $3, locale = $4, data = $5, schema_version = d.current_version, updated_at = now(),
+			text_changed_at = CASE WHEN $8 THEN now() ELSE e.text_changed_at END,
 			revision = (SELECT max(number) + 1 FROM entry_revisions WHERE entry_id = e.id)
 		FROM schema_definitions d
 		WHERE e.id = $1 AND e.deleted_at IS NULL AND d.id = e.collection_id AND d.current_version = $2
 			AND ($6 = '' OR e.status = $6) AND ($7 = 0 OR e.revision = $7)`,
-		e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data, expect.Status, clampInt4(expect.Revision))
+		e.ID, e.SchemaVersion, e.Slug, e.Locale, e.Data, expect.Status, clampInt4(expect.Revision), e.TextChanged)
 	if err == nil && tag.RowsAffected() == 0 {
 		return pgx.ErrNoRows
 	}

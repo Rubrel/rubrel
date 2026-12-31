@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { locale } from "../../i18n";
 import { request } from "../api";
 
 // Spec: F-I18N-01, ADR 0091: the languages of the site, read by the screens that show them.
@@ -15,7 +16,7 @@ export const getLocales = () => request<Locales>("GET", "/locales");
 export function languageName(tag: string): string {
   let name: string | undefined;
   try {
-    name = new Intl.DisplayNames(["en"], { type: "language" }).of(tag);
+    name = new Intl.DisplayNames([locale], { type: "language" }).of(tag);
   } catch {
     // A tag the browser does not know is shown as it is.
   }

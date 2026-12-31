@@ -7,7 +7,7 @@ import { Pending, EmptyState, TableCard } from "../ui";
 import { dateTime, userPath, type Token } from "./api";
 import { m } from "./messages";
 import { useAction } from "./Reauth";
-import { RowButton } from "./RowButton";
+import { RowButton } from "./RoleChoices";
 import { TokenForm } from "./TokenForm";
 
 function stateOf(t: Token) {

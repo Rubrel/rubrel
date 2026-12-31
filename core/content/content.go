@@ -89,6 +89,10 @@ type Entry struct {
 	// Group is shared by the entries that translate each other (ADR 0091), "" for an entry that was
 	// never translated.
 	Group string
+	// Outdated is set on a translation whose source got new text after it (ADR 0103).
+	Outdated bool
+	// TextChanged says, of an entry to write, that a translated field changes with it.
+	TextChanged bool
 	// Suggestion names the AI suggestion a write applies: its revision is then written by AI (F-IA-04),
 	// while the audit log names the person who approved it. Never read back.
 	Suggestion string

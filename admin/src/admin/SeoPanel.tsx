@@ -1,5 +1,6 @@
 import { useState } from "react";
-import schema from "../../../core/content/seo.schema.json";
+import seo from "../../../core/content/seo.schema.json";
+import { localizeSchema } from "../i18n";
 import AssistPanel from "./ai/AssistPanel";
 import { fieldOf } from "./scalar";
 import { SchemaControl } from "./SchemaControl";
@@ -19,6 +20,7 @@ type Props = {
   onReload: () => void;
 };
 
+const schema = localizeSchema(seo);
 const fields = Object.entries(schema.properties).map(([key, property]) => fieldOf(key, property));
 
 export default function SeoPanel({ collection, id, data, readOnly, change, ...rest }: Props) {
