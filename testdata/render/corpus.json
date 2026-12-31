@@ -84,6 +84,39 @@
       }
     },
     {
+      "name": "languages of the site",
+      "view": {
+        "theme": { "name": "demo", "version": "0.1.0" },
+        "template": "home",
+        "locale": "fr",
+        "mode": "public",
+        "nonce": "",
+        "site": { "defaultLocale": "en" },
+        "languages": [
+          { "locale": "en", "name": "English", "url": "/" },
+          { "locale": "fr", "name": "Français", "url": "/fr", "current": true },
+          { "locale": "ar", "name": "العربية", "url": "/ar" }
+        ]
+      }
+    },
+    {
+      "name": "languages beside a menu",
+      "view": {
+        "theme": { "name": "demo", "version": "0.1.0" },
+        "template": "404",
+        "locale": "fr",
+        "mode": "public",
+        "nonce": "",
+        "site": { "defaultLocale": "en" },
+        "languages": [
+          { "locale": "en", "name": "English", "url": "/a" },
+          { "locale": "fr", "name": "Français", "url": "/fr/a?b=1&c=2", "current": true },
+          { "locale": "ar", "name": "العربية", "url": "/ar/a" }
+        ],
+        "menus": { "header": [{ "label": "Accueil", "url": "/fr" }] }
+      }
+    },
+    {
       "name": "menus on a page not found",
       "view": {
         "theme": {

@@ -1,4 +1,11 @@
-import { Blocks, documents, type ListItem, type MenuItem, type View } from "../theme/server";
+import {
+  Blocks,
+  documents,
+  type LanguageLink,
+  type ListItem,
+  type MenuItem,
+  type View,
+} from "../theme/server";
 
 // The demo theme's page templates, rendered on the server only.
 
@@ -21,20 +28,52 @@ function Links({ items }: { items: MenuItem[] }) {
   );
 }
 
+// The languages of the page, each under its own name and pronounced as such.
+function Languages({ items }: { items: LanguageLink[] }) {
+  return (
+    <nav aria-label="Languages">
+      <ul>
+        {items.map((language) => (
+          <li key={language.locale}>
+            <a
+              href={language.url}
+              lang={language.locale}
+              hrefLang={language.locale}
+              aria-current={language.current ? "true" : undefined}
+            >
+              {language.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function Header({ view }: { view: View }) {
+  const menu = view.menus?.header ?? [];
+  const languages = view.languages ?? [];
+  if (menu.length + languages.length === 0) return null;
+  return (
+    <header className="site-header">
+      {menu.length > 0 && (
+        <nav aria-label="Main">
+          <Links items={menu} />
+        </nav>
+      )}
+      {languages.length > 0 && <Languages items={languages} />}
+    </header>
+  );
+}
+
 // The "header" menu above the page; the "site" global and the "footer" menu below it (F-CONT-07).
 function Page({ view, children }: { view: View; children: React.ReactNode }) {
-  const { header, footer } = view.menus ?? {};
+  const footer = view.menus?.footer;
   const note = view.globals?.site?.text;
   const text = typeof note === "string" ? note : "";
   return (
     <>
-      {header && header.length > 0 && (
-        <header className="site-header">
-          <nav aria-label="Main">
-            <Links items={header} />
-          </nav>
-        </header>
-      )}
+      <Header view={view} />
       {children}
       {(text !== "" || (footer && footer.length > 0)) && (
         <footer className="site-footer">

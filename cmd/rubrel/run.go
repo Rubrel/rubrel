@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/url"
 	"strings"
 	"time"
 
@@ -16,12 +17,18 @@ import (
 	"github.com/rubrel/rubrel/core/auth/accounts"
 	"github.com/rubrel/rubrel/core/auth/accountshttp"
 	"github.com/rubrel/rubrel/core/auth/passkeys"
+	"github.com/rubrel/rubrel/core/auth/passwords"
 	authpg "github.com/rubrel/rubrel/core/auth/postgres"
+	"github.com/rubrel/rubrel/core/auth/sso"
+	"github.com/rubrel/rubrel/core/auth/totp"
 	"github.com/rubrel/rubrel/core/botauth"
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/content/postgres"
 	"github.com/rubrel/rubrel/core/database"
 	"github.com/rubrel/rubrel/core/embeds"
+	"github.com/rubrel/rubrel/core/events"
+	"github.com/rubrel/rubrel/core/extension"
+	"github.com/rubrel/rubrel/core/extension/points"
 	"github.com/rubrel/rubrel/core/foundation"
 	"github.com/rubrel/rubrel/core/help"
 	"github.com/rubrel/rubrel/core/outbound"
@@ -81,13 +88,17 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	cfg.Lifecycle, cfg.AccessLog = life, getenv(accessLogEnv) != "off"
 	drain, _ := durationEnv(getenv, drainDelayEnv, 0)
 	timeout, _ := durationEnv(getenv, shutdownTimeoutEnv, 30*time.Second)
-	cfg.Ticks, cfg.ShutdownTimeout = []foundation.Tick{publishing(cfg.Content)}, timeout
-	if cfg.Media != nil {
-		cfg.Ticks = append(cfg.Ticks, rightsAlerts(cfg.Media.Service))
-	}
+	keep, _, _ := readRetention(getenv) // checked with the configuration, above
+	idle := newIdleMemory()
+	cfg.Ticks, cfg.ShutdownTimeout = append(cfg.Ticks, publishing(cfg.Content), purging(db, keep), idle.tick()), timeout
 	if cfg.Tracing, err = readTracing(getenv); err != nil {
 		return errors.Join(err, listener.Close())
 	}
+	stopMetrics, err := startMetrics(ctx, getenv, &cfg, db)
+	if err != nil {
+		return errors.Join(err, listener.Close())
+	}
+	defer stopMetrics()
 	app, err := server.Application(cfg)
 	if err != nil {
 		return errors.Join(err, listener.Close())
@@ -95,7 +106,7 @@ func serve(ctx context.Context, getenv func(string) string) (err error) {
 	defer func() { err = errors.Join(err, app.Close()) }()
 	slog.Info("serving the API", "address", listener.Addr().String(), "path", humaapi.Prefix, "version", version.String())
 	return app.Run(ctx, func(ctx context.Context) error {
-		return server.Serve(ctx, listener, app, server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
+		return server.Serve(ctx, listener, idle.count(app), server.WithDrain(life, drain), server.WithShutdownTimeout(timeout))
 	})
 }
 
@@ -113,7 +124,12 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	if err != nil {
 		return server.Config{}, nil, err
 	}
-	cfg, closeAll, err := assembleOn(ctx, getenv, db, cursorKey, open, state)
+	modules, err := newModules(ctx, db, siteModules())
+	if err != nil {
+		state.close()
+		return server.Config{}, nil, err
+	}
+	cfg, closeAll, err := assembleOn(ctx, getenv, db, cursorKey, open, state, modules)
 	if err != nil {
 		state.close()
 		return server.Config{}, nil, err
@@ -124,7 +140,7 @@ func assemble(ctx context.Context, getenv func(string) string, db *database.Pool
 	}, nil
 }
 
-func assembleOn(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool, state *sharing) (server.Config, func(), error) {
+func assembleOn(ctx context.Context, getenv func(string) string, db *database.Pool, cursorKey string, open bool, state *sharing, modules installed) (server.Config, func(), error) {
 	// Pages are cached by tag and purged once a write has committed (ADR 0012).
 	cache := state.cache
 	hooks, imports, err := newOutgoing(db, getenv)
@@ -133,8 +149,12 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	// The search keeps recent answers for a short time; a change of content forgets them (ADR 0076).
 	searching := &search.Service{DefaultLocale: content.DefaultLocale, Path: render.PathOf}
-	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(contentChanged(cache, searching, hooks.notifyContent)),
-		content.WithOnLocales(localesChanged(cache, searching)))
+	cfg := serverConfig(db, cursorKey, open, content.WithOnChange(contentChanged(cache, searching, hooks.notifyContent, extension.Listeners(modules.host, events.ContentChanged)...)),
+		content.WithOnLocales(localesChanged(cache, searching, extension.Listeners(modules.host, events.LocalesChanged)...)),
+		content.WithPublicationGuard(guardPublication(modules.host)))
+	cfg.Extensions = modules.host
+	cfg.Ticks = append(modules.host.Ticks(), modules.admin.Refreshing())
+	modules.admin.Changed = func() { cache.Purge(render.TagCollections, render.TagSite) } // pages may show what a module changed
 	searching.Languages = cfg.Content.Locales
 	pages, err := siteHandler(ctx, getenv, open, cfg.Content, cache)
 	if err != nil {
@@ -142,6 +162,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	cfg.Site, cfg.Checks, cfg.Theme = pages.handler, state.checks(pages.checks), pages.theme
 	cfg.TrustedProxies = state.trusted
+	cfg.PageCache, _ = cache.(interface{ Stats() pagecache.Stats })
 	cfg.Admin = adminui.Handler(adminui.Files())
 	closeSite := func() {
 		if pages.close != nil {
@@ -153,13 +174,13 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		closeSite()
 		return server.Config{}, nil, err
 	}
-	if err := attachSessions(&cfg, db, getenv(webauthnOriginEnv), state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content)), botauth.Routes(bots.service), wpimport.Routes(imports))...); err != nil {
+	if err := attachSessions(&cfg, db, getenv, state.limits, append(editingRoutes(db, cfg.Content), webhooks.Routes(hooks.service), help.Routes(newHelp(db, cfg.Content, modules.help)), botauth.Routes(bots.service), wpimport.Routes(imports), extension.Routes(modules.admin))...); err != nil {
 		closeSite()
 		return server.Config{}, nil, err
 	}
 	imports.Entries, imports.Sessions, imports.Redirects = cfg.Content, cfg.Sessions, redirectsOf{cfg.SEO}
 	imports.PathOf = importPaths(cfg.Content)
-	hooks.service.Sessions = cfg.Sessions
+	hooks.service.Sessions, modules.admin.Sessions = cfg.Sessions, cfg.Sessions
 	attachStyles(&cfg, pages)
 	attachPreview(&cfg, pages, getenv(previewKeyEnv))
 	library, err := readMediaConfig(getenv)
@@ -169,7 +190,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 	}
 	if err == nil && cfg.Media != nil {
 		cfg.Media.Service.OnAction(hooks.notifyAsset)
-		imports.Library = cfg.Media.Service
+		imports.Library, modules.core.MediaRights.Library = cfg.Media.Service, cfg.Media.Service
 	}
 	if err == nil && library != nil {
 		cfg.Admin = adminui.Handler(adminui.Files(), library.origins...)
@@ -192,6 +213,7 @@ func assembleOn(ctx context.Context, getenv func(string) string, db *database.Po
 		stopCounts()
 		closeMedia()
 		closeSite()
+		modules.host.Close()
 	}, nil
 }
 
@@ -211,7 +233,7 @@ func attachSearch(cfg *server.Config, service *search.Service, db *database.Pool
 	if err != nil {
 		return err
 	}
-	service.Index, service.Scopes = postgres.NewSearch(db), cfg.Content
+	service.Index, service.Scopes = points.SearchIndex.Resolve(cfg.Extensions, postgres.NewSearch(db)), cfg.Content
 	cfg.Search = service
 	cfg.SearchLimit = server.NewRateLimiter(perMinute, min(searchBurst, perMinute), limits)
 	if pages.pages != nil {
@@ -230,6 +252,7 @@ func attachSEO(cfg *server.Config, db *database.Pool, pages site, cache pagecach
 		return
 	}
 	pages.pages.Redirects = service
+	pages.pages.Builder.EntryMeta = entryMeta(cfg.Extensions)
 	pages.pages.Builder.Info = func(ctx context.Context) (render.SiteInfo, error) {
 		settings, err := service.Settings(ctx)
 		return render.SiteInfo{Title: settings.Title, Description: settings.Description}, err
@@ -253,24 +276,59 @@ func attachEmbeds(cfg *server.Config, db *database.Pool, pages site, cache pagec
 }
 
 // attachSessions turns on the admin's sign-in (ADR 0046): a personal API token opens a cookie session.
-// Passkeys (ADR 0052) work at the one origin configured; without it they are off.
-func attachSessions(cfg *server.Config, db *database.Pool, passkeyOrigin string, limits ratelimit.Store, routes ...accountshttp.Extension) error {
+// Passkeys (ADR 0052) work at the one origin configured; without it they are off. Authenticator apps
+// (ADR 0096) need the key their secrets are sealed under.
+func attachSessions(cfg *server.Config, db *database.Pool, getenv func(string) string, limits ratelimit.Store, routes ...accountshttp.Extension) error {
 	store := authpg.NewStore(db)
 	roles := permission.NewService(store)
 	tokens := auth.NewService(store, roles)
 	cfg.Sessions = auth.NewSessions(tokens, store)
 	cfg.Sessions.ShareLimits(limits)
 	var keys *passkeys.Service
+	passkeyOrigin := getenv(webauthnOriginEnv)
 	if passkeyOrigin != "" {
 		var err error
 		if keys, err = passkeys.New(passkeyOrigin, store, cfg.Sessions); err != nil {
 			return fmt.Errorf("%s: %w", webauthnOriginEnv, err)
 		}
 	}
+	sealer, err := totpSealer(getenv)
+	if err != nil {
+		return err
+	}
+	if keys != nil || sealer != nil {
+		cfg.Sessions.OfferSecondFactor()
+	} else {
+		slog.Warn("no second factor is asked of anyone: set " + totp.KeyEnv + " or " + webauthnOriginEnv)
+	}
+	provider, err := newSSO(getenv, store, cfg.Sessions)
+	if err != nil {
+		return err
+	}
+	codes := totp.New(store, cfg.Sessions, sealer, issuer(getenv))
 	cfg.Accounts = accountshttp.New(accounts.NewService(accounts.Config{
 		Store: store, Roles: store, Permissions: roles, Tokens: tokens, Issued: store, Sessions: cfg.Sessions,
-	}), cfg.Sessions, append(routes, passkeys.Routes(keys))...)
+	}), cfg.Sessions, append(routes, passkeys.Routes(keys), totp.Routes(codes), passwords.Routes(passwords.New(store, cfg.Sessions)), sso.Routes(provider))...)
 	return nil
+}
+
+// totpSealer reads the key of the authenticator apps' secrets; nil without one.
+func totpSealer(getenv func(string) string) (*totp.Sealer, error) {
+	key := getenv(totp.KeyEnv)
+	if key == "" {
+		return nil, nil
+	}
+	return totp.NewSealer(key)
+}
+
+// issuer names the site in people's authenticator apps: the host they sign in at.
+func issuer(getenv func(string) string) string {
+	for _, name := range []string{webauthnOriginEnv, siteURLEnv} {
+		if u, err := url.Parse(getenv(name)); err == nil && u.Hostname() != "" {
+			return u.Hostname()
+		}
+	}
+	return "Rubrel"
 }
 
 // attachStyles gives the API the theme's style configuration (ADR 0042): writes are checked against

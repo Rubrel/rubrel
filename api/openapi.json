@@ -775,6 +775,10 @@
           "locale": {
             "type": "string"
           },
+          "outdated": {
+            "description": "A translation whose source got new text after it. Comes with locale.",
+            "type": "boolean"
+          },
           "publish_at": {
             "description": "When the scheduled revision goes online.",
             "format": "date-time",
@@ -2547,6 +2551,10 @@
           },
           "online": {
             "description": "A version of it is published.",
+            "type": "boolean"
+          },
+          "outdated": {
+            "description": "The entry it was made from got new text after it.",
             "type": "boolean"
           },
           "slug": {

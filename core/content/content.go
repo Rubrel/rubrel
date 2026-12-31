@@ -89,6 +89,10 @@ type Entry struct {
 	// Group is shared by the entries that translate each other (ADR 0091), "" for an entry that was
 	// never translated.
 	Group string
+	// Outdated is set on a translation whose source got new text after it (ADR 0103).
+	Outdated bool
+	// TextChanged says, of an entry to write, that a translated field changes with it.
+	TextChanged bool
 }
 
 // NoPosition is the position of an entry nobody placed: it comes after the placed ones (F-CONT-01).
