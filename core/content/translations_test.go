@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rubrel/rubrel/core/capability"
 	"github.com/rubrel/rubrel/core/content"
@@ -226,6 +227,18 @@ func TestATranslationBehindItsSourceIsMarked(t *testing.T) {
 	f.must(f.save(ctx, source.ID, fmt.Sprintf(document, "8")))
 	if f.item(ctx, french.ID).Outdated {
 		t.Error("a nested value saved as it was marks the translation")
+	}
+
+	// Nor is the mark of what AI wrote, which a person takes off once they rewrote it (ADR 0099).
+	marked, err := content.WithAIMark(json.RawMessage(`{"title": "Bowl", "price": 8}`), content.AIMark{On: "title", At: time.Now(), Model: "m", Suggestion: "s"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.must(f.service.UpdateEntry(ctx, content.Entry{Collection: "shop", ID: source.ID, Data: marked, Suggestion: "s"}))
+	f.must(f.save(ctx, french.ID, `{"title": "Bol", "price": 8}`))
+	f.must(f.save(ctx, source.ID, `{"title": "Bowl", "price": 8, "_ai": {"marks": []}}`))
+	if f.item(ctx, french.ID).Outdated || len(content.AIMarksOf(f.item(ctx, source.ID).Data)) != 0 {
+		t.Error("taking a mark off marks the translation, or keeps the mark")
 	}
 
 	// The public learns nothing of what is being written.
