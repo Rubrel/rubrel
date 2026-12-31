@@ -36,6 +36,10 @@ export const en = {
     "What your providers charge for a million tokens. They do not say it themselves: amounts are estimates from these prices.",
   "price.input": "{model}, sent",
   "price.output": "{model}, received",
+  marks: "Marks on the site",
+  "marks.show": "Tell on public pages what AI wrote",
+  "marks.help":
+    "Visitors' tools and search engines read it in the page's code. The marks stay in the admin either way.",
   save: "Save tasks and limits",
   saved: "Saved.",
   use: "Use this month",

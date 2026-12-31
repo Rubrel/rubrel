@@ -24,6 +24,18 @@ export const reasons = {
 
 export const gaps: Gap[] = [
   {
+    file: "admin-ai-assist.spec.ts",
+    title: "a suggestion has no serious or critical axe violation (light)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
+    file: "admin-ai-assist.spec.ts",
+    title: "a suggestion has no serious or critical axe violation (dark)",
+    engines: ["firefox"],
+    why: "axe-crash",
+  },
+  {
     file: "admin-passwords.spec.ts",
     title: "the profile with a password has no serious or critical axe violation",
     engines: ["firefox"],

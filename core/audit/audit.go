@@ -18,6 +18,9 @@ const (
 	Agent ActorKind = "agent"
 	// Anonymous is a caller nobody identified, such as a failed sign-in (ADR 0046).
 	Anonymous ActorKind = "anonymous"
+	// AI is the author of a revision that applies an AI suggestion, whose ID it has (ADR 0099). It never
+	// acts: the log names the person who approved.
+	AI ActorKind = "ai"
 )
 
 // Actor identifies who acted. ID is a user, token or agent identifier; the log keeps it even after the

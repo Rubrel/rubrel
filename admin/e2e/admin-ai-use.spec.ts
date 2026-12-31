@@ -100,3 +100,13 @@ test("the use adds up, and a waiting job is cancelled", async ({ page }) => {
   await expect(page.getByText("No job yet.")).toBeVisible();
   expect(writes).toEqual([{ route: "DELETE /jobs/j1", body: null }]);
 });
+
+test("the site stops telling what AI wrote", async ({ page }) => {
+  await open(page);
+  const box = page.getByRole("checkbox", { name: "Tell on public pages what AI wrote" });
+  await expect(box).toBeChecked();
+  const saved = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/seo/settings"));
+  await box.press("Space");
+  expect((await saved).postDataJSON()).toMatchObject({ hide_ai_marks: true, llms_txt: true });
+  await expect(box).not.toBeChecked();
+});

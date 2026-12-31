@@ -1965,7 +1965,7 @@
             "type": "string"
           },
           "author_kind": {
-            "description": "user, token or agent.",
+            "description": "user, token, agent, or ai for an approved suggestion.",
             "type": "string"
           },
           "based_on": {
@@ -2238,6 +2238,9 @@
           },
           "details": {
             "type": "string"
+          },
+          "hide_ai_marks": {
+            "type": "boolean"
           },
           "llms_txt": {
             "type": "boolean"
