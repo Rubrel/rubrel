@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import seo from "../../../core/content/seo.schema.json";
+import starters from "../admin/collection-starters.json";
 import settings from "../../../core/seo/settings.schema.json";
 import { ai } from "./ai-fr";
 import { content } from "./content-fr";
@@ -49,6 +50,12 @@ function textsOf(schema: unknown, found = new Set<string>()): Set<string> {
 
 describe("the French of the admin", () => {
   const found = scan(sources);
+  // The ready-made fields of a collection are a file, which the server's tests read as well.
+  JSON.stringify(starters, (key, value: unknown) => {
+    if (["name", "about", "label"].includes(key))
+      found.messages.set(String(value), "collection-starters.json");
+    return value;
+  });
 
   it("reads every message from the source", () => {
     expect(found.messages.size).toBeGreaterThan(800);

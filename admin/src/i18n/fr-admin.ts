@@ -23,8 +23,6 @@ export const messages: Record<string, string> = {
     "Une liste de termes que les contenus désignent par un champ de référence, comme des étiquettes.",
   "Terms that each have a parent, such as themes or categories. Content points to them like tags.":
     "Des termes qui ont chacun un parent, comme des thèmes ou des catégories. Les contenus les désignent comme des étiquettes.",
-  "New entries have a title and a content field written with the block editor.":
-    "Les nouvelles entrées ont un titre et un champ de contenu écrit dans l’éditeur de blocs.",
   "Create collection": "Créer la collection",
   "“{title}” was created.": "« {title} » a été créée.",
   "Start from": "Partir de",

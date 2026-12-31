@@ -4,14 +4,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { FileTextIcon, ListTreeIcon, TagIcon, type LucideIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import { format, type Values } from "../i18n";
 import { request, type Collection } from "./api";
 import { m } from "./messages";
 import { go, href } from "./router";
 import { SORTS } from "./sorts";
 import { defaultModel, slugify, type Model } from "./model";
-import { Labelled, Problems, TextField } from "./ui";
+import { CollectionStarters, Labelled, Problems, TextField } from "./ui";
 import "./new-collection.css";
 
 // A chunk of its own: collections are read far more often than they are made.
@@ -35,7 +35,6 @@ const words = {
     "A list of terms that content points to with a reference field, such as tags.",
   "collections.kind.hierarchical.about":
     "Terms that each have a parent, such as themes or categories. Content points to them like tags.",
-  "collections.fields": "New entries have a title and a content field written with the block editor.",
   "collections.create": "Create collection",
 };
 
@@ -97,6 +96,8 @@ export default function NewCollection() {
   const form = useCollectionForm();
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  // The fields it starts from, when they are not the usual two.
+  const [model, setModel] = useState<Model>();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -108,7 +109,7 @@ export default function NewCollection() {
       icon: form.icon,
       sort: form.sort,
       classification: form.kind !== "content",
-      model: modelFor(form.kind, form.handle),
+      model: (form.kind === "content" && model) || modelFor(form.kind, form.handle),
     }).then(
       (created) => go(href.entries(created.handle)),
       (failure) => {
@@ -146,6 +147,11 @@ export default function NewCollection() {
             </Label>
           ))}
         </RadioGroup>
+        {form.kind === "content" && (
+          <Suspense>
+            <CollectionStarters onModel={setModel} />
+          </Suspense>
+        )}
         <TextField label={m("common.name")} required value={form.name} onValue={form.set("name")} />
         <TextField
           label={w("collections.handle")}
@@ -183,7 +189,6 @@ export default function NewCollection() {
             </NativeSelect>
           )}
         </Labelled>
-        <p className="text-xs text-muted-foreground">{w("collections.fields")}</p>
         <Problems error={error} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>

@@ -1,6 +1,6 @@
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { slugify } from "../model";
 import { Labelled, TextField, EmptyState } from "../ui";
 import { move, newUid, type DraftField } from "./draft";
@@ -15,8 +15,8 @@ const NESTING = new Set(["group", "repeater"]);
 
 const keyOf = (label: string) =>
   slugify(label)
-    .replace(/^[0-9-]+/, "")
-    .replaceAll("-", "_");
+    .replaceAll("-", "_")
+    .replace(/^[0-9_]+/, "");
 
 type ListProps = {
   fields: DraftField[];
@@ -100,8 +100,6 @@ function Editor({ field, fields, targets, sets, nested, types = TYPES, plain, on
   );
 }
 
-const Act = (props: ComponentProps<typeof Button>) => <Button variant="outline" type="button" {...props} />;
-
 export function Fields({ fields, targets, sets = [], nested, types = TYPES, plain, onFields }: ListProps) {
   const [open, setOpen] = useState<number | null>(null);
   const [type, setType] = useState<string>("text");
@@ -120,36 +118,48 @@ export function Fields({ fields, targets, sets = [], nested, types = TYPES, plai
           return (
             <li key={field.uid} className="admin-field-row">
               <div className="admin-field-head">
-                <Act
+                <Button
+                  variant="outline"
+                  type="button"
+
                   aria-expanded={open === field.uid}
                   aria-label={m("fields.settings", { field: name })}
                   onClick={() => setOpen(open === field.uid ? null : field.uid)}
                 >
                   {name}
-                </Act>
+                </Button>
                 <span className="font-mono text-xs font-normal text-muted-foreground">
                   {typeName(field.type)}
                 </span>
-                <Act
+                <Button
+                  variant="outline"
+                  type="button"
+
                   disabled={at === 0}
                   aria-label={m("fields.up", { field: name })}
                   onClick={() => onFields(move(fields, at, -1))}
                 >
                   ↑
-                </Act>
-                <Act
+                </Button>
+                <Button
+                  variant="outline"
+                  type="button"
+
                   disabled={at === fields.length - 1}
                   aria-label={m("fields.down", { field: name })}
                   onClick={() => onFields(move(fields, at, 1))}
                 >
                   ↓
-                </Act>
-                <Act
+                </Button>
+                <Button
+                  variant="outline"
+                  type="button"
+
                   aria-label={m("fields.remove", { field: name })}
                   onClick={() => onFields(fields.filter((f) => f.uid !== field.uid))}
                 >
                   ×
-                </Act>
+                </Button>
               </div>
               {open === field.uid && field.type !== "set" && (
                 <div className="admin-field-settings">
@@ -195,7 +205,9 @@ export function Fields({ fields, targets, sets = [], nested, types = TYPES, plai
             </NativeSelect>
           )}
         </Labelled>
-        <Act onClick={add}>{m("fields.add")}</Act>
+        <Button variant="outline" type="button" onClick={add}>
+          {m("fields.add")}
+        </Button>
       </div>
     </>
   );

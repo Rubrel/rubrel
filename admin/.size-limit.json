@@ -10,6 +10,11 @@
     "limit": "10.61 kB"
   },
   {
+    "name": "Admin ready-made fields of a new collection (lazy, fetched with the new collection form, brotli)",
+    "path": "dist/assets/CollectionStarters-*.js",
+    "limit": "0.9 kB"
+  },
+  {
     "name": "Admin new collection form (lazy, fetched when opened, brotli)",
     "path": "dist/assets/NewCollection-*.js",
     "limit": "1.7 kB"
