@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -228,7 +229,7 @@ func (r *Runner) Ask(ctx context.Context, by *auth.Principal, name, target strin
 		return "", err
 	case !p.Consent.Covers(task.Classes...):
 		return "", ErrNoConsent
-	case len(m.Data) > maxMaterial:
+	case len(m.Data) > cmp.Or(task.MaxData, maxMaterial):
 		return "", ErrTooLong
 	}
 	return r.Jobs.Enqueue(ctx, Job{
@@ -310,7 +311,7 @@ func (r *Runner) answer(ctx context.Context, j Job) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	return answer.JSON, task.accept(answer.JSON)
+	return answer.JSON, task.Check(j.Material.Data, answer.JSON)
 }
 
 func (r *Runner) imageOf(ctx context.Context, id string) (*Image, error) {
@@ -331,13 +332,6 @@ var (
 	errImage  = errors.New("the image cannot be read")
 	errAnswer = errors.New("the model's answer does not have the form the task asks for")
 )
-
-func (t Task) accept(answer json.RawMessage) error {
-	if t.Check(answer) != nil {
-		return errAnswer
-	}
-	return nil
-}
 
 // call reserves, sends and settles one request.
 func (r *Runner) call(ctx context.Context, j Job, task Task, settings Settings, question Completion) (Answer, error) {

@@ -94,18 +94,32 @@ func (c evalCase) run(ctx context.Context, t *testing.T, client Client, p Profil
 	if err != nil {
 		return err
 	}
-	if err := task.Check(answer.JSON); err != nil {
+	if err := task.Check(c.Data, answer.JSON); err != nil {
 		return err
 	}
-	var fields map[string]string
+	var fields map[string]any
 	if err := json.Unmarshal(answer.JSON, &fields); err != nil {
 		return err
 	}
 	var wrong []error
 	for _, check := range c.Checks {
-		wrong = append(wrong, check.of(fields[check.Field]))
+		wrong = append(wrong, check.of(saidIn(fields[check.Field])))
 	}
 	return errors.Join(wrong...)
+}
+
+// saidIn is the text of a field, or the texts of a list of them.
+func saidIn(field any) string {
+	items, ok := field.([]any)
+	if !ok {
+		return fmt.Sprint(field)
+	}
+	said := make([]string, len(items))
+	for i, item := range items {
+		part, _ := item.(map[string]any)
+		said[i] = fmt.Sprint(part["text"])
+	}
+	return strings.Join(said, "\n")
 }
 
 // recorded is the fake provider: it gives the answer of the case, always the same.

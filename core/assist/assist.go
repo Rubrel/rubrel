@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/rubrel/rubrel/core/ai"
 	"github.com/rubrel/rubrel/core/audit"
@@ -22,6 +21,7 @@ import (
 	"github.com/rubrel/rubrel/core/content"
 	"github.com/rubrel/rubrel/core/media"
 	"github.com/rubrel/rubrel/core/permission"
+	"github.com/rubrel/rubrel/core/render/markdown"
 )
 
 // Entries is the content service.
@@ -29,6 +29,7 @@ type Entries interface {
 	Entry(ctx context.Context, collection, id string) (content.Entry, error)
 	UpdateEntryIf(ctx context.Context, e content.Entry, expect content.Expect) (content.Entry, error)
 	Locales(ctx context.Context) (content.Locales, error)
+	SharedFields(ctx context.Context, e content.Entry) ([]string, error)
 }
 
 // Library is the media service.
@@ -57,8 +58,8 @@ type Service struct {
 	Entries     Entries
 	// Library is nil on a server without a media library.
 	Library Library
-	// Text writes the documents of an entry's data as plain Markdown.
-	Text func(data json.RawMessage) (string, error)
+	// Markdown writes the documents of an entry, and knows which props of a block are text.
+	Markdown markdown.Writer
 }
 
 // ErrStale refuses to replace something other than what the suggestion was made for.
@@ -96,7 +97,11 @@ func (s *Service) subject(ctx context.Context, target string) (subject, *auth.Pr
 			return nil, nil, err
 		}
 		update := capability.Permission{Resource: "entries", Qualifier: e.Collection, Action: capability.Update}
-		return entry{s, e, by.RestrictedFields(e.Collection)}, by, mayUpdate(by, update, e.AuthorID)
+		if err := mayUpdate(by, update, e.AuthorID); err != nil {
+			return nil, nil, err
+		}
+		found, err := s.entrySubject(ctx, e, by.RestrictedFields(e.Collection))
+		return found, by, err
 	}
 	return nil, nil, permission.ErrNotFound
 }
@@ -231,10 +236,6 @@ type altText struct {
 	Alt string `json:"alt"`
 }
 
-type summaryText struct {
-	Summary string `json:"summary"`
-}
-
 // file is a file of the media library.
 type file struct {
 	s     *Service
@@ -267,58 +268,5 @@ func (f file) apply(ctx context.Context, g ai.Suggestion) error {
 		return err
 	}
 	_, err := f.s.Library.Describe(ctx, f.asset.ID, media.Description{Alt: &next.Alt})
-	return err
-}
-
-// entry is an entry, without the fields the person may not read.
-type entry struct {
-	s          *Service
-	e          content.Entry
-	restricted map[string]permission.FieldAccess
-}
-
-func (e entry) open() bool { return len(e.restricted) == 0 }
-
-func (e entry) tasks() []string {
-	if _, locked := e.restricted[content.SEOField]; locked {
-		return nil
-	}
-	return []string{ai.EntrySummary}
-}
-
-func (e entry) current(string) any { return summaryText{content.SEOOf(e.e.Data).Description} }
-
-func (e entry) question(context.Context, string) (ai.Material, error) {
-	text, err := e.s.Text(e.e.Data)
-	if err != nil {
-		return ai.Material{}, err
-	}
-	var fields struct {
-		Title string `json:"title"`
-	}
-	_ = json.Unmarshal(e.e.Data, &fields) // a title that is not a string is left out
-	if strings.TrimSpace(text) == "" {
-		return ai.Material{}, fmt.Errorf("%w: write something first", permission.ErrInvalid)
-	}
-	data, err := json.Marshal(map[string]string{"language": e.e.Locale, "title": fields.Title, "text": text})
-	return ai.Material{Data: data}, err
-}
-
-// apply writes the working copy at the revision just read, so that nothing saved meanwhile is lost.
-func (e entry) apply(ctx context.Context, g ai.Suggestion) error {
-	var next summaryText
-	if err := json.Unmarshal(g.After, &next); err != nil {
-		return err
-	}
-	data, err := content.WithSEODescription(e.e.Data, next.Summary)
-	if err != nil {
-		return err
-	}
-	data, err = content.WithAIMark(data, content.AIMark{On: "seo.description", At: time.Now().UTC().Truncate(time.Second), Model: g.Model, Suggestion: g.ID})
-	if err != nil {
-		return err
-	}
-	_, err = e.s.Entries.UpdateEntryIf(ctx, content.Entry{Collection: e.e.Collection, ID: e.e.ID, Data: data, Suggestion: g.ID},
-		content.Expect{Revision: e.e.Revision})
 	return err
 }
